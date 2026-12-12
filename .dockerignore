@@ -1,1 +1,7 @@
 Complementos/Certificados/
+.git
+**/.git
+.env
+.env.*
+**/.env
+**/.env.*

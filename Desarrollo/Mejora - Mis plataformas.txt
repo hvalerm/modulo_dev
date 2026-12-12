@@ -193,3 +193,18 @@ Solicitud posterior:
 - Validacion final: sintaxis de los PHP modificados, pruebas SQLite de
   plataformas pendientes y recarga, y git diff --check correctos. La
   alternativa de carga sin JavaScript sigue presente.
+- Nueva incidencia: el Dockerfile copiado del anfitrion externo falla en
+  Render porque este repositorio no contiene composer.json ni composer.lock.
+  Se adaptara al anfitrion independiente incluido en Complementos, sin
+  copiar el anfitrion externo ni secretos. GESTALO y ese anfitrion requieren
+  PDO MySQL y mbstring. Docker Desktop no tiene el motor Linux disponible.
+- Se reemplazo la etapa Composer del Dockerfile raiz por las extensiones PHP
+  usadas aqui, se incorporaron solo Modulos y Complementos, se protegieron
+  archivos .env en el contexto Docker y se configuro Apache para PORT.
+  La raiz redirige al login de Complementos; el despliegue no incluye el
+  anfitrion OpenDoors externo. README de Complementos actualizado.
+- Validaciones: pruebas PHP de anfitrion y plataformas pendientes correctas;
+  Apache de XAMPP acepto las directivas exactas del Dockerfile y expandio
+  PORT=10000 en un VirtualHost de prueba. git diff --check correcto.
+  La construccion real sigue pendiente: el motor Docker Desktop Linux no
+  estaba disponible. Tampoco se verifico conexion ni login con MySQL real.

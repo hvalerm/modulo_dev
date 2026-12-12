@@ -105,7 +105,14 @@ instales ni compartas autoridad.key. Luego abre https://IP-DE-WIFI:8443/.
 Si no conecta, permite Apache en el Firewall de Windows para redes privadas.
 No uses redireccion de puertos ni publiques este servidor en Internet.
 
-Para construir la imagen Docker desde la raiz del proyecto, ejecutar
+Para construir la imagen Docker para Render desde la raiz del proyecto:
+docker build -t gestalo .
+La imagen usa el anfitrion independiente de Complementos, no el anfitrion
+OpenDoors instalado fuera del repositorio. La raiz redirige al inicio de
+sesion y Apache escucha en PORT (80 por defecto; Render asigna PORT).
+En Render se debe elegir Docker y usar la raiz del repositorio como contexto.
+Ademas deben configurarse las variables de entorno indicadas anteriormente.
+El Dockerfile alternativo de Complementos sigue disponible mediante:
 docker build -f Complementos\Dockerfile .
 
 Para validar sin datos reales: php Complementos\tests\anfitrion.php y

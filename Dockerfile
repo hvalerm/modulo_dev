@@ -1,17 +1,19 @@
-FROM composer:2 AS dependencias
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-
 FROM php:8.2-apache
-RUN docker-php-ext-install pdo pdo_mysql
-COPY . /var/www/html/
-COPY --from=dependencias /app/vendor /var/www/html/vendor
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libonig-dev \
+ && docker-php-ext-install pdo_mysql mbstring \
+ && rm -rf /var/lib/apt/lists/*
+COPY Modulos/ /var/www/html/Modulos/
+COPY Complementos/ /var/www/html/Complementos/
+
+ENV PORT=80
+RUN sed -i 's/Listen 80/Listen ${PORT}/' /etc/apache2/ports.conf \
+ && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/' /etc/apache2/sites-available/000-default.conf
 
 # Oculta versiones y bloquea el acceso web a código interno, repositorio y SQL
 RUN a2enmod headers rewrite \
  && printf 'ServerTokens Prod\nServerSignature Off\nTraceEnable Off\n' > /etc/apache2/conf-available/seguridad.conf \
- && printf '<DirectoryMatch "/\\.git">\n    Require all denied\n</DirectoryMatch>\n<Directory /var/www/html/util>\n    Require all denied\n</Directory>\n<FilesMatch "\\.(sql|cs|md|pem|env|ini|log|bak)$">\n    Require all denied\n</FilesMatch>\nOptions -Indexes\n' >> /etc/apache2/conf-available/seguridad.conf \
+ && printf '<DirectoryMatch "(?i)/(?:\\.git|util|tests|Certificados)(?:/|$)">\n    Require all denied\n</DirectoryMatch>\n<LocationMatch "^/Complementos/ElementosVistaBasica/(?!img/(?:OpenDoors|SIM)\\.png$)">\n    Require all denied\n</LocationMatch>\n<FilesMatch "(?i)(?:\\.(sql|cs|md|pem|crt|key|env|ini|log|bak|ps1|txt)$|^(?:menuLateral|guia)\\.php$)">\n    Require all denied\n</FilesMatch>\nOptions -Indexes\nRedirectMatch 302 "^/$" "/Complementos/login.php"\n' >> /etc/apache2/conf-available/seguridad.conf \
  && printf '<Directory /var/www/html>\n    Options +FollowSymLinks -MultiViews\n    AllowOverrideList RewriteEngine RewriteRule\n</Directory>\n' >> /etc/apache2/conf-available/seguridad.conf \
  && a2enconf seguridad \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
