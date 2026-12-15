@@ -1,20 +1,6 @@
 <?php
 require_once __DIR__ . '/../BaseDatos/db.php';
 
-function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, int $idEmpresa): bool
-{
-    $stmt = $pdo->prepare(
-        "SELECT 1 FROM empresas_cuentas ec
-         INNER JOIN cargos c ON c.idCargo = ec.idCargo
-         WHERE ec.idCuenta = ? AND ec.idEmpresa = ?
-           AND ec.habilitado = 1 AND c.estado = 1
-           AND c.nombreCargo IN ('Administrador', 'Anfitrion')
-         LIMIT 1"
-    );
-    $stmt->execute([$idCuenta, $idEmpresa]);
-    return $stmt->fetchColumn() !== false;
-}
-
 function empresaModulo(string $nombreModulo): array
 {
     $get = $_GET['empresa'] ?? null;

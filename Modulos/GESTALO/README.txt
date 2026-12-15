@@ -276,7 +276,10 @@ Instalacion
    todas las bases deben estar en el mismo servidor MySQL y esa cuenta debe
    poder acceder a GESTALO. No se requiere incluir el db.php propio de
    OpenDoors: ese selecciona otra base. No incluir contrasenas en el codigo
-   ni en este archivo. Revisar la configuracion y verificacion TLS del anfitrion.
+   ni en este archivo. La verificacion de cargos de Confirmaciones usa la
+   conexion central DB_NAME_EMPRESAS y requiere SELECT en sus vistas
+   v_emp_empresas_cuentas y v_emp_cargos. Revisar la configuracion y
+   verificacion TLS del anfitrion.
 5. Con autorizacion, preparar el esquema MySQL 8.4 y permisos necesarios.
    La estructura oficial se mantiene en gestalo_prod.sql fuera del modulo.
    Nucleo/util/esquema.sql es una copia inicial que puede estar desactualizada:

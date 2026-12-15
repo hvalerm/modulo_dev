@@ -3,6 +3,19 @@ require_once __DIR__ . '/consultas.php';
 require_once __DIR__ . '/eliminaciones.php';
 require_once __DIR__ . '/plataformas.php';
 
+function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, int $idEmpresa): bool
+{
+    $stmt = $pdo->prepare(
+        'SELECT c.nombreCargo FROM v_emp_empresas_cuentas ec
+         INNER JOIN v_emp_cargos c ON c.idCargo = ec.idCargo
+         WHERE ec.idCuenta = ? AND ec.idEmpresa = ?
+           AND ec.habilitado = 1 AND c.estado = 1'
+    );
+    $stmt->execute([$idCuenta, $idEmpresa]);
+    $cargos = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    return in_array('Administrador', $cargos, true) || in_array('Anfitrion', $cargos, true);
+}
+
 function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): array
 {
     $estado = ['aceptada' => false, 'cancelada' => false, 'confirmacionOmitida' => false,

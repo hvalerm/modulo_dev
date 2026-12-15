@@ -119,7 +119,8 @@ hasta aceptar.
 Preferencias > Confirmaciones configura por empresa si se muestran esos popups.
 La opcion esta activada si la empresa aun no tiene una fila de configuracion.
 Solo Administrador y Anfitrion pueden cambiarla; el servidor comprueba el cargo
-activo vinculado a la empresa. Desactivarla no evita validaciones ni permisos.
+activo vinculado a la empresa mediante las vistas centrales v_emp_cargos y
+v_emp_empresas_cuentas. Desactivarla no evita validaciones ni permisos.
 Los dialogos que recogen datos necesarios para completar una accion, como la
 reasignacion de tareas o el inmueble destino, siguen apareciendo. Cargar la
 seleccion guardada de plataformas tampoco pide confirmacion cuando la opcion

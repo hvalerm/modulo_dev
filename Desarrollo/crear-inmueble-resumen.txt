@@ -87,3 +87,16 @@ Estado actual:
   interfaces.sql y otorgar SELECT sobre la vista y EXECUTE sobre el
   procedimiento a la cuenta de aplicacion. El DEFINER requiere SELECT,
   INSERT y UPDATE sobre configuracion_empresa.
+
+Compatibilidad con anfitrion C:\xampp\htdocs\OpenDoors_V2:
+- Los nombres DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME_EMPRESAS y
+  DB_NAME_GESTALO coinciden. No se verificaron valores ni conexiones reales.
+- Se detecto que el anfitrion no incluye la funcion de permisos introducida en
+  Complementos. Se traslado al modulo y usa las vistas centrales existentes
+  v_emp_empresas_cuentas y v_emp_cargos; se requiere SELECT en ambas.
+- Validado: php -l, git diff --check, Complementos/tests/anfitrion.php y
+  carga conjunta de utilidades reales del anfitrion con la verificacion de
+  cargos del modulo sobre SQLite. No se modifico el anfitrion.
+- Pendiente comprobar permisos y vistas en MySQL y el funcionamiento web con
+  el modulo instalado. El .htaccess del anfitrion protege Nucleo/util, pero
+  no declara proteccion para Configuracion/util; revisar antes de desplegar.
