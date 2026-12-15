@@ -75,8 +75,11 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
 
 $plataformas = [];
 $seleccion = [];
+$confirmarAcciones = true;
 try {
-    $plataformas = gestaloListarPlataformas(getGestaloPDO(), $idEmpresa);
+    $pdo = getGestaloPDO();
+    $confirmarAcciones = gestaloConfirmacionesHabilitadas($pdo, $idEmpresa);
+    $plataformas = gestaloListarPlataformas($pdo, $idEmpresa);
     if ($metodo === 'POST' && $error === '') {
         $seleccion = gestaloCompletarSeleccionPlataformas(
             gestaloValidarPlataformas($_POST['plataformas'] ?? [], $plataformas), $plataformas
@@ -193,7 +196,7 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
-<?php if ($error === '' && $plataformas): ?>
+<?php if ($error === '' && $plataformas && $confirmarAcciones): ?>
     <dialog id="dialogo-recarga-local" class="gestalo-dialogo" aria-labelledby="titulo-recarga-local" aria-describedby="pregunta-recarga-local">
         <h2 id="titulo-recarga-local">Cargar selección guardada</h2>
         <p id="pregunta-recarga-local">¿Deseas descartar los cambios sin guardar y cargar la selección guardada al abrir esta página?</p>
@@ -237,7 +240,7 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
         const botonRecargar = formularioElegir.querySelector('.cargar-guardadas');
         const dialogoRecarga = document.getElementById('dialogo-recarga-local');
         const avisoRecarga = document.getElementById('aviso-recarga-local');
-        if (typeof dialogoRecarga.showModal === 'function') {
+        if (dialogoRecarga && typeof dialogoRecarga.showModal === 'function') {
             const nombresSeleccion = condicion => casillasPlataformas.filter(condicion)
                 .map(casilla => casilla.closest('.opcion').querySelector('.nombre-plataforma').textContent.trim())
                 .join(', ') || 'Ninguna';

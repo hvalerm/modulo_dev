@@ -17,6 +17,21 @@ $pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nomb
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SESSION = ['csrf' => str_repeat('c', 64)];
 $csrf = $_SESSION['csrf'];
+verificarConfirmacion(gestaloConfirmacionesHabilitadas($pdo, 1),
+    'La confirmacion debe estar activada si la empresa no tiene preferencia guardada.');
+gestaloGuardarPreferenciaConfirmaciones($pdo, 1, false);
+verificarConfirmacion(!gestaloConfirmacionesHabilitadas($pdo, 1),
+    'No guarda la preferencia que desactiva confirmaciones.');
+$_POST = ['nombreInmueble' => 'Casa sin popup', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima'];
+$sinPopup = gestaloLeerDecision('inmueble_crear', 1, $csrf);
+verificarConfirmacion(gestaloConfirmarProcesamiento($sinPopup, $pdo, 'inmueble_crear', 1, 'Empresa')
+    && $sinPopup['confirmacionOmitida'] && $sinPopup['pendiente'] === null
+    && $sinPopup['datos']['nombreInmueble'] === 'Casa sin popup',
+    'Con confirmaciones desactivadas no omite el popup conservando los datos validados.');
+gestaloGuardarPreferenciaConfirmaciones($pdo, 1, true);
+verificarConfirmacion(gestaloConfirmacionesHabilitadas($pdo, 1),
+    'No guarda la preferencia que activa confirmaciones.');
+
 $casos = [
     'inmueble_crear' => ['nombreInmueble' => 'Casa nueva', 'direccionInmueble' => 'Calle nueva', 'zonaHoraria' => 'America/Lima', 'habilitado' => '1'],
     'alojamiento_crear' => ['idInmueble' => '1', 'nombreAlojamiento' => 'Habitación nueva', 'disponible' => '1', 'tipoMoneda' => 'PEN', 'precio' => '120.00'],

@@ -1,0 +1,89 @@
+Submenu u objetivo: Configuracion > Mis propiedades > Inmuebles > Crear
+Fecha: 2026-12-15
+
+Cambios realizados:
+- Se reemplazo el titulo fijo "Inmuebles de esta empresa" por "Inmuebles registrados de <nombreEmpresa>" en Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Crear/crear.php.
+- El nombre visible usa empresa['nombre_empresa'] con escape HTML.
+- Se actualizo Modulos/GESTALO/Configuracion/README.txt.
+
+Decisiones tomadas:
+- Se usa el nombre real de la empresa ya cargada por empresaModulo('GESTALO').
+- No se encontro una copia de vista previa activa para esta pagina en el repositorio actual.
+
+Validaciones ejecutadas:
+- PHP -l superado sin errores de sintaxis.
+- Se verifico el diff y la presencia del titulo dinamico.
+
+Estado actual:
+- Cambio de interfaz aplicado, documentado y validado.
+
+Solicitud adicional: bordes punteados para filtros en todo GESTALO.
+- Se aplica border-style: dotted a los campos de busqueda en el estilo
+  compartido de Configuracion/util/interacciones.php, preservando los
+  bordes de los demas campos.
+- Configuracion/README.txt documenta el estilo.
+- PHP -l y git diff --check sin errores.
+- En navegador se verificaron los bordes de filtros normales, plataformas,
+  dialogo y resultados cargados, incluidos los creados con JavaScript;
+  los campos normales conservan el borde solido y el filtro local funciona.
+- La validacion uso HTML representativo y el estilo y script reales; no
+  se inicio sesion ni se consultaron datos reales.
+
+Solicitud adicional en analisis: configurar las confirmaciones de GESTALO.
+- El usuario solicita propuestas antes de implementar y desea activarlas
+  inicialmente. No se ha modificado codigo ni base de datos para esta opcion.
+- Se revisaron confirmaciones.php, interacciones.php, el menu y el SQL oficial.
+  La confirmacion central valida datos y conserva estado; cancelar/anular
+  estancias y recargar plataformas tienen flujos adicionales.
+- El SQL oficial revisado no contiene una tabla de preferencias generales.
+  Crear o modificar tablas corresponde al agente responsable del esquema.
+- El usuario eligio preferencia por empresa, desactivar todas las
+  confirmaciones (incluso eliminar y descartar cambios) y permitir que solo
+  administradores modifiquen la preferencia. Inicialmente estara activada.
+- El SQL de empresas contiene cargos Administrador, Anfitrion y Personal,
+  asociados a cada cuenta por empresa. La validacion actual del anfitrion
+  comprueba acceso a empresa y modulo, pero no aplica autorizacion por cargo.
+- El usuario autorizo a Administrador y Anfitrion a cambiar la preferencia.
+  La autorizacion debe verificarse en el servidor para la empresa activa.
+- Propuesta: configuracion persistente por empresa, con valor activado si no
+  existe registro; una tabla nueva seria creada por el responsable del esquema
+  y GESTALO accederia mediante vistas o procedimientos.
+- Pendiente la indicacion del usuario para implementar y la definicion tecnica
+  de la interfaz de acceso a cargos en el anfitrion.
+- El usuario autorizo en esta ocasion modificar tablas del esquema y solicito
+  adaptar la aplicacion. La referencia oficial ahora contiene
+  configuracion_empresa (idEmpresa PK/FK, confirmarAcciones BOOLEAN DEFAULT 1
+  y CHECK 0/1) en gestalo_prod.sql, lineas 30-40.
+- Corroboracion actual: la tabla aparece en el SQL de referencia, pero
+  configuracion_empresa no tiene aun una vista en
+  Modulos/GESTALO/Nucleo/util/interfaces.sql. No se conecto a la base real;
+  su instalacion no se ha verificado.
+- La aplicacion aun no implementa la preferencia.
+- Nueva comprobacion: gestalo_prod.sql ya contiene la vista
+  vw_gestalo_configuracion_empresa; interfaces.sql aun no la incluye.
+  La existencia de la vista en la base de datos real no se ha verificado.
+- El usuario autorizo seguir con la implementacion.
+- Implementacion en curso: se agrego Preferencias > Confirmaciones, la
+  lectura/escritura por vista y procedimiento, la autorizacion servidor para
+  Administrador/Anfitrion y la omision central del popup al desactivarlo.
+  Se adaptaron Cancelar/Anular, cuyas acciones usan una segunda solicitud al
+  aceptar.
+- Se actualizaron interfaces.sql y gestalo_prod.sql con la vista y el
+  procedimiento. Se agregan pruebas y documentacion.
+- Pendiente revisar menu/HTML, ejecutar validaciones, probar procedimientos y
+  corregir segun resultados.
+
+Estado actual:
+- La referencia contiene la tabla y vista; interfaces.sql y gestalo_prod.sql
+  ahora incluyen la vista y sp_gestalo_guardar_confirmaciones_empresa.
+- La aplicacion y la pantalla de Preferencias > Confirmaciones quedaron
+  implementadas. El acceso de escritura esta restringido en servidor a
+  Administrador/Anfitrion vinculados y habilitados para la empresa.
+- Validaciones completadas: sintaxis PHP, git diff --check y
+  Complementos/tests/anfitrion.php (cargos, sesion y multiempresa).
+- La prueba MySQL tests/confirmaciones.php no se ejecuto: faltan
+  GESTALO_TEST_DB_PORT/USER/PASS. Tampoco se verifico la base de datos real.
+- Para instalaciones existentes, instalar solo los objetos que falten desde
+  interfaces.sql y otorgar SELECT sobre la vista y EXECUTE sobre el
+  procedimiento a la cuenta de aplicacion. El DEFINER requiere SELECT,
+  INSERT y UPDATE sobre configuracion_empresa.

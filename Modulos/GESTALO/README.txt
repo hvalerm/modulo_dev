@@ -32,6 +32,11 @@ principal del mismo nombre en minusculas y los archivos que solo usa ese
 acceso, como las fichas detalle.php. Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
+Configuracion > Preferencias > Confirmaciones guarda por empresa la opcion de
+mostrar confirmaciones; esta activada por defecto. Solo Administrador y
+Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
+acciones, sin omitir autorizacion ni validaciones; se conservan los dialogos
+que solicitan datos necesarios para completar la accion.
 Los listados filtrables de propiedades, personal y huespedes ofrecen ademas
 un filtro local si hay hasta 500 resultados cargados; la actualizacion y los
 filtros del servidor siguen disponibles para datos recientes u otros registros.
@@ -292,19 +297,25 @@ Instalacion
    existiendo y contar con los permisos requeridos sobre las tablas subyacentes,
    incluido el bloqueo de la empresa por el procedimiento.
    Conceder a la cuenta de aplicacion SELECT en vw_gestalo_empresas,
-   vw_gestalo_modulos, vw_gestalo_estancias y vw_gestalo_plataformas;
+   vw_gestalo_configuracion_empresa, vw_gestalo_modulos, vw_gestalo_estancias
+   y vw_gestalo_plataformas;
    SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas,
    vw_gestalo_empresas_plataformas_configuracion y en
    vw_gestalo_inmuebles, vw_gestalo_alojamientos y vw_gestalo_huespedes;
    SELECT, INSERT y UPDATE en vw_gestalo_personal; SELECT y UPDATE en
    vw_gestalo_personal_tarea; y EXECUTE en
-   sp_gestalo_bloquear_empresa y sp_gestalo_bloquear_plataformas. En una
+   sp_gestalo_bloquear_empresa, sp_gestalo_bloquear_plataformas y
+   sp_gestalo_guardar_confirmaciones_empresa. En una
    instalacion que ya tenga interfaces anteriores, instalar solo las vistas
    y procedimientos que falten, incluidas vw_gestalo_huespedes y
    vw_gestalo_empresas_plataformas_configuracion, vw_gestalo_personal y
    vw_gestalo_personal_tarea, sin repetir
-   objetos existentes. No conceder acceso directo a tablas GESTALO
-   ni permitirlo por permisos globales o de toda la base. El anfitrion
+   objetos existentes; agregar tambien la vista de configuracion de empresa
+   y el procedimiento para guardar confirmaciones cuando falten. El DEFINER
+   de la vista necesita SELECT sobre configuracion_empresa y el DEFINER del
+   procedimiento necesita SELECT, INSERT y UPDATE. No conceder acceso directo
+   a tablas GESTALO ni permitirlo por permisos globales o de toda la base.
+   El anfitrion
    conserva sus permisos y controles propios. Las vistas no reemplazan la
    autorizacion ni los filtros de la aplicacion por empresa.
    Si ya existe vw_gestalo_personal sin habilitado, actualizar solamente esa

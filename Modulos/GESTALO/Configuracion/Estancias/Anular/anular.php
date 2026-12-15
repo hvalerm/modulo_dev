@@ -32,6 +32,7 @@ $idEstancia = isset($_POST['idEstancia'])
     : null;
 $seleccionada = null;
 $anulables = [];
+$ejecutarAccion = $confirmacion['aceptada'];
 
 try {
     $pdo = getGestaloPDO();
@@ -59,10 +60,13 @@ try {
                 $error = 'Esta estancia ya no se puede anular. Solo se permiten estancias en curso o finalizadas.';
                 $seleccionada = null;
             } else {
-                gestaloConfirmarProcesamiento($confirmacion, $pdo, 'estancias_anular', $idEmpresa, $nombreEmpresa);
+                $ejecutarAccion = gestaloConfirmarProcesamiento(
+                    $confirmacion, $pdo, 'estancias_anular', $idEmpresa, $nombreEmpresa
+                );
             }
         }
-    } elseif ($confirmacion['aceptada']) {
+    }
+    if ($ejecutarAccion) {
         $idConfirmado = filter_var(
             $confirmacion['datos']['idEstancia'] ?? null,
             FILTER_VALIDATE_INT,

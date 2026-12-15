@@ -2,10 +2,18 @@
 -- Requiere la base empresas en el mismo servidor y una cuenta instaladora
 -- con SELECT sobre sus tablas modulos y empresas_modulos.
 -- Las vistas no sustituyen la autorizacion y el filtrado por empresa.
+-- El DEFINER de la vista requiere SELECT; el del procedimiento requiere
+-- SELECT, INSERT y UPDATE sobre configuracion_empresa.
+-- Conceder EXECUTE en sp_gestalo_guardar_confirmaciones_empresa para modificar
+-- la preferencia sin acceso directo a la tabla.
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas AS
 SELECT idEmpresa
 FROM empresas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_configuracion_empresa AS
+SELECT idEmpresa, confirmarAcciones
+FROM configuracion_empresa;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_modulos AS
 SELECT em.idEmpresa, em.habilitado, em.licenciaExpira, m.nombreModulo
@@ -75,5 +83,21 @@ BEGIN
     FROM empresas
     WHERE idEmpresa = p_idEmpresa
     FOR UPDATE;
+END$$
+
+CREATE PROCEDURE sp_gestalo_guardar_confirmaciones_empresa(
+    IN p_idEmpresa INT,
+    IN p_confirmarAcciones BOOLEAN
+)
+SQL SECURITY DEFINER
+BEGIN
+    IF p_idEmpresa IS NULL OR p_idEmpresa < 1
+        OR p_confirmarAcciones IS NULL OR p_confirmarAcciones NOT IN (0, 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La configuracion de confirmaciones no es valida.';
+    END IF;
+
+    INSERT INTO configuracion_empresa (idEmpresa, confirmarAcciones)
+    VALUES (p_idEmpresa, p_confirmarAcciones)
+    ON DUPLICATE KEY UPDATE confirmarAcciones = p_confirmarAcciones;
 END$$
 DELIMITER ;

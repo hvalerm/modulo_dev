@@ -229,7 +229,7 @@ if ($error !== '' || $errorTabla !== '') {
     </form>
     <hr class="separador">
     <section aria-labelledby="tituloInmuebles">
-        <h2 id="tituloInmuebles">Inmuebles de esta empresa</h2>
+        <h2 id="tituloInmuebles">Inmuebles registrados de <?= $h($empresa['nombre_empresa']) ?></h2>
         <p>Filtra los registros y selecciona Actualizar inmuebles para recargar la tabla.</p>
         <?php if ($errorTabla !== ''): ?>
             <p class="aviso error" role="alert"><?= $h($errorTabla) ?></p>

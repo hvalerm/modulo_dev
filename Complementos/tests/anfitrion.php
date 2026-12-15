@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../util/Seguridad/verificar.php';
+require_once __DIR__ . '/../util/Seguridad/modulos.php';
 
 $renderOriginal = getenv('RENDER');
 $servidorOriginal = $_SERVER;
@@ -26,10 +27,21 @@ try {
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE cuentas (idCuenta INTEGER, habilitado INTEGER)');
 $pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER, nombreEmpresa TEXT, habilitado INTEGER)');
-$pdo->exec('CREATE TABLE empresas_cuentas (idCuenta INTEGER, idEmpresa INTEGER)');
-$pdo->exec("INSERT INTO cuentas VALUES (1, 1), (2, 0), (3, 1), (4, 1)");
+$pdo->exec('CREATE TABLE cargos (idCargo INTEGER, nombreCargo TEXT, estado INTEGER)');
+$pdo->exec('CREATE TABLE empresas_cuentas (idCuenta INTEGER, idEmpresa INTEGER, idCargo INTEGER, habilitado INTEGER)');
+$pdo->exec("INSERT INTO cuentas VALUES (1, 1), (2, 0), (3, 1), (4, 1), (7, 1)");
 $pdo->exec("INSERT INTO empresas VALUES (1, 'Empresa', 1), (2, 'Otra', 1), (3, 'Deshabilitada', 0)");
-$pdo->exec('INSERT INTO empresas_cuentas VALUES (1, 1), (2, 1), (3, 1), (3, 2), (4, 3)');
+$pdo->exec("INSERT INTO cargos VALUES (1, 'Administrador', 1), (2, 'Anfitrion', 1), (3, 'Personal', 1), (4, 'Administrador', 0)");
+$pdo->exec('INSERT INTO empresas_cuentas VALUES (1, 1, 1, 1), (2, 1, 3, 1), (3, 1, 2, 1), (3, 2, 2, 1), (4, 3, 1, 1), (8, 1, 3, 1), (6, 1, 4, 1), (7, 1, 1, 0)');
+
+if (!cuentaPuedeAdministrarConfirmacionesGestalo($pdo, 1, 1)
+    || !cuentaPuedeAdministrarConfirmacionesGestalo($pdo, 3, 2)
+    || cuentaPuedeAdministrarConfirmacionesGestalo($pdo, 8, 1)
+    || cuentaPuedeAdministrarConfirmacionesGestalo($pdo, 6, 1)
+    || cuentaPuedeAdministrarConfirmacionesGestalo($pdo, 7, 1)) {
+    throw new RuntimeException('No aplica correctamente los cargos y el vínculo habilitado para la preferencia.');
+}
+echo "Pruebas de permisos de preferencia: correctas.\n";
 
 if ((int) empresaUnicaCuenta($pdo, 1)['id_empresa'] !== 1) {
     throw new RuntimeException('No reconoce la empresa habilitada.');

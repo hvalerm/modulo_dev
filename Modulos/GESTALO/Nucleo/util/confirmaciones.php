@@ -5,7 +5,8 @@ require_once __DIR__ . '/plataformas.php';
 
 function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): array
 {
-    $estado = ['aceptada' => false, 'cancelada' => false, 'pendiente' => null, 'error' => '', 'sinCambios' => false];
+    $estado = ['aceptada' => false, 'cancelada' => false, 'confirmacionOmitida' => false,
+        'pendiente' => null, 'error' => '', 'sinCambios' => false];
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'
         || (!isset($_POST['gestalo_decision']) && !isset($_POST['gestalo_token']))) {
         return $estado;
@@ -41,6 +42,23 @@ function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): arra
     $estado['antes'] = $registro['antes'];
     $estado['detalles'] = $registro['detalles'];
     return $estado;
+}
+
+function gestaloConfirmacionesHabilitadas(PDO $pdo, int $idEmpresa): bool
+{
+    $stmt = $pdo->prepare(
+        'SELECT confirmarAcciones FROM vw_gestalo_configuracion_empresa WHERE idEmpresa = ?'
+    );
+    $stmt->execute([$idEmpresa]);
+    $valor = $stmt->fetchColumn();
+    return $valor === false || (bool) $valor;
+}
+
+function gestaloGuardarPreferenciaConfirmaciones(PDO $pdo, int $idEmpresa, bool $habilitada): void
+{
+    $stmt = $pdo->prepare('CALL sp_gestalo_guardar_confirmaciones_empresa(?, ?)');
+    $stmt->execute([$idEmpresa, $habilitada ? 1 : 0]);
+    $stmt->closeCursor();
 }
 
 function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa, ?array $plataformaActual = null): array
@@ -665,6 +683,14 @@ function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion,
             throw new DomainException('Los datos cambiaron desde la confirmación. Revisa y solicita nuevamente la acción.');
         }
         $estado['sinCambios'] = $preparada['sinCambios'];
+        return true;
+    }
+    if (!gestaloConfirmacionesHabilitadas($pdo, $idEmpresa)) {
+        $estado['datos'] = $preparada['datos'];
+        $estado['antes'] = $preparada['antes'];
+        $estado['detalles'] = $preparada['detalles'];
+        $estado['sinCambios'] = $preparada['sinCambios'];
+        $estado['confirmacionOmitida'] = true;
         return true;
     }
     foreach ($_SESSION['gestalo_confirmaciones'] ?? [] as $token => $registro) {

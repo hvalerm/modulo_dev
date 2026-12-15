@@ -30,6 +30,9 @@ Configuracion/
       elegir.php
     Configurar/
       configurar.php
+  Preferencias/
+    Confirmaciones/
+      confirmaciones.php
   MiPersonal/
     Crear/
       crear.php
@@ -84,12 +87,16 @@ servidor; busca sin distinguir mayusculas ni acentos y muestra cuantas filas
 coinciden. Los filtros y el boton de actualizacion del servidor se mantienen
 para consultar otros registros o cambios recientes. Con mas de 500 filas o sin
 JavaScript se conservan solo los controles del servidor.
+Los campos de busqueda de filtros del modulo tienen borde punteado, incluidos
+los filtros de listas, selectores y dialogos. Los demas campos conservan su
+estilo.
 
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre
 el registro correcto; las tablas informativas no agregan campos ocultos.
 
-Crear, habilitar/deshabilitar, guardar datos y eliminar requieren confirmacion previa.
+Crear, habilitar/deshabilitar, guardar datos y eliminar muestran confirmacion
+previa cuando la preferencia de la empresa esta activada.
 Nucleo/util/confirmaciones.php valida sin escribir y conserva los datos y los
 detalles en la sesion mediante un token aleatorio de un solo uso, vinculado
 a la accion y empresa. El token expira en diez minutos. Aceptar vuelve a
@@ -109,12 +116,21 @@ Con JavaScript habilitado, si el envio de una accion de GESTALO sigue pendiente
 despues de un segundo, se muestra el aviso azul «Procesando, por favor espere...».
 Los envios interceptados para mostrar una confirmacion no activan el aviso
 hasta aceptar.
+Preferencias > Confirmaciones configura por empresa si se muestran esos popups.
+La opcion esta activada si la empresa aun no tiene una fila de configuracion.
+Solo Administrador y Anfitrion pueden cambiarla; el servidor comprueba el cargo
+activo vinculado a la empresa. Desactivarla no evita validaciones ni permisos.
+Los dialogos que recogen datos necesarios para completar una accion, como la
+reasignacion de tareas o el inmueble destino, siguen apareciendo. Cargar la
+seleccion guardada de plataformas tampoco pide confirmacion cuando la opcion
+esta desactivada.
 
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
 guardados y permite ir a crear un alojamiento para ese inmueble. El formulario
 tambien lista los inmuebles de la empresa con filtros por nombre, direccion y
-zona horaria.
+zona horaria. El titulo inferior muestra «Inmuebles registrados de» seguido del
+nombre de la empresa actual.
 
 MisPropiedades/Alojamientos/Crear/crear.php es el formulario compartido por el acceso de
 Configuracion > Mis propiedades > Alojamientos > Crear y por el boton en el detalle del inmueble.

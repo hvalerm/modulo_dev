@@ -32,6 +32,7 @@ $idEstancia = isset($_POST['idEstancia'])
     : null;
 $seleccionada = null;
 $cancelables = [];
+$ejecutarAccion = $confirmacion['aceptada'];
 
 try {
     $pdo = getGestaloPDO();
@@ -59,10 +60,13 @@ try {
                 $error = 'Esta reserva ya no es cancelable. Solo se permiten reservas futuras con fechas previstas completas.';
                 $seleccionada = null;
             } else {
-                gestaloConfirmarProcesamiento($confirmacion, $pdo, 'estancias_cancelar', $idEmpresa, $nombreEmpresa);
+                $ejecutarAccion = gestaloConfirmarProcesamiento(
+                    $confirmacion, $pdo, 'estancias_cancelar', $idEmpresa, $nombreEmpresa
+                );
             }
         }
-    } elseif ($confirmacion['aceptada']) {
+    }
+    if ($ejecutarAccion) {
         $idConfirmado = filter_var(
             $confirmacion['datos']['idEstancia'] ?? null,
             FILTER_VALIDATE_INT,
