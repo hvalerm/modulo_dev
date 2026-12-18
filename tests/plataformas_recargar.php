@@ -11,6 +11,7 @@ $pdo = new PDO('sqlite::memory:', null, null, [
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
 $pdo->exec('CREATE TABLE vw_gestalo_empresas (idEmpresa INTEGER)');
+$pdo->exec('CREATE TABLE vw_gestalo_configuracion_empresa (idEmpresa INTEGER, confirmarAcciones INTEGER)');
 $pdo->exec('CREATE TABLE vw_gestalo_plataformas (idPlataforma INTEGER, nombrePlataforma TEXT)');
 $pdo->exec('CREATE TABLE vw_gestalo_empresas_plataformas (idEmpresa INTEGER, idPlataforma INTEGER, habilitado INTEGER)');
 $pdo->exec("INSERT INTO vw_gestalo_empresas VALUES (1), (2)");

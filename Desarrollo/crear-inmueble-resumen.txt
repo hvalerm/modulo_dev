@@ -673,3 +673,21 @@ Continuacion: pestanas de Mis estancias (2026-12-18)
   los filtros, el dialogo y el historial de navegacion.
 - Pendiente: verificar en el anfitrion con una sesion real; no hubo cambios
   en la base de datos.
+
+Continuacion: pestanas de Mis plataformas (2026-12-18)
+- El usuario solicita un acceso directo con Seleccionar y Configurar.
+  Se deben conservar la seleccion, confirmaciones, Directo de solo lectura y
+  el recorrido de plataformas nuevas o pendientes.
+- Investigacion: cada pestaña utiliza formularios y operaciones propios;
+  el recorrido usa una cola de sesion. Se conservaran sus rutas y el flujo.
+- Implementacion: acceso directo y pestanas Seleccionar/Configurar que
+  conservan rutas y embed. Al cambiar se recarga la pagina y se solicita
+  confirmar si hay cambios sin guardar; sin JavaScript se advierte la perdida.
+  Durante una cola se bloquea el cambio hasta finalizarla u omitir cada paso.
+- Validacion: pruebas SQLite de pendientes, recarga y menu, prueba JavaScript
+  de cambios sin guardar, sintaxis y git diff --check correctos. En navegador
+  con datos ficticios se comprobo el aviso y que cancelar conserva la casilla.
+  Los fixtures SQLite de pendientes y recarga carecian de la vista de
+  preferencias; se agrego para ejecutar esas pruebas existentes.
+- Pendiente: comprobar el recorrido en el anfitrion con una sesion real;
+  no se ha cambiado ni consultado la base real.

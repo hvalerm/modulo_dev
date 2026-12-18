@@ -1,10 +1,25 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/pestanas_plataformas.php';
 
 function comprobarPendientes(bool $condicion, string $mensaje): void
 {
     if (!$condicion) throw new RuntimeException($mensaje);
 }
+
+ob_start();
+gestaloMostrarPestanasPlataformas(17, true, 'seleccionar');
+$pestanas = ob_get_clean();
+comprobarPendientes(str_contains($pestanas, '<span aria-current="page">Seleccionar</span>')
+    && str_contains($pestanas, '../Configurar/configurar.php?empresa=17&amp;embed=1'),
+    'Las pestañas no conservan la empresa, embed o la pestaña seleccionada.');
+ob_start();
+gestaloMostrarPestanasPlataformas(17, false, 'configurar', true);
+$pestanasFlujo = ob_get_clean();
+comprobarPendientes(str_contains($pestanasFlujo, '<span aria-disabled="true">Seleccionar</span>')
+    && str_contains($pestanasFlujo, 'Omitir por ahora')
+    && str_contains($pestanasFlujo, '<span aria-current="page">Configurar</span>'),
+    'El recorrido debe mantener Configurar activo y evitar abandonar la cola.');
 
 class PDOPendientes extends PDO
 {
@@ -39,6 +54,7 @@ $pdo = new PDOPendientes('sqlite::memory:', null, null, [
 ]);
 $pdo->exec('CREATE TABLE vw_gestalo_plataformas (idPlataforma INTEGER, nombrePlataforma TEXT)');
 $pdo->exec('CREATE TABLE vw_gestalo_empresas (idEmpresa INTEGER)');
+$pdo->exec('CREATE TABLE vw_gestalo_configuracion_empresa (idEmpresa INTEGER, confirmarAcciones INTEGER)');
 $pdo->exec('INSERT INTO vw_gestalo_empresas VALUES (1)');
 $pdo->exec('CREATE TABLE vw_gestalo_empresas_plataformas (idEmpresa INTEGER, idPlataforma INTEGER, habilitado INTEGER)');
 $pdo->exec('CREATE TABLE vw_gestalo_empresas_plataformas_configuracion (

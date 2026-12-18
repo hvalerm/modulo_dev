@@ -98,6 +98,12 @@ comprobarNombreUnidad($accesoListarEstancias[0] === 'Mis estancias' && $accesoLi
     && $accesoListarEstancias[2] === '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php'
     && is_file(__DIR__ . '/../' . substr($accesoListarEstancias[2], 3)),
     'Mis estancias debe abrir directamente el listado.');
+$accesoPlataformas = $menuConfiguracion['configuracion'][1][5];
+comprobarNombreUnidad($accesoPlataformas[0] === 'Mis plataformas' && $accesoPlataformas[1] === null
+    && $accesoPlataformas[3] === 'plataformas'
+    && $accesoPlataformas[2] === '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php'
+    && is_file(__DIR__ . '/../' . substr($accesoPlataformas[2], 3)),
+    'Mis plataformas debe abrir directamente Seleccionar.');
 $pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES
     (201, 1, 2, 'Deshabilitado', 0, 0, '', 'PEN', '10.00', 0),
     (202, 1, $idDeshabilitado, 'Inmueble deshabilitado', 1, 1, '', 'PEN', '10.00', 0),

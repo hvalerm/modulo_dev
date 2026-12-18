@@ -25,7 +25,6 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoEstancias = GESTALO_ICONO_CALENDARIO;
     $iconoConfirmar = $iconoHabilitar;
     $iconoCancelar = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5.6 13.6L16.2 17 12 12.8 7.8 17l-1.4-1.4 4.2-4.2-4.2-4.2L7.8 5.8 12 10l4.2-4.2 1.4 1.4-4.2 4.2z';
-    $iconoElegir = 'M4 4h16v16H4zm3 7 3 3 7-7 1.4 1.4L10 17l-4.4-4.6z';
     $iconoPreferencias = 'M4 4h16v2H4zm0 7h16v2H4zm0 7h16v2H4zM7 2v6H5V2zm8 7v6h-2V9zm-6 7v6H7v-6z';
     $iconoCategoriaCrear = 'M3 5h11l7 7-9 9-9-9zm4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 3v2h2v2h2v-2h-2v-2z';
     $iconoCategoriaEditar = 'M3 5h11l7 7-9 9-9-9zm4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 7 4-4 2 2-4 4-2 .5z';
@@ -131,10 +130,7 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Mi Personal', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php', 'personal', $iconoPersonal],
             ['Mis huéspedes', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php', 'huesped', $iconoHuesped],
             ['Mis estancias', null, '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php', 'estancias', $iconoEstancias],
-            ['Mis plataformas', [
-                ['Elegir', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'elegir', $iconoElegir],
-                ['Configurar', null, '../Modulos/GESTALO/Configuracion/Plataformas/Configurar/configurar.php', 'configurar', $iconoConfiguracion],
-            ], null, 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
+            ['Mis plataformas', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
             ['Inventario', [
                 ['Crear categoría', null, null, 'crear-categoria', $iconoCategoriaCrear],
                 ['Editar categoría', null, null, 'eliminar-categoria', $iconoCategoriaEditar],

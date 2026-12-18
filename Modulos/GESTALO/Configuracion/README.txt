@@ -199,7 +199,13 @@ gestalo.empresas. Cada pagina privada valida requerirSesion(), la empresa y la
 habilitacion exacta de GESTALO mediante empresaModulo('GESTALO'). Las paginas
 embebidas conservan embed=1 en sus enlaces y redirecciones.
 
-Mis plataformas > Elegir usa Plataformas/Elegir/elegir.php, muestra el catalogo
+Mis plataformas es un acceso directo a las pestanas Seleccionar y Configurar,
+que cargan las paginas existentes y conservan empresa y embed. Cambiar de
+pestana recarga la pagina. Con JavaScript se pregunta antes de descartar
+cambios sin guardar; sin JavaScript se advierte de esa perdida. El cambio
+de pestana esta deshabilitado durante el recorrido hasta terminarlo o usar
+Omitir por ahora en cada plataforma.
+Mis plataformas > Seleccionar usa Plataformas/Elegir/elegir.php, muestra el catalogo
 global y permite marcar o
 desmarcar varias plataformas para la empresa. Guardar exige confirmacion;
 cancelar no escribe. Las seleccionadas nuevas se vinculan habilitadas y las

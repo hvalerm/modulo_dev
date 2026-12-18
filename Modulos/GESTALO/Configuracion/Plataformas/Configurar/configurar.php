@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../util/pestanas_plataformas.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -154,7 +155,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Configurar plataforma | GESTALO</title>
+    <title>Mis plataformas | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -179,8 +180,9 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p>Configuración › Mis plataformas</p>
     <div class="gestalo-flujo-superior">
-        <h1>Configurar plataforma</h1>
+        <h1>Mis plataformas</h1>
         <?php if ($flujoActivo && $idPlataforma !== null && $idPlataforma !== false): ?>
             <form method="post">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
@@ -201,6 +203,13 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         <p class="gestalo-mensaje-bienvenida"><strong>¡Tus plataformas ya están guardadas!</strong> Puedes configurarlas ahora y aprovechar cada oportunidad con tranquilidad. Si prefieres hacerlo después, también estará esperando por ti.</p>
     <?php endif; ?>
     <p class="contexto-empresa">Configurando plataformas de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <?php gestaloMostrarPestanasPlataformas(
+        $idEmpresa,
+        ($_GET['embed'] ?? null) === '1',
+        'configurar',
+        $flujoActivo && $idPlataforma !== null && $idPlataforma !== false
+            && $colaPlataformas && (int) $colaPlataformas[0] === $idPlataforma
+    ); ?>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if (!$flujoActivo): ?>
     <form method="get">
@@ -227,7 +236,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             <p>La configuración de Directo es de solo lectura.</p>
             <?php if ($actual['configuracion'] === null): ?><p>Directo no tiene configuración registrada. Contacta al administrador.</p><?php endif; ?>
         <?php endif; ?>
-        <form method="post">
+        <form id="form-configurar" method="post" data-gestalo-edicion-pendiente="<?= $metodo === 'POST' ? '1' : '0' ?>">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="idPlataforma" value="<?= $h($idPlataforma) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -379,6 +388,10 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             }
         }
         activarCampos();
+        const formularioConfiguracion = document.getElementById('form-configurar');
+        if (formularioConfiguracion) {
+            formularioConfiguracion.dataset.gestaloEstadoInicial = new URLSearchParams(new FormData(formularioConfiguracion)).toString();
+        }
     };
 
     const cargar = async (destino, agregarHistorial, solicitud) => {

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../util/pestanas_plataformas.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -114,7 +115,7 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Elegir plataformas | GESTALO</title>
+    <title>Mis plataformas | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -149,8 +150,10 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <h1>Elegir plataformas</h1>
+    <p>Configuración › Mis plataformas</p>
+    <h1>Mis plataformas</h1>
     <p class="contexto-empresa">Realizando cambios a empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <?php gestaloMostrarPestanasPlataformas($idEmpresa, ($_GET['embed'] ?? null) === '1', 'seleccionar'); ?>
     <p>Selecciona las plataformas que utiliza esta empresa.</p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>

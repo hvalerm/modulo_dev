@@ -124,7 +124,12 @@ Configuracion/util/tarifa.php comparte los controles entre los cuatro formulario
 Tras crear un alojamiento se conservan moneda y precio visibles y bloqueados.
 Nuevo alojamiento tambien vacia esos campos.
 
-Configuracion > Mis plataformas > Elegir permite seleccionar varias plataformas
+Configuracion > Mis plataformas abre las pestanas Seleccionar y Configurar.
+Cada pestana carga su pagina sin perder empresa ni modo embebido. Si hay
+cambios sin guardar, cambiar de pestana solicita confirmar que se descarten;
+sin JavaScript se advierte que se perderan. Durante el recorrido de
+configuracion se debe finalizar u omitir las plataformas antes de cambiar.
+Seleccionar permite elegir varias plataformas
 del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
 confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
 El filtro por nombre y su tacho SVG no modifican las plataformas seleccionadas.
@@ -157,7 +162,7 @@ no admite datos de pago. La referencia no debe contener tarjeta ni CVV y
 muestra ejemplos ficticios para la plataforma seleccionada.
 Los registros existentes duplicados requieren revision administrativa.
 Directo se muestra en modo de solo lectura y no admite cambios desde el modulo.
-En Elegir, su casilla esta deshabilitada y su estado existente se conserva.
+En Seleccionar, su casilla esta deshabilitada y su estado existente se conserva.
 
 Actualizar datos de inmuebles permite filtrar los nombres del combo y cargar
 un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
