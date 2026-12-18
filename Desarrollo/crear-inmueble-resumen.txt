@@ -572,6 +572,12 @@ Continuacion: orden de Preferencias (2026-12-18)
   Confirmaciones. Se actualizaron contratos y prueba del orden; falta validar.
 - Prueba del menu, sintaxis PHP y git diff --check correctos.
 
+Continuacion: divisores en Mis propiedades (2026-12-18)
+- Se agregaron separadores del anfitrion despues de Confirmar y Ocupados en
+  el menu principal de GESTALO, sin crear accesos. Falta validar el menu.
+- Pruebas de menu y reservas SQLite, sintaxis PHP y git diff --check
+  correctos. Los separadores usan el marcador nativo del anfitrion.
+
 Consulta sobre migraciones:
 - Los ultimos cambios de menus y listados no requieren migracion nueva.
   Los cambios anteriores de horarios y reservas pueden requerir tres

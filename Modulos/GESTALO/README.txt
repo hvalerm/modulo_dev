@@ -315,6 +315,7 @@ lista de alojamientos en caso contrario; la tabla indica el tipo. Conserva la
 empresa y el modo embebido al navegar.
 Debajo de Listar, Confirmar abre el acceso existente de Mis estancias para
 confirmar reservas pendientes de la empresa.
+El menu incluye lineas divisoras despues de Confirmar y despues de Ocupados.
 
 Cada alojamiento abre un calendario: las noches de estancias reservadas o
 en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar

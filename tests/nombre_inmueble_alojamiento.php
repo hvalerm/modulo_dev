@@ -52,6 +52,11 @@ comprobarNombreUnidad(array_column(gestaloListarInmuebles($pdo, 1, '', '', '', t
     'Los filtros administrativos de inmuebles no respetan empresa, texto o estado.');
 $construirMenu = require __DIR__ . '/../Modulos/GESTALO/menuLateral.php';
 $menuConfiguracion = $construirMenu(['idModulo' => 1, 'nombreModulo' => 'GESTALO', 'idEmpresa' => 0], '');
+$menuPropiedades = $menuConfiguracion['principal'][2][1][1];
+comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
+    && $menuPropiedades[3][0] === 'Disponibles' && $menuPropiedades[4][0] === 'Ocupados'
+    && $menuPropiedades[5] === '-',
+    'Mis propiedades debe separar Confirmar y Ocupados de los elementos siguientes.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);
