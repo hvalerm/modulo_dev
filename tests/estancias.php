@@ -25,9 +25,10 @@ function probarConsultasEstancias(PDO $pdo): void
 }
 
 $sqlite = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$sqlite->exec('CREATE TABLE estancias (idEstancia INTEGER, idEmpresa INTEGER, idAlojamiento INTEGER, idHuespedTitular INTEGER, previstoCheckIn TEXT, previstoCheckOut TEXT, checkIn TEXT, checkOut TEXT, estado TEXT, "Alojamiento no disponible" TEXT DEFAULT \'incorrecto\', "" TEXT DEFAULT \'incorrecto\')');
+$sqlite->exec('CREATE TABLE estancias (idEstancia INTEGER, idEmpresa INTEGER, idAlojamiento INTEGER, idHuespedTitular INTEGER, previstoCheckIn TEXT, previstoCheckOut TEXT, checkIn TEXT, checkOut TEXT, estado TEXT, precioNoche TEXT, monedaReserva TEXT, totalReserva TEXT, modalidadCancelacion TEXT, valorCancelacion TEXT, montoCancelacion TEXT, estadoCobroCancelacion TEXT, "Alojamiento no disponible" TEXT DEFAULT \'incorrecto\', "" TEXT DEFAULT \'incorrecto\')');
 $sqlite->exec('CREATE VIEW vw_gestalo_estancias AS SELECT * FROM estancias');
-$sqlite->exec('CREATE TABLE vw_gestalo_alojamientos (idEmpresa INTEGER, idAlojamiento INTEGER, nombreAlojamiento TEXT)');
+$sqlite->exec('CREATE TABLE vw_gestalo_alojamientos (idEmpresa INTEGER, idAlojamiento INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT)');
+$sqlite->exec('CREATE TABLE vw_gestalo_inmuebles (idEmpresa INTEGER, idInmueble INTEGER, zonaHoraria TEXT)');
 $sqlite->exec('CREATE TABLE vw_gestalo_huespedes (idEmpresa INTEGER, idHuesped INTEGER, nombres TEXT, apellidos TEXT)');
 probarConsultasEstancias($sqlite);
 

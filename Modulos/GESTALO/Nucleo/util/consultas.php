@@ -35,6 +35,14 @@ function gestaloValidarDatosInmueble(int $idEmpresa, string $nombre, string $dir
     return [$nombre, $direccion, $zonaHoraria];
 }
 
+function gestaloValidarHoraInmueble(string $valor, string $etiqueta): string
+{
+    if (!preg_match('/\A(?:[01][0-9]|2[0-3]):[0-5][0-9](?::00)?\z/', $valor)) {
+        throw new InvalidArgumentException('Indica una hora válida de ' . $etiqueta . '.');
+    }
+    return substr($valor, 0, 5) . ':00';
+}
+
 function gestaloComprobarNombreInmueble(PDO $pdo, int $idEmpresa, string $nombre, ?int $idExcluir = null): void
 {
     // Para escribir, el llamador bloquea primero la empresa dentro de su transaccion.
@@ -69,12 +77,17 @@ function gestaloCrearInmueble(
     string $nombre,
     string $direccion,
     string $zonaHoraria,
+    string $horaEntrada,
+    string $horaSalida,
     bool $habilitado = true,
     ?array $alojamiento = null
 ): int
 {
     [$nombre, $direccion, $zonaHoraria] = gestaloValidarDatosInmueble($idEmpresa, $nombre, $direccion, $zonaHoraria);
+    $horaEntrada = gestaloValidarHoraInmueble($horaEntrada, 'entrada');
+    $horaSalida = gestaloValidarHoraInmueble($horaSalida, 'salida');
     if ($alojamiento !== null) {
+        $alojamiento['nombre'] = $nombre;
         $alojamiento = gestaloValidarDatosAlojamientoUnico($alojamiento);
     }
     $pdo->beginTransaction();
@@ -84,10 +97,10 @@ function gestaloCrearInmueble(
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre);
 
         $stmt = $pdo->prepare(
-            'INSERT INTO vw_gestalo_inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento)
-             VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO vw_gestalo_inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, horaEntrada, horaSalida, habilitado, esAlojamiento)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$idEmpresa, $nombre, $direccion, $zonaHoraria, $habilitado ? 1 : 0, $alojamiento !== null ? 1 : 0]);
+        $stmt->execute([$idEmpresa, $nombre, $direccion, $zonaHoraria, $horaEntrada, $horaSalida, $habilitado ? 1 : 0, $alojamiento !== null ? 1 : 0]);
         $idInmueble = (int) $pdo->lastInsertId();
         if ($alojamiento !== null) {
             gestaloInsertarAlojamiento($pdo, $idEmpresa, $idInmueble, $alojamiento['nombre'],
@@ -130,13 +143,17 @@ function gestaloDatosEdicionInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, 
 
 function gestaloActualizarInmueble(
     PDO $pdo, int $idEmpresa, int $idInmueble, string $nombre, string $direccion, string $zonaHoraria,
+    string $horaEntrada, string $horaSalida,
     ?array $alojamiento = null, ?array $confirmados = null
 ): void {
     [$nombre, $direccion, $zonaHoraria] = gestaloValidarDatosInmueble($idEmpresa, $nombre, $direccion, $zonaHoraria);
+    $horaEntrada = gestaloValidarHoraInmueble($horaEntrada, 'entrada');
+    $horaSalida = gestaloValidarHoraInmueble($horaSalida, 'salida');
     if ($idInmueble < 1) {
         throw new InvalidArgumentException('El inmueble indicado no es válido.');
     }
     if ($alojamiento !== null) {
+        $alojamiento['nombre'] = $nombre;
         $alojamiento = gestaloValidarDatosAlojamientoUnico($alojamiento);
     }
     $pdo->beginTransaction();
@@ -151,10 +168,10 @@ function gestaloActualizarInmueble(
         }
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre, $idInmueble);
         $stmt = $pdo->prepare(
-            'UPDATE vw_gestalo_inmuebles SET nombreInmueble = ?, direccionInmueble = ?, zonaHoraria = ?
+            'UPDATE vw_gestalo_inmuebles SET nombreInmueble = ?, direccionInmueble = ?, zonaHoraria = ?, horaEntrada = ?, horaSalida = ?
              WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
         );
-        $stmt->execute([$nombre, $direccion, $zonaHoraria, $idEmpresa, $idInmueble]);
+        $stmt->execute([$nombre, $direccion, $zonaHoraria, $horaEntrada, $horaSalida, $idEmpresa, $idInmueble]);
         if ($alojamiento !== null) {
             $stmt = $pdo->prepare('UPDATE vw_gestalo_alojamientos
                 SET nombreAlojamiento = ?, descripcion = ?, disponible = ?, habilitado = ?, tipoMoneda = ?, precio = ?
@@ -205,7 +222,7 @@ function gestaloListarInmuebles(PDO $pdo, int $idEmpresa, string $nombre = '', s
 function gestaloBuscarInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, bool $bloquear = false): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento, eliminado
+        'SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, horaEntrada, horaSalida, habilitado, esAlojamiento, eliminado
          FROM vw_gestalo_inmuebles WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
         . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
     );
@@ -234,7 +251,7 @@ function gestaloCambiarHabilitadoInmueble(PDO $pdo, int $idEmpresa, int $idInmue
     }
 }
 
-function gestaloListarInmueblesNoEliminados(PDO $pdo, int $idEmpresa): array
+function gestaloListarInmueblesNoEliminados(PDO $pdo, int $idEmpresa, bool $soloHabilitados = false): array
 {
     if ($idEmpresa < 1) {
         throw new InvalidArgumentException('La empresa indicada no es válida.');
@@ -243,8 +260,9 @@ function gestaloListarInmueblesNoEliminados(PDO $pdo, int $idEmpresa): array
     $stmt = $pdo->prepare(
         'SELECT idInmueble, nombreInmueble, habilitado, esAlojamiento
          FROM vw_gestalo_inmuebles
-         WHERE idEmpresa = ? AND eliminado = 0
-         ORDER BY nombreInmueble, idInmueble'
+         WHERE idEmpresa = ? AND eliminado = 0'
+         . ($soloHabilitados ? ' AND habilitado = 1' : '')
+         . ' ORDER BY nombreInmueble, idInmueble'
     );
     $stmt->execute([$idEmpresa]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -273,6 +291,13 @@ function gestaloValidarNombreAlojamiento(string $nombre): string
         throw new InvalidArgumentException('Completa un nombre de alojamiento válido.');
     }
     return $nombre;
+}
+
+function gestaloComprobarNombreAlojamientoUnico(array $alojamiento, string $nombre): void
+{
+    if ((int) $alojamiento['inmuebleEsAlojamiento'] === 1 && $nombre !== $alojamiento['nombreInmueble']) {
+        throw new DomainException('El nombre del alojamiento debe ser el del inmueble. Cambia el nombre desde Actualizar inmueble.');
+    }
 }
 
 function gestaloValidarDescripcionAlojamiento(string $descripcion): string
@@ -398,6 +423,11 @@ function gestaloActualizarAlojamiento(
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
         gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble, $idAlojamiento);
+        $actual = gestaloBuscarDatosAlojamiento($pdo, $idEmpresa, $idAlojamiento, true);
+        if ($actual === null) {
+            throw new DomainException('El alojamiento no existe, fue eliminado o no pertenece a esta empresa.');
+        }
+        gestaloComprobarNombreAlojamientoUnico($actual, $nombre);
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_alojamientos SET idInmueble = ?, nombreAlojamiento = ?, disponible = ?, habilitado = ?,
                 descripcion = COALESCE(?, descripcion), tipoMoneda = COALESCE(?, tipoMoneda), precio = COALESCE(?, precio)
@@ -479,6 +509,24 @@ function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null): array
+{
+    $items = [];
+    foreach ($inmuebles as $inmueble) {
+        if ((int) $inmueble['habilitado'] !== 1) {
+            continue;
+        }
+        $idInmueble = (int) $inmueble['idInmueble'];
+        $items[] = [
+            $inmueble['nombreInmueble'], null,
+            '../Modulos/GESTALO/Nucleo/inmueble.php?id=' . $idInmueble
+                . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
+            'inmueble-' . $idInmueble, GESTALO_ICONO_INMUEBLE,
+        ];
+    }
+    return $items;
+}
+
 function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
 {
     $grupos = ['disponibles' => [], 'ocupados' => []];
@@ -514,8 +562,8 @@ function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
 function gestaloBuscarAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamiento): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT a.idAlojamiento, a.nombreAlojamiento, a.disponible,
-                i.nombreInmueble, i.zonaHoraria
+        'SELECT a.idAlojamiento, a.nombreAlojamiento, a.disponible, a.precio, a.tipoMoneda,
+                i.nombreInmueble, i.zonaHoraria, i.horaEntrada, i.horaSalida
          FROM vw_gestalo_alojamientos a
          INNER JOIN vw_gestalo_inmuebles i
              ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
@@ -559,10 +607,10 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
         }
         $diaInicio = $inicio->setTimezone($zona)->format('Y-m-d');
         $diaFin = $fin->setTimezone($zona)->format('Y-m-d');
-        if ($diaFin <= $diaInicio) {
-            throw new UnexpectedValueException('Una estancia activa no ocupa al menos una noche.');
-        }
-        $reservas[] = ['inicio' => $diaInicio, 'fin' => $diaFin];
+        $reservas[] = [
+            'inicio' => $diaInicio, 'fin' => $diaFin,
+            'inicioUTC' => $inicio->getTimestamp(), 'finUTC' => $fin->getTimestamp(),
+        ];
     }
     return $reservas;
 }
@@ -837,18 +885,7 @@ function gestaloCrearHuesped(PDO $pdo, int $idEmpresa, array $datos): int
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
-        $stmt = $pdo->prepare(
-            'INSERT INTO vw_gestalo_huespedes
-             (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
-              fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'
-        );
-        $stmt->execute([
-            $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
-            $datos['numeroDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
-            $datos['telefono'], $datos['correo'], $datos['direccion'],
-        ]);
-        $idHuesped = (int) $pdo->lastInsertId();
+        $idHuesped = gestaloInsertarHuesped($pdo, $idEmpresa, $datos);
         $pdo->commit();
         return $idHuesped;
     } catch (Throwable $e) {
@@ -857,6 +894,22 @@ function gestaloCrearHuesped(PDO $pdo, int $idEmpresa, array $datos): int
         }
         throw $e;
     }
+}
+
+function gestaloInsertarHuesped(PDO $pdo, int $idEmpresa, array $datos): int
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO vw_gestalo_huespedes
+         (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+          fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'
+    );
+    $stmt->execute([
+        $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
+        $datos['numeroDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
+        $datos['telefono'], $datos['correo'], $datos['direccion'],
+    ]);
+    return (int) $pdo->lastInsertId();
 }
 
 function gestaloActualizarHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, array $datos): void

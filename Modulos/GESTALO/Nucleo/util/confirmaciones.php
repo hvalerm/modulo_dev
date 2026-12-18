@@ -2,6 +2,7 @@
 require_once __DIR__ . '/consultas.php';
 require_once __DIR__ . '/eliminaciones.php';
 require_once __DIR__ . '/plataformas.php';
+require_once __DIR__ . '/reservas.php';
 
 function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, int $idEmpresa): bool
 {
@@ -107,17 +108,73 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     $identificacion = [];
     $estadoInmueble = null;
     switch ($accion) {
+        case 'reserva_crear':
+            $idAlojamiento = $entero('idAlojamiento');
+            $actual = gestaloDatosReserva($pdo, $idEmpresa, $idAlojamiento, $_POST);
+            $datos = [
+                'idAlojamiento' => (string) $idAlojamiento,
+                'fechaEntrada' => $texto('fechaEntrada'), 'fechaSalida' => $texto('fechaSalida'),
+                'tipoHuesped' => $actual['modo'],
+            ];
+            if ($actual['modo'] === 'existente') {
+                $datos['idHuesped'] = (string) $actual['huesped']['idHuesped'];
+                $datos['estadoVetado'] = (string) (int) $actual['huesped']['vetado'];
+            } else {
+                foreach ($actual['huesped'] as $campo => $valor) {
+                    $datos[$campo] = $valor ?? '';
+                }
+            }
+            $zona = new DateTimeZone($actual['inmueble']['zonaHoraria']);
+            $fechaLocal = static fn(string $utc): string => (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
+                ->setTimezone($zona)->format('d/m/Y H:i');
+            $detalles = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                ['etiqueta' => 'Inmueble', 'nuevo' => $actual['inmueble']['nombreInmueble']],
+                ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['alojamiento']['nombreAlojamiento']],
+                ['etiqueta' => 'Entrada prevista', 'nuevo' => $fechaLocal($actual['inicio']) . ' (' . $zona->getName() . ')'],
+                ['etiqueta' => 'Salida prevista', 'nuevo' => $fechaLocal($actual['fin']) . ' (' . $zona->getName() . ')'],
+                ['etiqueta' => 'Precio por noche', 'nuevo' => $actual['alojamiento']['tipoMoneda'] . ' ' . $actual['importe']['precio']],
+                ['etiqueta' => 'Noches', 'nuevo' => (string) $actual['importe']['noches']],
+                ['etiqueta' => 'Total de la reserva', 'nuevo' => $actual['alojamiento']['tipoMoneda'] . ' ' . $actual['importe']['total']],
+                ['etiqueta' => 'Huésped titular', 'nuevo' => trim($actual['huesped']['nombres'] . ' ' . $actual['huesped']['apellidos'])
+                    . ' — ' . $actual['huesped']['tipoDocumento'] . ' ' . $actual['huesped']['numeroDocumento']],
+            ];
+            if ($actual['modo'] === 'existente' && (int) $actual['huesped']['vetado'] === 1) {
+                $detalles[] = ['etiqueta' => 'Advertencia', 'nuevo' => 'Huésped vetado: estás registrando una reserva para una persona marcada como vetada.', 'advertencia' => true];
+            }
+            return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Guardar reserva',
+                'detalles' => $detalles, 'sinCambios' => false];
+        case 'estancias_cancelar':
+            $idEstancia = $entero('idEstancia');
+            $actual = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia);
+            if ($actual === null || !gestaloReservaCancelable($actual)) {
+                throw new DomainException('Solo se pueden cancelar reservas sin check-in cuya salida prevista no haya pasado.');
+            }
+            $cargo = gestaloCalcularCancelacion($actual, $_POST);
+            $datos = [
+                'idEstancia' => (string) $idEstancia,
+                'modalidadCancelacion' => $cargo['modalidadCancelacion'],
+                'valorCancelacion' => $cargo['valorCancelacion'] ?? '',
+                'estadoCobro' => $cargo['estadoCobroCancelacion'] ?? '',
+            ];
+            $detalles = [
+                ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                ['etiqueta' => 'Total de la reserva', 'nuevo' => $actual['monedaReserva'] . ' ' . $actual['totalReserva']],
+                ['etiqueta' => 'Modalidad', 'nuevo' => $cargo['modalidadCancelacion']],
+                ...($cargo['valorCancelacion'] !== null ? [['etiqueta' => 'Valor indicado', 'nuevo' =>
+                    $cargo['valorCancelacion'] . ($cargo['modalidadCancelacion'] === 'porcentaje' ? ' %' : ' ' . $actual['monedaReserva'])]] : []),
+                ['etiqueta' => 'Cargo de cancelación', 'nuevo' => $actual['monedaReserva'] . ' ' . $cargo['montoCancelacion']],
+                ['etiqueta' => 'Estado del cobro', 'nuevo' => $cargo['estadoCobroCancelacion'] ?? 'No se cobra'],
+            ];
+            return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Cancelar reserva', 'detalles' => $detalles, 'sinCambios' => false];
         case 'estancias_modificar':
         case 'estancias_confirmar':
-        case 'estancias_cancelar':
         case 'estancias_anular':
             $idEstancia = $entero('idEstancia');
             $actual = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia);
             if ($actual === null) {
                 throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
-            }
-            if ($accion === 'estancias_cancelar' && !gestaloReservaCancelable($actual)) {
-                throw new DomainException('Solo se pueden cancelar reservas futuras con fechas previstas completas.');
             }
             if ($accion === 'estancias_anular' && !gestaloEstanciaAnulable($actual)) {
                 throw new DomainException('Solo se pueden anular estancias en curso o finalizadas.');
@@ -138,12 +195,19 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $antes = [
                     'previstoCheckIn' => $actual['previstoCheckIn'], 'previstoCheckOut' => $actual['previstoCheckOut'],
                     'checkIn' => $actual['checkIn'], 'checkOut' => $actual['checkOut'],
+                    'precioNoche' => $actual['precioNoche'], 'monedaReserva' => $actual['monedaReserva'],
+                    'totalReserva' => $actual['totalReserva'], 'zonaHoraria' => $actual['zonaHoraria'],
                 ];
                 $despues = [
                     'previstoCheckIn' => $datos['previstoCheckIn'] ?: null,
                     'previstoCheckOut' => $datos['previstoCheckOut'] ?: null,
                     'checkIn' => $datos['checkIn'] ?: null,
                     'checkOut' => $datos['checkOut'] ?: null,
+                    'precioNoche' => $actual['precioNoche'], 'monedaReserva' => $actual['monedaReserva'],
+                    'totalReserva' => gestaloTotalTrasModificarEstancia($actual, [
+                        'previstoCheckIn' => $datos['previstoCheckIn'] ?: null,
+                        'previstoCheckOut' => $datos['previstoCheckOut'] ?: null,
+                    ]), 'zonaHoraria' => $actual['zonaHoraria'],
                 ];
                 $detalles = [
                     ['etiqueta' => 'Estancia', 'nuevo' => (string) $idEstancia],
@@ -152,12 +216,15 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     ['etiqueta' => 'Check-in real', 'anterior' => $antes['checkIn'] ?: 'No definido', 'nuevo' => $despues['checkIn'] ?: 'No definido'],
                     ['etiqueta' => 'Check-out real', 'anterior' => $antes['checkOut'] ?: 'No definido', 'nuevo' => $despues['checkOut'] ?: 'No definido'],
                 ];
+                if ($actual['totalReserva'] !== null) {
+                    $detalles[] = ['etiqueta' => 'Total de la reserva (' . $actual['monedaReserva'] . ')',
+                        'anterior' => $antes['totalReserva'], 'nuevo' => $despues['totalReserva']];
+                }
                 return ['datos' => $datos, 'antes' => $antes, 'titulo' => 'Modificar estancia',
                     'detalles' => $detalles, 'sinCambios' => $antes === $despues];
             }
             $acciones = [
                 'estancias_confirmar' => ['titulo' => 'Confirmar reserva', 'estado' => 'en curso', 'datos' => []],
-                'estancias_cancelar' => ['titulo' => 'Cancelar reserva', 'estado' => 'cancelada', 'datos' => []],
                 'estancias_anular' => ['titulo' => 'Anular estancia', 'estado' => 'anulada', 'datos' => []],
             ];
             $configuracion = $acciones[$accion];
@@ -171,10 +238,6 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     ['etiqueta' => 'Estancia', 'nuevo' => (string) $idEstancia],
                     ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
                     ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
-                    ...($accion === 'estancias_cancelar' ? [
-                        ['etiqueta' => 'Previsto check-in', 'nuevo' => $actual['previstoCheckIn']],
-                        ['etiqueta' => 'Previsto check-out', 'nuevo' => $actual['previstoCheckOut']],
-                    ] : []),
                     ...($accion === 'estancias_anular' ? [
                         ['etiqueta' => 'Check-in real', 'nuevo' => $actual['checkIn'] ?: 'No registrado'],
                         ['etiqueta' => 'Check-out real', 'nuevo' => $actual['checkOut'] ?: 'Aún no registrado'],
@@ -417,8 +480,12 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             [$nombre, $direccion, $zona] = gestaloValidarDatosInmueble(
                 $idEmpresa, $texto('nombreInmueble'), $texto('direccionInmueble'), $texto('zonaHoraria')
             );
-            $datos = ['nombreInmueble' => $nombre, 'direccionInmueble' => $direccion, 'zonaHoraria' => $zona];
-            $etiquetas = ['nombreInmueble' => 'Nombre', 'direccionInmueble' => 'Dirección', 'zonaHoraria' => 'Zona horaria'];
+            $entrada = gestaloValidarHoraInmueble($texto('horaEntrada'), 'entrada');
+            $salida = gestaloValidarHoraInmueble($texto('horaSalida'), 'salida');
+            $datos = ['nombreInmueble' => $nombre, 'direccionInmueble' => $direccion, 'zonaHoraria' => $zona,
+                'horaEntrada' => $entrada, 'horaSalida' => $salida];
+            $etiquetas = ['nombreInmueble' => 'Nombre', 'direccionInmueble' => 'Dirección', 'zonaHoraria' => 'Zona horaria',
+                'horaEntrada' => 'Hora de entrada', 'horaSalida' => 'Hora de salida'];
             if ($accion === 'inmueble_actualizar') {
                 $id = $entero('idInmueble');
                 if (array_key_exists('esAlojamiento', $_POST)) {
@@ -434,7 +501,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $antes['esAlojamiento'] = (string) $registro['esAlojamiento'];
                 if ($estadoInmueble['alojamiento'] !== null) {
                     $unico = $estadoInmueble['alojamiento'];
-                    $datos['nombreAlojamiento'] = gestaloValidarNombreAlojamiento($texto('nombreAlojamiento'));
+                    $datos['nombreAlojamiento'] = $nombre;
                     $datos['descripcionAlojamiento'] = gestaloValidarDescripcionAlojamiento($texto('descripcionAlojamiento'));
                     $datos['tipoMonedaAlojamiento'] = gestaloValidarTipoMoneda($texto('tipoMonedaAlojamiento'));
                     $datos['precioAlojamiento'] = gestaloValidarPrecio($texto('precioAlojamiento'));
@@ -462,7 +529,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $etiquetas['esAlojamiento'] = 'Es también un alojamiento';
                 if ($check('esAlojamiento') === '1') {
                     $datos['esAlojamiento'] = '1';
-                    $datos['nombreAlojamiento'] = gestaloValidarNombreAlojamiento($texto('nombreAlojamiento'));
+                    $datos['nombreAlojamiento'] = $nombre;
                     $datos['descripcionAlojamiento'] = gestaloValidarDescripcionAlojamiento($texto('descripcionAlojamiento'));
                     $datos['tipoMonedaAlojamiento'] = gestaloValidarTipoMoneda($texto('tipoMonedaAlojamiento'));
                     $datos['precioAlojamiento'] = gestaloValidarPrecio($texto('precioAlojamiento'));
@@ -549,6 +616,9 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             }
             gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble,
                 $accion === 'alojamiento_actualizar' ? $id : null);
+            if ($accion === 'alojamiento_actualizar') {
+                gestaloComprobarNombreAlojamientoUnico($registro, $nombre);
+            }
             $despues = [
                 'nombreAlojamiento' => $nombre, 'idInmueble' => (string) $idInmueble,
                 'disponible' => $datos['disponible'] ?? '0', 'habilitado' => $datos['habilitado'] ?? '0',

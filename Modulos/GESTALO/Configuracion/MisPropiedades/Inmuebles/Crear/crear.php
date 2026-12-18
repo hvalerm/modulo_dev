@@ -25,10 +25,11 @@ $confirmacion = gestaloLeerDecision('inmueble_crear', $idEmpresa, $csrf);
 $nombre = is_string($_POST['nombreInmueble'] ?? null) ? $_POST['nombreInmueble'] : '';
 $direccion = is_string($_POST['direccionInmueble'] ?? null) ? $_POST['direccionInmueble'] : '';
 $zonaHoraria = is_string($_POST['zonaHoraria'] ?? null) ? $_POST['zonaHoraria'] : 'America/Lima';
+$horaEntrada = is_string($_POST['horaEntrada'] ?? null) ? $_POST['horaEntrada'] : '';
+$horaSalida = is_string($_POST['horaSalida'] ?? null) ? $_POST['horaSalida'] : '';
 $habilitado = $metodo !== 'POST' || ($_POST['habilitado'] ?? null) === '1';
 $habilitadoValido = !array_key_exists('habilitado', $_POST) || $_POST['habilitado'] === '1';
 $esAlojamiento = ($_POST['esAlojamiento'] ?? null) === '1';
-$nombreAlojamiento = is_string($_POST['nombreAlojamiento'] ?? null) ? $_POST['nombreAlojamiento'] : '';
 $descripcionAlojamiento = is_string($_POST['descripcionAlojamiento'] ?? null) ? $_POST['descripcionAlojamiento'] : '';
 $tipoMonedaAlojamiento = is_string($_POST['tipoMonedaAlojamiento'] ?? null) ? $_POST['tipoMonedaAlojamiento'] : '';
 $precioAlojamiento = is_string($_POST['precioAlojamiento'] ?? null) ? $_POST['precioAlojamiento'] : '';
@@ -79,9 +80,11 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                     $nombre,
                     $direccion,
                     $zonaHoraria,
+                    $horaEntrada,
+                    $horaSalida,
                     $habilitado,
                     $esAlojamiento ? [
-                        'nombre' => $nombreAlojamiento, 'descripcion' => $descripcionAlojamiento,
+                        'descripcion' => $descripcionAlojamiento,
                         'tipoMoneda' => $tipoMonedaAlojamiento, 'precio' => $precioAlojamiento,
                         'disponible' => $disponibleAlojamiento, 'habilitado' => $habilitadoAlojamiento,
                     ] : null
@@ -194,6 +197,11 @@ if ($error !== '' || $errorTabla !== '') {
         <label for="zonaHoraria">Zona horaria</label>
         <input id="zonaHoraria" name="zonaHoraria" type="text" list="zonasHorarias" maxlength="64" required
                placeholder="Ej.: America/Guayaquil" value="<?= $h($zonaHoraria) ?>">
+        <label for="horaEntrada">Hora de entrada</label>
+        <input id="horaEntrada" name="horaEntrada" type="time" required value="<?= $h(substr($horaEntrada, 0, 5)) ?>">
+        <label for="horaSalida">Hora de salida</label>
+        <input id="horaSalida" name="horaSalida" type="time" required value="<?= $h(substr($horaSalida, 0, 5)) ?>">
+        <p>Los horarios corresponden a la zona horaria del inmueble.</p>
         <label class="check" for="habilitado">
             <input id="habilitado" name="habilitado" type="checkbox" value="1" <?= $habilitado ? 'checked' : '' ?>>
             Habilitado
@@ -205,9 +213,7 @@ if ($error !== '' || $errorTabla !== '') {
         </label>
         <fieldset id="camposAlojamiento">
             <legend>Alojamiento del inmueble completo</legend>
-            <p>El inmueble completo se alquila como una sola unidad. Su único alojamiento se creará junto con él.</p>
-            <label for="nombreAlojamiento">Nombre del alojamiento</label>
-            <input id="nombreAlojamiento" name="nombreAlojamiento" type="text" maxlength="100" value="<?= $h($nombreAlojamiento) ?>">
+            <p>El inmueble completo se alquila como una sola unidad. Su alojamiento tendrá el mismo nombre.</p>
             <label for="descripcionAlojamiento">Descripción del alojamiento</label>
             <textarea id="descripcionAlojamiento" name="descripcionAlojamiento" maxlength="2500" rows="4"><?= $h($descripcionAlojamiento) ?></textarea>
             <?php gestaloCamposTarifa($tipoMonedaAlojamiento, $precioAlojamiento, 'Alojamiento', false, false); ?>
@@ -288,11 +294,9 @@ if ($error !== '' || $errorTabla !== '') {
 (() => {
     const esAlojamiento = document.getElementById('esAlojamiento');
     const campos = document.getElementById('camposAlojamiento');
-    const nombre = document.getElementById('nombreAlojamiento');
     const actualizar = () => {
         campos.style.display = esAlojamiento.checked ? 'block' : 'none';
         campos.disabled = !esAlojamiento.checked;
-        nombre.required = esAlojamiento.checked;
         document.getElementById('tipoMonedaAlojamiento').required = esAlojamiento.checked;
         document.getElementById('precioAlojamiento').required = esAlojamiento.checked;
     };

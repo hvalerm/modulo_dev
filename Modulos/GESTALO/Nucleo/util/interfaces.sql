@@ -1,6 +1,7 @@
 -- Instalacion unica sobre el esquema GESTALO existente. No crea ni altera tablas.
 -- Requiere la base empresas en el mismo servidor y una cuenta instaladora
 -- con SELECT sobre sus tablas modulos y empresas_modulos.
+-- Requiere las columnas inmuebles.horaEntrada y horaSalida.
 -- Las vistas no sustituyen la autorizacion y el filtrado por empresa.
 -- El DEFINER de la vista requiere SELECT; el del procedimiento requiere
 -- SELECT, INSERT y UPDATE sobre configuracion_empresa.
@@ -22,7 +23,7 @@ INNER JOIN empresas.modulos m ON m.idModulo = em.idModulo;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_inmuebles AS
 SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria,
-       habilitado, esAlojamiento, eliminado, fechaEliminacion
+       horaEntrada, horaSalida, habilitado, esAlojamiento, eliminado, fechaEliminacion
 FROM inmuebles;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_alojamientos AS
@@ -34,7 +35,8 @@ FROM alojamientos;
 -- actualizar_vw_gestalo_estancias.sql en vez de volver a ejecutar este archivo.
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias AS
 SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn,
-       previstoCheckOut, checkIn, checkOut, estado
+       previstoCheckOut, checkIn, checkOut, precioNoche, monedaReserva, totalReserva,
+       modalidadCancelacion, valorCancelacion, montoCancelacion, estadoCobroCancelacion, estado
 FROM estancias;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_plataformas AS

@@ -1,6 +1,25 @@
 Submenu u objetivo: Configuracion > Mis propiedades > Inmuebles > Crear
 Fecha: 2026-12-15
 
+Solicitud 2026-12-17: Mis propiedades > Listar.
+- Se revisaron el menu, la consulta de inmuebles, la pagina existente de
+  alojamientos y los README. La vista previa se retiro; solo existe la copia
+  desplegable. Listar reutilizara la pagina existente de cada inmueble.
+- Se creo Nucleo/listar.php y se agrego el acceso antes de Disponibles.
+  Lista inmuebles habilitados no eliminados de la empresa, incluidos vacios,
+  e indica cuales son alojamiento; cada enlace abre Nucleo/inmueble.php, que
+  tambien muestra esa indicacion y conserva la navegacion al calendario.
+  Se actualizo el README del modulo.
+- Pruebas: tests\nombre_inmueble_alojamiento.php con SQLite y PHP -l de los
+  archivos cambiados, correctos; git diff --check correcto. La pagina del
+  navegador compartido es una simulacion anterior y no contiene este cambio.
+  Se evaluaron las plantillas PHP reales con autenticacion simulada y SQLite:
+  tabla, indicacion de tipo, enlaces, empresa, embed, inmueble vacio y
+  exclusion de inhabilitados y empresa ajena. Se probo el orden del menu y
+  las URL para una empresa y multiempresa, tambien con datos simulados.
+  Pendiente verificar el flujo en el anfitrion despues de copiar el modulo;
+  no se ha modificado la instalacion de C:\xampp\htdocs\OpenDoors_V2.
+
 Cambios realizados:
 - Se reemplazo el titulo fijo "Inmuebles de esta empresa" por "Inmuebles registrados de <nombreEmpresa>" en Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Crear/crear.php.
 - El nombre visible usa empresa['nombre_empresa'] con escape HTML.
@@ -100,3 +119,99 @@ Compatibilidad con anfitrion C:\xampp\htdocs\OpenDoors_V2:
 - Pendiente comprobar permisos y vistas en MySQL y el funcionamiento web con
   el modulo instalado. El .htaccess del anfitrion protege Nucleo/util, pero
   no declara proteccion para Configuracion/util; revisar antes de desplegar.
+
+Solicitud posterior: redisenar Mis propiedades con Disponibles, Ocupados e
+inmuebles; abrir alojamientos, calendario y registro de estancia con huesped
+existente o nuevo. El usuario solicita propuestas, sin implementar aun.
+Actualmente el menu usa la bandera disponible y el calendario solo permite
+seleccionar fechas de forma informativa, sin guardar reservas ni huesped.
+Falta acordar criterios de ocupacion, horarios y flujo de registro.
+- El usuario aclaro: Disponibles y Ocupados deben ofrecer accesos a
+  alojamientos; salida y entrada pueden coincidir el mismo dia. Al registrar
+  se crea una reserva, con horas previstas configuradas por inmueble. La
+  disponibilidad depende del intervalo real resultante de fechas y horas,
+  no de bloquear indiscriminadamente el dia completo. Aun no se implementa.
+- Para guardar reservas el usuario solicita registrar los horarios de entrada
+  y salida al crear el inmueble. La tabla inmuebles del SQL oficial no tiene
+  campos para horarios; otro agente gestiona la estructura de tablas. Falta
+  acordar el tratamiento de inmuebles existentes y disponer del esquema.
+- El usuario decidio que los inmuebles existentes queden sin horario hasta
+  configurarlo, y que los cambios no modifiquen horas de reservas guardadas.
+  Solicito una propuesta exacta para el responsable del esquema. No hay
+  agentes en segundo plano visibles en esta sesion.
+- El usuario solicita que el alojamiento unico use el nombre del inmueble y
+  aclara que no hay registros anteriores. Se adaptan creacion, edicion y
+  confirmacion; la validacion impide renombrarlo por separado. Sin migracion.
+  Validado con tests/nombre_inmueble_alojamiento.php en SQLite, pruebas del
+  anfitrion, sintaxis PHP y git diff --check. Las pruebas MySQL no se ejecutan:
+  faltan variables GESTALO_TEST_DB_PORT/USER/PASS y Docker no esta disponible.
+- El usuario indico que este agente se encarga de la estructura de horarios.
+  Se agregaron columnas horaEntrada/horaSalida al SQL oficial y a la vista,
+  con migracion separada para instalaciones existentes. No se ejecuto SQL
+  en ninguna base. Crear, editar, detalle y confirmaciones capturan horas
+  locales por inmueble y actualizan la vista. Los horarios son obligatorios
+  al guardar, pero los inmuebles anteriores pueden permanecer sin configurar.
+- El usuario autorizo actualizar tambien los disparadores de auditoria para
+  registrar los horarios. La migracion requiere respaldo, comparar definiciones
+  y detener escrituras: el reemplazo DROP/CREATE no es atomico.
+- Validado: pruebas SQLite de creacion, edicion, confirmacion, horas invalidas,
+  inmuebles sin horario y conservacion de estancias; pruebas del anfitrion,
+  sintaxis PHP, diff check y coincidencia de vistas/disparadores SQL.
+  Las pruebas MySQL siguen bloqueadas por falta de configuracion de una base
+  aislada. El calendario aun no guarda reservas ni utiliza los horarios.
+- El usuario solicita seleccionar las dos fechas del calendario en cualquier
+  orden: la anterior sera check-in y la posterior check-out. Se mantienen los
+  controles de fechas pasadas, solapamientos y check-out exclusivo. Validado
+  en navegador con ambos ordenes, fechas iguales, solapamiento, limite de
+  reserva, fechas pasadas y seleccion inversa entre meses y anos. Se agrego
+  tests/calendario.js, ejecutable con Node.js, para comprobar estos casos.
+  El calendario sigue siendo informativo: aun no guarda reservas.
+- El usuario solicita actualizar la barra al crear inmuebles o alojamientos y
+  eligio mostrar inmuebles directamente en Mis propiedades, incluso sin
+  alojamientos. Antes solo se agrupaban en Disponibles/Ocupados.
+  Se agregaron enlaces directos a inmuebles habilitados, pagina de alojamientos
+  y actualizacion del menu tras altas embebidas, sin recargar el formulario.
+  Validados en navegador simulado: actualizacion, empresa, grupo abierto y
+  aviso al fallar; pruebas SQLite de inmuebles vacios y excluidos y sintaxis
+  PHP. No se verifico extremo a extremo con anfitrion y MySQL reales: la base
+  aislada de prueba carece de variables de conexion. No se modifico el
+  anfitrion instalado; copiar el modulo completo para desplegar.
+- El usuario solicita implementar el guardado de reservas desde el calendario,
+  con huesped existente o nuevo y horarios del inmueble. Aclaro que se puede
+  reservar para hoy aunque haya pasado la hora prevista de entrada; permite
+  seleccionar huespedes vetados, con advertencia roja visible y en el resumen
+  de confirmacion cuando este activado. En desarrollo: guardado transaccional,
+  verificaciones de disponibilidad y zona horaria, calendario y formulario de
+  huesped; faltan pruebas, revision de casos limite y actualizar contratos.
+- El usuario autorizo cancelar reservas sin check-in hasta la salida prevista
+  y solicito preguntar si se cobra por cancelacion y cuanto, en porcentaje o
+  monto. El esquema actual no guarda el total acordado de la reserva ni cargos
+  o pagos por cancelacion; tampoco define la periodicidad del precio del
+  alojamiento. No alterar todavia el flujo de cancelacion ni simular un cobro;
+  falta acordar base del porcentaje, registro frente a pago y esquema.
+- El usuario autorizo el esquema necesario: precio por noche congelado y total
+  igual a noches por precio al reservar; si cambian las fechas previstas se
+  recalcula con el precio guardado. No hay reservas anteriores. Al cancelar se
+  elige gratuita, total, monto parcial o porcentaje; un cargo puede quedar
+  pendiente o registrarse como cobrado. No se gestionan devoluciones.
+- Se adapto codigo y SQL de referencia para conservar importes y detalle de
+  cancelacion; se agrego actualizar_reservas_importes.sql para instalaciones
+  existentes. No se ejecuto SQL. En curso: validar migracion, restricciones,
+  redondeo, interfaz, pruebas y documentacion; no desplegar aun.
+Continuacion reservas y cancelaciones:
+- Las vistas y los tres disparadores de estancias de la migracion coinciden
+  con el SQL de referencia (ignorando saltos de linea). La vista tambien
+  coincide con interfaces.sql. No se ha ejecutado DDL en ninguna base.
+- Se actualizaron los README del modulo y Configuracion con los importes,
+  cancelacion, historial, ausencia de pagos automaticos y precauciones de
+  migracion. El script antiguo de vista no se debe ejecutar despues.
+- En el equipo solo se detecto MariaDB 10.4 y Docker no esta disponible;
+  falta una base MySQL 8.4 aislada autorizada para validar la migracion.
+- Validacion: reservas y estancias SQLite y sintaxis PHP pasan; confirmaciones
+  MySQL no se pudo ejecutar por faltar las tres variables de base de prueba.
+  git diff --check pasa. Se ampliaron pruebas de total del calendario y de
+  redondeo y limite de cargos. Node no esta en PATH; ejecutar JavaScript con
+  ELECTRON_RUN_AS_NODE=1 y el Code.exe instalado en AppData\Local\Programs.
+- Navegador con formulario simulado y los scripts finales: seleccion inversa,
+  total, aviso de vetado y cambio a huesped nuevo funcionan. No sustituye una
+  prueba del anfitrion real ni la validacion visual completa de cancelacion.

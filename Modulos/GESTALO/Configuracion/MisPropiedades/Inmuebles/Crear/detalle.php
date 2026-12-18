@@ -87,6 +87,8 @@ $urlAlojamiento = '../../Alojamientos/Crear/crear.php?' . http_build_query([
             <dt>Nombre</dt><dd><?= $h($inmueble['nombreInmueble']) ?></dd>
             <dt>Dirección</dt><dd><?= $h($inmueble['direccionInmueble']) ?></dd>
             <dt>Zona horaria</dt><dd><?= $h($inmueble['zonaHoraria']) ?></dd>
+            <dt>Hora de entrada</dt><dd><?= $inmueble['horaEntrada'] === null ? 'Sin configurar' : $h(substr($inmueble['horaEntrada'], 0, 5)) ?></dd>
+            <dt>Hora de salida</dt><dd><?= $inmueble['horaSalida'] === null ? 'Sin configurar' : $h(substr($inmueble['horaSalida'], 0, 5)) ?></dd>
             <dt>Habilitado</dt><dd><?= (int) $inmueble['habilitado'] === 1 ? 'Sí' : 'No' ?></dd>
             <dt>Es también un alojamiento</dt><dd><?= (int) $inmueble['esAlojamiento'] === 1 ? 'Sí' : 'No' ?></dd>
         </dl>
@@ -105,5 +107,8 @@ $urlAlojamiento = '../../Alojamientos/Crear/crear.php?' . http_build_query([
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones(null, $creado && $error === '' ? 'El inmueble se creó correctamente.' : ''); ?>
+<?php if ($creado && ($_GET['embed'] ?? null) === '1'): ?>
+<script>window.parent.postMessage({tipo: 'gestalo-propiedades-actualizadas', empresa: <?= $idEmpresa ?>}, window.location.origin);</script>
+<?php endif; ?>
 </body>
 </html>

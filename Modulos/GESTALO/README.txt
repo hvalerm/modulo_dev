@@ -59,14 +59,19 @@ nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a
 la empresa validada por el anfitrion. Antes, esa empresa debe tener su fila
 de correspondencia en gestalo.empresas. El nombre no puede repetirse dentro
 de la misma empresa. Las zonas se seleccionan de los
-identificadores de zona horaria disponibles en PHP. Debajo del formulario
+identificadores de zona horaria disponibles en PHP. Las horas de entrada y
+salida son obligatorias al crear, tienen precision de minutos y se interpretan
+en la zona horaria del inmueble. Se pueden editar sin modificar horas de
+estancias ya guardadas. Si un inmueble existente no tiene horarios, se deben
+configurar en Actualizar datos. Debajo del formulario
 se muestra el listado de inmuebles de esa empresa; se puede filtrar por
 nombre, direccion y zona horaria y recargarlo con Actualizar inmuebles.
 La casilla Habilitado controla el estado guardado. Tras crear el inmueble se
 abre su ficha con los datos y el acceso Crear alojamiento para este inmueble.
 El check Es tambien un alojamiento empieza desmarcado. Al marcarlo aparecen
-nombre del alojamiento, descripcion (hasta 2500 caracteres), Disponible y
-Habilitado del alojamiento. Se guarda esAlojamiento=1 y ambos registros
+descripcion (hasta 2500 caracteres), Disponible y Habilitado del alojamiento.
+El alojamiento unico toma el nombre del inmueble y lo actualiza junto con el;
+su nombre no puede editarse por separado. Se guarda esAlojamiento=1 y ambos registros
 en una sola transaccion, previa confirmacion de todos los datos. Un fallo
 revierte ambos. La ficha muestra el alojamiento unico, sin ofrecer crear otro.
 Con el check desmarcado se guarda esAlojamiento=0 y sigue el flujo habitual.
@@ -77,7 +82,8 @@ no negativo), obligatorios y sin valores predeterminados en la base real.
 Crear y editar alojamientos, y crear/editar inmuebles completos, permiten asignar
 moneda y precio con confirmacion. El precio admite cero, hasta dos decimales
 y un maximo de 99999999999.99; se valida como texto decimal, sin usar flotantes.
-No se presupone una periodicidad de cobro ni se realizan conversiones de moneda.
+Para reservas, el precio se interpreta por noche; no se realizan conversiones
+de moneda.
 El selector incluye las monedas de curso legal vigentes por pais/territorio,
 con formato CODIGO - SIMBOLO - paises separados por comas y filtro por cualquiera
 de esos datos, sin distinguir acentos ni mayusculas. Usa los simbolos locales
@@ -133,8 +139,9 @@ su campo. Guardar datos valida los campos y evita nombres duplicados dentro
 de la empresa sin considerar el propio inmueble como duplicado. No modifica
 el estado del inmueble ni los alojamientos de inmuebles normales.
 El check Es tambien un alojamiento muestra el tipo original y esta bloqueado.
-En inmuebles completos se editan tambien nombre, descripcion, Disponible y
-Habilitado de su alojamiento unico. El popup compara los valores anteriores
+En inmuebles completos se editan tambien descripcion, Disponible y
+Habilitado de su alojamiento unico; su nombre sigue al del inmueble.
+El popup compara los valores anteriores
 y nuevos de ambos registros, y el guardado es atomico. Se verifica nuevamente
 el estado confirmado bajo bloqueo; no cambia el tipo ni la asignacion.
 
@@ -235,17 +242,48 @@ el modulo lo incluye en los enlaces del calendario. El calendario requiere
 la sesion y llama a empresaModulo('GESTALO') antes de consultar sus datos.
 Si falla la conexion o faltan tablas, las listas muestran un aviso de error.
 
-Cada alojamiento abre un calendario: las noches de estancias reservadas o
-en curso se muestran en negrita. El primer clic selecciona check-in y el
-segundo check-out; el rango se resalta y no puede incluir noches reservadas
-ni comenzar en el pasado. El check-out es exclusivo: puede coincidir con
-el check-in de otra estancia. Se usa la zona horaria del inmueble.
+Mis propiedades tambien muestra directamente los inmuebles habilitados y no
+eliminados, incluso sin alojamientos. Cada inmueble abre su lista de
+alojamientos habilitados, desde donde se accede al calendario. Al crear un
+inmueble o alojamiento en el panel embebido se actualiza la barra de la
+empresa sin recargar el formulario. Si falla la actualizacion, se indica
+que se debe recargar la pagina.
+Antes de Disponibles, Listar abre una tabla con esos mismos inmuebles de la
+empresa. Cada nombre conduce a su lista de alojamientos; se indica en la
+tabla y en el detalle si el inmueble tambien es un alojamiento. Conserva la
+empresa y el modo embebido al navegar.
 
-Esta seleccion NO crea ni guarda reservas y no solicita huesped. Las
-reservas persistentes, el alquiler, el desalojo, la
-simulacion de ingresos, el IGV y los demas accesos aun no estan implementados.
-Las fechas visualizadas proceden de checkIn y checkOut de
-estancias activas mediante la vista vw_gestalo_estancias. Una estancia activa sin fechas validas impide
+Cada alojamiento abre un calendario: las noches de estancias reservadas o
+en curso se muestran en negrita. Se seleccionan dos fechas distintas en
+cualquier orden: la anterior es el check-in previsto y la posterior el
+check-out previsto. Se permite elegir hoy aunque la hora de entrada ya haya
+pasado, pero no una fecha anterior. El intervalo usa la hora de entrada y
+salida configuradas en el inmueble, en su zona horaria; el check-out es
+exclusivo. Se comprueba el solapamiento por fecha y hora, por lo que la salida
+y la siguiente entrada pueden coincidir el mismo dia si no se superponen.
+Los previstos se guardan en UTC y no cambian al editar los horarios del
+inmueble. Sin horarios configurados no se puede guardar. Las horas locales
+inexistentes o ambiguas por cambio de horario se rechazan explicitamente.
+
+Guardar reserva calcula y muestra noches por precio del alojamiento y guarda
+el precio por noche, moneda y total; cambiar el precio del alojamiento no
+altera reservas ya creadas. Si se modifican las fechas previstas, recalcula
+el total con el precio congelado. Permite elegir un huesped de la empresa o crear uno. Un huesped
+vetado puede seleccionarse, pero aparece una advertencia roja y se repite en
+la confirmacion si esta habilitada. La creacion del huesped y la reserva se
+hacen en una misma transaccion; antes de guardar se bloquea la empresa y se
+verifica nuevamente la disponibilidad y los datos confirmados. La reserva
+se guarda en estado reservada con fechas previstas, sin entrada ni salida
+reales. Las modificaciones de estancias activas tambien comprueban fechas
+completas y solapamientos. Cancelar permite reservas sin check-in cuya salida
+prevista no haya pasado; solicita elegir cancelacion gratuita, total, monto o
+porcentaje del total y, si hay cargo, pendiente o cobrado externamente. Guarda
+la modalidad, valor, importe y estado en la estancia y los muestra en el
+historial. El porcentaje se redondea a dos decimales; no se ejecutan cobros ni
+devoluciones automaticas. El alquiler, el desalojo, la simulacion de ingresos y el
+IGV aun no estan implementados.
+Las fechas visualizadas proceden de previstos en reservas y fechas reales en
+estancias en curso mediante vw_gestalo_estancias. Una estancia activa sin fechas validas impide
 mostrar el calendario y genera un error, para no presentar dias como libres
 cuando no se puede determinar su estado.
 La vista debe estar instalada en la base GESTALO antes de desplegar este
@@ -284,14 +322,24 @@ Instalacion
    La estructura oficial se mantiene en gestalo_prod.sql fuera del modulo.
    Nucleo/util/esquema.sql es una copia inicial que puede estar desactualizada:
    no usarla como migracion ni ejecutarla sobre una base existente.
+   Para una base existente anterior a los horarios, revisar y ejecutar una
+   sola vez Nucleo/util/actualizar_horarios_inmuebles.sql con respaldo previo.
+   El script agrega las columnas sin asignar horarios a los registros previos
+   y altera la vista y los disparadores de auditoria. Antes, comparar y
+   respaldar sus definiciones y DEFINER, comprobar permisos y detener escrituras.
+   MySQL confirma los cambios DDL por separado: si falla el reemplazo de un
+   disparador, restaurarlo antes de reanudar las escrituras.
+   Para reservar o cancelar con importes en instalaciones existentes, revisar
+   y ejecutar una sola vez Nucleo/util/actualizar_reservas_importes.sql. El
+   usuario indico que no hay reservas anteriores. Antes, respaldar, comparar
+   tablas, vista, triggers y DEFINER, comprobar permisos y detener escrituras.
+   El DDL no es atomico; reparar/restaurar vista y triggers si falla.
    Para una base existente sin estas interfaces, instalar una sola vez
    Nucleo/util/interfaces.sql en la base GESTALO, previa revision y respaldo.
-   Si la vista vw_gestalo_estancias ya existia antes de incorporar las fechas
-   previstas, actualizar solo esa vista con
-   Nucleo/util/actualizar_vw_gestalo_estancias.sql. Confirmar que
-   estancias.previstoCheckIn y estancias.previstoCheckOut existen antes de
-   ejecutarlo; el script no modifica tablas ni permisos. Revisar antes y
-   despues el DEFINER de la vista y sus permisos sobre las tablas. Si falta
+   El script antiguo Nucleo/util/actualizar_vw_gestalo_estancias.sql no debe
+   ejecutarse despues de actualizar_reservas_importes.sql, pues retiraria de
+   la vista los campos nuevos. Antes de migrar, comprobar que existen
+   estancias.previstoCheckIn y estancias.previstoCheckOut. Si falta
    otra vista indicada por el error de la pagina, instalar solo esa interfaz.
    En una instalacion nueva, el SQL de referencia ya incluye las mismas
    vistas y procedimiento: no instalar las interfaces por segunda vez.
@@ -300,11 +348,11 @@ Instalacion
    existiendo y contar con los permisos requeridos sobre las tablas subyacentes,
    incluido el bloqueo de la empresa por el procedimiento.
    Conceder a la cuenta de aplicacion SELECT en vw_gestalo_empresas,
-   vw_gestalo_configuracion_empresa, vw_gestalo_modulos, vw_gestalo_estancias
-   y vw_gestalo_plataformas;
+   vw_gestalo_configuracion_empresa, vw_gestalo_modulos y vw_gestalo_plataformas;
    SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas,
    vw_gestalo_empresas_plataformas_configuracion y en
-   vw_gestalo_inmuebles, vw_gestalo_alojamientos y vw_gestalo_huespedes;
+   vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_huespedes y
+   vw_gestalo_estancias;
    SELECT, INSERT y UPDATE en vw_gestalo_personal; SELECT y UPDATE en
    vw_gestalo_personal_tarea; y EXECUTE en
    sp_gestalo_bloquear_empresa, sp_gestalo_bloquear_plataformas y
@@ -347,8 +395,7 @@ Instalacion
 6. El registro local empresas debe tener el mismo idEmpresa del anfitrion
    antes de guardar sus datos. El modulo no lo crea automaticamente.
 7. El esquema guarda instantes de estancias en UTC. El modulo conecta en
-   UTC y convierte las fechas a la zona IANA del inmueble. Antes de cargar
-   reservas debe existir una politica coherente para crear esas fechas.
+   UTC y convierte las fechas a la zona IANA del inmueble.
 
 Pruebas
 -------
@@ -379,6 +426,9 @@ php tests\plataformas.php verifica seleccion, cancelacion, aislamiento y
 rechazo de selecciones invalidas o confirmaciones obsoletas.
 php tests\configuracion_plataformas.php verifica modalidades, frecuencias,
 validacion, confirmacion, aislamiento y cambios concurrentes.
+
+php tests\reservas.php verifica registro transaccional, horarios, solapamientos,
+huespedes, confirmacion, totales y cancelaciones usando SQLite.
 
 Estas pruebas y php tests\consultas.php requieren PDO MySQL y un servidor
 MySQL 8.4 exclusivo de prueba en 127.0.0.1. Configurar en el entorno

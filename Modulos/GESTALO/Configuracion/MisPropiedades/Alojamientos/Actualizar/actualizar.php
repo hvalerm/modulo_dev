@@ -220,11 +220,14 @@ if ($error !== '') {
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
             <label for="nombreAlojamiento">Nombre del alojamiento</label>
             <div class="campo">
-                <input id="nombreAlojamiento" name="nombreAlojamiento" type="text" maxlength="100" required value="<?= $h($nombre) ?>">
+                <input id="nombreAlojamiento" name="nombreAlojamiento" type="text" maxlength="100" required value="<?= $h($nombre) ?>" <?= (int) $alojamiento['inmuebleEsAlojamiento'] === 1 ? 'readonly' : '' ?>>
+                <?php if ((int) $alojamiento['inmuebleEsAlojamiento'] !== 1): ?>
                 <button type="button" class="limpiar" data-limpiar="nombreAlojamiento" title="Borrar contenido: Nombre del alojamiento" aria-label="Borrar contenido: Nombre del alojamiento">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
                 </button>
+                <?php endif; ?>
             </div>
+            <?php if ((int) $alojamiento['inmuebleEsAlojamiento'] === 1): ?><p>Para cambiar este nombre, actualiza el inmueble.</p><?php endif; ?>
             <label for="descripcionAlojamiento">Descripción del alojamiento</label>
             <div class="campo">
                 <textarea id="descripcionAlojamiento" name="descripcionAlojamiento" rows="4" maxlength="2500"

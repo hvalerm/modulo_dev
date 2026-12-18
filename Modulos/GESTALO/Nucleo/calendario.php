@@ -4,6 +4,9 @@ require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
 require_once __DIR__ . '/util/consultas.php';
+require_once __DIR__ . '/../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/../Configuracion/util/documento.php';
+require_once __DIR__ . '/../Configuracion/util/nacionalidad.php';
 
 requerirSesion();
 $empresa = empresaModulo('GESTALO');
@@ -11,10 +14,25 @@ header('Cache-Control: no-store');
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $idEmpresa = (int) $empresa['id_empresa'];
 $idAlojamiento = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($metodo, ['GET', 'POST'], true)) {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    exit('Método no permitido.');
+}
+if (!is_string($_SESSION['csrf'] ?? null)) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+$csrf = $_SESSION['csrf'];
+$confirmacion = gestaloLeerDecision('reserva_crear', $idEmpresa, $csrf);
 $alojamiento = null;
 $reservas = [];
+$huespedes = [];
 $hoy = '';
-$error = '';
+$datosCargados = false;
+$error = $confirmacion['error'];
+$exito = $_SESSION['gestalo_reserva_creada'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_reserva_creada'][$idEmpresa]);
 
 try {
     if (!$idAlojamiento) {
@@ -34,13 +52,45 @@ try {
             $zona = new DateTimeZone($alojamiento['zonaHoraria']);
             $hoy = (new DateTimeImmutable('now', $zona))->format('Y-m-d');
             $reservas = gestaloReservasCalendario($pdo, $idEmpresa, $idAlojamiento, $zona);
+            $huespedes = gestaloListarHuespedes($pdo, $idEmpresa);
+            $datosCargados = true;
+            if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
+                if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
+                    http_response_code(403);
+                    throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
+                }
+                if (filter_var($_POST['idAlojamiento'] ?? null, FILTER_VALIDATE_INT) !== $idAlojamiento) {
+                    http_response_code(400);
+                    throw new InvalidArgumentException('El alojamiento enviado no coincide con el seleccionado.');
+                }
+                if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'reserva_crear', $idEmpresa, $empresa['nombre_empresa'])) {
+                    gestaloGuardarReserva($pdo, $idEmpresa, $idAlojamiento, $confirmacion['datos'], $confirmacion['antes']);
+                    $_SESSION['gestalo_reserva_creada'][$idEmpresa] = 'La reserva se guardó correctamente.';
+                    $parametros = ['id' => $idAlojamiento, 'empresa' => $idEmpresa];
+                    if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                    header('Location: calendario.php?' . http_build_query($parametros), true, 303);
+                    exit;
+                }
+            }
         }
     }
+} catch (InvalidArgumentException | DomainException $e) {
+    if (http_response_code() < 400) http_response_code($e instanceof DomainException ? 409 : 422);
+    $error = $e->getMessage();
 } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
     error_log('GESTALO: no se pudo cargar el calendario: ' . $e->getMessage());
     http_response_code(503);
     $error = 'No se pudo cargar el calendario. Inténtalo más tarde.';
 }
+if ($error !== '') $confirmacion['pendiente'] = null;
+$campos = ['fechaEntrada', 'fechaSalida', 'tipoHuesped', 'idHuesped', 'estadoVetado',
+    'nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento', 'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'];
+$datos = [];
+foreach ($campos as $campo) {
+    $datos[$campo] = is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '';
+}
+if ($datos['tipoHuesped'] === '') $datos['tipoHuesped'] = 'existente';
+$horariosDisponibles = is_string($alojamiento['horaEntrada'] ?? null) && is_string($alojamiento['horaSalida'] ?? null);
 session_write_close();
 ?>
 <!DOCTYPE html>
@@ -53,8 +103,8 @@ session_write_close();
     <link rel="stylesheet" href="calendario.css">
 </head>
 <body>
-<main class="panel">
-    <?php if ($error !== ''): ?>
+<main class="panel"<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <?php if (!$datosCargados): ?>
         <h1>Calendario</h1>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>
@@ -63,9 +113,15 @@ session_write_close();
         <p class="descripcion"><?= $h($alojamiento['nombreInmueble']) ?> ·
             <?= (string) $alojamiento['disponible'] === '1' ? 'Disponible' : 'Ocupado' ?></p>
         <h2>Calendario de reservas</h2>
-        <p>Selecciona primero el check-in y después el check-out. Las reservas confirmadas y futuras aparecen en negrita.</p>
+        <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+        <p>Selecciona dos fechas en cualquier orden. La anterior será el check-in previsto y la posterior, el check-out previsto. Las reservas confirmadas y futuras aparecen en negrita.</p>
         <div id="calendario" class="calendario"
              data-hoy="<?= $h($hoy) ?>"
+             data-hora-entrada="<?= $h($alojamiento['horaEntrada'] ?? '') ?>"
+             data-hora-salida="<?= $h($alojamiento['horaSalida'] ?? '') ?>"
+             data-zona-horaria="<?= $h($alojamiento['zonaHoraria']) ?>"
+             data-precio="<?= $h($alojamiento['precio']) ?>"
+             data-moneda="<?= $h($alojamiento['tipoMoneda']) ?>"
              data-reservas="<?= $h(json_encode($reservas, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>">
             <div class="controles">
                 <button type="button" id="mes-anterior" aria-label="Mes anterior">‹</button>
@@ -77,14 +133,55 @@ session_write_close();
             </div>
             <div class="dias" id="dias"></div>
             <p class="leyenda"><strong>Negrita: noche reservada</strong> · Normal: noche disponible</p>
-            <p id="seleccion" class="seleccion" aria-live="polite">Selecciona la fecha de check-in.</p>
+            <p id="seleccion" class="seleccion" aria-live="polite">Selecciona una fecha.</p>
             <p id="mensaje" class="aviso error" role="alert" hidden></p>
             <button type="button" id="limpiar">Limpiar selección</button>
         </div>
-        <p class="nota">La selección es informativa: todavía no se guarda ninguna reserva.</p>
+        <?php if (!$horariosDisponibles): ?>
+            <p class="aviso error">Configura los horarios de entrada y salida del inmueble antes de guardar una reserva.</p>
+        <?php else: ?>
+            <p>Entrada prevista: <?= $h(substr($alojamiento['horaEntrada'], 0, 5)) ?> · Salida prevista: <?= $h(substr($alojamiento['horaSalida'], 0, 5)) ?> · <?= $h($alojamiento['zonaHoraria']) ?></p>
+            <p>Precio por noche: <?= $h($alojamiento['tipoMoneda'] . ' ' . $alojamiento['precio']) ?>.</p>
+            <p id="totalReserva" aria-live="polite">Selecciona las fechas para calcular el total.</p>
+            <form method="post" id="formularioReserva">
+                <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="idAlojamiento" value="<?= $h($idAlojamiento) ?>">
+                <input type="hidden" id="fechaEntrada" name="fechaEntrada" value="<?= $h($datos['fechaEntrada']) ?>">
+                <input type="hidden" id="fechaSalida" name="fechaSalida" value="<?= $h($datos['fechaSalida']) ?>">
+                <h2>Huésped titular</h2>
+                <label><input type="radio" name="tipoHuesped" value="existente" <?= $datos['tipoHuesped'] === 'existente' ? 'checked' : '' ?>> Seleccionar huésped</label>
+                <label><input type="radio" name="tipoHuesped" value="nuevo" <?= $datos['tipoHuesped'] === 'nuevo' ? 'checked' : '' ?>> Crear huésped</label>
+                <div id="huespedExistente">
+                    <label for="buscarHuesped">Filtrar por nombre o documento</label>
+                    <input type="search" id="buscarHuesped" autocomplete="off">
+                    <label for="idHuesped">Huésped</label>
+                    <select id="idHuesped" name="idHuesped" required>
+                        <option value="">Selecciona un huésped</option>
+                        <?php foreach ($huespedes as $huesped): ?>
+                            <option value="<?= $h($huesped['idHuesped']) ?>" data-vetado="<?= $h((int) $huesped['vetado']) ?>" <?= $datos['idHuesped'] === (string) $huesped['idHuesped'] ? 'selected' : '' ?>><?= $h($huesped['nombres'] . ' ' . $huesped['apellidos'] . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento'] . ((int) $huesped['vetado'] === 1 ? ' — VETADO' : '')) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <input type="hidden" id="estadoVetado" name="estadoVetado" value="<?= $h($datos['estadoVetado']) ?>">
+                    <p id="avisoVetado" class="aviso error advertencia-vetado" role="alert" hidden>Huésped vetado: estás registrando una reserva para una persona marcada como vetada.</p>
+                </div>
+                <div id="huespedNuevo">
+                    <label>Nombres<input name="nombres" maxlength="100" required value="<?= $h($datos['nombres']) ?>"></label>
+                    <label>Apellidos<input name="apellidos" maxlength="100" required value="<?= $h($datos['apellidos']) ?>"></label>
+                    <?php gestaloCamposDocumento($datos['tipoDocumento'], $datos['numeroDocumento']); ?>
+                    <?php gestaloCamposNacionalidadNacimiento($datos['nacionalidad'], $datos['fechaNacimiento']); ?>
+                    <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"></label>
+                    <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
+                    <label>Dirección<textarea name="direccion" maxlength="255"><?= $h($datos['direccion']) ?></textarea></label>
+                </div>
+                <button type="submit" class="guardar-reserva">Guardar reserva</button>
+            </form>
+        <?php endif; ?>
         <noscript><p class="aviso error">Activa JavaScript para usar el calendario.</p></noscript>
         <script src="calendario.js" defer></script>
     <?php endif; ?>
 </main>
+<?php gestaloMostrarInteracciones($confirmacion, $exito); ?>
+<?php if ($horariosDisponibles): ?><script src="reserva.js" defer></script><?php endif; ?>
 </body>
 </html>

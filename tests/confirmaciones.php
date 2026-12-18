@@ -22,7 +22,7 @@ verificarConfirmacion(gestaloConfirmacionesHabilitadas($pdo, 1),
 gestaloGuardarPreferenciaConfirmaciones($pdo, 1, false);
 verificarConfirmacion(!gestaloConfirmacionesHabilitadas($pdo, 1),
     'No guarda la preferencia que desactiva confirmaciones.');
-$_POST = ['nombreInmueble' => 'Casa sin popup', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima'];
+$_POST = ['nombreInmueble' => 'Casa sin popup', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00'];
 $sinPopup = gestaloLeerDecision('inmueble_crear', 1, $csrf);
 verificarConfirmacion(gestaloConfirmarProcesamiento($sinPopup, $pdo, 'inmueble_crear', 1, 'Empresa')
     && $sinPopup['confirmacionOmitida'] && $sinPopup['pendiente'] === null
@@ -33,11 +33,11 @@ verificarConfirmacion(gestaloConfirmacionesHabilitadas($pdo, 1),
     'No guarda la preferencia que activa confirmaciones.');
 
 $casos = [
-    'inmueble_crear' => ['nombreInmueble' => 'Casa nueva', 'direccionInmueble' => 'Calle nueva', 'zonaHoraria' => 'America/Lima', 'habilitado' => '1'],
+    'inmueble_crear' => ['nombreInmueble' => 'Casa nueva', 'direccionInmueble' => 'Calle nueva', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00', 'habilitado' => '1'],
     'alojamiento_crear' => ['idInmueble' => '1', 'nombreAlojamiento' => 'Habitación nueva', 'disponible' => '1', 'tipoMoneda' => 'PEN', 'precio' => '120.00'],
     'inmueble_habilitar' => ['idInmueble' => '1', 'habilitado' => '0'],
     'alojamiento_habilitar' => ['idAlojamiento' => '1', 'habilitado' => '0'],
-    'inmueble_actualizar' => ['idInmueble' => '1', 'nombreInmueble' => 'Casa editada', 'direccionInmueble' => 'Calle editada', 'zonaHoraria' => 'Europe/Madrid'],
+    'inmueble_actualizar' => ['idInmueble' => '1', 'nombreInmueble' => 'Casa editada', 'direccionInmueble' => 'Calle editada', 'zonaHoraria' => 'Europe/Madrid', 'horaEntrada' => '15:00', 'horaSalida' => '11:00'],
     'alojamiento_actualizar' => ['idAlojamiento' => '1', 'idInmueble' => '2', 'nombreAlojamiento' => 'Habitación editada', 'habilitado' => '1', 'tipoMoneda' => 'PEN', 'precio' => '120.00'],
     'inmueble_eliminar' => ['tipo' => 'inmueble', 'idInmueble' => '1', 'modo' => 'trasladar', 'idDestino' => '2'],
     'alojamiento_eliminar' => ['tipo' => 'alojamiento', 'idInmueble' => '1', 'idAlojamiento' => '1'],
@@ -112,7 +112,7 @@ try {
     verificarConfirmacion(str_contains($e->getMessage(), 'cambiaron'), 'No informa la modificación concurrente.');
 }
 
-$_POST = ['idInmueble' => '1', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Cambio concurrente', 'zonaHoraria' => 'America/Lima', 'csrf' => $csrf];
+$_POST = ['idInmueble' => '1', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Cambio concurrente', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00', 'csrf' => $csrf];
 $estado = gestaloLeerDecision('inmueble_actualizar', 1, $csrf);
 gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa');
 verificarConfirmacion($estado['pendiente']['sinCambios'], 'No identifica los datos sin cambios.');
@@ -122,7 +122,7 @@ $_POST = ['csrf' => $csrf, 'empresa' => '1', 'gestalo_token' => $token, 'gestalo
 verificarConfirmacion(gestaloLeerDecision('inmueble_actualizar', 1, $csrf)['error'] !== '',
     'Permite aceptar una confirmación expirada.');
 
-$_POST = ['nombreInmueble' => 'CASA', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima'];
+$_POST = ['nombreInmueble' => 'CASA', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00'];
 try {
     gestaloDatosConfirmacion($pdo, 'inmueble_crear', 1, 'Empresa');
     throw new RuntimeException('Muestra confirmación para un nombre duplicado.');
@@ -142,7 +142,7 @@ try {
 } catch (InvalidArgumentException $e) {
     verificarConfirmacion(str_contains($e->getMessage(), 'alojamiento'), 'El rechazo de otra acción no es claro.');
 }
-$_POST = ['nombreInmueble' => '<script>alert(1)</script>', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima'];
+$_POST = ['nombreInmueble' => '<script>alert(1)</script>', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00'];
 $estado = gestaloLeerDecision('inmueble_crear', 1, $csrf);
 gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_crear', 1, 'Empresa');
 ob_start();
@@ -150,9 +150,9 @@ gestaloMostrarInteracciones($estado);
 $html = ob_get_clean();
 verificarConfirmacion(str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;')
     && !str_contains($html, '<script>alert(1)</script>'), 'El diálogo interpreta los datos como HTML.');
-$datosUnidad = ['nombreInmueble' => 'Unidad', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima',
+$datosUnidad = ['nombreInmueble' => 'Unidad', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00',
     'tipoMonedaAlojamiento' => 'PEN', 'precioAlojamiento' => '120.00',
-    'esAlojamiento' => '1', 'nombreAlojamiento' => 'Casa completa', 'descripcionAlojamiento' => '<script>prueba</script>',
+    'esAlojamiento' => '1', 'descripcionAlojamiento' => '<script>prueba</script>',
     'disponibleAlojamiento' => '1', 'empresa' => '1', 'csrf' => $csrf];
 $_POST = $datosUnidad;
 $antes = instantaneaPrueba($pdo);
@@ -163,6 +163,7 @@ gestaloMostrarInteracciones($estado);
 $html = ob_get_clean();
 verificarConfirmacion(str_contains($html, 'Es también un alojamiento')
     && str_contains($html, '&lt;script&gt;prueba&lt;/script&gt;')
+    && $estado['pendiente']['datos']['nombreAlojamiento'] === 'Unidad'
     && !str_contains($html, '<script>prueba</script>')
     && instantaneaPrueba($pdo) === $antes,
     'La confirmacion de la unidad omite sus datos, interpreta HTML o escribe antes de aceptar.');
@@ -179,13 +180,13 @@ $aceptada = gestaloLeerDecision('inmueble_crear', 1, $csrf);
 verificarConfirmacion(gestaloConfirmarProcesamiento($aceptada, $pdo, 'inmueble_crear', 1, 'Empresa')
     && $_POST['disponibleAlojamiento'] === '1' && !isset($_POST['habilitadoAlojamiento']),
     'Aceptar no recupera o revalida los estados independientes del alojamiento.');
-$idUnidad = gestaloCrearInmueble($pdo, 1, 'Unidad editable', 'Calle', 'America/Lima', true, [
+$idUnidad = gestaloCrearInmueble($pdo, 1, 'Unidad editable', 'Calle', 'America/Lima', '15:00', '11:00', true, [
     'nombre' => 'Alojamiento unico', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => 'Descripcion', 'disponible' => false, 'habilitado' => true,
 ]);
 $datosEditar = ['empresa' => '1', 'csrf' => $csrf, 'idInmueble' => (string) $idUnidad,
     'tipoMonedaAlojamiento' => 'PEN', 'precioAlojamiento' => '120.00',
-    'nombreInmueble' => 'Unidad editable', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima',
-    'nombreAlojamiento' => 'Alojamiento unico', 'descripcionAlojamiento' => 'Descripcion', 'habilitadoAlojamiento' => '1'];
+    'nombreInmueble' => 'Unidad editable', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00',
+    'descripcionAlojamiento' => 'Descripcion', 'habilitadoAlojamiento' => '1'];
 $_POST = $datosEditar;
 $estado = gestaloLeerDecision('inmueble_actualizar', 1, $csrf);
 gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa');

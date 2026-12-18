@@ -24,4 +24,9 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 .aviso { padding: 10px 12px; border-radius: 6px; }
 .error { background: #fff0ef; color: #8d2923; }
 .nota { font-size: .9rem; }
+.advertencia-vetado { border: 2px solid #b52b2b; font-weight: 700; }
+#formularioReserva label { display: block; margin-top: 12px; font-weight: 600; }
+#formularioReserva input:not([type=radio]):not([type=hidden]), #formularioReserva select, #formularioReserva textarea { display: block; width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+#formularioReserva input[type=search] { border-style: dotted; }
+.guardar-reserva { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font-weight: 700; }
 @media (max-width: 480px) { .panel { padding: 18px; } .dias button { min-height: 38px; } }

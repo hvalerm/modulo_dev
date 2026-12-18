@@ -38,7 +38,7 @@
   tablas. La autenticacion y las tablas propias del anfitrion quedan fuera
   de este alcance.
 - En el SQL de referencia de GESTALO, no modificar la estructura de tablas:
-  otro agente la gestiona. Solo se permite agregar, modificar o quitar
+  otro agente la gestiona. Solo se permite agregar, modificar o quitar. Todo se cumple a menos que se indique lo contrario para cada orden en una sesion
   vistas y procedimientos almacenados. Cada vista o procedimiento nuevo o
   modificado que se desarrolle para GESTALO debe reflejarse en el mismo cambio
   en el SQL de referencia oficial

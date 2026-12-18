@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/importes.php';
 
 function gestaloMensajeErrorInterfazEstancias(PDOException $error): string
 {
@@ -38,7 +39,8 @@ function gestaloListarEstancias(PDO $pdo, int $idEmpresa): array
 {
     $stmt = $pdo->prepare(
         'SELECT e.idEstancia, e.idAlojamiento, e.idHuespedTitular, e.previstoCheckIn,
-                e.previstoCheckOut, e.checkIn, e.checkOut, e.estado,
+                e.previstoCheckOut, e.checkIn, e.checkOut, e.precioNoche, e.monedaReserva, e.totalReserva,
+                e.modalidadCancelacion, e.valorCancelacion, e.montoCancelacion, e.estadoCobroCancelacion, e.estado, i.zonaHoraria,
                 COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
                 COALESCE(h.nombres, \'\') AS nombres,
                 COALESCE(h.apellidos, \'\') AS apellidos
@@ -47,6 +49,8 @@ function gestaloListarEstancias(PDO $pdo, int $idEmpresa): array
            ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
          LEFT JOIN vw_gestalo_huespedes h
            ON h.idEmpresa = e.idEmpresa AND h.idHuesped = e.idHuespedTitular
+         LEFT JOIN vw_gestalo_inmuebles i
+           ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
          WHERE e.idEmpresa = ?
          ORDER BY COALESCE(e.previstoCheckIn, e.checkIn) DESC, e.idEstancia DESC'
     );
@@ -58,6 +62,9 @@ function gestaloBuscarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, bool $
 {
     $sql = 'SELECT e.idEstancia, e.idEmpresa, e.idAlojamiento, e.idHuespedTitular,
                    e.previstoCheckIn, e.previstoCheckOut, e.checkIn, e.checkOut, e.estado,
+                   e.precioNoche, e.monedaReserva, e.totalReserva,
+                   e.modalidadCancelacion, e.valorCancelacion, e.montoCancelacion, e.estadoCobroCancelacion,
+                   i.zonaHoraria,
                    COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
                    COALESCE(h.nombres, \'\') AS nombres,
                    COALESCE(h.apellidos, \'\') AS apellidos
@@ -66,6 +73,8 @@ function gestaloBuscarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, bool $
               ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
             LEFT JOIN vw_gestalo_huespedes h
               ON h.idEmpresa = e.idEmpresa AND h.idHuesped = e.idHuespedTitular
+            LEFT JOIN vw_gestalo_inmuebles i
+              ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
             WHERE e.idEmpresa = ? AND e.idEstancia = ?';
     if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
         $sql .= ' FOR UPDATE';
@@ -124,13 +133,13 @@ function gestaloFechaSqlEstancia(?string $valor): ?DateTimeImmutable
 
 function gestaloReservaCancelable(array $estancia, ?DateTimeImmutable $ahora = null): bool
 {
-    if (($estancia['estado'] ?? null) !== 'reservada') {
+    if (($estancia['estado'] ?? null) !== 'reservada' || ($estancia['checkIn'] ?? null) !== null) {
         return false;
     }
     $entrada = gestaloFechaSqlEstancia(is_string($estancia['previstoCheckIn'] ?? null) ? $estancia['previstoCheckIn'] : null);
     $salida = gestaloFechaSqlEstancia(is_string($estancia['previstoCheckOut'] ?? null) ? $estancia['previstoCheckOut'] : null);
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
-    return $entrada !== null && $salida !== null && $salida > $entrada && $entrada > $ahora;
+    return $entrada !== null && $salida !== null && $salida > $entrada && $salida > $ahora;
 }
 
 function gestaloEstanciaAnulable(array $estancia): bool
@@ -138,7 +147,50 @@ function gestaloEstanciaAnulable(array $estancia): bool
     return in_array($estancia['estado'] ?? null, ['en curso', 'finalizada'], true);
 }
 
-function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, array $datos): void
+function gestaloComprobarDisponibilidadReserva(PDO $pdo, int $empresa, int $alojamiento, string $inicio, string $fin, ?int $excluir = null): void
+{
+    $stmt = $pdo->prepare(
+        "SELECT idEstancia, estado, previstoCheckIn, previstoCheckOut, checkIn, checkOut
+         FROM vw_gestalo_estancias
+         WHERE idEmpresa = ? AND idAlojamiento = ? AND estado IN ('reservada', 'en curso')"
+        . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' && $pdo->inTransaction() ? ' FOR UPDATE' : '')
+    );
+    $stmt->execute([$empresa, $alojamiento]);
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $estancia) {
+        if ((int) $estancia['idEstancia'] === $excluir) {
+            continue;
+        }
+        $desde = $estancia['estado'] === 'reservada' ? $estancia['previstoCheckIn'] : $estancia['checkIn'];
+        $hasta = $estancia['estado'] === 'reservada' ? $estancia['previstoCheckOut'] : $estancia['checkOut'];
+        if (!is_string($desde) || !is_string($hasta)
+            || gestaloFechaSqlEstancia($desde) === null || gestaloFechaSqlEstancia($hasta) === null || $hasta <= $desde) {
+            throw new DomainException('Una estancia activa no tiene fechas válidas. Contacta al administrador.');
+        }
+        if ($desde < $fin && $hasta > $inicio) {
+            throw new DomainException('El horario seleccionado se solapa con una reserva o estancia activa.');
+        }
+    }
+}
+
+function gestaloTotalTrasModificarEstancia(array $actual, array $datos): ?string
+{
+    $total = $actual['totalReserva'];
+    if ($actual['precioNoche'] === null
+        || ($actual['previstoCheckIn'] === $datos['previstoCheckIn'] && $actual['previstoCheckOut'] === $datos['previstoCheckOut'])) {
+        return $total;
+    }
+    $desde = gestaloFechaSqlEstancia($datos['previstoCheckIn']);
+    $hasta = gestaloFechaSqlEstancia($datos['previstoCheckOut']);
+    if ($desde === null || $hasta === null || !is_string($actual['zonaHoraria'])
+        || !in_array($actual['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+        throw new DomainException('No se puede recalcular el total sin fechas previstas y zona horaria válidas.');
+    }
+    $zona = new DateTimeZone($actual['zonaHoraria']);
+    return gestaloTotalReserva((string) $actual['precioNoche'], $desde->setTimezone($zona)->format('Y-m-d'),
+        $hasta->setTimezone($zona)->format('Y-m-d'))['total'];
+}
+
+function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, array $datos, ?array $confirmados = null): void
 {
     $pdo->beginTransaction();
     try {
@@ -147,17 +199,33 @@ function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, arr
         if ($actual === null) {
             throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
         }
+        if ($confirmados !== null) {
+            foreach ($confirmados as $campo => $valor) {
+                if (!array_key_exists($campo, $actual) || $actual[$campo] !== $valor) {
+                    throw new DomainException('La estancia cambió desde la confirmación. Revisa y solicita nuevamente la modificación.');
+                }
+            }
+        }
         if (in_array($actual['estado'], ['cancelada', 'anulada'], true)) {
             throw new DomainException('Una estancia cancelada o anulada no puede modificarse.');
         }
+        if (in_array($actual['estado'], ['reservada', 'en curso'], true)) {
+            $inicio = $actual['estado'] === 'reservada' ? $datos['previstoCheckIn'] : $datos['checkIn'];
+            $fin = $actual['estado'] === 'reservada' ? $datos['previstoCheckOut'] : $datos['checkOut'];
+            if ($inicio === null || $fin === null || $fin <= $inicio) {
+                throw new DomainException('Una estancia activa necesita fechas de entrada y salida completas y válidas.');
+            }
+            gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'], $inicio, $fin, $idEstancia);
+        }
+        $total = gestaloTotalTrasModificarEstancia($actual, $datos);
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_estancias
-             SET previstoCheckIn = ?, previstoCheckOut = ?, checkIn = ?, checkOut = ?
+             SET previstoCheckIn = ?, previstoCheckOut = ?, checkIn = ?, checkOut = ?, totalReserva = ?
              WHERE idEmpresa = ? AND idEstancia = ?'
         );
         $stmt->execute([
             $datos['previstoCheckIn'], $datos['previstoCheckOut'],
-            $datos['checkIn'], $datos['checkOut'], $idEmpresa, $idEstancia,
+            $datos['checkIn'], $datos['checkOut'], $total, $idEmpresa, $idEstancia,
         ]);
         $pdo->commit();
     } catch (Throwable $e) {
@@ -184,25 +252,8 @@ function gestaloConfirmarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia): vo
         if ($actual['previstoCheckOut'] <= $actual['previstoCheckIn']) {
             throw new DomainException('El previsto check-out debe ser posterior al previsto check-in.');
         }
-        $stmt = $pdo->prepare(
-            'SELECT idEstancia
-             FROM vw_gestalo_estancias
-             WHERE idEmpresa = ? AND idAlojamiento = ? AND idEstancia <> ?
-               AND estado IN (\'reservada\', \'en curso\')
-               AND COALESCE(checkIn, previstoCheckIn) < ?
-               AND COALESCE(checkOut, previstoCheckOut) > ?
-             LIMIT 1 FOR UPDATE'
-        );
-        $stmt->execute([
-            $idEmpresa,
-            (int) $actual['idAlojamiento'],
-            $idEstancia,
-            $actual['previstoCheckOut'],
-            $actual['previstoCheckIn'],
-        ]);
-        if ($stmt->fetchColumn() !== false) {
-            throw new DomainException('El rango previsto se solapa con otra reserva o estancia activa.');
-        }
+        gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'],
+            $actual['previstoCheckIn'], $actual['previstoCheckOut'], $idEstancia);
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_estancias
              SET checkIn = previstoCheckIn, checkOut = previstoCheckOut, estado = ?
@@ -227,13 +278,11 @@ function gestaloCambiarEstadoEstancia(PDO $pdo, int $idEmpresa, int $idEstancia,
         if ($actual === null) {
             throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
         }
-        $permitido = $estado === 'cancelada'
-            ? gestaloReservaCancelable($actual)
-            : $estado === 'anulada'
-                && gestaloEstanciaAnulable($actual);
+        $permitido = $estado === 'anulada' && gestaloEstanciaAnulable($actual);
         if (!$permitido) {
             throw new DomainException('La estancia no admite la acción solicitada en su estado actual.');
         }
+
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_estancias SET estado = ?
              WHERE idEmpresa = ? AND idEstancia = ?'
@@ -244,6 +293,33 @@ function gestaloCambiarEstadoEstancia(PDO $pdo, int $idEmpresa, int $idEstancia,
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        throw $e;
+    }
+}
+
+function gestaloCancelarReserva(PDO $pdo, int $empresa, int $idEstancia, array $entrada, array $confirmados): void
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $empresa);
+        $actual = gestaloBuscarEstancia($pdo, $empresa, $idEstancia, true);
+        if ($actual === null || !gestaloReservaCancelable($actual)) {
+            throw new DomainException('La reserva ya no se puede cancelar.');
+        }
+        if ($actual !== $confirmados) {
+            throw new DomainException('La reserva cambió desde la confirmación. Revisa y solicita nuevamente la cancelación.');
+        }
+        $cargo = gestaloCalcularCancelacion($actual, $entrada);
+        $stmt = $pdo->prepare(
+            "UPDATE vw_gestalo_estancias SET estado = 'cancelada', modalidadCancelacion = ?,
+             valorCancelacion = ?, montoCancelacion = ?, estadoCobroCancelacion = ?
+             WHERE idEmpresa = ? AND idEstancia = ?"
+        );
+        $stmt->execute([$cargo['modalidadCancelacion'], $cargo['valorCancelacion'], $cargo['montoCancelacion'],
+            $cargo['estadoCobroCancelacion'], $empresa, $idEstancia]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
 }

@@ -71,7 +71,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         .gestalo-dialogo button:focus-visible { outline: 3px solid #123f57; outline-offset: 3px; }
         .gestalo-dialogo label { display: block; margin: 16px 0 7px; font-weight: 600; }
         .gestalo-dialogo input, .gestalo-dialogo select { width: 100%; min-width: 0; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
-        input[type="search"] { border-style: dotted; }
+        input[type="search"] { border-style: dotted !important; }
         .gestalo-filtro-destino { display: flex; gap: 8px; align-items: center; }
         .gestalo-filtro-destino button { flex-shrink: 0; padding: 11px; }
         .gestalo-filtro-destino svg { display: block; width: 22px; height: 22px; }
@@ -102,7 +102,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
                 <dl>
                     <?php foreach ($pendiente['detalles'] as $detalle): ?>
                         <dt><?= $h($detalle['etiqueta']) ?></dt>
-                        <dd>
+                        <dd<?= !empty($detalle['advertencia']) ? ' class="gestalo-estado-inhabilitado" role="alert"' : '' ?>>
                             <?php if (array_key_exists('anterior', $detalle)): ?>Anterior: <?= $h($detalle['anterior']) ?><br>Nuevo: <?php endif; ?>
                             <?= $h($detalle['nuevo']) ?>
                         </dd>

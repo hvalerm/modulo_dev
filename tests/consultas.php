@@ -26,7 +26,7 @@ comprobar(!gestaloModuloHabilitado($pdo, 2), 'Acepta un modulo deshabilitado.');
 comprobar(!gestaloModuloHabilitado($pdo, 3), 'La comparacion del nombre no es exacta.');
 comprobar(!gestaloModuloHabilitado($pdo, 4), 'Acepta una licencia de modulo expirada.');
 
-$idInmueble = gestaloCrearInmueble($pdo, 1, ' Casa nueva ', ' Calle 1 ', 'America/Guayaquil');
+$idInmueble = gestaloCrearInmueble($pdo, 1, ' Casa nueva ', ' Calle 1 ', 'America/Guayaquil', '15:00', '11:00');
 $stmt = $pdo->prepare('SELECT idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado FROM inmuebles WHERE idInmueble = ?');
 $stmt->execute([$idInmueble]);
 $nuevoInmueble = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -38,7 +38,7 @@ comprobar($nuevoInmueble === [
     'habilitado' => 1,
     'eliminado' => 0,
 ], 'No guarda el inmueble con la empresa y valores esperados.');
-$idInmuebleInhabilitado = gestaloCrearInmueble($pdo, 1, 'Casa inhabilitada', 'Calle 2', 'America/Lima', false);
+$idInmuebleInhabilitado = gestaloCrearInmueble($pdo, 1, 'Casa inhabilitada', 'Calle 2', 'America/Lima', '15:00', '11:00', false);
 $stmt = $pdo->prepare('SELECT habilitado FROM inmuebles WHERE idInmueble = ?');
 $stmt->execute([$idInmuebleInhabilitado]);
 comprobar((int) $stmt->fetchColumn() === 0, 'No conserva el estado inhabilitado del inmueble.');
@@ -49,13 +49,13 @@ comprobar(count($inmueblesFiltrados) === 1 && (int) $inmueblesFiltrados[0]['idIn
     'Los filtros de inmueble no combinan nombre y zona horaria.');
 comprobar(count(gestaloListarInmuebles($pdo, 2)) === 1, 'No lista el inmueble de la empresa indicada.');
 try {
-    gestaloCrearInmueble($pdo, 1, 'Casa nueva', 'Otra dirección', 'America/Lima');
+    gestaloCrearInmueble($pdo, 1, 'Casa nueva', 'Otra dirección', 'America/Lima', '15:00', '11:00');
     throw new RuntimeException('Acepta un nombre de inmueble duplicado para la misma empresa.');
 } catch (DomainException $e) {
     comprobar($e->getMessage() === 'Ese nombre de inmueble ya está en uso. Ingresa otro.',
         'El mensaje de inmueble duplicado es incorrecto.');
 }
-gestaloCrearInmueble($pdo, 2, 'Casa nueva', 'Dirección distinta', 'America/Lima');
+gestaloCrearInmueble($pdo, 2, 'Casa nueva', 'Dirección distinta', 'America/Lima', '15:00', '11:00');
 $descripcionAlojamiento = str_repeat('á', 2500);
 $idAlojamiento = gestaloCrearAlojamiento($pdo, 1, $idInmueble, 'Habitación de prueba', false, false, ' ' . $descripcionAlojamiento . ' ', 'PEN', '120.00');
 $stmt = $pdo->prepare('SELECT idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, tipoMoneda, precio, descripcion FROM alojamientos WHERE idAlojamiento = ?');
@@ -94,7 +94,7 @@ foreach ([
     [3, 'Nombre', 'Direccion', 'America/Lima'],
 ] as [$empresa, $nombre, $direccion, $zona]) {
     try {
-        gestaloCrearInmueble($pdo, $empresa, $nombre, $direccion, $zona);
+        gestaloCrearInmueble($pdo, $empresa, $nombre, $direccion, $zona, '15:00', '11:00');
         throw new RuntimeException('Acepta datos de inmueble o empresa no validos.');
     } catch (InvalidArgumentException | DomainException $e) {
     }
@@ -117,13 +117,15 @@ comprobar(str_contains($listas['ocupados'][0][1][0][2], 'calendario.php?id=2'), 
 comprobar(gestaloBuscarAlojamiento($pdo, 1, 5) === null, 'Permite consultar un alojamiento de otra empresa.');
 comprobar(gestaloBuscarAlojamiento($pdo, 1, 3) === null, 'Permite consultar un alojamiento deshabilitado.');
 
-$pdo->exec("INSERT INTO estancias VALUES
+$pdo->exec("INSERT INTO estancias (idEstancia, idEmpresa, idAlojamiento, estado, previstoCheckIn, previstoCheckOut) VALUES
     (1, 1, 1, 'reservada', '2027-01-02 05:00:00', '2027-01-04 05:00:00'),
     (2, 1, 1, 'cancelada', '2027-01-05 05:00:00', '2027-01-06 05:00:00'),
     (3, 2, 1, 'reservada', '2027-01-07 05:00:00', '2027-01-08 05:00:00')");
 $reservas = gestaloReservasCalendario($pdo, 1, 1, new DateTimeZone('America/Lima'));
-comprobar($reservas === [['inicio' => '2027-01-02', 'fin' => '2027-01-04']], 'No respeta zona, empresa o estados de reserva.');
-$pdo->exec("INSERT INTO estancias VALUES (4, 1, 1, 'en curso', NULL, NULL)");
+comprobar($reservas === [['inicio' => '2027-01-02', 'fin' => '2027-01-04',
+    'inicioUTC' => strtotime('2027-01-02 05:00:00 UTC'), 'finUTC' => strtotime('2027-01-04 05:00:00 UTC')]],
+    'No respeta zona, empresa o estados de reserva.');
+$pdo->exec("INSERT INTO estancias (idEstancia, idEmpresa, idAlojamiento, estado, checkIn, checkOut) VALUES (4, 1, 1, 'en curso', NULL, NULL)");
 try {
     gestaloReservasCalendario($pdo, 1, 1, new DateTimeZone('America/Lima'));
     throw new RuntimeException('Acepta una estancia activa sin fechas.');
@@ -201,7 +203,7 @@ comprobar(gestaloListarEstadosAlojamientos($pdo, 2, '', '', 1) === [],
 $antes = gestaloBuscarInmueble($pdo, 1, $idInmueble);
 foreach ([' CASA A ', 'Casa deshabilitada'] as $duplicado) {
     try {
-        gestaloActualizarInmueble($pdo, 1, $idInmueble, $duplicado, 'No guardar', 'America/Lima');
+        gestaloActualizarInmueble($pdo, 1, $idInmueble, $duplicado, 'No guardar', 'America/Lima', '15:00', '11:00');
         throw new RuntimeException('Editar permite duplicar un nombre existente o eliminado.');
     } catch (DomainException $e) {
         comprobar($e->getMessage() === 'Ese nombre de inmueble ya está en uso. Ingresa otro.',
@@ -210,13 +212,13 @@ foreach ([' CASA A ', 'Casa deshabilitada'] as $duplicado) {
             'Rechazar el nombre duplicado modifica datos o deja abierta la transaccion.');
     }
 }
-gestaloActualizarInmueble($pdo, 1, $idInmueble, ' Casa nueva ', ' Nueva dirección ', 'Europe/Madrid');
+gestaloActualizarInmueble($pdo, 1, $idInmueble, ' Casa nueva ', ' Nueva dirección ', 'Europe/Madrid', '15:00', '11:00');
 comprobar(gestaloBuscarInmueble($pdo, 1, $idInmueble) === array_replace($antes, [
     'direccionInmueble' => 'Nueva dirección', 'zonaHoraria' => 'Europe/Madrid',
 ]), 'No permite conservar el nombre propio o no guarda los datos editados.');
 $alojamientosAntes = $pdo->query('SELECT * FROM alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC);
 $otraEmpresaAntes = gestaloBuscarInmueble($pdo, 2, 3);
-gestaloActualizarInmueble($pdo, 1, $idInmuebleInhabilitado, 'Otra empresa', 'Calle editada', 'America/Lima');
+gestaloActualizarInmueble($pdo, 1, $idInmuebleInhabilitado, 'Otra empresa', 'Calle editada', 'America/Lima', '15:00', '11:00');
 comprobar(gestaloBuscarInmueble($pdo, 1, $idInmuebleInhabilitado)['nombreInmueble'] === 'Otra empresa'
     && (int) gestaloBuscarInmueble($pdo, 1, $idInmuebleInhabilitado)['habilitado'] === 0
     && gestaloBuscarInmueble($pdo, 2, 3) === $otraEmpresaAntes
@@ -224,7 +226,7 @@ comprobar(gestaloBuscarInmueble($pdo, 1, $idInmuebleInhabilitado)['nombreInmuebl
     'Editar mezcla empresas, altera estados/asignaciones o rechaza un nombre de otra empresa.');
 foreach ([3, 999, 2] as $idRechazado) {
     try {
-        gestaloActualizarInmueble($pdo, 1, $idRechazado, 'Intento', 'Dirección', 'America/Lima');
+        gestaloActualizarInmueble($pdo, 1, $idRechazado, 'Intento', 'Dirección', 'America/Lima', '15:00', '11:00');
         throw new RuntimeException('Permite editar un inmueble ajeno, inexistente o eliminado.');
     } catch (DomainException $e) {
         comprobar(!$pdo->inTransaction(), 'Editar un inmueble no valido deja una transaccion abierta.');
@@ -239,7 +241,7 @@ foreach ([
 ] as [$nombre, $direccion, $zona]) {
     $antes = gestaloBuscarInmueble($pdo, 1, $idInmueble);
     try {
-        gestaloActualizarInmueble($pdo, 1, $idInmueble, $nombre, $direccion, $zona);
+        gestaloActualizarInmueble($pdo, 1, $idInmueble, $nombre, $direccion, $zona, '15:00', '11:00');
         throw new RuntimeException('Editar acepta campos vacios, largos o zona horaria invalida.');
     } catch (InvalidArgumentException $e) {
         comprobar(gestaloBuscarInmueble($pdo, 1, $idInmueble) === $antes,
@@ -305,17 +307,17 @@ foreach ([[3, 1, ''], [3, 1, str_repeat('á', 101)], [0, 1, 'Nombre'], [3, 0, 'N
             'La validacion fallida de alojamiento modifica datos.');
     }
 }
-$normal = gestaloCrearInmueble($pdo, 1, 'Normal para unidad', 'Calle', 'America/Lima');
+$normal = gestaloCrearInmueble($pdo, 1, 'Normal para unidad', 'Calle', 'America/Lima', '15:00', '11:00');
 $normalAlojamiento = gestaloCrearAlojamiento($pdo, 1, $normal, 'Cuarto normal', true, true, '', 'PEN', '120.00');
 comprobar(gestaloBuscarDatosAlojamiento($pdo, 1, $normalAlojamiento)['descripcion'] === '',
     'Crear sin descripcion no conserva el valor vacio permitido.');
 $descripcion = str_repeat('á', 2500);
-$unidad = gestaloCrearInmueble($pdo, 1, 'Unidad completa', 'Calle', 'America/Lima', true, [
+$unidad = gestaloCrearInmueble($pdo, 1, 'Unidad completa', 'Calle', 'America/Lima', '15:00', '11:00', true, [
     'nombre' => ' Casa completa ', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => $descripcion, 'disponible' => false, 'habilitado' => false,
 ]);
 $filas = gestaloListarEstadosAlojamientos($pdo, 1, '', '', $unidad);
 comprobar((int) gestaloBuscarInmueble($pdo, 1, $unidad)['esAlojamiento'] === 1
-    && count($filas) === 1 && $filas[0]['nombreAlojamiento'] === 'Casa completa'
+    && count($filas) === 1 && $filas[0]['nombreAlojamiento'] === 'Unidad completa'
     && $filas[0]['descripcion'] === $descripcion && (int) $filas[0]['disponible'] === 0
     && (int) $filas[0]['habilitado'] === 0, 'No crea la unidad con un único alojamiento y sus datos.');
 $idUnico = (int) $filas[0]['idAlojamiento'];
@@ -334,16 +336,24 @@ foreach ([
             'El rechazo de la asignacion modifica los alojamientos.');
     }
 }
-gestaloActualizarAlojamiento($pdo, 1, $idUnico, $unidad, 'Unidad editada', true, false);
+gestaloActualizarAlojamiento($pdo, 1, $idUnico, $unidad, 'Unidad completa', true, false);
 comprobar(gestaloBuscarDatosAlojamiento($pdo, 1, $idUnico)['descripcion'] === $descripcion,
     'Editar la unidad en el mismo inmueble pierde su descripcion.');
+try {
+    gestaloActualizarAlojamiento($pdo, 1, $idUnico, $unidad, 'Nombre distinto', true, false);
+    throw new RuntimeException('Permite renombrar el alojamiento unico por separado.');
+} catch (DomainException $e) {
+    comprobar(gestaloBuscarDatosAlojamiento($pdo, 1, $idUnico)['nombreAlojamiento'] === 'Unidad completa',
+        'El rechazo de un nombre distinto modifica el alojamiento.');
+}
 $antesInmuebles = (int) $pdo->query('SELECT COUNT(*) FROM inmuebles')->fetchColumn();
 $edicion = ['nombre' => 'Unidad conjunta editada', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => 'Nueva descripcion',
     'disponible' => false, 'habilitado' => true];
 $confirmados = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
-gestaloActualizarInmueble($pdo, 1, $unidad, 'Inmueble editado', 'Nueva calle', 'Europe/Madrid', $edicion, $confirmados);
+gestaloActualizarInmueble($pdo, 1, $unidad, 'Inmueble editado', 'Nueva calle', 'Europe/Madrid', '15:00', '11:00', $edicion, $confirmados);
 $actualizada = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
 comprobar($actualizada['inmueble']['nombreInmueble'] === 'Inmueble editado'
+    && $actualizada['alojamiento']['nombreAlojamiento'] === 'Inmueble editado'
     && (int) $actualizada['inmueble']['esAlojamiento'] === 1
     && (int) $actualizada['alojamiento']['idAlojamiento'] === $idUnico
     && $actualizada['alojamiento']['descripcion'] === 'Nueva descripcion'
@@ -353,7 +363,7 @@ comprobar($actualizada['inmueble']['nombreInmueble'] === 'Inmueble editado'
 $pdo->exec("UPDATE alojamientos SET descripcion = 'Cambio concurrente' WHERE idAlojamiento = $idUnico");
 $concurrente = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
 try {
-    gestaloActualizarInmueble($pdo, 1, $unidad, 'No guardar', 'Calle', 'America/Lima', $edicion, $actualizada);
+    gestaloActualizarInmueble($pdo, 1, $unidad, 'No guardar', 'Calle', 'America/Lima', '15:00', '11:00', $edicion, $actualizada);
     throw new RuntimeException('Sobrescribe un cambio posterior a la confirmacion.');
 } catch (DomainException $e) {
     comprobar($concurrente === gestaloDatosEdicionInmueble($pdo, 1, $unidad),
@@ -362,7 +372,7 @@ try {
 $pdo->exec("CREATE TRIGGER fallar_edicion BEFORE UPDATE ON alojamientos FOR EACH ROW
     BEGIN IF NEW.nombreAlojamiento = 'Falla edicion' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fallo de edicion'; END IF; END");
 try {
-    gestaloActualizarInmueble($pdo, 1, $unidad, 'No guardar tampoco', 'Calle', 'America/Lima',
+    gestaloActualizarInmueble($pdo, 1, $unidad, 'Falla edicion', 'Calle', 'America/Lima', '15:00', '11:00',
         array_replace($edicion, ['nombre' => 'Falla edicion']), $concurrente);
     throw new RuntimeException('No fuerza el fallo de la edicion del alojamiento.');
 } catch (PDOException $e) {
@@ -371,7 +381,7 @@ try {
 }
 $antesAlojamientos = (int) $pdo->query('SELECT COUNT(*) FROM alojamientos')->fetchColumn();
 try {
-    gestaloCrearInmueble($pdo, 1, 'Descripcion invalida', 'Calle', 'America/Lima', true, [
+    gestaloCrearInmueble($pdo, 1, 'Descripcion invalida', 'Calle', 'America/Lima', '15:00', '11:00', true, [
         'nombre' => 'Unidad', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => $descripcion . 'á', 'disponible' => true, 'habilitado' => true,
     ]);
     throw new RuntimeException('Acepta mas de 2500 caracteres en la descripcion.');
@@ -382,7 +392,7 @@ try {
 $pdo->exec("CREATE TRIGGER fallar_unidad BEFORE INSERT ON alojamientos FOR EACH ROW
     BEGIN IF NEW.nombreAlojamiento = 'Falla unidad' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fallo de prueba'; END IF; END");
 try {
-    gestaloCrearInmueble($pdo, 1, 'Unidad con fallo', 'Calle', 'America/Lima', true, [
+    gestaloCrearInmueble($pdo, 1, 'Falla unidad', 'Calle', 'America/Lima', '15:00', '11:00', true, [
         'nombre' => 'Falla unidad', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => '', 'disponible' => true, 'habilitado' => true,
     ]);
     throw new RuntimeException('No se fuerza el fallo del alojamiento.');
@@ -405,7 +415,7 @@ foreach (['-0.01', '1.001', '100000000000', '1e2', '', 'NaN'] as $precioInvalido
 $estadoTarifa = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
 $unicoTarifa = $estadoTarifa['alojamiento'];
 gestaloActualizarInmueble($pdo, 1, $unidad, $estadoTarifa['inmueble']['nombreInmueble'],
-    $estadoTarifa['inmueble']['direccionInmueble'], $estadoTarifa['inmueble']['zonaHoraria'], [
+    $estadoTarifa['inmueble']['direccionInmueble'], $estadoTarifa['inmueble']['zonaHoraria'], '15:00', '11:00', [
         'nombre' => $unicoTarifa['nombreAlojamiento'], 'descripcion' => $unicoTarifa['descripcion'],
         'disponible' => (bool) $unicoTarifa['disponible'], 'habilitado' => (bool) $unicoTarifa['habilitado'],
         'tipoMoneda' => 'USD', 'precio' => '99999999999.99',

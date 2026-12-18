@@ -31,6 +31,8 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoCategoriaEditar = 'M3 5h11l7 7-9 9-9-9zm4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 7 4-4 2 2-4 4-2 .5z';
     $iconoMover = 'M7 7V4L2 9l5 5v-3h10v3l5-5-5-5v3zm10 10v3l5-5-5-5v3H7v-3l-5 5 5 5v-3z';
     $listas = ['disponibles' => [], 'ocupados' => []];
+    $inmueblesMenu = [];
+    $idEmpresa = 0;
     $mensajeDisponibles = 'No hay alojamientos disponibles.';
     $mensajeOcupados = 'No hay alojamientos ocupados.';
     try {
@@ -40,6 +42,10 @@ return static function (array $modulo, string $nombreWeb): array {
         }
         $listas = gestaloListasMenu(
             gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa),
+            empty($modulo['multiempresa']) ? $idEmpresa : null
+        );
+        $inmueblesMenu = gestaloInmueblesMenu(
+            gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true),
             empty($modulo['multiempresa']) ? $idEmpresa : null
         );
     } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
@@ -56,10 +62,12 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Alojamiento', null, null, 'inmueble-alojamiento', $icono],
                 ['Inventario', null, null, 'inventario', $iconoInventario],
             ], null, 'dashboard', 'M3 3h8v8H3zm10 0h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
-            ['Mis propiedades', [
+            ['Mis propiedades', array_merge([
+                ['Listar', null, '../Modulos/GESTALO/Nucleo/listar.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
                 ['Disponibles', $listas['disponibles'], null, 'disponibles', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14 6-6-1.4-1.4-4.6 4.6-2.6-2.6L7 12z', $mensajeDisponibles, 'gestalo-disponibles'],
                 ['Ocupados', $listas['ocupados'], null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
-            ], null, 'alojamiento', $iconoPropiedades],
+            ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Mi personal', [
                 ['Tareas', [
                     ['Asignar', null, null, 'asignar', $iconoAsignar],
@@ -76,6 +84,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Situación', null, null, 'actual', $iconoLista],
             ], null, 'kardex', $iconoInventario],
         ], null, 'modulo-' . (int) $modulo['idModulo']],
+        'script' => '../Modulos/GESTALO/menuLateral.js',
         'configuracion' => [$modulo['nombreModulo'], [
             ['Mis propiedades', [
                 ['Inmuebles', [

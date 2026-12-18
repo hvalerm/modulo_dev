@@ -1,0 +1,72 @@
+<?php
+require_once __DIR__ . '/util/db.php';
+require_once __DIR__ . '/util/consultas.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
+
+requerirSesion();
+$empresa = empresaModulo('GESTALO');
+$idEmpresa = (int) $empresa['id_empresa'];
+$h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$inmuebles = [];
+$error = '';
+try {
+    $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true);
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudieron listar los inmuebles: ' . $e->getMessage());
+    http_response_code(503);
+    $error = 'No se pudieron cargar los inmuebles. Inténtalo más tarde.';
+}
+session_write_close();
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mis propiedades | GESTALO</title>
+    <link rel="icon" type="image/png" href="../img/SIM.png">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 720px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+        .tabla-contenedor { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; overflow-wrap: anywhere; }
+        th { background: #f3f6f8; }
+        a { color: #123f57; }
+        .error { color: #8c241d; }
+        @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
+    </style>
+</head>
+<body>
+<main>
+    <p>Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
+    <h1>Mis propiedades</h1>
+    <?php if ($error !== ''): ?>
+        <p class="error" role="alert"><?= $h($error) ?></p>
+    <?php elseif (!$inmuebles): ?>
+        <p>No hay inmuebles habilitados.</p>
+    <?php else: ?>
+        <div class="tabla-contenedor">
+            <table>
+                <thead><tr><th>Inmueble</th><th>Tipo</th></tr></thead>
+                <tbody>
+                <?php foreach ($inmuebles as $inmueble):
+                    $url = 'inmueble.php?' . http_build_query([
+                        'id' => (int) $inmueble['idInmueble'],
+                        'empresa' => $idEmpresa,
+                    ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
+                ?>
+                    <tr>
+                        <td><a href="<?= $h($url) ?>"><?= $h($inmueble['nombreInmueble']) ?></a></td>
+                        <td><?= (int) $inmueble['esAlojamiento'] === 1 ? 'También es alojamiento' : 'Inmueble' ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</main>
+</body>
+</html>

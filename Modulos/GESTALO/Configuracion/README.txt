@@ -126,12 +126,17 @@ reasignacion de tareas o el inmueble destino, siguen apareciendo. Cargar la
 seleccion guardada de plataformas tampoco pide confirmacion cuando la opcion
 esta desactivada.
 
-MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria y estado
+MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria, horas de entrada y salida y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
 guardados y permite ir a crear un alojamiento para ese inmueble. El formulario
 tambien lista los inmuebles de la empresa con filtros por nombre, direccion y
 zona horaria. El titulo inferior muestra «Inmuebles registrados de» seguido del
-nombre de la empresa actual.
+nombre de la empresa actual. Cuando el inmueble tambien es alojamiento, el
+alojamiento unico toma su nombre automaticamente; al cambiar el nombre del
+inmueble se actualiza el del alojamiento. No se edita por separado.
+Los horarios son obligatorios, se expresan en la zona horaria del inmueble y
+tienen precision de minutos. Actualizar datos permite configurarlos o cambiarlos
+sin alterar las horas previstas de estancias ya registradas.
 
 MisPropiedades/Alojamientos/Crear/crear.php es el formulario compartido por el acceso de
 Configuracion > Mis propiedades > Alojamientos > Crear y por el boton en el detalle del inmueble.
@@ -141,6 +146,8 @@ Incluye una descripcion opcional de hasta 2500 caracteres, guardada en
 alojamientos.descripcion e incluida en la confirmacion. Tras crear o recargar,
 se conserva visible y bloqueada junto al nombre. Nuevo alojamiento vacia
 nombre y descripcion, y mantiene el inmueble y las casillas guardadas.
+Tras crear un inmueble o alojamiento desde el panel embebido se solicita
+actualizar la barra lateral de la empresa, sin recargar el formulario.
 
 Ambos registros requieren que la empresa ya tenga su correspondencia en
 gestalo.empresas. Cada pagina privada valida requerirSesion(), la empresa y la
@@ -386,19 +393,25 @@ Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
 
 Configuracion > Mis estancias contiene Modificar, Confirmar, Cancelar y Anular.
-Las reservas futuras conservan previstoCheckIn y previstoCheckOut. Confirmar
+Las reservas conservan previstoCheckIn y previstoCheckOut. Confirmar
 copia ambos valores a checkIn y checkOut respectivamente y pasa la estancia
-a en curso. Cancelar conserva el registro y cambia a cancelada una reserva
-reservada con ambos previstos válidos y check-in futuro en UTC. El listado
-permite filtrar por huésped, alojamiento y fechas; exige revisión y
-confirmación, y vuelve a comprobar fechas y estado bajo bloqueo. Anular lista
+a en curso. Cancelar conserva el registro y permite cancelar una reserva sin
+check-in con salida prevista futura. El usuario elige gratuita o cargo total,
+fijo o porcentual, y en este caso pendiente o cobrado externamente. El cargo
+se guarda junto con la cancelacion y se muestra en el historial; no se realizan
+pagos ni devoluciones automaticas. El listado permite filtrar por huésped,
+alojamiento y fechas; exige revisión y respeta la preferencia de confirmacion,
+con comprobacion transaccional de fechas, estado e importes. Anular lista
 estancias en curso o finalizadas, permite filtrar por huésped, alojamiento,
 estado y fechas, y muestra check-in/check-out reales. Su confirmación cambia
 el estado a anulada y conserva el registro; la revalidación transaccional
 impide anular una reserva pendiente, cancelada o ya anulada. Modificar
 puede actualizar los valores previstos y reales antes de cada cambio de
-estado. Todas las operaciones requieren confirmacion, CSRF, aislamiento por
+estado; al cambiar las fechas previstas recalcula las noches y el total con
+el precio por noche guardado. Las operaciones respetan la preferencia de confirmacion y requieren CSRF, aislamiento por
 empresa y revalidacion transaccional mediante vw_gestalo_estancias.
+Modificar una estancia activa requiere su intervalo completo y lo comprueba
+contra las demas reservas o estancias activas antes de guardar.
 
 MisPropiedades/Inmuebles/Eliminar/eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
 inmuebles. Seleccionar un registro no eliminado abre detalle.php en la misma carpeta,

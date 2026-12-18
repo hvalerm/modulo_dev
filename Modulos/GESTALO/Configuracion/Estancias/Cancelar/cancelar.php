@@ -18,6 +18,15 @@ if (!in_array($metodo, ['GET', 'POST'], true)) {
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$zonas = DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC);
+$fechaLocal = static function (?string $fecha, ?string $zona) use ($zonas): string {
+    if ($fecha === null) return 'No registrada';
+    $instante = gestaloFechaSqlEstancia($fecha);
+    if ($instante === null || $zona === null || !in_array($zona, $zonas, true)) {
+        return $fecha . ' (UTC; zona no disponible)';
+    }
+    return $instante->setTimezone(new DateTimeZone($zona))->format('d/m/Y H:i') . ' (' . $zona . ')';
+};
 if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
@@ -32,14 +41,14 @@ $idEstancia = isset($_POST['idEstancia'])
     : null;
 $seleccionada = null;
 $cancelables = [];
+$canceladas = [];
 $ejecutarAccion = $confirmacion['aceptada'];
 
 try {
     $pdo = getGestaloPDO();
-    $cancelables = array_values(array_filter(
-        gestaloListarEstancias($pdo, $idEmpresa),
-        static fn(array $estancia): bool => gestaloReservaCancelable($estancia)
-    ));
+    $estancias = gestaloListarEstancias($pdo, $idEmpresa);
+    $cancelables = array_values(array_filter($estancias, static fn(array $estancia): bool => gestaloReservaCancelable($estancia)));
+    $canceladas = array_values(array_filter($estancias, static fn(array $estancia): bool => $estancia['estado'] === 'cancelada'));
 
     if ($metodo === 'POST' && !$confirmacion['aceptada'] && !$confirmacion['cancelada'] && $error === '') {
         $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
@@ -57,12 +66,14 @@ try {
                 $seleccionada = null;
             } elseif (!gestaloReservaCancelable($seleccionada)) {
                 http_response_code(409);
-                $error = 'Esta reserva ya no es cancelable. Solo se permiten reservas futuras con fechas previstas completas.';
+                $error = 'Esta reserva ya no es cancelable. Se requiere una reserva sin check-in cuya salida prevista no haya pasado.';
                 $seleccionada = null;
-            } else {
+            } elseif (($_POST['paso'] ?? '') === 'cancelar') {
                 $ejecutarAccion = gestaloConfirmarProcesamiento(
                     $confirmacion, $pdo, 'estancias_cancelar', $idEmpresa, $nombreEmpresa
                 );
+            } elseif (($_POST['paso'] ?? '') !== 'revisar') {
+                throw new InvalidArgumentException('El paso de cancelación no es válido.');
             }
         }
     }
@@ -75,8 +86,8 @@ try {
         if ($idConfirmado === false) {
             throw new InvalidArgumentException('La estancia confirmada no es válida.');
         }
-        gestaloCambiarEstadoEstancia($pdo, $idEmpresa, $idConfirmado, 'cancelada');
-        $_SESSION['gestalo_estancia_cancelada'][$idEmpresa] = 'La reserva futura se canceló correctamente.';
+        gestaloCancelarReserva($pdo, $idEmpresa, $idConfirmado, $confirmacion['datos'], $confirmacion['antes']);
+        $_SESSION['gestalo_estancia_cancelada'][$idEmpresa] = 'La reserva se canceló correctamente.';
         $parametros = ['empresa' => $idEmpresa];
         if (($_GET['embed'] ?? null) === '1') {
             $parametros['embed'] = '1';
@@ -112,7 +123,7 @@ if ($error !== '') {
         .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
         .filtro { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; max-width: 680px; }
         label { display: block; margin-top: 12px; font-weight: 600; }
-        input { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        input, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         button { padding: 10px 15px; border: 0; border-radius: 7px; background: #b52b2b; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .limpiar { margin: 0 0 1px; width: 44px; height: 44px; padding: 0; background: #526977; }
         .limpiar svg { width: 22px; height: 22px; }
@@ -138,10 +149,10 @@ if ($error !== '') {
     <h1>Cancelar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p>Solo se muestran reservas pendientes cuyo check-in previsto aún no ha comenzado. Cancelar conserva el registro y sus fechas en el historial.</p>
+    <p>Se muestran reservas sin check-in cuya salida prevista aún no ha pasado. Cancelar conserva el historial y no procesa devoluciones.</p>
 
     <?php if ($cancelables === []): ?>
-        <p class="sin-resultados">No hay reservas futuras disponibles para cancelar.</p>
+        <p class="sin-resultados">No hay reservas disponibles para cancelar.</p>
     <?php else: ?>
         <div class="filtro">
             <label for="filtro-reservas">Filtrar reservas
@@ -158,18 +169,21 @@ if ($error !== '') {
                 <?php foreach ($cancelables as $reserva):
                     $huesped = trim($reserva['nombres'] . ' ' . $reserva['apellidos']);
                     $huesped = $huesped !== '' ? $huesped : 'Huésped no disponible';
-                    $busqueda = mb_strtolower($huesped . ' ' . $reserva['nombreAlojamiento'] . ' ' . $reserva['previstoCheckIn'] . ' ' . $reserva['previstoCheckOut'], 'UTF-8');
+                    $entradaLocal = $fechaLocal($reserva['previstoCheckIn'], $reserva['zonaHoraria']);
+                    $salidaLocal = $fechaLocal($reserva['previstoCheckOut'], $reserva['zonaHoraria']);
+                    $busqueda = mb_strtolower($huesped . ' ' . $reserva['nombreAlojamiento'] . ' ' . $entradaLocal . ' ' . $salidaLocal, 'UTF-8');
                 ?>
                     <tr data-busqueda="<?= $h($busqueda) ?>">
                         <td><?= $h($huesped) ?></td>
                         <td><?= $h($reserva['nombreAlojamiento']) ?></td>
-                        <td><?= $h($reserva['previstoCheckIn']) ?></td>
-                        <td><?= $h($reserva['previstoCheckOut']) ?></td>
+                        <td><?= $h($entradaLocal) ?></td>
+                        <td><?= $h($salidaLocal) ?></td>
                         <td>
                             <form method="post" action="cancelar.php<?= ($_GET['embed'] ?? null) === '1' ? '?empresa=' . $idEmpresa . '&embed=1' : '?empresa=' . $idEmpresa ?>">
                                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                                 <input type="hidden" name="idEstancia" value="<?= (int) $reserva['idEstancia'] ?>">
+                                <input type="hidden" name="paso" value="revisar">
                                 <button type="submit">Revisar cancelación</button>
                             </form>
                         </td>
@@ -187,14 +201,77 @@ if ($error !== '') {
             <dl>
                 <div><dt>Huésped</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
-                <div><dt>Check-in previsto</dt><dd><?= $h($seleccionada['previstoCheckIn']) ?></dd></div>
-                <div><dt>Check-out previsto</dt><dd><?= $h($seleccionada['previstoCheckOut']) ?></dd></div>
+                <div><dt>Check-in previsto</dt><dd><?= $h($fechaLocal($seleccionada['previstoCheckIn'], $seleccionada['zonaHoraria'])) ?></dd></div>
+                <div><dt>Check-out previsto</dt><dd><?= $h($fechaLocal($seleccionada['previstoCheckOut'], $seleccionada['zonaHoraria'])) ?></dd></div>
+                <div><dt>Total de la reserva</dt><dd><?= $h(($seleccionada['monedaReserva'] ?? '') . ' ' . ($seleccionada['totalReserva'] ?? 'No registrado')) ?></dd></div>
             </dl>
+            <form method="post">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
+                <input type="hidden" name="idEstancia" value="<?= (int) $seleccionada['idEstancia'] ?>">
+                <input type="hidden" name="paso" value="cancelar">
+                <label for="modalidadCancelacion">¿Cuánto se cobrará?</label>
+                <select name="modalidadCancelacion" id="modalidadCancelacion" required>
+                    <option value="">Selecciona una opción</option>
+                    <?php foreach (['gratuita' => 'Cancelación gratuita', 'total' => 'Total de la reserva', 'monto' => 'Monto fijo', 'porcentaje' => 'Porcentaje del total'] as $valor => $etiqueta): ?>
+                        <option value="<?= $h($valor) ?>" <?= ($_POST['modalidadCancelacion'] ?? '') === $valor ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div id="campoValorCancelacion">
+                    <label for="valorCancelacion">Monto o porcentaje</label>
+                    <input id="valorCancelacion" name="valorCancelacion" inputmode="decimal" value="<?= $h(is_string($_POST['valorCancelacion'] ?? null) ? $_POST['valorCancelacion'] : '') ?>">
+                </div>
+                <div id="campoEstadoCobro">
+                    <label for="estadoCobro">Estado del cobro</label>
+                    <select id="estadoCobro" name="estadoCobro">
+                        <option value="">Selecciona una opción</option>
+                        <option value="pendiente" <?= ($_POST['estadoCobro'] ?? '') === 'pendiente' ? 'selected' : '' ?>>Pendiente de cobro</option>
+                        <option value="cobrado" <?= ($_POST['estadoCobro'] ?? '') === 'cobrado' ? 'selected' : '' ?>>Ya cobrado fuera del sistema</option>
+                    </select>
+                </div>
+                <p>No se realizará ningún cobro ni devolución automática.</p>
+                <button type="submit">Continuar con la cancelación</button>
+            </form>
+        </section>
+    <?php endif; ?>
+    <?php if ($canceladas): ?>
+        <section aria-label="Historial de cancelaciones">
+            <h2>Historial de cancelaciones</h2>
+            <div class="tabla-contenedor">
+                <table>
+                    <thead><tr><th>Huésped</th><th>Alojamiento</th><th>Entrada prevista</th><th>Modalidad</th><th>Cargo</th><th>Estado del cobro</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($canceladas as $cancelada): ?>
+                        <tr>
+                            <td><?= $h(trim($cancelada['nombres'] . ' ' . $cancelada['apellidos'])) ?></td>
+                            <td><?= $h($cancelada['nombreAlojamiento']) ?></td>
+                            <td><?= $h($fechaLocal($cancelada['previstoCheckIn'], $cancelada['zonaHoraria'])) ?></td>
+                            <td><?= $h($cancelada['modalidadCancelacion'] ?? 'No registrada') ?><?= $cancelada['modalidadCancelacion'] === 'porcentaje' ? ' (' . $h($cancelada['valorCancelacion']) . ' %)' : '' ?></td>
+                            <td><?= $cancelada['montoCancelacion'] === null ? 'No registrado' : $h($cancelada['monedaReserva'] . ' ' . $cancelada['montoCancelacion']) ?></td>
+                            <td><?= $h($cancelada['estadoCobroCancelacion'] ?? ($cancelada['modalidadCancelacion'] === 'gratuita' ? 'No se cobra' : 'No registrado')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         </section>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
 <script>
+    const modalidad = document.getElementById('modalidadCancelacion');
+    if (modalidad) {
+        const valor = document.getElementById('campoValorCancelacion');
+        const estadoCobro = document.getElementById('campoEstadoCobro');
+        const actualizarCobro = () => {
+            valor.hidden = !['monto', 'porcentaje'].includes(modalidad.value);
+            estadoCobro.hidden = !['total', 'monto', 'porcentaje'].includes(modalidad.value);
+            valor.querySelector('input').disabled = valor.hidden;
+            estadoCobro.querySelector('select').disabled = estadoCobro.hidden;
+        };
+        modalidad.addEventListener('change', actualizarCobro);
+        actualizarCobro();
+    }
     const filtro = document.getElementById('filtro-reservas');
     const limpiar = document.getElementById('limpiar-filtro');
     const filas = Array.from(document.querySelectorAll('#filas-reservas tr'));

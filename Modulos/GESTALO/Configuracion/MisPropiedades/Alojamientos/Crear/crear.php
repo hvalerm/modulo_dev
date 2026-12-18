@@ -285,5 +285,8 @@ if ($error !== '' || $errorInmuebles !== '') {
 })();
 </script>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $exito : ''); ?>
+<?php if ($exito !== '' && ($_GET['embed'] ?? null) === '1'): ?>
+<script>window.parent.postMessage({tipo: 'gestalo-propiedades-actualizadas', empresa: <?= $idEmpresa ?>}, window.location.origin);</script>
+<?php endif; ?>
 </body>
 </html>

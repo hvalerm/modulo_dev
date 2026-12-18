@@ -102,7 +102,7 @@ try {
                         'previstoCheckOut' => $confirmacion['datos']['previstoCheckOut'] ?: null,
                         'checkIn' => $confirmacion['datos']['checkIn'] ?: null,
                         'checkOut' => $confirmacion['datos']['checkOut'] ?: null,
-                    ]);
+                    ], $confirmacion['antes']);
                 }
                 $_SESSION['gestalo_estancia_modificada'][$idEmpresa] = $confirmacion['sinCambios']
                     ? 'No hay cambios que guardar.'

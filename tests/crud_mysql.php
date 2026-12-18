@@ -69,8 +69,8 @@ gestaloGuardarPlataformas($pdo, 1, [], $guardadas);
 verificarCrudMysql(gestaloListarPlataformas($pdo, 1)[0]['habilitado'] === 0,
     'No desmarca plataformas con la cuenta limitada.');
 
-$origen = gestaloCrearInmueble($pdo, 1, 'Casa prueba', 'Calle 1', 'America/Lima');
-$destino = gestaloCrearInmueble($pdo, 1, 'Casa destino', 'Calle 2', 'America/Lima');
+$origen = gestaloCrearInmueble($pdo, 1, 'Casa prueba', 'Calle 1', 'America/Lima', '15:00', '11:00');
+$destino = gestaloCrearInmueble($pdo, 1, 'Casa destino', 'Calle 2', 'America/Lima', '15:00', '11:00');
 $alojamiento = gestaloCrearAlojamiento($pdo, 1, $origen, 'Cuarto', true, true, '', 'PEN', '100.00');
 verificarCrudMysql($origen > 0 && $alojamiento > 0, 'No devuelve los identificadores creados por las vistas.');
 verificarCrudMysql(count(gestaloListarInmuebles($pdo, 1)) === 2, 'No lista los inmuebles de la empresa.');
@@ -80,7 +80,7 @@ verificarCrudMysql(count(gestaloListarInmueblesNoEliminados($pdo, 1)) === 2
 verificarCrudMysql(gestaloBuscarInmueble($pdo, 2, $origen) === null, 'Expone inmuebles de otra empresa.');
 
 $confirmados = gestaloDatosEdicionInmueble($pdo, 1, $origen);
-gestaloActualizarInmueble($pdo, 1, $origen, 'Casa editada', 'Calle 3', 'America/Lima', null, $confirmados);
+gestaloActualizarInmueble($pdo, 1, $origen, 'Casa editada', 'Calle 3', 'America/Lima', '15:00', '11:00', null, $confirmados);
 gestaloCambiarHabilitadoInmueble($pdo, 1, $origen, false);
 gestaloCambiarHabilitadoInmueble($pdo, 1, $origen, false);
 verificarCrudMysql((int) gestaloBuscarInmueble($pdo, 1, $origen)['habilitado'] === 0, 'No cambia el estado del inmueble.');
@@ -100,12 +100,12 @@ verificarCrudMysql(gestaloBuscarInmueble($pdo, 1, $origen) === null, 'No elimina
 
 $unidadDatos = ['nombre' => 'Alojamiento completo', 'descripcion' => '', 'tipoMoneda' => 'PEN',
     'precio' => '25.00', 'disponible' => true, 'habilitado' => true];
-$unidad = gestaloCrearInmueble($pdo, 1, 'Unidad completa', 'Calle 4', 'America/Lima', true, $unidadDatos);
+$unidad = gestaloCrearInmueble($pdo, 1, 'Unidad completa', 'Calle 4', 'America/Lima', '15:00', '11:00', true, $unidadDatos);
 $unidadAntes = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
 $unidadDatos['nombre'] = 'Unidad editada';
-gestaloActualizarInmueble($pdo, 1, $unidad, 'Unidad actualizada', 'Calle 5', 'America/Lima', $unidadDatos, $unidadAntes);
+gestaloActualizarInmueble($pdo, 1, $unidad, 'Unidad actualizada', 'Calle 5', 'America/Lima', '15:00', '11:00', $unidadDatos, $unidadAntes);
 $unidadActual = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
-verificarCrudMysql($unidadActual['alojamiento']['nombreAlojamiento'] === 'Unidad editada',
+verificarCrudMysql($unidadActual['alojamiento']['nombreAlojamiento'] === 'Unidad actualizada',
     'No actualiza conjuntamente el inmueble y su alojamiento.');
 gestaloEliminarInmueble($pdo, 1, $unidad, 'todos', null, gestaloPrepararEliminacionInmueble($pdo, 1, $unidad, 'todos'));
 verificarCrudMysql(gestaloBuscarDatosAlojamiento($pdo, 1, (int) $unidadActual['alojamiento']['idAlojamiento']) === null,

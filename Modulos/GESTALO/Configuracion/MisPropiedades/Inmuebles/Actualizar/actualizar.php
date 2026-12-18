@@ -67,7 +67,7 @@ try {
         if ($inmueble !== null) {
             if ((int) $inmueble['esAlojamiento'] === 1) {
                 $alojamientoUnico = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $idInmueble)['alojamiento'];
-                foreach (['nombreAlojamiento' => 'nombreAlojamiento', 'descripcionAlojamiento' => 'descripcion',
+                foreach (['descripcionAlojamiento' => 'descripcion',
                     'tipoMonedaAlojamiento' => 'tipoMoneda', 'precioAlojamiento' => 'precio'] as $campo => $columna) {
                     $valores[$campo] = $metodo === 'POST'
                         ? (is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '')
@@ -78,10 +78,10 @@ try {
                 $habilitadoAlojamiento = $metodo === 'POST'
                     ? ($_POST['habilitadoAlojamiento'] ?? null) === '1' : (int) $alojamientoUnico['habilitado'] === 1;
             }
-            foreach (['nombreInmueble', 'direccionInmueble', 'zonaHoraria'] as $campo) {
+            foreach (['nombreInmueble', 'direccionInmueble', 'zonaHoraria', 'horaEntrada', 'horaSalida'] as $campo) {
                 $valores[$campo] = $metodo === 'POST'
                     ? (is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '')
-                    : $inmueble[$campo];
+                    : ($inmueble[$campo] ?? '');
             }
             if ($metodo === 'POST' && !$confirmacion['cancelada']) {
                 try {
@@ -90,8 +90,9 @@ try {
                             gestaloActualizarInmueble(
                                 $pdo, $idEmpresa, $idInmueble,
                                 $valores['nombreInmueble'], $valores['direccionInmueble'], $valores['zonaHoraria'],
+                                $valores['horaEntrada'], $valores['horaSalida'],
                                 $alojamientoUnico !== null ? [
-                                    'nombre' => $valores['nombreAlojamiento'], 'descripcion' => $valores['descripcionAlojamiento'],
+                                    'descripcion' => $valores['descripcionAlojamiento'],
                                     'tipoMoneda' => $valores['tipoMonedaAlojamiento'], 'precio' => $valores['precioAlojamiento'],
                                     'disponible' => $disponibleAlojamiento, 'habilitado' => $habilitadoAlojamiento,
                                 ] : null,
@@ -241,6 +242,12 @@ if ($error !== '') {
                     </button>
                 </div>
             <?php endforeach; ?>
+            <?php foreach (['horaEntrada' => 'Hora de entrada', 'horaSalida' => 'Hora de salida'] as $campo => $etiqueta): ?>
+                <label for="<?= $h($campo) ?>"><?= $h($etiqueta) ?></label>
+                <input id="<?= $h($campo) ?>" name="<?= $h($campo) ?>" type="time" required
+                       value="<?= $h(substr($valores[$campo], 0, 5)) ?>">
+            <?php endforeach; ?>
+            <p>Los horarios corresponden a la zona horaria del inmueble y no modifican reservas ya guardadas.</p>
             <label class="check" for="esAlojamiento">
                 <input id="esAlojamiento" name="esAlojamiento" type="checkbox" value="1" disabled
                        <?= (int) $inmueble['esAlojamiento'] === 1 ? 'checked' : '' ?>>
@@ -250,22 +257,14 @@ if ($error !== '') {
             <?php if ($alojamientoUnico !== null): ?>
                 <fieldset>
                     <legend>Alojamiento del inmueble completo</legend>
-                    <?php foreach ([
-                        'nombreAlojamiento' => ['Nombre del alojamiento', 100],
-                        'descripcionAlojamiento' => ['Descripción del alojamiento', 2500],
-                    ] as $campo => [$etiqueta, $limite]): ?>
-                        <label for="<?= $h($campo) ?>"><?= $h($etiqueta) ?></label>
-                        <div class="campo">
-                            <?php if ($campo === 'descripcionAlojamiento'): ?>
-                                <textarea id="<?= $h($campo) ?>" name="<?= $h($campo) ?>" maxlength="<?= $limite ?>" rows="4"><?= $h($valores[$campo]) ?></textarea>
-                            <?php else: ?>
-                                <input id="<?= $h($campo) ?>" name="<?= $h($campo) ?>" type="text" maxlength="<?= $limite ?>" required value="<?= $h($valores[$campo]) ?>">
-                            <?php endif; ?>
-                            <button type="button" class="limpiar" data-limpiar="<?= $h($campo) ?>" title="<?= $h('Borrar contenido: ' . $etiqueta) ?>" aria-label="<?= $h('Borrar contenido: ' . $etiqueta) ?>">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
-                            </button>
-                        </div>
-                    <?php endforeach; ?>
+                    <p>El alojamiento tiene el mismo nombre que el inmueble.</p>
+                    <label for="descripcionAlojamiento">Descripción del alojamiento</label>
+                    <div class="campo">
+                        <textarea id="descripcionAlojamiento" name="descripcionAlojamiento" maxlength="2500" rows="4"><?= $h($valores['descripcionAlojamiento']) ?></textarea>
+                        <button type="button" class="limpiar" data-limpiar="descripcionAlojamiento" title="Borrar contenido: Descripción del alojamiento" aria-label="Borrar contenido: Descripción del alojamiento">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                        </button>
+                    </div>
                     <?php gestaloCamposTarifa($valores['tipoMonedaAlojamiento'], $valores['precioAlojamiento'], 'Alojamiento'); ?>
                     <label class="check" for="disponibleAlojamiento">
                         <input id="disponibleAlojamiento" name="disponibleAlojamiento" type="checkbox" value="1" <?= $disponibleAlojamiento ? 'checked' : '' ?>>
