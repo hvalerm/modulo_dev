@@ -140,6 +140,7 @@ if ($error !== '') {
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <p>Esta acción cambia el estado de una estancia en curso o finalizada a «anulada». El registro se conserva y deja de contar como ocupación activa.</p>
+    <p>Según las preferencias de la empresa, la anulación puede ejecutarse sin una confirmación adicional.</p>
 
     <?php if ($anulables === []): ?>
         <p class="sin-resultados">No hay estancias en curso o finalizadas que se puedan anular.</p>
@@ -174,7 +175,7 @@ if ($error !== '') {
                                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                                 <input type="hidden" name="idEstancia" value="<?= (int) $estancia['idEstancia'] ?>">
-                                <button type="submit">Revisar anulación</button>
+                                <button type="submit">Anular estancia</button>
                             </form>
                         </td>
                     </tr>

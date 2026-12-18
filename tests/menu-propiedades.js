@@ -36,8 +36,8 @@ function lista(textos) {
         },
     }.iniciar();
 }
-const original = lista(['Explorar', 'Confirmar', '-', 'Disponibles', 'Ocupados', '-', 'Casa']);
-const actualizada = lista(['Explorar', 'Confirmar', '-', 'Disponibles', 'Ocupados', '-', 'Casa nueva']);
+const original = lista(['Explorar', 'Confirmar', '-', 'Disponibles sin ingreso hoy', 'Reservas y estancias en curso', '-', 'Casa']);
+const actualizada = lista(['Explorar', 'Confirmar', '-', 'Disponibles sin ingreso hoy', 'Reservas y estancias en curso', '-', 'Casa nueva']);
 const marco = { contentWindow: {} };
 const window = {
     location: { origin: 'https://localhost', href: 'https://localhost/panel' },
@@ -58,7 +58,7 @@ const contexto = { document, window, console, Map, Symbol, fetch: async () => ({
 vm.runInNewContext(codigo, contexto);
 const textos = () => original.hijos.map(hijo => hijo.textContent);
 const esperado = ['Consultar y confirmar', 'Explorar', 'Confirmar', '', 'Disponibilidad y reservas',
-    'Disponibles', 'Ocupados', '', 'Acceso a inmuebles', 'Casa'];
+    'Disponibles sin ingreso hoy', 'Reservas y estancias en curso', '', 'Acceso a inmuebles', 'Casa'];
 assert.deepEqual(textos(), esperado);
 vm.runInNewContext('gestaloTitulosPropiedades(document.querySelector("lista"))', contexto);
 assert.deepEqual(textos(), esperado);

@@ -105,6 +105,7 @@ session_write_close();
     <p>Configuración › Mis estancias</p>
     <h1>Mis estancias</h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
+    <p>Consulta todas las reservas y estancias, las que están en curso ahora o las cuya fecha de salida ya pasó.</p>
     <nav class="pestanas" aria-label="Vistas de estancias">
         <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
             <a data-vista="<?= $h($clave) ?>" href="<?= $h('../Listar/listar.php?' . http_build_query($parametros + ['vista' => $clave])) ?>"<?= $vista === $clave ? ' aria-current="page"' : '' ?>><?= $h($etiqueta) ?></a>
@@ -118,7 +119,7 @@ session_write_close();
         <?php endforeach; ?>
         <p id="aviso-anteriores"<?= $vista !== 'anteriores' || $sinSalida === 0 || $erroresVista['anteriores'] !== '' ? ' hidden' : '' ?>><?= $sinSalida ?> estancia(s) sin fecha de salida no se pueden clasificar.</p>
         <div id="listado"<?= ($erroresVista[$vista] ?? '') !== '' ? ' hidden' : '' ?>>
-        <p>Selecciona una estancia para ver las acciones disponibles. Las fechas corresponden a la zona del inmueble.</p>
+        <p>Selecciona una estancia para ver sus acciones. Las fechas corresponden a la zona del inmueble; se muestran las reales cuando existen y, de lo contrario, las previstas.</p>
         <div class="filtros">
             <label>Buscar huésped o alojamiento<input id="buscar" type="search" autocomplete="off"></label>
             <label>Estado<select id="estado"><option value="">Todos</option>
@@ -167,6 +168,10 @@ session_write_close();
             <dialog id="estancia-<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
                 <h2 id="titulo-<?= $id ?>"><?= $h($nombre) ?> · <?= $h($estancia['nombreAlojamiento']) ?></h2>
                 <p>Estado: <?= $h($estancia['estado']) ?>.</p>
+                <?php if ($acciones['confirmar']): ?><p>Confirmar registra las fechas previstas como entrada y salida y cambia el estado a «en curso».</p><?php endif; ?>
+                <?php if ($acciones['cancelar']): ?><p>Cancelar permite registrar un cargo; no realiza cobros ni devoluciones automáticos.</p><?php endif; ?>
+                <?php if ($acciones['anular']): ?><p>Anular conserva el registro y deja de contar la estancia como ocupación activa.</p><?php endif; ?>
+                <?php if (in_array(true, $acciones, true)): ?><p>Según las preferencias de la empresa, algunas acciones pueden ejecutarse sin una confirmación adicional.</p><?php endif; ?>
                 <?php if (!in_array(true, $acciones, true)): ?><p>No hay acciones disponibles para esta estancia.</p><?php endif; ?>
                 <div class="acciones">
                     <?php if ($acciones['modificar']): ?>

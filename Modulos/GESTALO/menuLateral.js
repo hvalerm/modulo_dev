@@ -11,6 +11,10 @@ gestaloEstilosMenu.textContent = `
     ul[data-lista-id="gestalo-ocupados"] > li > a[href*="/inmueble-"] > :is(.ico, .label) { color: #86efac; }
     ul[data-lista-id="gestalo-ocupados"] a[href*="/reserva-pendiente-"] > :is(.ico, .label) { color: #fca5a5; }
     ul[data-lista-id="gestalo-ocupados"] a[href*="/reserva-confirmada-"] > :is(.ico, .label) { color: #86efac; }
+    li.group:has(> .sub > ul[data-lista-id="gestalo-disponibles"]) > .item-btn > .label,
+    li.group:has(> .sub > ul[data-lista-id="gestalo-ocupados"]) > .item-btn > .label {
+        min-width: 0; white-space: normal; overflow-wrap: anywhere;
+    }
     ul[data-lista-id^="gestalo-propiedades-"] > .gestalo-titulo-seccion {
         padding: 10px 12px 4px 46px; color: #b9cad5; font-size: .75rem; font-weight: 600;
         letter-spacing: .03em; white-space: normal;

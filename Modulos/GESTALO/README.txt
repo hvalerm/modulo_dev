@@ -291,7 +291,8 @@ permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
-El menu principal Estancias incluye Disponibles y Ocupados. Disponibles agrupa
+El menu principal Estancias incluye «Disponibles sin ingreso hoy» y
+«Reservas y estancias en curso». El primer acceso agrupa
 por inmueble habilitado y no eliminado los alojamientos
 habilitados, no eliminados y con disponible=1. Cuando el inmueble es el
 alojamiento, su nombre abre directamente el calendario, sin submenu. No incluye
@@ -299,7 +300,7 @@ alojamientos con check-in previsto en una reserva pendiente o check-in
 confirmado de una estancia en curso o finalizada en el dia actual, segun la
 zona horaria del inmueble. El check-out no afecta este filtro; un ingreso de
 otro dia no excluye el alojamiento aunque la estancia siga en curso.
-Ocupados muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
+«Reservas y estancias en curso» muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
 estado, fecha local de ingreso y alojamiento. Por confirmar incluye Anteriores,
 Hoy, En 7 dias, En 1 mes, En 1 año y Mas adelante; Confirmados incluye Futuras,
 Hoy, Hace 7 dias, Hace 1 mes, Hace 1 año y Mas atras. Los limites son
@@ -317,7 +318,7 @@ calendario directamente; los demas son submenus que despliegan sus alojamientos
 habilitados como accesos al calendario, tanto disponibles como ocupados.
 Los inmuebles sin alojamientos habilitados muestran un aviso en el submenu.
 Los nombres e iconos de esos submenus son celestes; los de los inmuebles que
-son alojamientos se muestran en verde, tambien en Disponibles.
+son alojamientos se muestran en verde, tambien en «Disponibles sin ingreso hoy».
 El menu de GESTALO sigue la distribucion del anfitrion: opciones principales
 en celeste, Configuracion en amarillo y sus opciones inmediatas en celeste.
 Los colores especificos de inmuebles y reservas tienen prioridad.
@@ -332,9 +333,14 @@ lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Debajo de Explorar, Confirmar abre el acceso existente de Mis estancias para
 confirmar reservas pendientes de la empresa.
-El menu incluye lineas divisoras despues de Confirmar y despues de Ocupados,
+El menu incluye lineas divisoras despues de Confirmar y despues de «Reservas y estancias en curso»,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
-Los titulos se conservan al actualizar el menu de propiedades.
+Los titulos se conservan al actualizar el menu de propiedades. Explorar
+explica que el filtro de ingresos de hoy puede incluir estancias en curso y
+que las reservas pueden ser futuras. Las paginas de inmueble
+y calendario permiten volver a Explorar conservando empresa y modo embebido.
+Las etiquetas de disponibilidad y reservas pueden ocupar varias lineas para
+que el menu no las recorte.
 
 Cada alojamiento abre un calendario: las noches de estancias reservadas o
 en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar
@@ -347,6 +353,10 @@ exclusivo. Se comprueba el solapamiento por fecha y hora. La fecha de salida
 de una reserva existente no se marca por ella como noche ocupada, aunque las
 horas aun pueden impedir seleccionarla; la fecha de entrada de la siguiente
 reserva si se marca y no puede seleccionarse en el calendario.
+El calendario aclara que una fecha clara no garantiza disponibilidad,
+porque tambien se comprueban los horarios antes de guardar. Las etiquetas
+para lectores de pantalla indican noches reservadas y fechas pasadas sin
+presentar como disponible una noche que solo se sabe que no esta reservada.
 Si una seleccion conservada contiene una fecha que ahora esta reservada,
 se limpia y se solicita elegir otras fechas.
 Los previstos se guardan en UTC y no cambian al editar los horarios del

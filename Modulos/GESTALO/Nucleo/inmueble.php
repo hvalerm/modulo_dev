@@ -71,6 +71,7 @@ session_write_close();
 </head>
 <body>
 <main>
+    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a explorar alojamientos</a></p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>
@@ -81,8 +82,9 @@ session_write_close();
         <?php endif; ?>
         <h2>Alojamientos</h2>
         <?php if (!$alojamientos): ?>
-            <p>Este inmueble no tiene alojamientos habilitados.</p>
+            <p>Este inmueble no tiene alojamientos habilitados. Puedes revisarlos en Configuración › Mis alojamientos.</p>
         <?php else: ?>
+            <p>Selecciona un alojamiento para consultar sus fechas y registrar una reserva.</p>
             <ul>
                 <?php foreach ($alojamientos as $alojamiento): ?>
                     <?php $url = 'calendario.php?' . http_build_query([

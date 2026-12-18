@@ -222,8 +222,8 @@ if ($error !== '') {
                         <option value="cobrado" <?= ($_POST['estadoCobro'] ?? '') === 'cobrado' ? 'selected' : '' ?>>Ya cobrado fuera del sistema</option>
                     </select>
                 </div>
-                <p>No se realizará ningún cobro ni devolución automática.</p>
-                <button type="submit">Continuar con la cancelación</button>
+                <p>No se realizará ningún cobro ni devolución automática. Según las preferencias de la empresa, la cancelación puede guardarse sin una confirmación adicional.</p>
+                <button type="submit">Cancelar reserva</button>
             </form>
         </section>
     <?php endif; ?>

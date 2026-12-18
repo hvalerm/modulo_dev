@@ -139,6 +139,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     <h1>Confirmar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <p>Selecciona una reserva pendiente y revisa sus datos. Al confirmarla, sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».</p>
 
     <?php if (count($reservas) === 0): ?>
         <p>No hay reservas pendientes con fechas previstas completas.</p>
@@ -186,7 +187,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
             <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
-            <p>Al confirmar, los previstos se asignarán a check-in y check-out y la reserva pasará a estado «en curso».</p>
+            <p>Verifica las fechas antes de continuar. Según las preferencias de la empresa, puede no aparecer una confirmación adicional.</p>
             <button type="submit">Confirmar reserva</button>
         </form>
     <?php endif; ?>

@@ -198,6 +198,7 @@ if ($error !== '') {
     <h1>Modificar estancia</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <p>Selecciona una reserva o estancia para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
 
     <form method="get" action="modificar.php">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">

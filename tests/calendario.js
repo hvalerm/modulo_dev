@@ -56,6 +56,10 @@ const dia = numero => {
 const limpiar = () => elementos.limpiar.click();
 const texto = () => elementos.seleccion.textContent;
 
+assert.match(dia(9).attributes['aria-label'], /sin noche reservada, fecha pasada/);
+assert.match(dia(19).attributes['aria-label'], /sin noche reservada$/);
+assert.match(dia(20).attributes['aria-label'], /noche reservada$/);
+
 dia(18).click();
 assert.match(texto(), /^Fecha seleccionada:/);
 dia(15).click();

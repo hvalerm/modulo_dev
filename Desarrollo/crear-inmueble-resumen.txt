@@ -776,3 +776,7 @@ Continuacion: identificar empresa unica en GESTALO (2026-12-18)
   Navegador con menu ficticio confirma titulo pequeno, texto escapado, sin
   acceso adicional y presentacion en computadora y pantalla estrecha.
 - Fixture temporal eliminado; no se consulto la base real.
+
+Continuacion: instrucciones para futuros agentes (2026-12-18)
+- A peticion del usuario se agregaron a AGENTS.md los criterios de experiencia
+  didactica y marketing social para atraer y mantener clientes.

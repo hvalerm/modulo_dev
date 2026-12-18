@@ -61,7 +61,7 @@ comprobarNombreUnidad($menuPropiedades[0][0] === 'Explorar'
     && $menuPropiedades[0][3] === 'listar',
     'Explorar debe conservar el acceso y la clave del listado.');
 comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
-    && $menuPropiedades[3][0] === 'Disponibles' && $menuPropiedades[4][0] === 'Ocupados'
+    && $menuPropiedades[3][0] === 'Disponibles sin ingreso hoy' && $menuPropiedades[4][0] === 'Reservas y estancias en curso'
     && $menuPropiedades[5] === '-',
     'Estancias debe separar Confirmar y Ocupados de los elementos siguientes.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),

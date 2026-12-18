@@ -1,0 +1,70 @@
+Resumen de sesion - Inventario - 2026-12-18
+===========================================
+
+Objetivo
+--------
+Revisar la base de datos de referencia y proponer un alcance para Inventario.
+El usuario pidio expresamente no implementar hasta recibir su indicacion.
+
+Archivos y hallazgos revisados
+------------------------------
+- La referencia oficial es
+  Estructura de base de datos/DB - OpenDoors_V2/DB - OpenDoors_V2/
+  NuevasBD/Produccion/gestalo_prod.sql.
+- Esta define almacenes, categorias_articulo, articulos, proveedores,
+  compras y compras_detalle, unidades_inventario, solicitudes_inventario,
+  solicitudes_inventario_detalle y movimientos_inventario.
+- El modelo oficial controla unidades individuales y su estado/ubicacion;
+  incluye compras, recepcion, solicitudes del personal, aprobacion y
+  trazabilidad de movimientos. No se encontraron vistas o procedimientos
+  especificos de inventario en la referencia.
+- Modulos/GESTALO/Nucleo/util/esquema.sql y Complementos/db/bd.sql conservan
+  un modelo anterior y diferente: productos + kardex_movimientos por cantidad,
+  almacenes asociados a empresa/inmueble/alojamiento. No asumir que ese modelo
+  coincide con Produccion ni implementarlo sin decision explicita.
+- Modulos/GESTALO/README.txt dice que el kardex esta pendiente.
+- menuLateral.php ya muestra Entrada, Salida y Situacion en Inventario, y
+  Crear categoria, Editar categoria y Mover entre categorias en Configuracion.
+
+Propuesta inicial para discutir
+-------------------------------
+1. Acordar si Inventario seguira el modelo oficial de articulos/unidades
+   individuales o si se desea recuperar el kardex cuantitativo anterior.
+2. Si se sigue Produccion, empezar por catalogo y ubicaciones: categorias,
+   articulos, almacenes, filtros y estado/habilitacion.
+3. Implementar despues la recepcion de compras y el registro de unidades,
+   seguido por movimientos entre almacen/inmueble, mantenimiento, consumo,
+   bajas/perdidas y el historial.
+4. Tratar solicitudes del personal y compras completas como etapas posteriores,
+   salvo que el usuario las priorice para el primer alcance.
+5. Antes de programar, definir permisos por rol, quien confirma cada movimiento,
+   estados modificables, reglas para articulos con vencimiento y el alcance
+   multiempresa. Exponer el estado actual por filtros y cantidades derivadas
+   de unidades, evitando saldos editables que puedan desincronizarse.
+
+Restricciones vigentes
+----------------------
+- No se modifico codigo ni SQL; no se ejecutaron pruebas.
+- Todo CRUD debe usar vistas o procedimientos almacenados, sin acceso directo
+  a tablas. Los objetos nuevos/modificados deben reflejarse tambien en el SQL
+  oficial y, cuando corresponda, en Nucleo/util/interfaces.sql.
+- No modificar estructura de tablas de referencia sin instruccion expresa.
+
+Estado y siguiente paso
+-----------------------
+Pendiente: el usuario elige el modelo y prioriza el alcance. No implementar
+hasta que lo indique.
+
+Conversacion posterior
+---------------------
+- Se confirmo al usuario que la referencia consultada es gestalo_prod.sql,
+  no el esquema anterior del kardex.
+- Se explico el objetivo operativo del inventario con ejemplos de insumos,
+  equipos, solicitudes y trazabilidad.
+- Se propuso separar la configuracion de catalogos y ubicaciones de las
+  operaciones diarias y consultas del menu principal. La distribucion y
+  los permisos siguen pendientes de aprobacion del usuario.
+- Se plantearon vistas de interfaz: listados y formularios de configuracion;
+  situacion por articulo y ubicacion con detalle por unidad; compras y
+  recepcion; movimientos; solicitudes; e historial. Son propuestas, no
+  decisiones aprobadas ni implementacion.

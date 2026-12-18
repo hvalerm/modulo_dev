@@ -159,7 +159,8 @@
             boton.classList.toggle('rango', inicio !== null && fin !== null && fecha >= inicio && fecha <= fin);
             boton.classList.toggle('extremo', fecha === inicio || fecha === fin);
             boton.setAttribute('aria-pressed', String(fecha === inicio || fecha === fin));
-            boton.setAttribute('aria-label', fechaLegible(fecha) + (ocupada ? ', noche reservada' : ', noche disponible'));
+            boton.setAttribute('aria-label', fechaLegible(fecha) + (ocupada ? ', noche reservada' : ', sin noche reservada')
+                + (fecha < hoy ? ', fecha pasada' : ''));
             boton.addEventListener('click', () => elegir(fecha));
             dias.append(boton);
         }

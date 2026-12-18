@@ -17,6 +17,14 @@
   - Complementos/README.txt y Complementos/ElementosVistaBasica/README.txt:
     plataforma anfitriona y entorno de vista previa.
 
+## Experiencia y comunicacion
+
+- Disenar GESTALO para que sea didactico y facilite que las personas
+  comprendan sus opciones y tareas, con nombres claros y ayuda contextual.
+- Aplicar principios de marketing social para atraer y mantener clientes:
+  comunicar beneficios relevantes con claridad, fomentar la confianza y
+  facilitar decisiones informadas, sin mensajes enganosos ni presion indebida.
+
 ## Organizacion de archivos
 
 - Configuracion/ sigue la jerarquia de submenus. Cada acceso del menu es una

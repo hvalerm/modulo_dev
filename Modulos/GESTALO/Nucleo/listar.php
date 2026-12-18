@@ -25,7 +25,7 @@ session_write_close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mis propiedades | GESTALO</title>
+    <title>Explorar alojamientos | GESTALO</title>
     <link rel="icon" type="image/png" href="../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -48,13 +48,15 @@ session_write_close();
 <body>
 <main>
     <p>Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <h1>Mis propiedades</h1>
+    <h1>Explorar alojamientos</h1>
+    <p>Elige un inmueble y después un alojamiento para consultar su calendario y registrar una reserva.</p>
+    <p>En el menú, «Disponibles sin ingreso hoy» puede incluir alojamientos con una estancia en curso. Consulta el calendario para comprobar las fechas. «Reservas y estancias en curso» incluye también reservas futuras.</p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php elseif (!$inmuebles): ?>
-        <p>No hay inmuebles habilitados.</p>
+        <p>No hay inmuebles habilitados. Puedes revisarlos en Configuración › Mis inmuebles.</p>
     <?php else: ?>
-        <p>Selecciona un inmueble para consultar sus alojamientos o calendario.</p>
+        <p>Si el inmueble se alquila completo, accederás directamente a su calendario.</p>
         <div class="tabla-contenedor">
             <table>
                 <thead><tr><th>Inmueble</th><th>Tipo</th></tr></thead>

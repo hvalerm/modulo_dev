@@ -460,6 +460,9 @@ Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
 
 Configuracion > Mis estancias abre las pestanas Todas, Actuales y Anteriores.
+El listado explica las vistas y sus acciones, incluidas las consecuencias de
+confirmar, cancelar o anular y la posibilidad de ejecutar acciones sin un
+dialogo adicional cuando las confirmaciones estan desactivadas.
 Todas muestra todas las estancias de la empresa y permite filtrar por huesped, alojamiento,
 estado e ingreso en la zona del inmueble. Al seleccionar una fila se abre un
 dialogo con Modificar, Confirmar, Anular o Cancelar reserva segun el estado y

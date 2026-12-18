@@ -34,8 +34,8 @@ return static function (array $modulo, string $nombreWeb): array {
     $inmueblesMenu = [];
     $alojamientos = null;
     $idEmpresa = 0;
-    $mensajeDisponibles = 'No hay alojamientos disponibles.';
-    $mensajeOcupados = 'No hay alojamientos ocupados.';
+    $mensajeDisponibles = 'No hay alojamientos disponibles sin ingreso hoy.';
+    $mensajeOcupados = 'No hay reservas pendientes o estancias en curso.';
     try {
         $idEmpresa = filter_var($modulo['idEmpresa'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($idEmpresa === false) {
@@ -103,8 +103,8 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Estancias/Confirmar/confirmar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'confirmar', $iconoConfirmar],
                 '-',
-                ['Disponibles', $listas['disponibles'], null, 'disponibles', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14 6-6-1.4-1.4-4.6 4.6-2.6-2.6L7 12z', $mensajeDisponibles, 'gestalo-disponibles'],
-                ['Ocupados', $reservasMenu, null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
+                ['Disponibles sin ingreso hoy', $listas['disponibles'], null, 'disponibles', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14 6-6-1.4-1.4-4.6 4.6-2.6-2.6L7 12z', $mensajeDisponibles, 'gestalo-disponibles'],
+                ['Reservas y estancias en curso', $reservasMenu, null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
                 '-',
             ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Mi personal', [

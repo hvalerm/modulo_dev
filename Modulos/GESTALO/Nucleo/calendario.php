@@ -108,17 +108,19 @@ session_write_close();
 </head>
 <body>
 <main class="panel"<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a explorar alojamientos</a></p>
     <?php if (!$datosCargados): ?>
         <h1>Calendario</h1>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>
         <p class="seccion">GESTALO › Alojamiento</p>
         <h1><?= $h($alojamiento['nombreAlojamiento']) ?></h1>
-        <p class="descripcion"><?= $h($alojamiento['nombreInmueble']) ?> ·
+        <p class="descripcion"><?= $h($alojamiento['nombreInmueble']) ?> · Estado configurado:
             <?= (string) $alojamiento['disponible'] === '1' ? 'Disponible' : 'Ocupado' ?></p>
         <h2>Calendario de reservas</h2>
         <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-        <p>Selecciona dos fechas en cualquier orden. La anterior será el check-in previsto y la posterior, el check-out previsto. Las noches reservadas o en uso aparecen en negro y no se pueden seleccionar.</p>
+        <p>Selecciona dos fechas en cualquier orden: la primera cronológicamente será la entrada prevista y la segunda, la salida prevista. La noche de salida no se cobra como noche de estancia.</p>
+        <p>Las noches reservadas o en uso aparecen en negro y no se pueden seleccionar. Una fecha clara no garantiza por sí sola la disponibilidad: los horarios también pueden impedir la reserva y se comprueban al guardarla.</p>
         <div id="calendario" class="calendario"
              data-hoy="<?= $h($hoy) ?>"
              data-hora-entrada="<?= $h($alojamiento['horaEntrada'] ?? '') ?>"
@@ -136,13 +138,13 @@ session_write_close();
                 <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
             </div>
             <div class="dias" id="dias"></div>
-            <p class="leyenda"><strong>Fondo negro: noche reservada o en uso, no seleccionable</strong> · Fondo claro: noche disponible</p>
+            <p class="leyenda"><strong>Fondo negro: noche reservada o en uso, no seleccionable</strong> · Fondo claro: sin noche reservada</p>
             <p id="seleccion" class="seleccion" aria-live="polite">Selecciona una fecha.</p>
             <p id="mensaje" class="aviso error" role="alert" hidden></p>
             <button type="button" id="limpiar">Limpiar selección</button>
         </div>
         <?php if (!$horariosDisponibles): ?>
-            <p class="aviso error">Configura los horarios de entrada y salida del inmueble antes de guardar una reserva.</p>
+            <p class="aviso error">Antes de guardar una reserva, configura los horarios de entrada y salida en Configuración › Mis inmuebles › Actualizar datos.</p>
         <?php else: ?>
             <p>Entrada prevista: <?= $h(substr($alojamiento['horaEntrada'], 0, 5)) ?> · Salida prevista: <?= $h(substr($alojamiento['horaSalida'], 0, 5)) ?> · <?= $h($alojamiento['zonaHoraria']) ?></p>
             <p>Precio por noche: <span id="precioPorNoche"><?= $h($alojamiento['tipoMoneda'] . ' ' . $precioVisual) ?></span>.
@@ -157,6 +159,7 @@ session_write_close();
                 <input type="hidden" id="fechaEntrada" name="fechaEntrada" value="<?= $h($datos['fechaEntrada']) ?>">
                 <input type="hidden" id="fechaSalida" name="fechaSalida" value="<?= $h($datos['fechaSalida']) ?>">
                 <h2>Huésped titular</h2>
+                <p>Elige un huésped existente o registra uno nuevo junto con la reserva.</p>
                 <label><input type="radio" name="tipoHuesped" value="existente" <?= $datos['tipoHuesped'] === 'existente' ? 'checked' : '' ?>> Seleccionar huésped</label>
                 <label><input type="radio" name="tipoHuesped" value="nuevo" <?= $datos['tipoHuesped'] === 'nuevo' ? 'checked' : '' ?>> Crear huésped</label>
                 <div id="huespedExistente">
