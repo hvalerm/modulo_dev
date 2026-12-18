@@ -136,9 +136,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Editar categoría', null, null, 'eliminar-categoria', $iconoCategoriaEditar],
                 ['Mover entre categorías', null, null, 'mover-inventario', $iconoMover],
             ], null, 'kardex', $iconoInventario],
-            ['Preferencias', [
-                ['Confirmaciones', null, '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php', 'confirmaciones', $iconoPreferencias],
-            ], null, 'preferencias', $iconoPreferencias],
+            ['Preferencias', null, '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php', 'preferencias', $iconoPreferencias],
         ], null, 'config-gestalo', $iconoConfiguracion],
     ];
 };

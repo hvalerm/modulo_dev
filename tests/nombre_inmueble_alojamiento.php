@@ -63,10 +63,11 @@ comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);
-comprobarNombreUnidad($ultimoAcceso[0] === 'Preferencias' && $ultimoAcceso[3] === 'preferencias'
-    && $ultimoAcceso[1][0][0] === 'Confirmaciones'
-    && $ultimoAcceso[1][0][2] === '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php',
-    'Preferencias debe ser la última opción de Configuración y conservar Confirmaciones.');
+comprobarNombreUnidad($ultimoAcceso[0] === 'Preferencias' && $ultimoAcceso[1] === null
+    && $ultimoAcceso[3] === 'preferencias'
+    && $ultimoAcceso[2] === '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php'
+    && is_file(__DIR__ . '/../' . substr($ultimoAcceso[2], 3)),
+    'Preferencias debe ser el último acceso directo a la página de confirmaciones.');
 $accesoListar = $menuConfiguracion['configuracion'][1][0];
 comprobarNombreUnidad($accesoListar[0] === 'Mis inmuebles' && $accesoListar[1] === null && $accesoListar[3] === 'inmuebles'
     && $accesoListar[2] === '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Listar/listar.php'

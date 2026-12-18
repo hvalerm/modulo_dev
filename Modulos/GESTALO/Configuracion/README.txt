@@ -125,7 +125,7 @@ despues de un segundo, se muestra el aviso azul «Procesando, por favor espere..
 Los envios interceptados para mostrar una confirmacion no activan el aviso
 hasta aceptar.
 Preferencias aparece al final del submenu de Configuracion.
-Preferencias > Confirmaciones configura por empresa si se muestran esos popups.
+Preferencias abre directamente la pagina que configura por empresa si se muestran esos popups.
 La opcion esta activada si la empresa aun no tiene una fila de configuracion.
 Solo Administrador y Anfitrion pueden cambiarla; el servidor comprueba el cargo
 activo vinculado a la empresa mediante las vistas centrales v_emp_cargos y

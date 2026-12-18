@@ -33,7 +33,7 @@ como las fichas detalle.php. Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
 Preferencias aparece al final del submenu de Configuracion de GESTALO.
-Configuracion > Preferencias > Confirmaciones guarda por empresa la opcion de
+Configuracion > Preferencias abre directamente la pagina que guarda por empresa la opcion de
 mostrar confirmaciones; esta activada por defecto. Solo Administrador y
 Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
 acciones, sin omitir autorizacion ni validaciones; se conservan los dialogos

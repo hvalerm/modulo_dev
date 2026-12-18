@@ -691,3 +691,9 @@ Continuacion: pestanas de Mis plataformas (2026-12-18)
   preferencias; se agrego para ejecutar esas pruebas existentes.
 - Pendiente: comprobar el recorrido en el anfitrion con una sesion real;
   no se ha cambiado ni consultado la base real.
+
+Continuacion: acceso directo a Preferencias (2026-12-18)
+- Preferencias abre directamente la pagina existente de confirmaciones, sigue
+  al final del menu y conserva sus permisos, ruta y comportamiento. Se
+  actualizaron los README y la prueba del menu.
+- Validacion: prueba del menu, sintaxis PHP y git diff --check correctos.
