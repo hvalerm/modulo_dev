@@ -13,26 +13,58 @@ $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES |
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['csrf'];
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
+$vista = $_GET['vista'] ?? 'todas';
 $estancias = [];
+$actuales = [];
+$anteriores = [];
+$sinSalida = 0;
+$erroresVista = ['actuales' => '', 'anteriores' => ''];
 $error = '';
-try {
-    $estancias = gestaloListarEstancias(getGestaloPDO(), $idEmpresa);
-    foreach ($estancias as &$estancia) {
-        $ingreso = $estancia['checkIn'] ?? $estancia['previstoCheckIn'];
-        try {
-            $estancia['diaIngreso'] = gestaloFechaEstanciaLocal($ingreso, $estancia['zonaHoraria'], 'Y-m-d') ?? '';
-        } catch (DomainException $e) {
-            error_log('GESTALO: no se pudo filtrar la fecha de ingreso: ' . $e->getMessage());
-            $estancia['diaIngreso'] = '';
-        }
-    }
-    unset($estancia);
-} catch (PDOException | RuntimeException $e) {
-    error_log('GESTALO: no se pudieron listar las estancias: ' . $e->getMessage());
-    http_response_code(503);
-    $error = 'No se pudieron cargar las estancias. Inténtalo más tarde.';
-}
 $ahora = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+if (!is_string($vista) || !in_array($vista, ['todas', 'actuales', 'anteriores'], true)) {
+    http_response_code(400);
+    $error = 'La vista de estancias solicitada no es válida.';
+    $vista = 'todas';
+} else {
+    try {
+        $estancias = gestaloListarEstancias(getGestaloPDO(), $idEmpresa);
+        foreach ($estancias as &$estancia) {
+            $ingreso = $estancia['checkIn'] ?? $estancia['previstoCheckIn'];
+            try {
+                $estancia['diaIngreso'] = gestaloFechaEstanciaLocal($ingreso, $estancia['zonaHoraria'], 'Y-m-d') ?? '';
+            } catch (DomainException $e) {
+                error_log('GESTALO: no se pudo filtrar la fecha de ingreso: ' . $e->getMessage());
+                $estancia['diaIngreso'] = '';
+            }
+        }
+        unset($estancia);
+        try {
+            $actuales = array_fill_keys(array_column(gestaloEstanciasActuales($estancias, $ahora), 'idEstancia'), true);
+        } catch (DomainException $e) {
+            error_log('GESTALO: no se pudieron clasificar las estancias actuales: ' . $e->getMessage());
+            $erroresVista['actuales'] = 'No se pudieron cargar las estancias actuales. Contacta al administrador.';
+        }
+        try {
+            $historial = gestaloEstanciasAnteriores($estancias, $ahora);
+            foreach ($historial['estancias'] as $estancia) {
+                gestaloFechaEstanciaLocal($estancia['checkIn'] ?? $estancia['previstoCheckIn'], $estancia['zonaHoraria']);
+                gestaloFechaEstanciaLocal($estancia['checkOut'] ?? $estancia['previstoCheckOut'], $estancia['zonaHoraria']);
+            }
+            $anteriores = array_fill_keys(array_column($historial['estancias'], 'idEstancia'), true);
+            $sinSalida = $historial['sinSalida'];
+        } catch (DomainException $e) {
+            error_log('GESTALO: no se pudieron clasificar las estancias anteriores: ' . $e->getMessage());
+            $erroresVista['anteriores'] = 'No se pudieron cargar las estancias anteriores. Contacta al administrador.';
+        }
+    } catch (PDOException | RuntimeException $e) {
+        error_log('GESTALO: no se pudieron listar las estancias: ' . $e->getMessage());
+        http_response_code(503);
+        $error = 'No se pudieron cargar las estancias. Inténtalo más tarde.';
+    }
+}
+if ($error === '' && ($erroresVista[$vista] ?? '') !== '') {
+    http_response_code(503);
+}
 session_write_close();
 ?>
 <!DOCTYPE html>
@@ -40,7 +72,7 @@ session_write_close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Listar estancias | GESTALO</title>
+    <title>Mis estancias | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -48,6 +80,9 @@ session_write_close();
         main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
         .empresa { padding: 16px 18px; border-left: 5px solid #236d8e; background: #e8f3fa; }
         .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
+        .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; border-bottom: 1px solid #aebdc6; }
+        .pestanas a { padding: 10px 14px; color: #17668a; text-decoration: none; border-bottom: 3px solid transparent; }
+        .pestanas a[aria-current="page"] { border-color: #236d8e; color: #1b2a35; font-weight: 700; }
         .filtros { display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0; }
         label { display: block; font-weight: 600; }
         .filtros input, .filtros select { display: block; padding: 9px; margin-top: 6px; border: 1px dotted #aebdc6; font: inherit; }
@@ -67,14 +102,22 @@ session_write_close();
 </head>
 <body>
 <main>
-    <p>Configuración › Mis estancias › Listar</p>
-    <h1>Estancias registradas</h1>
+    <p>Configuración › Mis estancias</p>
+    <h1>Mis estancias</h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
+    <nav class="pestanas" aria-label="Vistas de estancias">
+        <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
+            <a data-vista="<?= $h($clave) ?>" href="<?= $h('../Listar/listar.php?' . http_build_query($parametros + ['vista' => $clave])) ?>"<?= $vista === $clave ? ' aria-current="page"' : '' ?>><?= $h($etiqueta) ?></a>
+        <?php endforeach; ?>
+    </nav>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
-    <?php elseif (!$estancias): ?>
-        <p>No hay estancias registradas.</p>
     <?php else: ?>
+        <?php foreach ($erroresVista as $clave => $mensaje): ?>
+            <p id="error-<?= $h($clave) ?>" class="error" role="alert"<?= $vista !== $clave || $mensaje === '' ? ' hidden' : '' ?>><?= $h($mensaje) ?></p>
+        <?php endforeach; ?>
+        <p id="aviso-anteriores"<?= $vista !== 'anteriores' || $sinSalida === 0 || $erroresVista['anteriores'] !== '' ? ' hidden' : '' ?>><?= $sinSalida ?> estancia(s) sin fecha de salida no se pueden clasificar.</p>
+        <div id="listado"<?= ($erroresVista[$vista] ?? '') !== '' ? ' hidden' : '' ?>>
         <p>Selecciona una estancia para ver las acciones disponibles. Las fechas corresponden a la zona del inmueble.</p>
         <div class="filtros">
             <label>Buscar huésped o alojamiento<input id="buscar" type="search" autocomplete="off"></label>
@@ -86,7 +129,9 @@ session_write_close();
             <label>Ingreso desde<input id="desde" type="date"></label>
             <label>Ingreso hasta<input id="hasta" type="date"></label>
         </div>
-        <p id="resultados" role="status"><?= count($estancias) ?> estancias.</p>
+        <?php $totalVista = $vista === 'actuales' ? count($actuales) : ($vista === 'anteriores' ? count($anteriores) : count($estancias)); ?>
+        <p id="resultados" role="status"><?= $totalVista ?> estancias.</p>
+        <p id="sin-estancias"<?= $totalVista > 0 ? ' hidden' : '' ?>>No hay estancias en esta vista.</p>
         <div class="tabla-contenedor">
             <table>
                 <thead><tr><th>Huésped</th><th>Alojamiento</th><th>Estado</th><th>Ingreso</th><th>Salida</th></tr></thead>
@@ -96,9 +141,13 @@ session_write_close();
                     $nombre = trim($estancia['nombres'] . ' ' . $estancia['apellidos']) ?: 'Huésped no disponible';
                     $ingreso = $estancia['checkIn'] ?? $estancia['previstoCheckIn'];
                     $salida = $estancia['checkOut'] ?? $estancia['previstoCheckOut'];
+                    $entradaConfirmada = gestaloFechaSqlEstancia($estancia['checkIn']);
+                    $salidaFecha = gestaloFechaSqlEstancia($salida);
                     $busqueda = $nombre . ' ' . $estancia['nombreAlojamiento'] . ' ' . ($estancia['nombreInmueble'] ?? '');
                 ?>
-                    <tr data-busqueda="<?= $h($busqueda) ?>" data-estado="<?= $h($estancia['estado']) ?>" data-ingreso="<?= $h($estancia['diaIngreso']) ?>">
+                    <tr data-busqueda="<?= $h($busqueda) ?>" data-estado="<?= $h($estancia['estado']) ?>" data-ingreso="<?= $h($estancia['diaIngreso']) ?>"
+                        data-entrada-utc="<?= $entradaConfirmada === null ? '' : $entradaConfirmada->getTimestamp() ?>"
+                        data-salida-utc="<?= $salidaFecha === null ? '' : $salidaFecha->getTimestamp() ?>"<?= ($vista === 'actuales' && !isset($actuales[$id])) || ($vista === 'anteriores' && !isset($anteriores[$id])) ? ' hidden' : '' ?>>
                         <td><button class="abrir" type="button" data-dialogo="estancia-<?= $id ?>"><?= $h($nombre) ?></button></td>
                         <td><?= $h($estancia['nombreAlojamiento']) ?></td>
                         <td><?= $h($estancia['estado']) ?></td>
@@ -108,6 +157,7 @@ session_write_close();
                 <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
         </div>
         <?php foreach ($estancias as $estancia):
             $id = (int) $estancia['idEstancia'];
@@ -157,21 +207,69 @@ session_write_close();
     const desde = document.getElementById('desde');
     const hasta = document.getElementById('hasta');
     const resultados = document.getElementById('resultados');
+    const listado = document.getElementById('listado');
+    const sinEstancias = document.getElementById('sin-estancias');
+    const avisoAnteriores = document.getElementById('aviso-anteriores');
+    const pestanas = Array.from(document.querySelectorAll('.pestanas [data-vista]'));
+    let vista = document.querySelector('.pestanas [aria-current="page"]').dataset.vista;
+    const diferenciaReloj = <?= $ahora->getTimestamp() ?> * 1000 - Date.now();
     const normalizar = valor => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
     function filtrar() {
         let visibles = 0;
+        let total = 0;
+        const ahora = Date.now() + diferenciaReloj;
         for (const fila of filas) {
+            const entrada = fila.dataset.entradaUtc;
+            const salida = fila.dataset.salidaUtc;
+            const pertenece = vista === 'todas'
+                || (vista === 'actuales' && fila.dataset.estado === 'en curso' && entrada !== '' && salida !== ''
+                    && Number(entrada) * 1000 <= ahora && ahora < Number(salida) * 1000)
+                || (vista === 'anteriores' && salida !== '' && Number(salida) * 1000 < ahora);
             const fecha = fila.dataset.ingreso;
-            fila.hidden = !normalizar(fila.dataset.busqueda).includes(normalizar(buscar.value.trim()))
+            if (pertenece) total++;
+            fila.hidden = !pertenece || !normalizar(fila.dataset.busqueda).includes(normalizar(buscar.value.trim()))
                 || (estado.value !== '' && fila.dataset.estado !== estado.value)
                 || (desde.value !== '' && (!fecha || fecha < desde.value))
                 || (hasta.value !== '' && (!fecha || fecha > hasta.value));
             if (!fila.hidden) visibles++;
         }
-        resultados.textContent = visibles + ' de ' + filas.length + ' estancias.';
+        resultados.textContent = visibles + ' de ' + total + ' estancias.';
+        sinEstancias.hidden = total !== 0;
     }
     if (buscar) {
+        function cambiarVista(nuevaVista) {
+            vista = nuevaVista;
+            pestanas.forEach(pestana => {
+                if (pestana.dataset.vista === vista) pestana.setAttribute('aria-current', 'page');
+                else pestana.removeAttribute('aria-current');
+            });
+            let hayError = false;
+            for (const nombre of ['actuales', 'anteriores']) {
+                const aviso = document.getElementById('error-' + nombre);
+                aviso.hidden = nombre !== vista || aviso.textContent.trim() === '';
+                if (!aviso.hidden) hayError = true;
+            }
+            listado.hidden = hayError;
+            avisoAnteriores.hidden = vista !== 'anteriores' || hayError || <?= $sinSalida ?> === 0;
+            filtrar();
+        }
+        pestanas.forEach(pestana => pestana.addEventListener('click', evento => {
+            if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+            evento.preventDefault();
+            history.pushState(null, '', pestana.href);
+            cambiarVista(pestana.dataset.vista);
+        }));
+        window.addEventListener('popstate', () => {
+            const url = new URL(window.location.href);
+            const solicitada = url.pathname.endsWith('/Anteriores/anteriores.php')
+                ? 'anteriores' : (url.searchParams.get('vista') || 'todas');
+            const pestana = pestanas.find(elemento => elemento.dataset.vista === solicitada);
+            if (pestana) cambiarVista(solicitada);
+            else window.location.reload();
+        });
         [buscar, estado, desde, hasta].forEach(campo => campo.addEventListener('input', filtrar));
+        window.addEventListener('focus', filtrar);
+        window.setInterval(filtrar, 60000);
         document.querySelectorAll('[data-dialogo]').forEach(boton => boton.addEventListener('click', () => {
             document.getElementById(boton.dataset.dialogo).showModal();
         }));

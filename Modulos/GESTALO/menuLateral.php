@@ -130,10 +130,7 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Mis alojamientos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Listar/listar.php', 'alojamientos', $icono],
             ['Mi Personal', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php', 'personal', $iconoPersonal],
             ['Mis huéspedes', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php', 'huesped', $iconoHuesped],
-            ['Mis estancias', [
-                ['Listar', null, '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php', 'listar', $iconoLista],
-                ['Anteriores', null, '../Modulos/GESTALO/Configuracion/Estancias/Anteriores/anteriores.php', 'anteriores', $iconoLista],
-            ], null, 'estancias', $iconoEstancias],
+            ['Mis estancias', null, '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php', 'estancias', $iconoEstancias],
             ['Mis plataformas', [
                 ['Elegir', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'elegir', $iconoElegir],
                 ['Configurar', null, '../Modulos/GESTALO/Configuracion/Plataformas/Configurar/configurar.php', 'configurar', $iconoConfiguracion],

@@ -257,12 +257,16 @@ pagina. El estado se revalida bajo bloqueo y se respeta la preferencia de
 confirmacion; cancelar o guardar vuelve al listado con sus filtros. No se
 ofrece eliminar huespedes.
 
-Configuracion > Mis estancias contiene Listar y Anteriores. Listar muestra
-las estancias de la empresa con filtros por huesped, alojamiento, estado e
-ingreso local. Cada fila abre un dialogo con Modificar, Confirmar, Anular o
+Configuracion > Mis estancias abre un listado con pestanas Todas, Actuales
+y Anteriores. Todas incluye las estancias de la empresa; Actuales muestra
+las estancias en curso cuyo intervalo confirmado incluye el instante actual;
+Anteriores incluye aquellas cuya salida real, o prevista si falta la real, ya
+paso. Las tres ofrecen filtros por huesped, alojamiento, estado e ingreso
+local. Cada fila abre un dialogo con Modificar, Confirmar, Anular o
 Cancelar reserva cuando corresponda al estado y fechas. Cancelar lleva a la
 revision del cargo; las acciones se revalidan y respetan la preferencia de
-confirmacion configurada.
+confirmacion configurada. Las pestanas funcionan sin JavaScript y conservan
+empresa y modo embebido; con JavaScript cambian sin recargar la pagina.
 Crear exige nombres, apellidos, tipo y numero de documento. Tipo de documento
 es un combo filtrable por sigla y pais, con SVG para limpiar solo el filtro.
 Guarda la etiqueta completa, por ejemplo DNI - Peru. La base instalada debe

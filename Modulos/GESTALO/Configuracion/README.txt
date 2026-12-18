@@ -453,8 +453,8 @@ Permite alternar vetado con confirmacion, sin borrar ni modificar otros datos.
 Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
 
-Configuracion > Mis estancias contiene Listar y Anteriores. Listar muestra
-todas las estancias de la empresa y permite filtrar por huesped, alojamiento,
+Configuracion > Mis estancias abre las pestanas Todas, Actuales y Anteriores.
+Todas muestra todas las estancias de la empresa y permite filtrar por huesped, alojamiento,
 estado e ingreso en la zona del inmueble. Al seleccionar una fila se abre un
 dialogo con Modificar, Confirmar, Anular o Cancelar reserva segun el estado y
 las fechas. Modificar esta disponible para reservas, estancias en curso o
@@ -462,12 +462,19 @@ finalizadas; las canceladas y anuladas no admiten acciones. Cancelar abre la
 revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
 revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
 permiten volver al listado conservando empresa y embed.
+Actuales muestra solo estancias en estado en curso cuya entrada confirmada
+no es posterior al instante actual y cuya salida confirmada es posterior;
+se excluyen entradas futuras y salidas alcanzadas. Las fechas incompletas o
+invalidas de una estancia en curso producen un aviso en esa pestana.
 Anteriores lista las estancias cuya salida real ya paso, o cuya
 salida prevista ya paso si no hay salida real; las que no tienen salida se
 contabilizan aparte. Permite filtrar por huesped, alojamiento, estado e ingreso
 local. Al seleccionar una fila se abre un dialogo con las acciones aplicables:
 Modificar, Confirmar para reservas y Anular para estancias en curso o
 finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
+Las pestanas comparten filtros y acciones, funcionan sin JavaScript y
+conservan empresa y embed; con JavaScript cambian sin recargar la pagina.
+El acceso anterior Anteriores abre la misma pagina en esa pestana.
 Confirmar tambien se puede abrir desde Estancias, debajo de Listar.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y

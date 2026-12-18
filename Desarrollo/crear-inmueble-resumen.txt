@@ -655,3 +655,21 @@ Continuacion: accesos de Configuracion (2026-12-18)
   actualizan las rutas de navegacion visibles y los README.
 - Validacion: prueba del menu y rutas, sintaxis PHP y git diff --check
   correctos. Pendiente comprobar visualmente en el anfitrion.
+
+Continuacion: pestanas de Mis estancias (2026-12-18)
+- El usuario solicita acceso directo con Todas, Actuales y Anteriores.
+  Todas incluye tambien las futuras; Actuales son estancias en curso en
+  este momento; Anteriores conserva el criterio de salida ya pasada.
+- Investigacion: ambos listados existentes comparten filtros y casi todas
+  las acciones; las fechas se guardan en UTC. Debe conservarse el aislamiento
+  por empresa, embed, confirmaciones, filtros y enlaces existentes.
+- Implementacion: acceso directo y pestanas con cambio sin recarga y enlaces
+  funcionales sin JavaScript; Actuales exige estado en curso e instante
+  dentro de [checkIn, checkOut). Se conserva la ruta anterior del historial,
+  los filtros, acciones, empresa y embed. README actualizados.
+- Validacion: pruebas PHP de reservas y menu, prueba JavaScript de pestanas,
+  filtros, paso del tiempo y errores, sintaxis PHP y git diff --check
+  correctos. En navegador con datos ficticios se comprobaron las pestanas,
+  los filtros, el dialogo y el historial de navegacion.
+- Pendiente: verificar en el anfitrion con una sesion real; no hubo cambios
+  en la base de datos.

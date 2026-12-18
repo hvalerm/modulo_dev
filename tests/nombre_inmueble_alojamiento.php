@@ -92,15 +92,12 @@ comprobarNombreUnidad($accesoListarHuespedes[0] === 'Mis huéspedes' && $accesoL
     && $accesoListarHuespedes[2] === '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php'
     && is_file(__DIR__ . '/../' . substr($accesoListarHuespedes[2], 3)),
     'Mis huéspedes no es un acceso directo al listado administrativo.');
-$accesoListarEstancias = $menuConfiguracion['configuracion'][1][4][1][0];
-comprobarNombreUnidad($accesoListarEstancias[0] === 'Listar' && $accesoListarEstancias[3] === 'listar'
+$accesoListarEstancias = $menuConfiguracion['configuracion'][1][4];
+comprobarNombreUnidad($accesoListarEstancias[0] === 'Mis estancias' && $accesoListarEstancias[1] === null
+    && $accesoListarEstancias[3] === 'estancias'
     && $accesoListarEstancias[2] === '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php'
-    && is_file(__DIR__ . '/../' . substr($accesoListarEstancias[2], 3))
-    && count($menuConfiguracion['configuracion'][1][4][1]) === 2
-    && $menuConfiguracion['configuracion'][1][4][1][1][0] === 'Anteriores'
-    && $menuConfiguracion['configuracion'][1][4][1][1][2] === '../Modulos/GESTALO/Configuracion/Estancias/Anteriores/anteriores.php'
-    && is_file(__DIR__ . '/../' . substr($menuConfiguracion['configuracion'][1][4][1][1][2], 3)),
-    'Mis estancias debe contener solo Listar y Anteriores.');
+    && is_file(__DIR__ . '/../' . substr($accesoListarEstancias[2], 3)),
+    'Mis estancias debe abrir directamente el listado.');
 $pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES
     (201, 1, 2, 'Deshabilitado', 0, 0, '', 'PEN', '10.00', 0),
     (202, 1, $idDeshabilitado, 'Inmueble deshabilitado', 1, 1, '', 'PEN', '10.00', 0),

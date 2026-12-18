@@ -613,6 +613,31 @@ try {
 } catch (DomainException $e) {
     comprobarReserva(str_contains($e->getMessage(), 'salida inválida'), 'No informa la salida inválida.');
 }
+$baseActual = [
+    'idEstancia' => 1, 'estado' => 'en curso',
+    'checkIn' => '2024-01-31 12:00:00', 'checkOut' => '2024-02-01 12:00:00',
+];
+$actuales = gestaloEstanciasActuales([
+    $baseActual,
+    array_replace($baseActual, ['idEstancia' => 2, 'checkIn' => '2024-01-31 12:00:01']),
+    array_replace($baseActual, ['idEstancia' => 3, 'checkIn' => '2024-01-30 12:00:00', 'checkOut' => '2024-01-31 12:00:00']),
+    array_replace($baseActual, ['idEstancia' => 4, 'estado' => 'reservada']),
+    array_replace($baseActual, ['idEstancia' => 5, 'estado' => 'finalizada']),
+], $ahoraMenu);
+comprobarReserva(array_column($actuales, 'idEstancia') === [1],
+    'Actuales debe incluir solo estancias en curso desde la entrada inclusiva hasta la salida exclusiva.');
+foreach ([
+    ['checkIn' => null],
+    ['checkOut' => 'fecha inválida'],
+    ['checkOut' => '2024-01-31 12:00:00'],
+] as $cambioInvalido) {
+    try {
+        gestaloEstanciasActuales([array_replace($baseActual, $cambioInvalido)], $ahoraMenu);
+        throw new RuntimeException('Actuales acepta fechas inválidas.');
+    } catch (DomainException $e) {
+        comprobarReserva(str_contains($e->getMessage(), 'fechas inválidas'), 'No informa el error de fechas actuales.');
+    }
+}
 $reservaListado = ['estado' => 'reservada', 'previstoCheckIn' => '2024-01-30 12:00:00',
     'previstoCheckOut' => '2024-02-01 12:00:00', 'checkIn' => null];
 comprobarReserva(gestaloFechaEstanciaLocal('2024-01-31 01:00:00', 'America/Lima', 'Y-m-d') === '2024-01-30'

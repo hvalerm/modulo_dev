@@ -220,6 +220,22 @@ function gestaloEstanciasAnteriores(array $estancias, ?DateTimeImmutable $ahora 
     return ['estancias' => $anteriores, 'sinSalida' => $sinSalida];
 }
 
+function gestaloEstanciasActuales(array $estancias, ?DateTimeImmutable $ahora = null): array
+{
+    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $actuales = [];
+    foreach ($estancias as $estancia) {
+        if ($estancia['estado'] !== 'en curso') continue;
+        $entrada = gestaloFechaSqlEstancia($estancia['checkIn'] ?? null);
+        $salida = gestaloFechaSqlEstancia($estancia['checkOut'] ?? null);
+        if ($entrada === null || $salida === null || $salida <= $entrada) {
+            throw new DomainException('Una estancia en curso tiene fechas inválidas. Contacta al administrador.');
+        }
+        if ($entrada <= $ahora && $ahora < $salida) $actuales[] = $estancia;
+    }
+    return $actuales;
+}
+
 function gestaloReservaCancelable(array $estancia, ?DateTimeImmutable $ahora = null): bool
 {
     if (($estancia['estado'] ?? null) !== 'reservada' || ($estancia['checkIn'] ?? null) !== null) {
