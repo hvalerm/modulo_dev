@@ -715,7 +715,31 @@ function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null, array $a
     return $items;
 }
 
-function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
+function gestaloAlojamientosConIngresoHoy(array $estancias, ?DateTimeImmutable $ahora = null): array
+{
+    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $ingresos = [];
+    foreach ($estancias as $estancia) {
+        if (!in_array($estancia['estado'], ['reservada', 'en curso', 'finalizada'], true)
+            || (int) ($estancia['inmuebleEliminado'] ?? 0) === 1
+            || (int) ($estancia['alojamientoEliminado'] ?? 0) === 1) {
+            continue;
+        }
+        $idAlojamiento = (int) ($estancia['idAlojamiento'] ?? 0);
+        $fechaUtc = $estancia['estado'] === 'reservada' ? $estancia['previstoCheckIn'] : $estancia['checkIn'];
+        $zona = $estancia['zonaHoraria'];
+        $fechaLocal = gestaloFechaEstanciaLocal($fechaUtc, $zona, 'Y-m-d');
+        if ($idAlojamiento < 1 || $fechaLocal === null) {
+            throw new DomainException('Una estancia no tiene ingreso o alojamiento válido.');
+        }
+        if ($fechaLocal === $ahora->setTimezone(new DateTimeZone($zona))->format('Y-m-d')) {
+            $ingresos[$idAlojamiento] = true;
+        }
+    }
+    return $ingresos;
+}
+
+function gestaloListasMenu(array $alojamientos, ?int $idEmpresa, array $ingresosHoy): array
 {
     gestaloAlojamientosUnicosMenu($alojamientos);
     $grupos = ['disponibles' => [], 'ocupados' => []];
@@ -724,9 +748,9 @@ function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
         if ($disponible !== '0' && $disponible !== '1') {
             throw new UnexpectedValueException('Disponibilidad de alojamiento no valida.');
         }
-        $tipo = $disponible === '1' ? 'disponibles' : 'ocupados';
         $idInmueble = (int) $alojamiento['idInmueble'];
         $idAlojamiento = (int) $alojamiento['idAlojamiento'];
+        $tipo = $disponible === '1' && !isset($ingresosHoy[$idAlojamiento]) ? 'disponibles' : 'ocupados';
         if ((int) $alojamiento['esAlojamiento'] === 1) {
             if (isset($grupos[$tipo][$idInmueble])) {
                 throw new UnexpectedValueException('Un inmueble tiene varios alojamientos únicos habilitados.');

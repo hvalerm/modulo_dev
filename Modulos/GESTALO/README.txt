@@ -281,7 +281,11 @@ transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 Disponibles agrupa por inmueble habilitado y no eliminado los alojamientos
 habilitados, no eliminados y con disponible=1. Cuando el inmueble es el
-alojamiento, su nombre abre directamente el calendario, sin submenu.
+alojamiento, su nombre abre directamente el calendario, sin submenu. No incluye
+alojamientos con check-in previsto en una reserva pendiente o check-in
+confirmado de una estancia en curso o finalizada en el dia actual, segun la
+zona horaria del inmueble. El check-out no afecta este filtro; un ingreso de
+otro dia no excluye el alojamiento aunque la estancia siga en curso.
 Ocupados muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
 estado, fecha local de ingreso y alojamiento. Por confirmar incluye Anteriores,
 Hoy, En 7 dias, En 1 mes, En 1 año y Mas adelante; Confirmados incluye Futuras,
@@ -315,7 +319,9 @@ lista de alojamientos en caso contrario; la tabla indica el tipo. Conserva la
 empresa y el modo embebido al navegar.
 Debajo de Listar, Confirmar abre el acceso existente de Mis estancias para
 confirmar reservas pendientes de la empresa.
-El menu incluye lineas divisoras despues de Confirmar y despues de Ocupados.
+El menu incluye lineas divisoras despues de Confirmar y despues de Ocupados,
+y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
+Los titulos se conservan al actualizar el menu de propiedades.
 
 Cada alojamiento abre un calendario: las noches de estancias reservadas o
 en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar

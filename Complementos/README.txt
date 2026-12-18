@@ -64,6 +64,13 @@ tests, menus internos y archivos de configuracion o certificados.
 En Render se reconoce HTTPS mediante X-Forwarded-Proto solo cuando la
 variable automatica RENDER es true. Fuera de Render se requiere HTTPS
 directo; no configures RENDER=true en servidores expuestos sin ese proxy.
+La imagen raiz usa RedirectRelative On (Apache 2.4.58 o posterior) para que
+la redireccion de / al login conserve el dominio y HTTPS del cliente sin
+exponer el puerto interno. En Render configura ademas el origen HTTPS para
+redirecciones automaticas de carpetas, conservando el dominio recibido; fuera
+de Render mantiene la configuracion local. Tras modificar el Dockerfile hay
+que reconstruir y desplegar la imagen. Para probar una instancia Apache
+aislada en modo Render, ejecutar php tests\render_redirect.php PUERTO.
 El script iniciar-https.ps1 es exclusivo de las pruebas locales con XAMPP.
 El favicon SIM.png se permite expresamente en la carpeta de imagenes del
 anfitrion y dentro de GESTALO. No se habilita el resto de la vista previa

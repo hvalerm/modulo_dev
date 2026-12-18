@@ -531,6 +531,68 @@ comprobarReserva(count($menuCruce[0][1][2][1]) === 1
     && !str_contains($menuCruce[0][1][2][1][0][1][0][2], 'empresa='),
     'No clasifica por el día local adelantado o altera la ruta multiempresa.');
 
+$ahoraDisponibles = new DateTimeImmutable('2024-01-31 06:00:00 UTC');
+$baseIngreso = [
+    'idAlojamiento' => 1, 'estado' => 'reservada', 'zonaHoraria' => 'America/Lima',
+    'previstoCheckIn' => '2024-01-31 05:00:00', 'checkIn' => null,
+    'previstoCheckOut' => '2024-02-02 16:00:00', 'checkOut' => null,
+];
+$ingresos = [
+    $baseIngreso,
+    array_replace($baseIngreso, ['idAlojamiento' => 2, 'estado' => 'en curso', 'previstoCheckIn' => '2024-01-30 05:00:00', 'checkIn' => '2024-01-31 05:00:00']),
+    array_replace($baseIngreso, ['idAlojamiento' => 3, 'estado' => 'finalizada', 'checkIn' => '2024-01-31 05:00:00', 'checkOut' => '2024-01-31 06:00:00']),
+    array_replace($baseIngreso, ['idAlojamiento' => 4, 'estado' => 'en curso', 'checkIn' => '2024-01-31 04:59:59', 'checkOut' => '2024-01-31 16:00:00']),
+    array_replace($baseIngreso, ['idAlojamiento' => 5, 'estado' => 'cancelada']),
+    array_replace($baseIngreso, ['idAlojamiento' => 6, 'estado' => 'anulada']),
+    array_replace($baseIngreso, ['idAlojamiento' => 7, 'previstoCheckIn' => '2024-02-01 05:00:00']),
+    array_replace($baseIngreso, ['idAlojamiento' => 8, 'zonaHoraria' => 'Pacific/Kiritimati', 'previstoCheckIn' => '2024-01-30 10:00:00']),
+    array_replace($baseIngreso, ['idAlojamiento' => 9, 'alojamientoEliminado' => 1]),
+];
+$ingresosHoy = gestaloAlojamientosConIngresoHoy($ingresos, $ahoraDisponibles);
+comprobarReserva(array_keys($ingresosHoy) === [1, 2, 3, 8],
+    'Disponibles no filtra por check-in local, estado o eliminación, o depende del checkout.');
+$alojamientosDisponibles = [];
+foreach (range(1, 9) as $numero) {
+    $alojamientosDisponibles[] = [
+        'idInmueble' => $numero === 1 ? 1 : 2,
+        'nombreInmueble' => $numero === 1 ? 'Casa' : 'Edificio',
+        'esAlojamiento' => $numero === 1 ? 1 : 0,
+        'idAlojamiento' => $numero, 'nombreAlojamiento' => 'Cuarto ' . $numero,
+        'disponible' => $numero === 9 ? 0 : 1,
+    ];
+}
+$disponiblesHoy = gestaloListasMenu($alojamientosDisponibles, 1, $ingresosHoy)['disponibles'];
+comprobarReserva(count($disponiblesHoy) === 1 && $disponiblesHoy[0][0] === 'Edificio'
+    && array_column($disponiblesHoy[0][1], 0) === ['Cuarto 4', 'Cuarto 5', 'Cuarto 6', 'Cuarto 7'],
+    'Disponibles no conserva la agrupación o incluye ingresos de hoy y alojamientos no disponibles.');
+comprobarReserva(gestaloListasMenu([$alojamientosDisponibles[0]], 1, [])['disponibles'][0][1] === null,
+    'El inmueble-alojamiento disponible no conserva el acceso directo.');
+foreach ([
+    array_replace($baseIngreso, ['previstoCheckIn' => null]),
+    array_replace($baseIngreso, ['zonaHoraria' => 'Zona/Invalida']),
+    array_replace($baseIngreso, ['previstoCheckIn' => '2024-02-30 05:00:00']),
+] as $ingresoInvalido) {
+    try {
+        gestaloAlojamientosConIngresoHoy([$ingresoInvalido], $ahoraDisponibles);
+        throw new RuntimeException('Acepta datos de ingreso inválidos.');
+    } catch (DomainException $e) {
+        comprobarReserva($e->getMessage() !== '', 'No informa el error de ingreso.');
+    }
+}
+
+$pdo->exec("INSERT INTO vw_gestalo_estancias
+    (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,estado,previstoCheckIn,previstoCheckOut)
+    VALUES (990,1,1,1,'reservada','2024-01-31 05:00:00','2024-02-02 16:00:00'),
+           (991,2,1,2,'reservada','2024-01-31 05:00:00','2024-02-02 16:00:00')");
+$filasIntegracion = array_values(array_filter(
+    gestaloListarEstancias($pdo, 1),
+    static fn(array $estancia): bool => in_array((int) $estancia['idEstancia'], [990, 991], true)
+));
+comprobarReserva(count($filasIntegracion) === 1 && (int) $filasIntegracion[0]['idEstancia'] === 990
+    && isset(gestaloAlojamientosConIngresoHoy($filasIntegracion, $ahoraDisponibles)[1]),
+    'La consulta de estancias no alimenta Disponibles con la empresa y la zona correctas.');
+$pdo->exec('DELETE FROM vw_gestalo_estancias WHERE idEstancia IN (990, 991)');
+
 $pdo->exec("INSERT INTO vw_gestalo_estancias (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,estado)
     VALUES (999,2,1,2,'reservada')");
 comprobarReserva(!in_array(999, array_column(gestaloListarEstancias($pdo, 1), 'idEstancia'))

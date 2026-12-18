@@ -11,8 +11,39 @@ gestaloEstilosMenu.textContent = `
     ul[data-lista-id="gestalo-ocupados"] > li > a[href*="/inmueble-"] > :is(.ico, .label) { color: #86efac; }
     ul[data-lista-id="gestalo-ocupados"] a[href*="/reserva-pendiente-"] > :is(.ico, .label) { color: #fca5a5; }
     ul[data-lista-id="gestalo-ocupados"] a[href*="/reserva-confirmada-"] > :is(.ico, .label) { color: #86efac; }
+    ul[data-lista-id^="gestalo-propiedades-"] > .gestalo-titulo-seccion {
+        padding: 10px 12px 4px 46px; color: #b9cad5; font-size: .75rem; font-weight: 600;
+        letter-spacing: .03em; white-space: normal;
+    }
 `;
 document.head.append(gestaloEstilosMenu);
+
+function gestaloTitulosPropiedades(lista) {
+    lista.querySelectorAll(':scope > .gestalo-titulo-seccion').forEach(titulo => titulo.remove());
+    const separadores = lista.querySelectorAll(':scope > li.sep');
+    if (separadores.length !== 2) {
+        console.error('GESTALO: no se encontraron los separadores del menú de propiedades.');
+        return;
+    }
+    const crearTitulo = texto => {
+        const titulo = document.createElement('li');
+        titulo.className = 'gestalo-titulo-seccion';
+        titulo.textContent = texto;
+        return titulo;
+    };
+    lista.prepend(crearTitulo('Consultar y confirmar'));
+    separadores[0].after(crearTitulo('Disponibilidad y reservas'));
+    separadores[1].after(crearTitulo('Acceso a inmuebles'));
+}
+
+function gestaloInicializarTitulosPropiedades() {
+    document.querySelectorAll('ul[data-lista-id^="gestalo-propiedades-"]').forEach(gestaloTitulosPropiedades);
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', gestaloInicializarTitulosPropiedades, {once: true});
+} else {
+    gestaloInicializarTitulosPropiedades();
+}
 
 const gestaloActualizacionesMenu = new Map();
 window.addEventListener('message', async function (evento) {
@@ -46,6 +77,7 @@ window.addEventListener('message', async function (evento) {
             }
         }
         lista.replaceChildren(...actualizada.childNodes);
+        gestaloTitulosPropiedades(lista);
     } catch (error) {
         if (gestaloActualizacionesMenu.get(evento.data.empresa) !== solicitud) return;
         console.error('GESTALO: no se pudo actualizar el menú de propiedades.', error);

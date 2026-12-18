@@ -105,7 +105,7 @@ try {
 } catch (InvalidArgumentException $e) {
 }
 
-$listas = gestaloListasMenu(gestaloListarAlojamientos($pdo, 1));
+$listas = gestaloListasMenu(gestaloListarAlojamientos($pdo, 1), null, []);
 comprobar(count($listas['disponibles']) === 1 && count($listas['ocupados']) === 1, 'La casa mixta no aparece en ambas listas.');
 comprobar($listas['disponibles'][0][1][0][0] === 'Cuarto disponible', 'La lista disponible contiene un cuarto incorrecto.');
 foreach (['disponibles', 'ocupados'] as $tipo) {

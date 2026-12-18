@@ -572,11 +572,64 @@ Continuacion: orden de Preferencias (2026-12-18)
   Confirmaciones. Se actualizaron contratos y prueba del orden; falta validar.
 - Prueba del menu, sintaxis PHP y git diff --check correctos.
 
+Continuacion: Disponibles para hoy (2026-12-18)
+- El usuario solicita que Disponibles muestre alojamientos e inmuebles que
+  son alojamiento disponibles hoy. Actualmente solo considera disponible=1,
+  sin consultar reservas. Debe acordarse como interpretar hoy ante salidas
+  o entradas el mismo dia y conservar la zona horaria del inmueble.
+- Aclaracion del usuario: para mostrar un alojamiento, ese dia no debe tener
+  check-in previsto ni confirmado; el checkout no importa.
+- Investigacion: las estancias pendientes usan previstoCheckIn y las
+  confirmadas en curso usan checkIn; ambos se guardan en UTC y se muestran
+  segun la zona del inmueble. Se conservara el filtro manual disponible=1.
+- Implementacion: Disponibles excluye ingresos previstos o confirmados hoy,
+  incluso de estancias finalizadas, sin usar la salida. Se consulta una sola
+  vez el listado de estancias y se informa el error si falla el calculo;
+  agrupaciones y enlaces existentes se conservan. README actualizado.
+- Validacion: reservas SQLite, incluida la consulta de estancias por empresa,
+  fechas limites, zonas, estados y errores, y pruebas de nombres/menu correctas.
+  Sintaxis PHP y git diff --check correctos. Los fallos de Disponibles y
+  Ocupados se manejan por separado para no ocultar una lista valida por fallo
+  de la otra.
+- No requiere migracion. Pendiente comprobar la interfaz en el anfitrion y
+  ejecutar la prueba MySQL de consultas con una base aislada configurada;
+  no se uso la base real.
+
+Continuacion: puerto interno en Render (2026-12-18)
+- Se investiga la redireccion a :10000. El Dockerfile raiz expone Apache en
+  PORT y usa RedirectMatch para /; PHP devuelve rutas relativas. Falta
+  reproducir la respuesta de Apache detras de un proxy y aplicar la correccion.
+- Apache aislado reprodujo Location absoluto con puerto interno; con
+  RedirectRelative On devuelve /Complementos/login.php y conserva la
+  consulta. Dockerfile actualizado y prueba HTTP agregada; falta validar.
+- Prueba HTTP con Apache 2.4.58 local correcta, incluyendo parametros; PHP -l
+  y git diff --check correctos. Docker no estaba disponible y no se desplego
+  ni probo en Render. El servidor temporal se detuvo y limpio. Advertencia:
+  DirectorySlash de Apache aun genera URL absoluta para carpetas sin barra;
+  la correccion verificada corresponde a la redireccion de inicio /.
+- Se reprodujo tambien la redireccion de carpetas. Se ajusta el virtual host
+  solo cuando RENDER=true para usar el esquema y puerto publico HTTPS, con
+  UseCanonicalName Off para conservar el dominio y puerto explicito del
+  cliente. Falta validar ambos modos y la configuracion de despliegue.
+- Apache 2.4.58 aislado: en modo Render las redirecciones de inicio y carpetas
+  conservan HTTPS y dominio, sin puerto interno, y mantienen un puerto publico
+  explicito; en modo local conservan HTTP y puerto local. La prueba PHP, la
+  transformacion sed, sintaxis y git diff --check pasaron. Servidor detenido y
+  archivos temporales retirados. Docker sigue no disponible; falta reconstruir,
+  desplegar y verificar en Render. No se cambio la base de datos.
+
 Continuacion: divisores en Mis propiedades (2026-12-18)
 - Se agregaron separadores del anfitrion despues de Confirmar y Ocupados en
   el menu principal de GESTALO, sin crear accesos. Falta validar el menu.
 - Pruebas de menu y reservas SQLite, sintaxis PHP y git diff --check
   correctos. Los separadores usan el marcador nativo del anfitrion.
+
+Continuacion: titulos de Mis propiedades (2026-12-18)
+- Se agregaron titulos no interactivos a las tres secciones del menu, con
+  reinsercion tras su actualizacion dinamica. Falta validar en navegador.
+- Navegador con menu simulado: titulos en orden, divisores y actualizacion
+  dinamica correctos. Prueba JavaScript de inicializacion, duplicados y
+  refresco y prueba PHP del menu correctas; git diff --check correcto.
 
 Consulta sobre migraciones:
 - Los ultimos cambios de menus y listados no requieren migracion nueva.

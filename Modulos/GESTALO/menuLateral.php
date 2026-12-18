@@ -33,6 +33,7 @@ return static function (array $modulo, string $nombreWeb): array {
     $listas = ['disponibles' => [], 'ocupados' => []];
     $reservasMenu = [];
     $inmueblesMenu = [];
+    $alojamientos = null;
     $idEmpresa = 0;
     $mensajeDisponibles = 'No hay alojamientos disponibles.';
     $mensajeOcupados = 'No hay alojamientos ocupados.';
@@ -42,7 +43,6 @@ return static function (array $modulo, string $nombreWeb): array {
             throw new UnexpectedValueException('Falta la empresa del modulo.');
         }
         $alojamientos = gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa);
-        $listas = gestaloListasMenu($alojamientos, empty($modulo['multiempresa']) ? $idEmpresa : null);
         $inmueblesMenu = gestaloInmueblesMenu(
             gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true),
             empty($modulo['multiempresa']) ? $idEmpresa : null,
@@ -50,18 +50,43 @@ return static function (array $modulo, string $nombreWeb): array {
         );
     } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
         error_log('GESTALO: no se pudo cargar el menu de alojamientos: ' . $e->getMessage());
+        $alojamientos = null;
         $mensajeDisponibles = 'No se pudieron cargar los alojamientos. Contacta al administrador.';
         $mensajeOcupados = $mensajeDisponibles;
     }
     if ($idEmpresa > 0) {
+        $estancias = null;
         try {
-            $reservasMenu = gestaloMenuReservas(
-                gestaloListarEstancias(getGestaloPDO(), $idEmpresa),
-                empty($modulo['multiempresa']) ? $idEmpresa : null
-            );
-        } catch (PDOException | RuntimeException | UnexpectedValueException | DomainException $e) {
-            error_log('GESTALO: no se pudo cargar el menu de reservas: ' . $e->getMessage());
+            $estancias = gestaloListarEstancias(getGestaloPDO(), $idEmpresa);
+        } catch (PDOException | RuntimeException $e) {
+            error_log('GESTALO: no se pudieron consultar las reservas del menu: ' . $e->getMessage());
             $mensajeOcupados = 'No se pudieron cargar las reservas. Contacta al administrador.';
+            if ($alojamientos !== null) {
+                $mensajeDisponibles = 'No se pudo calcular la disponibilidad. Contacta al administrador.';
+            }
+        }
+        if ($estancias !== null) {
+            try {
+                $reservasMenu = gestaloMenuReservas(
+                    $estancias,
+                    empty($modulo['multiempresa']) ? $idEmpresa : null
+                );
+            } catch (RuntimeException | UnexpectedValueException | DomainException $e) {
+                error_log('GESTALO: no se pudo cargar el menu de reservas: ' . $e->getMessage());
+                $mensajeOcupados = 'No se pudieron cargar las reservas. Contacta al administrador.';
+            }
+        }
+        if ($estancias !== null && $alojamientos !== null) {
+            try {
+                $listas = gestaloListasMenu(
+                    $alojamientos,
+                    empty($modulo['multiempresa']) ? $idEmpresa : null,
+                    gestaloAlojamientosConIngresoHoy($estancias)
+                );
+            } catch (RuntimeException | UnexpectedValueException | DomainException $e) {
+                error_log('GESTALO: no se pudo calcular la disponibilidad: ' . $e->getMessage());
+                $mensajeDisponibles = 'No se pudo calcular la disponibilidad. Contacta al administrador.';
+            }
         }
     }
 

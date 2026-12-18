@@ -330,7 +330,7 @@ $menuInmuebles = gestaloInmueblesMenu(gestaloListarInmueblesNoEliminados($pdo, 1
 $casaMenu = array_values(array_filter($menuInmuebles, static fn(array $item): bool => $item[0] === 'Casa'));
 comprobarNombreUnidad($casaMenu[0][1] === null && str_ends_with($casaMenu[0][2], 'calendario.php?id=1&empresa=1'),
     'El inmueble que es alojamiento no abre directamente su calendario.');
-$listasMenu = gestaloListasMenu($alojamientosMenu, 1);
+$listasMenu = gestaloListasMenu($alojamientosMenu, 1, []);
 comprobarNombreUnidad($listasMenu['disponibles'][0][0] === 'Casa'
     && $listasMenu['disponibles'][0][1] === null
     && str_ends_with($listasMenu['disponibles'][0][2], 'calendario.php?id=1&empresa=1')
@@ -370,13 +370,13 @@ $menuUnidad = gestaloInmueblesMenu(
 comprobarNombreUnidad(str_ends_with($menuUnidad[0][2], 'calendario.php?id=73&empresa=1'),
     'El enlace utiliza el identificador de inmueble en lugar del alojamiento.');
 try {
-    gestaloListasMenu([$datosUnidadMenu, array_replace($datosUnidadMenu, ['idAlojamiento' => 74, 'disponible' => 0])]);
+    gestaloListasMenu([$datosUnidadMenu, array_replace($datosUnidadMenu, ['idAlojamiento' => 74, 'disponible' => 0])], null, []);
     throw new RuntimeException('Acepta varios alojamientos únicos habilitados.');
 } catch (UnexpectedValueException $e) {
     comprobarNombreUnidad(str_contains($e->getMessage(), 'varios alojamientos'), 'No informa la inconsistencia de alojamientos.');
 }
 $pdo->exec('UPDATE vw_gestalo_alojamientos SET disponible=0 WHERE idAlojamiento=1');
-$ocupados = gestaloListasMenu(gestaloListarAlojamientos($pdo, 1), 1)['ocupados'];
+$ocupados = gestaloListasMenu(gestaloListarAlojamientos($pdo, 1), 1, [])['ocupados'];
 comprobarNombreUnidad(count($ocupados) === 1 && $ocupados[0][1] === null
     && str_ends_with($ocupados[0][2], 'calendario.php?id=1&empresa=1'),
     'Ocupados no abre directamente el calendario del alojamiento único.');
