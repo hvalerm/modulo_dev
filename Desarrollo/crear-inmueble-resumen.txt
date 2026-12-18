@@ -755,4 +755,12 @@ Continuacion: acceso al listado de Estancias (2026-12-18)
   clic sobre la columna Tipo, teclado, borde de foco, enlace sin subrayado y
   cobertura de ambos extremos de cada fila en pantalla estrecha.
 - Validacion: sintaxis PHP, pruebas de inmuebles y diff --check correctos;
-  fixture temporal eliminado. Pendiente decision del nombre propuesto.
+  fixture temporal eliminado.
+- Decision: el usuario eligio "Explorar". Se cambio la etiqueta del menu
+  conservando la ruta y la clave; se actualizaron README y fixture de prueba.
+  La primera prueba asumio un ID invalido de fixture como texto 0; se
+  corrigio la asercion para comprobar la ruta sin asumir ese valor.
+  La prueba JavaScript aun esperaba la etiqueta anterior; se actualizo
+  tambien su resultado esperado.
+- Validacion final: pruebas PHP y JavaScript del menu, sintaxis PHP y
+  diff --check correctos. La ruta y clave existentes se conservaron.

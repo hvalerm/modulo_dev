@@ -56,6 +56,10 @@ $menuPrincipalEstancias = $menuConfiguracion['principal'][2][1];
 comprobarNombreUnidad($menuPrincipalEstancias[0] === 'Estancias',
     'El menú principal debe llamarse Estancias.');
 $menuPropiedades = $menuConfiguracion['principal'][2][1][1];
+comprobarNombreUnidad($menuPropiedades[0][0] === 'Explorar'
+    && str_starts_with($menuPropiedades[0][2], '../Modulos/GESTALO/Nucleo/listar.php?empresa=')
+    && $menuPropiedades[0][3] === 'listar',
+    'Explorar debe conservar el acceso y la clave del listado.');
 comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
     && $menuPropiedades[3][0] === 'Disponibles' && $menuPropiedades[4][0] === 'Ocupados'
     && $menuPropiedades[5] === '-',

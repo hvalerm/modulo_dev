@@ -98,7 +98,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Inventario', null, null, 'inventario', $iconoInventario],
             ], null, 'dashboard', 'M3 3h8v8H3zm10 0h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
             ['Estancias', array_merge([
-                ['Listar', null, '../Modulos/GESTALO/Nucleo/listar.php'
+                ['Explorar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
                 ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Estancias/Confirmar/confirmar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'confirmar', $iconoConfirmar],

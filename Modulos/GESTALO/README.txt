@@ -325,11 +325,11 @@ inmueble o alojamiento, o al crear, modificar, confirmar, cancelar o anular
 una reserva en el panel embebido, se actualiza la barra de la empresa sin
 recargar el formulario. Si falla la actualizacion, se indica
 que se debe recargar la pagina.
-Antes de Disponibles, Listar abre una tabla con esos mismos inmuebles de la
+Antes de Disponibles, Explorar abre una tabla con esos mismos inmuebles de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
-Debajo de Listar, Confirmar abre el acceso existente de Mis estancias para
+Debajo de Explorar, Confirmar abre el acceso existente de Mis estancias para
 confirmar reservas pendientes de la empresa.
 El menu incluye lineas divisoras despues de Confirmar y despues de Ocupados,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
