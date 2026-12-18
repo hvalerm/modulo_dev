@@ -45,8 +45,10 @@ Cada entrada del menu principal y de Configuracion, incluidos los accesos
 anidados y los alojamientos cargados dinamicamente, declara un SVG apropiado.
 El submenu Configuracion de GESTALO no debe convertirse en un menu general
 compartido por todos los modulos. El anfitrion conserva la jerarquia
-Empresa > GESTALO > Configuracion > opcion y agrega el parametro empresa
-a las rutas embebidas de las asignaciones multiempresa.
+GESTALO > empresa > Configuracion > opcion para varias empresas y agrega el
+parametro empresa a las rutas embebidas de las asignaciones multiempresa.
+Si GESTALO tiene una sola empresa asignada y vigente, el anfitrion muestra
+directamente sus opciones; con varias asignaciones permite elegir empresa.
 Solo se mantienen las nuevas rutas de Configuracion. Al actualizar una copia
 existente, retirar las paginas antiguas de su raiz y recargar el menu; no se
 incluyen accesos de compatibilidad para enlaces antiguos.
@@ -324,9 +326,9 @@ una reserva en el panel embebido, se actualiza la barra de la empresa sin
 recargar el formulario. Si falla la actualizacion, se indica
 que se debe recargar la pagina.
 Antes de Disponibles, Listar abre una tabla con esos mismos inmuebles de la
-empresa. Cada nombre abre directamente su calendario si es alojamiento, o su
-lista de alojamientos en caso contrario; la tabla indica el tipo. Conserva la
-empresa y el modo embebido al navegar.
+empresa. Cada fila abre directamente su calendario si es alojamiento, o su
+lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
+se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Debajo de Listar, Confirmar abre el acceso existente de Mis estancias para
 confirmar reservas pendientes de la empresa.
 El menu incluye lineas divisoras despues de Confirmar y despues de Ocupados,
@@ -355,8 +357,14 @@ a UTC al guardar; si una fecha no se cambia conserva el instante original.
 
 Guardar reserva calcula y muestra noches por precio del alojamiento y guarda
 el precio de cada noche, moneda y total; cambiar el precio o moneda del
-alojamiento no altera reservas ya creadas. Al cambiar las fechas previstas se
-mantiene la tarifa de cada fecha que permanece y se retiran las fechas que
+alojamiento no altera reservas ya creadas. Se puede cambiar el precio por
+noche desde un dialogo: solo para esa reserva, o
+para esa reserva y el precio del alojamiento aplicable a reservas futuras.
+El precio general se actualiza exclusivamente al guardar la reserva y en la
+misma transaccion; cancelar o fallar el guardado no lo cambia. El dialogo
+pide datos necesarios y aparece aunque las confirmaciones esten desactivadas.
+Al cambiar las fechas previstas se mantiene la tarifa de cada fecha que
+permanece y se retiran las fechas que
 ya no estan incluidas. Si hay fechas nuevas y la tarifa actual difiere de la
 ultima tarifa elegida, se pregunta cual aplicar solo a las fechas nuevas.
 La reserva conserva su moneda: si la moneda configurada cambio, se ofrece la

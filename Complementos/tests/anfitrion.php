@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../util/Seguridad/verificar.php';
 require_once __DIR__ . '/../util/Seguridad/modulos.php';
+require_once __DIR__ . '/../util/menuEmpresas.php';
 require_once __DIR__ . '/../../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
 
 $renderOriginal = getenv('RENDER');
@@ -77,3 +78,34 @@ foreach ([[1, 2], [2, 1], [4, 3], [5, 1]] as [$cuenta, $empresa]) {
     }
 }
 echo "Pruebas de cuentas multiempresa: correctas.\n";
+
+$definicion = [
+    'principal' => ['GESTALO', 'icono', [['Estancias', [], 'estancias.php?embed=1', 'estancias']], null, 'modulo-1'],
+    'configuracion' => ['GESTALO', [['Preferencias', null, 'preferencias.php', 'preferencias']], null, 'config-gestalo'],
+];
+$opciones = paginasEmpresa($definicion['principal'][2], 1);
+$opciones[] = ['Configuración', paginasEmpresa($definicion['configuracion'][1], 1)];
+$grupos = [['Empresa uno', $opciones, null, 'empresa-1']];
+$asignacion = ['idEmpresa' => 1, 'vigente' => 1];
+$directo = menuSegunEmpresas($definicion, $grupos, [$asignacion], true, 'GESTALO');
+if ($directo['principal'][2] !== $opciones
+    || $directo['principal'][2][0][2] !== 'estancias.php?embed=1&empresa=1'
+    || $directo['principal'][2][1][1][0][2] !== 'preferencias.php?empresa=1') {
+    throw new RuntimeException('Una única empresa de GESTALO no muestra sus opciones con la empresa indicada.');
+}
+$dosGrupos = [...$grupos, ['Empresa dos', [], null, 'empresa-2']];
+$dosAsignaciones = [$asignacion, ['idEmpresa' => 2, 'vigente' => 1]];
+if (menuSegunEmpresas($definicion, $dosGrupos, $dosAsignaciones, true, 'GESTALO')['principal'][2] !== $dosGrupos
+    || menuSegunEmpresas($definicion, $grupos, [$asignacion], true, 'OTRO')['principal'][2] !== $grupos) {
+    throw new RuntimeException('No conserva los grupos para varias empresas u otros módulos.');
+}
+$vencida = [['Empresa uno', [], null, 'empresa-1', null, 'La licencia del módulo expiró.']];
+if (menuSegunEmpresas($definicion, $vencida, [['idEmpresa' => 1, 'vigente' => 0]], true, 'GESTALO')['principal'][2] !== $vencida) {
+    throw new RuntimeException('Una licencia vencida no conserva su aviso.');
+}
+$unica = menuSegunEmpresas($definicion, $grupos, [$asignacion], false, 'GESTALO');
+if ($unica['principal'][2][0] !== $definicion['principal'][2][0]
+    || $unica['principal'][2][1][1][0][2] !== 'preferencias.php?empresa=1') {
+    throw new RuntimeException('Cambió el menú de una cuenta con una sola empresa.');
+}
+echo "Pruebas de selección de empresa en el menú: correctas.\n";

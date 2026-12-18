@@ -697,3 +697,62 @@ Continuacion: acceso directo a Preferencias (2026-12-18)
   al final del menu y conserva sus permisos, ruta y comportamiento. Se
   actualizaron los README y la prueba del menu.
 - Validacion: prueba del menu, sintaxis PHP y git diff --check correctos.
+
+Continuacion: cambiar tarifa al reservar (2026-12-18)
+- El usuario solicita un boton junto al precio por noche y un popup para
+  introducir el nuevo monto y elegir si aplica solo a esa reserva o si tambien
+  actualiza el precio del alojamiento para todas.
+- Investigacion: la reserva guarda precio, moneda y detalle por noche; las
+  reservas ya existentes conservan sus tarifas. El alta se revalida y guarda
+  transaccionalmente. Debe acordarse cuando se actualiza el precio general:
+  al aceptar el popup o al guardar la reserva.
+- Decision: el precio general solo se actualiza al guardar correctamente la
+  reserva; las reservas anteriores conservan sus tarifas.
+- Implementacion: dialogo para elegir tarifa y alcance, calculo inmediato,
+  detalle en confirmacion y actualizacion del precio general dentro de la
+  transaccion de reserva; la moneda se conserva. README actualizado.
+- Validacion: pruebas SQLite de tarifa individual y general, cancelacion,
+  rollback, concurrencia, reservas anteriores y datos invalidos correctas.
+  Pruebas JavaScript del dialogo y recalculo del calendario correctas.
+- Revision: el caso del precio general con confirmaciones desactivadas paso.
+  En navegador, con plantilla y datos ficticios, se comprobaron ambos
+  alcances, cancelacion, importe invalido y recalculo de dos noches.
+- Validacion final: aprobadas la aceptacion y cancelacion de confirmacion,
+  pruebas SQLite de reservas, pruebas JavaScript, sintaxis PHP y diff --check.
+- Pendiente: comprobacion de extremo a extremo en MySQL aislado; no se ha
+  consultado ni modificado la base real.
+
+Continuacion: seleccion automatica de empresa (2026-12-18)
+- El usuario solicita desplegar automaticamente GESTALO si solo hay una
+  empresa; con dos o mas se debe conservar la seleccion de empresa.
+- Se investigara el punto de seleccion y se preservaran los cambios previos.
+- Investigacion: el anfitrion agrupa por empresa si la cuenta es
+  multiempresa, incluso cuando GESTALO solo esta asignado a una de ellas.
+  La empresa debe seguir explicita en las rutas y validarse en el servidor.
+- Implementacion: el anfitrion omite el grupo intermedio para una unica
+  asignacion vigente de GESTALO y conserva los parametros de empresa;
+  otras asignaciones y licencias vencidas mantienen su comportamiento.
+  README del anfitrion y del modulo actualizados.
+- Se agregaron pruebas de una y varias empresas, enlaces, licencia vencida,
+  otros modulos y cuenta con empresa unica; pasaron. El auxiliar del menu
+  se ubico en util para mantenerlo fuera de las rutas publicas.
+- Se corrigio en ambos README la jerarquia visible de varias empresas.
+- Validacion final: pruebas PHP del anfitrion y del menu de inmuebles,
+  prueba JavaScript del menu, sintaxis PHP y diff --check correctos.
+  La prueba PHP del menu registra el aviso esperado de datos ficticios.
+- Pendiente: comprobacion visual con una cuenta multiempresa real o un
+  entorno MySQL aislado; no se consulto ni modifico la base real.
+
+Continuacion: acceso al listado de Estancias (2026-12-18)
+- El usuario solicita una recomendacion de nombre para Listar y que toda la
+  fila del listado sea un acceso, sin decoracion de enlace en el nombre.
+- Investigacion: la pagina lista inmuebles y abre calendario o alojamientos
+  segun el tipo. Se propondra "Ver inmuebles" sin cambiar aun la etiqueta.
+- Implementacion: enlace accesible extendido a toda la fila, sin subrayado,
+  con indicacion visual al pasar el cursor o usar teclado; se conserva la
+  navegacion sin JavaScript. README actualizado.
+- Navegador con plantilla y datos ficticios: se comprobaron los dos destinos,
+  clic sobre la columna Tipo, teclado, borde de foco, enlace sin subrayado y
+  cobertura de ambos extremos de cada fila en pantalla estrecha.
+- Validacion: sintaxis PHP, pruebas de inmuebles y diff --check correctos;
+  fixture temporal eliminado. Pendiente decision del nombre propuesto.

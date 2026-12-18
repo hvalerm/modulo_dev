@@ -84,12 +84,16 @@ try {
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
 $campos = ['fechaEntrada', 'fechaSalida', 'tipoHuesped', 'idHuesped', 'estadoVetado',
-    'nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento', 'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'];
+    'nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento', 'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion',
+    'alcanceTarifa', 'precioTarifa'];
 $datos = [];
 foreach ($campos as $campo) {
     $datos[$campo] = is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '';
 }
 if ($datos['tipoHuesped'] === '') $datos['tipoHuesped'] = 'existente';
+if ($datos['alcanceTarifa'] === '') $datos['alcanceTarifa'] = 'actual';
+$precioVisual = in_array($datos['alcanceTarifa'], ['reserva', 'alojamiento'], true)
+    ? $datos['precioTarifa'] : ($alojamiento['precio'] ?? '');
 $horariosDisponibles = is_string($alojamiento['horaEntrada'] ?? null) && is_string($alojamiento['horaSalida'] ?? null);
 session_write_close();
 ?>
@@ -120,7 +124,7 @@ session_write_close();
              data-hora-entrada="<?= $h($alojamiento['horaEntrada'] ?? '') ?>"
              data-hora-salida="<?= $h($alojamiento['horaSalida'] ?? '') ?>"
              data-zona-horaria="<?= $h($alojamiento['zonaHoraria']) ?>"
-             data-precio="<?= $h($alojamiento['precio']) ?>"
+             data-precio="<?= $h($precioVisual) ?>"
              data-moneda="<?= $h($alojamiento['tipoMoneda']) ?>"
              data-reservas="<?= $h(json_encode($reservas, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>">
             <div class="controles">
@@ -141,12 +145,15 @@ session_write_close();
             <p class="aviso error">Configura los horarios de entrada y salida del inmueble antes de guardar una reserva.</p>
         <?php else: ?>
             <p>Entrada prevista: <?= $h(substr($alojamiento['horaEntrada'], 0, 5)) ?> · Salida prevista: <?= $h(substr($alojamiento['horaSalida'], 0, 5)) ?> · <?= $h($alojamiento['zonaHoraria']) ?></p>
-            <p>Precio por noche: <?= $h($alojamiento['tipoMoneda'] . ' ' . $alojamiento['precio']) ?>.</p>
+            <p>Precio por noche: <span id="precioPorNoche"><?= $h($alojamiento['tipoMoneda'] . ' ' . $precioVisual) ?></span>.
+                <button type="button" id="cambiarPrecio">Cambiar precio</button></p>
             <p id="totalReserva" aria-live="polite">Selecciona las fechas para calcular el total.</p>
             <form method="post" id="formularioReserva">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="idAlojamiento" value="<?= $h($idAlojamiento) ?>">
+                <input type="hidden" id="alcanceTarifa" name="alcanceTarifa" value="<?= $h($datos['alcanceTarifa']) ?>">
+                <input type="hidden" id="precioTarifa" name="precioTarifa" value="<?= $h($datos['precioTarifa']) ?>">
                 <input type="hidden" id="fechaEntrada" name="fechaEntrada" value="<?= $h($datos['fechaEntrada']) ?>">
                 <input type="hidden" id="fechaSalida" name="fechaSalida" value="<?= $h($datos['fechaSalida']) ?>">
                 <h2>Huésped titular</h2>
@@ -176,6 +183,24 @@ session_write_close();
                 </div>
                 <button type="submit" class="guardar-reserva">Guardar reserva</button>
             </form>
+            <dialog id="dialogoPrecio" aria-labelledby="tituloPrecio">
+                <form id="formularioPrecio">
+                    <h2 id="tituloPrecio">Cambiar precio por noche</h2>
+                    <label for="nuevoPrecio">Nuevo precio (<?= $h($alojamiento['tipoMoneda']) ?>)</label>
+                    <input id="nuevoPrecio" type="text" inputmode="decimal" maxlength="14"
+                           pattern="[0-9]{1,11}([.,][0-9]{1,2})?" required>
+                    <fieldset>
+                        <legend>¿A qué se aplicará el precio?</legend>
+                        <label><input type="radio" name="aplicacionPrecio" value="reserva" checked> Solo esta reserva</label>
+                        <label><input type="radio" name="aplicacionPrecio" value="alojamiento"> Esta reserva y el precio del alojamiento para futuras reservas</label>
+                    </fieldset>
+                    <p>El precio del alojamiento solo cambiará al guardar la reserva. Las reservas existentes conservarán su precio.</p>
+                    <div class="acciones-precio">
+                        <button type="submit">Aplicar</button>
+                        <button type="button" id="cancelarPrecio">Cancelar</button>
+                    </div>
+                </form>
+            </dialog>
         <?php endif; ?>
         <noscript><p class="aviso error">Activa JavaScript para usar el calendario.</p></noscript>
         <script src="calendario.js" defer></script>

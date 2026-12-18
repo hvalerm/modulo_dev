@@ -659,4 +659,103 @@ foreach (['en curso', 'finalizada', 'cancelada', 'anulada'] as $estadoListado) {
         'El listado ofrece acciones incorrectas para el estado ' . $estadoListado . '.');
 }
 
+$precioOriginal = $pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento = 1')->fetchColumn();
+$tarifaReserva = [
+    'fechaEntrada' => $fecha(200), 'fechaSalida' => $fecha(202), 'tipoHuesped' => 'existente',
+    'idHuesped' => '1', 'estadoVetado' => '1', 'alcanceTarifa' => 'reserva', 'precioTarifa' => '27,35',
+];
+$revisionTarifa = gestaloDatosReserva($pdo, 1, 1, $tarifaReserva);
+comprobarReserva($revisionTarifa['importe']['precio'] === '27.35' && $revisionTarifa['importe']['total'] === '54.70',
+    'No calcula la tarifa especial y su total.');
+$idTarifa = gestaloGuardarReserva($pdo, 1, 1, $tarifaReserva, $revisionTarifa);
+comprobarReserva($pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento = 1')->fetchColumn() === $precioOriginal
+    && $pdo->query('SELECT precioNoche FROM vw_gestalo_estancias WHERE idEstancia=' . $idTarifa)->fetchColumn() === '27.35'
+    && $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias_noches WHERE idEstancia=' . $idTarifa . " AND precioNoche='27.35'")->fetchColumn() === 2,
+    'La tarifa de una reserva modificó el alojamiento o no se guardó para cada noche.');
+
+$tarifaGeneral = array_replace($tarifaReserva, [
+    'fechaEntrada' => $fecha(205), 'fechaSalida' => $fecha(207), 'alcanceTarifa' => 'alojamiento', 'precioTarifa' => '45.50',
+]);
+$_POST = $tarifaGeneral + ['idAlojamiento' => '1', 'csrf' => $_SESSION['csrf']];
+$estadoTarifa = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($estadoTarifa, $pdo, 'reserva_crear', 1, 'Empresa')
+    && $pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento=1')->fetchColumn() === $precioOriginal,
+    'El precio general se cambió antes de guardar o no se solicitó confirmación.');
+$detallePrecio = array_values(array_filter($estadoTarifa['pendiente']['detalles'],
+    static fn(array $detalle): bool => $detalle['etiqueta'] === 'Precio del alojamiento'));
+comprobarReserva(count($detallePrecio) === 1 && str_ends_with($detallePrecio[0]['anterior'], $precioOriginal)
+    && str_ends_with($detallePrecio[0]['nuevo'], '45.50'),
+    'La confirmación no muestra el cambio de precio del alojamiento.');
+$_POST = ['csrf' => $_SESSION['csrf'], 'empresa' => '1', 'gestalo_token' => $estadoTarifa['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
+$cancelarTarifa = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva($cancelarTarifa['cancelada'] && $_POST['precioTarifa'] === '45.50'
+    && $_POST['alcanceTarifa'] === 'alojamiento'
+    && $pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento=1')->fetchColumn() === $precioOriginal,
+    'Cancelar debe conservar los datos sin actualizar el alojamiento.');
+$revisionGeneral = gestaloDatosReserva($pdo, 1, 1, $tarifaGeneral);
+$conteoAntes = (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias')->fetchColumn();
+$pdo->exec("CREATE TRIGGER fallo_precio_reserva BEFORE UPDATE ON vw_gestalo_alojamientos BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END");
+try {
+    gestaloGuardarReserva($pdo, 1, 1, $tarifaGeneral, $revisionGeneral);
+    throw new RuntimeException('No se provocó el fallo de precio.');
+} catch (PDOException $e) {
+    comprobarReserva(!$pdo->inTransaction()
+        && (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias')->fetchColumn() === $conteoAntes
+        && $pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento=1')->fetchColumn() === $precioOriginal,
+        'El fallo de precio no revirtió la reserva y el alojamiento.');
+}
+$pdo->exec('DROP TRIGGER fallo_precio_reserva');
+$pdo->exec("UPDATE vw_gestalo_alojamientos SET precio='17.00' WHERE idAlojamiento=1");
+try {
+    gestaloGuardarReserva($pdo, 1, 1, $tarifaGeneral, $revisionGeneral);
+    throw new RuntimeException('Acepta un precio cambiado tras la revisión.');
+} catch (DomainException $e) {
+    comprobarReserva(!$pdo->inTransaction() && str_contains($e->getMessage(), 'cambiaron'),
+        'No rechaza el cambio concurrente de precio.');
+}
+$pdo->exec("UPDATE vw_gestalo_alojamientos SET precio='$precioOriginal' WHERE idAlojamiento=1");
+$_POST = $tarifaGeneral + ['idAlojamiento' => '1', 'csrf' => $_SESSION['csrf']];
+$pendienteGeneral = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($pendienteGeneral, $pdo, 'reserva_crear', 1, 'Empresa'),
+    'No se solicitó la confirmación del precio general.');
+$_POST = ['csrf' => $_SESSION['csrf'], 'empresa' => '1', 'gestalo_token' => $pendienteGeneral['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptadaGeneral = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($aceptadaGeneral, $pdo, 'reserva_crear', 1, 'Empresa'),
+    'No se aceptó la confirmación del precio general.');
+$idGeneral = gestaloGuardarReserva($pdo, 1, 1, $aceptadaGeneral['datos'], $aceptadaGeneral['antes']);
+comprobarReserva($pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento=1')->fetchColumn() === '45.50'
+    && $pdo->query('SELECT precioNoche FROM vw_gestalo_estancias WHERE idEstancia=' . $idGeneral)->fetchColumn() === '45.50'
+    && $pdo->query('SELECT precioNoche FROM vw_gestalo_estancias WHERE idEstancia=' . $idTarifa)->fetchColumn() === '27.35',
+    'La actualización general no conservó la tarifa de la reserva anterior.');
+$sinTarifa = array_replace($tarifaReserva, [
+    'fechaEntrada' => $fecha(210), 'fechaSalida' => $fecha(211), 'alcanceTarifa' => 'actual', 'precioTarifa' => '',
+]);
+comprobarReserva(gestaloDatosReserva($pdo, 1, 1, $sinTarifa)['importe']['precio'] === '45.50',
+    'Una nueva reserva no utiliza el precio actualizado del alojamiento.');
+$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=0 WHERE idEmpresa=1');
+$tarifaSinConfirmacion = array_replace($tarifaGeneral, [
+    'fechaEntrada' => $fecha(215), 'fechaSalida' => $fecha(216), 'precioTarifa' => '60.00',
+]);
+$_POST = $tarifaSinConfirmacion + ['idAlojamiento' => '1', 'csrf' => $_SESSION['csrf']];
+$estadoSinConfirmacion = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($estadoSinConfirmacion, $pdo, 'reserva_crear', 1, 'Empresa')
+    && $estadoSinConfirmacion['confirmacionOmitida'], 'No respeta la preferencia al cambiar la tarifa general.');
+gestaloGuardarReserva($pdo, 1, 1, $estadoSinConfirmacion['datos'], $estadoSinConfirmacion['antes']);
+comprobarReserva($pdo->query('SELECT precio FROM vw_gestalo_alojamientos WHERE idAlojamiento=1')->fetchColumn() === '60.00',
+    'No actualiza el precio general al guardar sin confirmación.');
+$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=1 WHERE idEmpresa=1');
+foreach ([
+    ['alcanceTarifa' => 'todos', 'precioTarifa' => '10'],
+    ['alcanceTarifa' => 'actual', 'precioTarifa' => '10'],
+    ['alcanceTarifa' => 'reserva', 'precioTarifa' => '-1'],
+    ['alcanceTarifa' => 'alojamiento', 'precioTarifa' => '100000000000.00'],
+] as $tarifaInvalida) {
+    try {
+        gestaloDatosReserva($pdo, 1, 1, array_replace($sinTarifa, $tarifaInvalida));
+        throw new RuntimeException('Acepta una tarifa o alcance inválido.');
+    } catch (InvalidArgumentException $e) {
+        comprobarReserva($e->getMessage() !== '', 'No informa el error de tarifa.');
+    }
+}
+
 echo "Reservas SQLite: OK\n";

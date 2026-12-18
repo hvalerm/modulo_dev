@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../util/Seguridad/verificar.php';
+require_once __DIR__ . '/../util/menuEmpresas.php';
 requerirSesion();
 
 $usuario = usuarioActual();
@@ -41,22 +42,6 @@ if ($carpetasModulos === false) {
     http_response_code(503);
     exit('No se pudieron cargar los módulos. Inténtalo más tarde.');
 }
-function paginasEmpresa(array $items, int $idEmpresa): array
-{
-    foreach ($items as &$item) {
-        if (!is_array($item)) {
-            continue;
-        }
-        if (!empty($item[1])) {
-            $item[1] = paginasEmpresa($item[1], $idEmpresa);
-        }
-        if (!empty($item[2])) {
-            $item[2] .= (str_contains($item[2], '?') ? '&' : '?') . 'empresa=' . $idEmpresa;
-        }
-    }
-    return $items;
-}
-
 foreach ($modulos as $asignaciones) {
     $modulo = $asignaciones[0];
     $nombreModulo = $modulo['nombreModulo'];
@@ -121,19 +106,7 @@ foreach ($modulos as $asignaciones) {
             'principal' => [$nombreModulo, $iconoModulo, [], null, $claveModulo],
             'configuracion' => [$nombreModulo, [], null, $claveModulo, $iconoModulo],
         ];
-        if ($multiempresa || !$asignaciones[0]['vigente']) {
-            $definicion['principal'][2] = $grupos;
-            $definicion['principal'][3] = null;
-        } elseif ($definicion['configuracion'][1]) {
-            $definicion['principal'][2][] = [
-                'Configuración',
-                paginasEmpresa($definicion['configuracion'][1], (int) $asignaciones[0]['idEmpresa']),
-                $definicion['configuracion'][2] ?? null,
-                $definicion['configuracion'][3] ?? 'configuracion',
-                $definicion['configuracion'][4] ?? null,
-            ];
-        }
-        $definicionesModulos[] = $definicion;
+        $definicionesModulos[] = menuSegunEmpresas($definicion, $grupos, $asignaciones, $multiempresa, $nombreModulo);
     } catch (PDOException | UnexpectedValueException $e) {
         error_log('No se pudo cargar el módulo ' . $nombreModulo . ': ' . $e->getMessage());
         http_response_code(503);

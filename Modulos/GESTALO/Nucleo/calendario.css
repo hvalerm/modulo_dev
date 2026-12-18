@@ -30,4 +30,14 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 #formularioReserva input:not([type=radio]):not([type=hidden]), #formularioReserva select, #formularioReserva textarea { display: block; width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
 #formularioReserva input[type=search] { border-style: dotted; }
 .guardar-reserva { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font-weight: 700; }
+#cambiarPrecio { margin-left: 8px; padding: 6px 10px; border: 1px solid #236d8e; border-radius: 6px; background: #fff; color: #17668a; }
+#dialogoPrecio { width: min(520px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 12px; }
+#dialogoPrecio::backdrop { background: rgba(0,0,0,.6); }
+#dialogoPrecio h2 { margin-top: 0; }
+#dialogoPrecio label { display: block; margin: 10px 0; }
+#nuevoPrecio { display: block; width: 100%; margin-top: 6px; padding: 9px; font: inherit; }
+#dialogoPrecio fieldset { margin: 16px 0; border: 1px solid #d8e0e5; }
+.acciones-precio { display: flex; gap: 10px; flex-wrap: wrap; }
+.acciones-precio button { padding: 9px 14px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; }
+.acciones-precio #cancelarPrecio { background: #526977; }
 @media (max-width: 480px) { .panel { padding: 18px; } .dias button { min-height: 38px; } }

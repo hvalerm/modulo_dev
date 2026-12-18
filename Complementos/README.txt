@@ -10,11 +10,15 @@ seleccion. No se requiere licenciaExpira en la tabla empresas; el acceso a
 cada modulo depende de su licencia, vigente hasta el final de su fecha.
 El panel agrupa por empresa para cuentas multiempresa y conserva las empresas
 con modulo vencido mostrando un mensaje sin cargar sus funciones.
+En GESTALO, si solo una empresa tiene el modulo asignado y vigente, se
+muestran directamente sus opciones aunque la cuenta tenga otras empresas;
+si hay varias asignaciones se mantienen los grupos para elegir empresa.
 Cada pagina valida el parametro empresa con empresaModulo, sin cambiar la
 empresa de otras pestanas. Se siguen rechazando cuentas y empresas
 deshabilitadas o no vinculadas.
 
-La estructura visible es Empresa > Modulo > Configuracion > opciones.
+Con varias empresas, la estructura visible es Modulo > Empresa >
+Configuracion > opciones.
 Configuracion pertenece a cada modulo y no existe un submenu general que
 agrupa las configuraciones de todos los modulos.
 

@@ -35,7 +35,12 @@ session_write_close();
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; overflow-wrap: anywhere; }
         th { background: #f3f6f8; }
-        a { color: #123f57; }
+        tbody tr { position: relative; cursor: pointer; }
+        tbody tr:hover { background: #e8f3fa; }
+        tbody tr:focus-within { outline: 2px solid #236d8e; outline-offset: -2px; }
+        tbody a { color: inherit; text-decoration: none; }
+        tbody a:focus-visible { outline: none; }
+        tbody a::after { content: ''; position: absolute; inset: 0; }
         .error { color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
@@ -49,6 +54,7 @@ session_write_close();
     <?php elseif (!$inmuebles): ?>
         <p>No hay inmuebles habilitados.</p>
     <?php else: ?>
+        <p>Selecciona un inmueble para consultar sus alojamientos o calendario.</p>
         <div class="tabla-contenedor">
             <table>
                 <thead><tr><th>Inmueble</th><th>Tipo</th></tr></thead>

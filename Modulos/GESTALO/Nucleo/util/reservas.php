@@ -36,7 +36,22 @@ function gestaloDatosReserva(PDO $pdo, int $empresa, int $idAlojamiento, array $
     $desde = is_string($entrada['fechaEntrada'] ?? null) ? $entrada['fechaEntrada'] : '';
     $hasta = is_string($entrada['fechaSalida'] ?? null) ? $entrada['fechaSalida'] : '';
     [$inicio, $fin] = gestaloIntervaloReserva($inmueble, $desde, $hasta);
-    $importe = gestaloTotalReserva((string) $alojamiento['precio'], $desde, $hasta);
+    $alcanceTarifa = $entrada['alcanceTarifa'] ?? 'actual';
+    if (!in_array($alcanceTarifa, ['actual', 'reserva', 'alojamiento'], true)) {
+        throw new InvalidArgumentException('Selecciona un alcance válido para el precio.');
+    }
+    if ($alcanceTarifa === 'actual') {
+        if (($entrada['precioTarifa'] ?? '') !== '') {
+            throw new InvalidArgumentException('El precio indicado no corresponde al alcance seleccionado.');
+        }
+        $precio = (string) $alojamiento['precio'];
+    } else {
+        if (!is_string($entrada['precioTarifa'] ?? null)) {
+            throw new InvalidArgumentException('Ingresa el nuevo precio por noche.');
+        }
+        $precio = gestaloValidarPrecio($entrada['precioTarifa']);
+    }
+    $importe = gestaloTotalReserva($precio, $desde, $hasta);
     gestaloComprobarDisponibilidadReserva($pdo, $empresa, $idAlojamiento, $inicio, $fin);
     $modo = $entrada['tipoHuesped'] ?? null;
     if ($modo === 'existente') {
@@ -64,6 +79,7 @@ function gestaloDatosReserva(PDO $pdo, int $empresa, int $idAlojamiento, array $
     return [
         'alojamiento' => $alojamiento, 'inmueble' => $inmueble, 'huesped' => $huesped,
         'modo' => $modo, 'inicio' => $inicio, 'fin' => $fin, 'importe' => $importe,
+        'alcanceTarifa' => $alcanceTarifa,
     ];
 }
 
@@ -92,6 +108,17 @@ function gestaloGuardarReserva(PDO $pdo, int $empresa, int $idAlojamiento, array
         );
         foreach (gestaloFechasNochesEstancia($datos['inicio'], $datos['fin'], $datos['inmueble']['zonaHoraria']) as $fecha) {
             $noches->execute([$empresa, $id, $fecha, $datos['importe']['precio']]);
+        }
+        if ($datos['alcanceTarifa'] === 'alojamiento') {
+            $precio = $pdo->prepare(
+                'UPDATE vw_gestalo_alojamientos SET precio = ?
+                 WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0'
+            );
+            $precio->execute([$datos['importe']['precio'], $empresa, $idAlojamiento]);
+            if ($precio->rowCount() === 0
+                && gestaloValidarPrecio((string) $datos['alojamiento']['precio']) !== $datos['importe']['precio']) {
+                throw new DomainException('No se pudo actualizar el precio del alojamiento.');
+            }
         }
         $pdo->commit();
         return $id;

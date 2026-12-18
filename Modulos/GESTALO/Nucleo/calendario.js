@@ -188,5 +188,6 @@
         mostrarMensaje('');
         dibujar();
     });
+    calendario.addEventListener('precio-cambiado', dibujar);
     dibujar();
 }());

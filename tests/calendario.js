@@ -64,6 +64,11 @@ assert.match(seleccionInversa, /^Check-in: 15 de diciembre.*Check-out: 18 de dic
 assert.equal(elementos.fechaEntrada.value, '2026-12-15');
 assert.equal(elementos.fechaSalida.value, '2026-12-18');
 assert.equal(elementos.totalReserva.textContent, '3 noches · Total: PEN 59.97');
+elementos.calendario.dataset.precio = '25.50';
+elementos.calendario.listeners['precio-cambiado']();
+assert.equal(elementos.totalReserva.textContent, '3 noches · Total: PEN 76.50');
+elementos.calendario.dataset.precio = '19.99';
+elementos.calendario.listeners['precio-cambiado']();
 assert.ok(dia(16).classes.has('rango'));
 limpiar();
 assert.equal(elementos.totalReserva.textContent, 'Selecciona las fechas para calcular el total.');
