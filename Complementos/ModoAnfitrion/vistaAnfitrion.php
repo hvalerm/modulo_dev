@@ -148,6 +148,10 @@ function renderItems(array $items, string $prefix, array $labels, int $depth, ar
             $out .= '<li class="sep" role="separator"></li>';
             continue;
         }
+        if (is_array($item) && isset($item['tituloEmpresa'])) {
+            $out .= '<li class="empresa-titulo"><span>Empresa</span><strong>' . $h($item['tituloEmpresa']) . '</strong></li>';
+            continue;
+        }
         $clave = $prefix . '/' . ($item[3] ?? slug($item[0]));
         $ruta = array_merge($labels, [$item[0]]);
         $pad = 'style="--d:' . $depth . '"';
@@ -257,6 +261,8 @@ if (!isset($validas[$actual])) {
         .group.open > .sub { grid-template-rows: 1fr; }
         .sub .item-btn, .sub a { font-size: .92rem; color: #b9cad5; padding-left: calc(46px + (var(--d, 1) - 1) * 16px); }
         .sub-vacio { padding: 8px 12px 12px 46px; color: #b9cad5; font-size: .85rem; }
+        .empresa-titulo { padding: 8px 12px 8px 46px; color: #b9cad5; font-size: .75rem; overflow-wrap: anywhere; }
+        .empresa-titulo strong { display: block; color: #fff; font-size: .85rem; }
         .sub a.active { background: rgba(58,143,183,.35); color: #fff; }
         a.item-btn.active { background: rgba(58,143,183,.35); color: #fff; }
         .sep { height: 1px; margin: 6px 12px 6px 46px; background: rgba(255,255,255,.2); }

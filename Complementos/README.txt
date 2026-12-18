@@ -12,7 +12,8 @@ El panel agrupa por empresa para cuentas multiempresa y conserva las empresas
 con modulo vencido mostrando un mensaje sin cargar sus funciones.
 En GESTALO, si solo una empresa tiene el modulo asignado y vigente, se
 muestran directamente sus opciones aunque la cuenta tenga otras empresas;
-si hay varias asignaciones se mantienen los grupos para elegir empresa.
+un titulo discreto en el menu identifica esa empresa. Si hay varias
+asignaciones se mantienen los grupos para elegir empresa.
 Cada pagina valida el parametro empresa con empresaModulo, sin cambiar la
 empresa de otras pestanas. Se siguen rechazando cuentas y empresas
 deshabilitadas o no vinculadas.

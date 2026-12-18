@@ -764,3 +764,15 @@ Continuacion: acceso al listado de Estancias (2026-12-18)
   tambien su resultado esperado.
 - Validacion final: pruebas PHP y JavaScript del menu, sintaxis PHP y
   diff --check correctos. La ruta y clave existentes se conservaron.
+
+Continuacion: identificar empresa unica en GESTALO (2026-12-18)
+- El usuario solicita un titulo pequeno con el nombre de la empresa cuando
+  GESTALO tenga una sola asignacion y muestre sus opciones directamente.
+- Se mostrara en el menu sin agregar un paso de seleccion ni alterar rutas.
+- Implementacion: encabezado informativo para una unica asignacion vigente,
+  tanto en cuentas de una empresa como multiempresa; se conservan los grupos
+  cuando hay varias y el aviso de licencia vencida. README actualizados.
+- Validacion: pruebas del anfitrion, sintaxis PHP y diff --check correctos.
+  Navegador con menu ficticio confirma titulo pequeno, texto escapado, sin
+  acceso adicional y presentacion en computadora y pantalla estrecha.
+- Fixture temporal eliminado; no se consulto la base real.

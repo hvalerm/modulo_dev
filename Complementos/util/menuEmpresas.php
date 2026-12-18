@@ -32,5 +32,8 @@ function menuSegunEmpresas(array $definicion, array $grupos, array $asignaciones
             $definicion['configuracion'][4] ?? null,
         ];
     }
+    if ($nombreModulo === 'GESTALO' && count($asignaciones) === 1 && $asignaciones[0]['vigente']) {
+        array_unshift($definicion['principal'][2], ['tituloEmpresa' => $asignaciones[0]['nombreEmpresa']]);
+    }
     return $definicion;
 }

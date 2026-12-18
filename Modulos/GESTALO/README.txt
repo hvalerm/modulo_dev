@@ -48,7 +48,8 @@ compartido por todos los modulos. El anfitrion conserva la jerarquia
 GESTALO > empresa > Configuracion > opcion para varias empresas y agrega el
 parametro empresa a las rutas embebidas de las asignaciones multiempresa.
 Si GESTALO tiene una sola empresa asignada y vigente, el anfitrion muestra
-directamente sus opciones; con varias asignaciones permite elegir empresa.
+directamente sus opciones con un titulo que identifica la empresa; con
+varias asignaciones permite elegir empresa.
 Solo se mantienen las nuevas rutas de Configuracion. Al actualizar una copia
 existente, retirar las paginas antiguas de su raiz y recargar el menu; no se
 incluyen accesos de compatibilidad para enlaces antiguos.

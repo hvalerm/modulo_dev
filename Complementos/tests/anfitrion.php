@@ -86,11 +86,12 @@ $definicion = [
 $opciones = paginasEmpresa($definicion['principal'][2], 1);
 $opciones[] = ['Configuración', paginasEmpresa($definicion['configuracion'][1], 1)];
 $grupos = [['Empresa uno', $opciones, null, 'empresa-1']];
-$asignacion = ['idEmpresa' => 1, 'vigente' => 1];
+$asignacion = ['idEmpresa' => 1, 'nombreEmpresa' => 'Empresa uno', 'vigente' => 1];
 $directo = menuSegunEmpresas($definicion, $grupos, [$asignacion], true, 'GESTALO');
-if ($directo['principal'][2] !== $opciones
-    || $directo['principal'][2][0][2] !== 'estancias.php?embed=1&empresa=1'
-    || $directo['principal'][2][1][1][0][2] !== 'preferencias.php?empresa=1') {
+if ($directo['principal'][2][0] !== ['tituloEmpresa' => 'Empresa uno']
+    || array_slice($directo['principal'][2], 1) !== $opciones
+    || $directo['principal'][2][1][2] !== 'estancias.php?embed=1&empresa=1'
+    || $directo['principal'][2][2][1][0][2] !== 'preferencias.php?empresa=1') {
     throw new RuntimeException('Una única empresa de GESTALO no muestra sus opciones con la empresa indicada.');
 }
 $dosGrupos = [...$grupos, ['Empresa dos', [], null, 'empresa-2']];
@@ -104,8 +105,9 @@ if (menuSegunEmpresas($definicion, $vencida, [['idEmpresa' => 1, 'vigente' => 0]
     throw new RuntimeException('Una licencia vencida no conserva su aviso.');
 }
 $unica = menuSegunEmpresas($definicion, $grupos, [$asignacion], false, 'GESTALO');
-if ($unica['principal'][2][0] !== $definicion['principal'][2][0]
-    || $unica['principal'][2][1][1][0][2] !== 'preferencias.php?empresa=1') {
+if ($unica['principal'][2][0] !== ['tituloEmpresa' => 'Empresa uno']
+    || $unica['principal'][2][1] !== $definicion['principal'][2][0]
+    || $unica['principal'][2][2][1][0][2] !== 'preferencias.php?empresa=1') {
     throw new RuntimeException('Cambió el menú de una cuenta con una sola empresa.');
 }
 echo "Pruebas de selección de empresa en el menú: correctas.\n";
