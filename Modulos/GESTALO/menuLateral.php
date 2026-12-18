@@ -98,7 +98,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Alojamiento', null, null, 'inmueble-alojamiento', $icono],
                 ['Inventario', null, null, 'inventario', $iconoInventario],
             ], null, 'dashboard', 'M3 3h8v8H3zm10 0h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
-            ['Mis propiedades', array_merge([
+            ['Estancias', array_merge([
                 ['Listar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
                 ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Estancias/Confirmar/confirmar.php'
@@ -126,10 +126,8 @@ return static function (array $modulo, string $nombreWeb): array {
         ], null, 'modulo-' . (int) $modulo['idModulo']],
         'script' => '../Modulos/GESTALO/menuLateral.js',
         'configuracion' => [$modulo['nombreModulo'], [
-            ['Mis propiedades', [
-                ['Inmuebles', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Listar/listar.php', 'inmuebles', $iconoPropiedades],
-                ['Alojamientos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Listar/listar.php', 'alojamientos', $icono],
-            ], null, 'mis-propiedades', $iconoPropiedades],
+            ['Mis inmuebles', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Listar/listar.php', 'inmuebles', $iconoPropiedades],
+            ['Mis alojamientos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Listar/listar.php', 'alojamientos', $icono],
             ['Mi Personal', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php', 'personal', $iconoPersonal],
             ['Mis huéspedes', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php', 'huesped', $iconoHuesped],
             ['Mis estancias', [

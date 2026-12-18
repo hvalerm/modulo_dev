@@ -55,7 +55,7 @@ Todas las paginas del modulo usan img/SIM.png como favicon. La imagen viaja
 con el modulo al copiarlo al anfitrion. Mantenerla igual a
 Complementos/ElementosVistaBasica/img/SIM.png cuando se cambie el icono.
 
-Configuracion > Mis propiedades > Inmuebles es un acceso al listado de todos
+Configuracion > Mis inmuebles es un acceso al listado de todos
 los inmuebles de la empresa, incluidos los eliminados. Permite filtrar por
 nombre, direccion, zona horaria y estado; ofrece Crear inmueble y, al
 seleccionar una fila, habilitar o deshabilitar, actualizar o eliminar.
@@ -64,7 +64,7 @@ alojamientos eliminados que aun pertenezcan a el, incluso los eliminados por
 separado; los trasladados no cambian. Las operaciones usan las vistas y
 confirmaciones existentes. La purga puede haber borrado registros fisicamente
 despues de seis meses; no es posible restaurar lo que ya no existe.
-Configuracion > Mis propiedades > Alojamientos es un acceso directo a la
+Configuracion > Mis alojamientos es un acceso directo a la
 tabla filtrable de la empresa. Incluye habilitados, deshabilitados y
 eliminados, tambien los de inmuebles eliminados; identifica estos inmuebles.
 Ofrece Crear alojamiento y acciones por fila. Un alojamiento eliminado de
@@ -279,7 +279,8 @@ permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
-Disponibles agrupa por inmueble habilitado y no eliminado los alojamientos
+El menu principal Estancias incluye Disponibles y Ocupados. Disponibles agrupa
+por inmueble habilitado y no eliminado los alojamientos
 habilitados, no eliminados y con disponible=1. Cuando el inmueble es el
 alojamiento, su nombre abre directamente el calendario, sin submenu. No incluye
 alojamientos con check-in previsto en una reserva pendiente o check-in
@@ -298,7 +299,7 @@ Para multiempresa el anfitrion agrega empresa a los enlaces; para una sola
 empresa el modulo la incluye. El calendario requiere sesion y llama a
 empresaModulo('GESTALO') antes de consultar. Los errores se muestran en el menu.
 
-Mis propiedades tambien muestra directamente los inmuebles habilitados y no
+Estancias tambien muestra directamente los inmuebles habilitados y no
 eliminados, incluso sin alojamientos. Un inmueble que es alojamiento abre su
 calendario directamente; los demas son submenus que despliegan sus alojamientos
 habilitados como accesos al calendario, tanto disponibles como ocupados.

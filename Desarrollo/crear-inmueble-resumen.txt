@@ -642,3 +642,16 @@ Continuacion: retirar Exportar datos (2026-12-18)
 - Se retiro el acceso sin implementar del menu de Configuracion de GESTALO.
   La prueba comprueba su ausencia; falta ejecutarla.
 - Prueba del menu, sintaxis PHP y git diff --check correctos.
+
+Continuacion: nombre del menu principal (2026-12-18)
+- A peticion del usuario se cambia Mis propiedades por Estancias en el menu
+  principal. Configuracion > Mis propiedades conserva su nombre; no se
+  modifican identificadores, enlaces ni comportamiento. README actualizado.
+- Validacion: prueba del menu, sintaxis PHP y git diff --check correctos.
+
+Continuacion: accesos de Configuracion (2026-12-18)
+- Se reemplaza el grupo Mis propiedades por los accesos directos Mis
+  inmuebles y Mis alojamientos. Se conservan las rutas y operaciones, y se
+  actualizan las rutas de navegacion visibles y los README.
+- Validacion: prueba del menu y rutas, sintaxis PHP y git diff --check
+  correctos. Pendiente comprobar visualmente en el anfitrion.

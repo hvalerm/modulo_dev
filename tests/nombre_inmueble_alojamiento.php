@@ -52,11 +52,14 @@ comprobarNombreUnidad(array_column(gestaloListarInmuebles($pdo, 1, '', '', '', t
     'Los filtros administrativos de inmuebles no respetan empresa, texto o estado.');
 $construirMenu = require __DIR__ . '/../Modulos/GESTALO/menuLateral.php';
 $menuConfiguracion = $construirMenu(['idModulo' => 1, 'nombreModulo' => 'GESTALO', 'idEmpresa' => 0], '');
+$menuPrincipalEstancias = $menuConfiguracion['principal'][2][1];
+comprobarNombreUnidad($menuPrincipalEstancias[0] === 'Estancias',
+    'El menú principal debe llamarse Estancias.');
 $menuPropiedades = $menuConfiguracion['principal'][2][1][1];
 comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
     && $menuPropiedades[3][0] === 'Disponibles' && $menuPropiedades[4][0] === 'Ocupados'
     && $menuPropiedades[5] === '-',
-    'Mis propiedades debe separar Confirmar y Ocupados de los elementos siguientes.');
+    'Estancias debe separar Confirmar y Ocupados de los elementos siguientes.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);
@@ -64,37 +67,39 @@ comprobarNombreUnidad($ultimoAcceso[0] === 'Preferencias' && $ultimoAcceso[3] ==
     && $ultimoAcceso[1][0][0] === 'Confirmaciones'
     && $ultimoAcceso[1][0][2] === '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php',
     'Preferencias debe ser la última opción de Configuración y conservar Confirmaciones.');
-$accesoListar = $menuConfiguracion['configuracion'][1][0][1][0];
-comprobarNombreUnidad($accesoListar[0] === 'Inmuebles' && $accesoListar[1] === null && $accesoListar[3] === 'inmuebles'
+$accesoListar = $menuConfiguracion['configuracion'][1][0];
+comprobarNombreUnidad($accesoListar[0] === 'Mis inmuebles' && $accesoListar[1] === null && $accesoListar[3] === 'inmuebles'
     && $accesoListar[2] === '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Listar/listar.php'
-    && is_file(__DIR__ . '/../' . substr($accesoListar[2], 3)),
+    && is_file(__DIR__ . '/../' . substr($accesoListar[2], 3))
+    && str_contains(file_get_contents(__DIR__ . '/../' . substr($accesoListar[2], 3)), 'Configuración › Mis inmuebles'),
     'Inmuebles no es un acceso directo al listado administrativo.');
-$accesoListarAlojamientos = $menuConfiguracion['configuracion'][1][0][1][1];
-comprobarNombreUnidad($accesoListarAlojamientos[0] === 'Alojamientos' && $accesoListarAlojamientos[1] === null
+$accesoListarAlojamientos = $menuConfiguracion['configuracion'][1][1];
+comprobarNombreUnidad($accesoListarAlojamientos[0] === 'Mis alojamientos' && $accesoListarAlojamientos[1] === null
     && $accesoListarAlojamientos[3] === 'alojamientos'
     && $accesoListarAlojamientos[2] === '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Listar/listar.php'
-    && is_file(__DIR__ . '/../' . substr($accesoListarAlojamientos[2], 3)),
+    && is_file(__DIR__ . '/../' . substr($accesoListarAlojamientos[2], 3))
+    && str_contains(file_get_contents(__DIR__ . '/../' . substr($accesoListarAlojamientos[2], 3)), 'Configuración › Mis alojamientos'),
     'Alojamientos no es un acceso directo al listado administrativo.');
-$accesoListarPersonal = $menuConfiguracion['configuracion'][1][1];
+$accesoListarPersonal = $menuConfiguracion['configuracion'][1][2];
 comprobarNombreUnidad($accesoListarPersonal[0] === 'Mi Personal' && $accesoListarPersonal[1] === null
     && $accesoListarPersonal[3] === 'personal'
     && $accesoListarPersonal[2] === '../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php'
     && is_file(__DIR__ . '/../' . substr($accesoListarPersonal[2], 3)),
     'Mi personal no es un acceso directo al listado administrativo.');
-$accesoListarHuespedes = $menuConfiguracion['configuracion'][1][2];
+$accesoListarHuespedes = $menuConfiguracion['configuracion'][1][3];
 comprobarNombreUnidad($accesoListarHuespedes[0] === 'Mis huéspedes' && $accesoListarHuespedes[1] === null
     && $accesoListarHuespedes[3] === 'huesped'
     && $accesoListarHuespedes[2] === '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php'
     && is_file(__DIR__ . '/../' . substr($accesoListarHuespedes[2], 3)),
     'Mis huéspedes no es un acceso directo al listado administrativo.');
-$accesoListarEstancias = $menuConfiguracion['configuracion'][1][3][1][0];
+$accesoListarEstancias = $menuConfiguracion['configuracion'][1][4][1][0];
 comprobarNombreUnidad($accesoListarEstancias[0] === 'Listar' && $accesoListarEstancias[3] === 'listar'
     && $accesoListarEstancias[2] === '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php'
     && is_file(__DIR__ . '/../' . substr($accesoListarEstancias[2], 3))
-    && count($menuConfiguracion['configuracion'][1][3][1]) === 2
-    && $menuConfiguracion['configuracion'][1][3][1][1][0] === 'Anteriores'
-    && $menuConfiguracion['configuracion'][1][3][1][1][2] === '../Modulos/GESTALO/Configuracion/Estancias/Anteriores/anteriores.php'
-    && is_file(__DIR__ . '/../' . substr($menuConfiguracion['configuracion'][1][3][1][1][2], 3)),
+    && count($menuConfiguracion['configuracion'][1][4][1]) === 2
+    && $menuConfiguracion['configuracion'][1][4][1][1][0] === 'Anteriores'
+    && $menuConfiguracion['configuracion'][1][4][1][1][2] === '../Modulos/GESTALO/Configuracion/Estancias/Anteriores/anteriores.php'
+    && is_file(__DIR__ . '/../' . substr($menuConfiguracion['configuracion'][1][4][1][1][2], 3)),
     'Mis estancias debe contener solo Listar y Anteriores.');
 $pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES
     (201, 1, 2, 'Deshabilitado', 0, 0, '', 'PEN', '10.00', 0),

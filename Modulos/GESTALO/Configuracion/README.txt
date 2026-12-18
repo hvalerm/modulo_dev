@@ -60,7 +60,7 @@ un calendario para abrir sus fechas de estancia.
 
 Cada operacion tiene una carpeta con su pagina principal del mismo nombre
 y los archivos que solo usa esa operacion (fichas, recursos propios).
-Inmuebles y Alojamientos son accesos directos a sus listados; sus demas
+Mis inmuebles y Mis alojamientos son accesos directos separados a sus listados; sus demas
 operaciones se abren desde esas paginas. util contiene recursos compartidos internos
 y debe estar protegido contra acceso HTTP directo, igual que Nucleo/util.
 Los submenus aun sin implementar siguen declarados sin ruta en menuLateral.php;
@@ -135,7 +135,7 @@ reasignacion de tareas o el inmueble destino, siguen apareciendo. Cargar la
 seleccion guardada de plataformas tampoco pide confirmacion cuando la opcion
 esta desactivada.
 
-MisPropiedades/Inmuebles/Listar/listar.php es el acceso directo Inmuebles.
+MisPropiedades/Inmuebles/Listar/listar.php es el acceso directo Mis inmuebles.
 Muestra los inmuebles de la empresa habilitados, deshabilitados y eliminados,
 con filtros por nombre, direccion, zona horaria y estado. Incluye Crear
 inmueble y cada fila abre acciones: habilitar o deshabilitar, actualizar y
@@ -160,7 +160,7 @@ tienen precision de minutos. Actualizar datos permite configurarlos o cambiarlos
 sin alterar las horas previstas de estancias ya registradas.
 
 MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
-Alojamientos. Muestra los registros de la empresa, incluso eliminados y los
+Mis alojamientos. Muestra los registros de la empresa, incluso eliminados y los
 de inmuebles eliminados, con nombre, inmueble, disponibilidad y estado.
 Permite filtrar por nombre, inmueble y estado, crear y seleccionar acciones
 por fila: habilitar o deshabilitar, actualizar y eliminar. Si el alojamiento
@@ -468,7 +468,7 @@ contabilizan aparte. Permite filtrar por huesped, alojamiento, estado e ingreso
 local. Al seleccionar una fila se abre un dialogo con las acciones aplicables:
 Modificar, Confirmar para reservas y Anular para estancias en curso o
 finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
-Confirmar tambien se puede abrir desde Mis propiedades, debajo de Listar.
+Confirmar tambien se puede abrir desde Estancias, debajo de Listar.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y
 convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.

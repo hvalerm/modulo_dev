@@ -108,7 +108,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p>Configuración › Mis propiedades › Inmuebles</p>
+    <p>Configuración › Mis inmuebles</p>
     <h1>Inmuebles registrados</h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
     <p><a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear inmueble</a></p>
