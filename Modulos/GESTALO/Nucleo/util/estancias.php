@@ -40,8 +40,10 @@ function gestaloListarEstancias(PDO $pdo, int $idEmpresa): array
     $stmt = $pdo->prepare(
         'SELECT e.idEstancia, e.idAlojamiento, e.idHuespedTitular, e.previstoCheckIn,
                 e.previstoCheckOut, e.checkIn, e.checkOut, e.precioNoche, e.monedaReserva, e.totalReserva,
-                e.modalidadCancelacion, e.valorCancelacion, e.montoCancelacion, e.estadoCobroCancelacion, e.estado, i.zonaHoraria,
+                e.modalidadCancelacion, e.valorCancelacion, e.montoCancelacion, e.estadoCobroCancelacion, e.estado,
+                i.idInmueble, i.nombreInmueble, i.zonaHoraria, i.eliminado AS inmuebleEliminado,
                 COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
+                a.eliminado AS alojamientoEliminado,
                 COALESCE(h.nombres, \'\') AS nombres,
                 COALESCE(h.apellidos, \'\') AS apellidos
          FROM vw_gestalo_estancias e
@@ -85,7 +87,54 @@ function gestaloBuscarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, bool $
     return $fila === false ? null : $fila;
 }
 
-function gestaloParsearFechaEstancia(?string $valor, string $campo): ?string
+function gestaloFechaLocalReserva(string $fecha, string $hora, DateTimeZone $zona): DateTimeImmutable
+{
+    $texto = $fecha . ' ' . $hora;
+    $local = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $texto, new DateTimeZone('UTC'));
+    if ($local === false || $local->format('Y-m-d H:i:s') !== $texto) {
+        throw new InvalidArgumentException('La fecha o el horario del inmueble no es válido.');
+    }
+    $instante = $local->getTimestamp();
+    $transiciones = $zona->getTransitions($instante - 172800, $instante + 172800);
+    if ($transiciones === false) {
+        throw new UnexpectedValueException('No se pudieron consultar las transiciones de la zona horaria.');
+    }
+    $candidatos = [];
+    foreach ($transiciones as $transicion) {
+        $candidato = (new DateTimeImmutable('@' . ($instante - $transicion['offset'])))->setTimezone($zona);
+        if ($candidato->format('Y-m-d H:i:s') === $texto) {
+            $candidatos[$candidato->getTimestamp()] = $candidato;
+        }
+    }
+    if (count($candidatos) !== 1) {
+        throw new DomainException('La fecha y hora local no existe o es ambigua por el cambio de horario.');
+    }
+    return reset($candidatos);
+}
+
+function gestaloFechaEstanciaLocal(?string $utc, ?string $zona, string $formato = 'd/m/Y H:i'): ?string
+{
+    if ($utc === null || $utc === '') return null;
+    $instante = gestaloFechaSqlEstancia($utc);
+    if ($instante === null || $zona === null
+        || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+        throw new DomainException('La estancia tiene una fecha o zona horaria inválida. Contacta al administrador.');
+    }
+    return $instante->setTimezone(new DateTimeZone($zona))->format($formato);
+}
+
+function gestaloMostrarFechaEstancia(?string $utc, ?string $zona, string $sinFecha = 'No registrada'): string
+{
+    if ($utc === null || $utc === '') return $sinFecha;
+    try {
+        return gestaloFechaEstanciaLocal($utc, $zona) . ' (' . $zona . ')';
+    } catch (DomainException $e) {
+        error_log('GESTALO: ' . $e->getMessage());
+        return 'Fecha o zona horaria no válida';
+    }
+}
+
+function gestaloParsearFechaEstancia(?string $valor, string $campo, ?string $zona, ?string $anterior = null): ?string
 {
     if ($valor === null || trim($valor) === '') {
         return null;
@@ -94,7 +143,7 @@ function gestaloParsearFechaEstancia(?string $valor, string $campo): ?string
     $formatos = ['Y-m-d\TH:i', 'Y-m-d H:i:s'];
     $fecha = false;
     foreach ($formatos as $formato) {
-        $candidata = DateTimeImmutable::createFromFormat($formato, $valor, new DateTimeZone('UTC'));
+        $candidata = DateTimeImmutable::createFromFormat('!' . $formato, $valor, new DateTimeZone('UTC'));
         $errores = DateTimeImmutable::getLastErrors();
         if ($candidata !== false
             && ($errores === false || ($errores['warning_count'] === 0 && $errores['error_count'] === 0))
@@ -106,7 +155,27 @@ function gestaloParsearFechaEstancia(?string $valor, string $campo): ?string
     if (!$fecha) {
         throw new InvalidArgumentException('La fecha de ' . $campo . ' no es válida.');
     }
-    return $fecha->format('Y-m-d H:i:s');
+    if ($zona === null || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+        throw new DomainException('La estancia no tiene una zona horaria válida. Contacta al administrador.');
+    }
+    $formato = str_contains($valor, 'T') ? 'Y-m-d\TH:i' : 'Y-m-d H:i:s';
+    if ($anterior !== null && gestaloFechaEstanciaLocal($anterior, $zona, $formato) === $valor) {
+        return $anterior;
+    }
+    return gestaloFechaLocalReserva($fecha->format('Y-m-d'), $fecha->format('H:i:s'), new DateTimeZone($zona))
+        ->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+}
+
+function gestaloFechasUtcModificacion(array $datos, array $actual): array
+{
+    $fechas = [];
+    foreach (['previstoCheckIn' => 'previsto check-in', 'previstoCheckOut' => 'previsto check-out',
+        'checkIn' => 'check-in', 'checkOut' => 'check-out'] as $campo => $etiqueta) {
+        $valor = $datos[$campo] ?? '';
+        if (!is_string($valor)) throw new InvalidArgumentException('La fecha de ' . $etiqueta . ' no es válida.');
+        $fechas[$campo] = gestaloParsearFechaEstancia($valor, $etiqueta, $actual['zonaHoraria'], $actual[$campo]);
+    }
+    return $fechas;
 }
 
 function gestaloValidarRangoEstancia(?string $entrada, ?string $salida, string $prefijo): void
@@ -131,6 +200,26 @@ function gestaloFechaSqlEstancia(?string $valor): ?DateTimeImmutable
     return $fecha;
 }
 
+function gestaloEstanciasAnteriores(array $estancias, ?DateTimeImmutable $ahora = null): array
+{
+    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $anteriores = [];
+    $sinSalida = 0;
+    foreach ($estancias as $estancia) {
+        $valor = $estancia['checkOut'] ?? $estancia['previstoCheckOut'];
+        if ($valor === null) {
+            $sinSalida++;
+            continue;
+        }
+        $salida = gestaloFechaSqlEstancia($valor);
+        if ($salida === null) {
+            throw new DomainException('Una estancia tiene una fecha de salida inválida. Contacta al administrador.');
+        }
+        if ($salida < $ahora) $anteriores[] = $estancia;
+    }
+    return ['estancias' => $anteriores, 'sinSalida' => $sinSalida];
+}
+
 function gestaloReservaCancelable(array $estancia, ?DateTimeImmutable $ahora = null): bool
 {
     if (($estancia['estado'] ?? null) !== 'reservada' || ($estancia['checkIn'] ?? null) !== null) {
@@ -145,6 +234,18 @@ function gestaloReservaCancelable(array $estancia, ?DateTimeImmutable $ahora = n
 function gestaloEstanciaAnulable(array $estancia): bool
 {
     return in_array($estancia['estado'] ?? null, ['en curso', 'finalizada'], true);
+}
+
+function gestaloAccionesListadoEstancia(array $estancia, ?DateTimeImmutable $ahora = null): array
+{
+    return [
+        'modificar' => in_array($estancia['estado'] ?? null, ['reservada', 'en curso', 'finalizada'], true),
+        'confirmar' => ($estancia['estado'] ?? null) === 'reservada'
+            && ($estancia['previstoCheckIn'] ?? null) !== null
+            && ($estancia['previstoCheckOut'] ?? null) !== null,
+        'anular' => gestaloEstanciaAnulable($estancia),
+        'cancelar' => gestaloReservaCancelable($estancia, $ahora),
+    ];
 }
 
 function gestaloComprobarDisponibilidadReserva(PDO $pdo, int $empresa, int $alojamiento, string $inicio, string $fin, ?int $excluir = null): void
@@ -172,22 +273,117 @@ function gestaloComprobarDisponibilidadReserva(PDO $pdo, int $empresa, int $aloj
     }
 }
 
-function gestaloTotalTrasModificarEstancia(array $actual, array $datos): ?string
+function gestaloFechasNochesEstancia(?string $entrada, ?string $salida, ?string $zonaHoraria): array
 {
-    $total = $actual['totalReserva'];
-    if ($actual['precioNoche'] === null
-        || ($actual['previstoCheckIn'] === $datos['previstoCheckIn'] && $actual['previstoCheckOut'] === $datos['previstoCheckOut'])) {
-        return $total;
-    }
-    $desde = gestaloFechaSqlEstancia($datos['previstoCheckIn']);
-    $hasta = gestaloFechaSqlEstancia($datos['previstoCheckOut']);
-    if ($desde === null || $hasta === null || !is_string($actual['zonaHoraria'])
-        || !in_array($actual['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+    $desde = gestaloFechaSqlEstancia($entrada);
+    $hasta = gestaloFechaSqlEstancia($salida);
+    if ($desde === null || $hasta === null || $hasta <= $desde || $zonaHoraria === null
+        || !in_array($zonaHoraria, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
         throw new DomainException('No se puede recalcular el total sin fechas previstas y zona horaria válidas.');
     }
-    $zona = new DateTimeZone($actual['zonaHoraria']);
-    return gestaloTotalReserva((string) $actual['precioNoche'], $desde->setTimezone($zona)->format('Y-m-d'),
-        $hasta->setTimezone($zona)->format('Y-m-d'))['total'];
+    $zona = new DateTimeZone($zonaHoraria);
+    $inicio = new DateTimeImmutable($desde->setTimezone($zona)->format('Y-m-d'), new DateTimeZone('UTC'));
+    $fin = new DateTimeImmutable($hasta->setTimezone($zona)->format('Y-m-d'), new DateTimeZone('UTC'));
+    if ($fin <= $inicio) {
+        throw new DomainException('La salida prevista debe ser en una fecha posterior a la entrada.');
+    }
+    $fechas = [];
+    foreach (new DatePeriod($inicio, new DateInterval('P1D'), $fin) as $fecha) {
+        $fechas[] = $fecha->format('Y-m-d');
+    }
+    return $fechas;
+}
+
+function gestaloNochesGuardadasEstancia(PDO $pdo, int $empresa, array $actual): array
+{
+    $anteriores = gestaloFechasNochesEstancia($actual['previstoCheckIn'], $actual['previstoCheckOut'], $actual['zonaHoraria']);
+    $stmt = $pdo->prepare(
+        'SELECT fecha, precioNoche FROM vw_gestalo_estancias_noches WHERE idEmpresa = ? AND idEstancia = ? ORDER BY fecha'
+        . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' && $pdo->inTransaction() ? ' FOR UPDATE' : '')
+    );
+    $stmt->execute([$empresa, $actual['idEstancia']]);
+    $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $guardadas = [];
+    foreach ($filas as $fila) {
+        $guardadas[$fila['fecha']] = gestaloImporte(gestaloCentavos((string) $fila['precioNoche']));
+    }
+    $persistidas = $guardadas !== [];
+    if (!$persistidas) {
+        $precio = gestaloImporte(gestaloCentavos((string) $actual['precioNoche']));
+        $guardadas = array_fill_keys($anteriores, $precio);
+    }
+    if (array_keys($guardadas) !== $anteriores) {
+        throw new DomainException('El detalle de noches no coincide con las fechas de la reserva. Contacta al administrador.');
+    }
+    $totalAnterior = array_sum(array_map('gestaloCentavos', $guardadas));
+    if ($totalAnterior !== gestaloCentavos((string) $actual['totalReserva'])) {
+        throw new DomainException('El detalle de noches no coincide con el total de la reserva. Contacta al administrador.');
+    }
+    return ['persistidas' => $persistidas, 'noches' => $guardadas];
+}
+
+function gestaloPlanTarifasEstancia(PDO $pdo, int $empresa, array $actual, array $datos): ?array
+{
+    if ($actual['precioNoche'] === null
+        || ($actual['previstoCheckIn'] === $datos['previstoCheckIn'] && $actual['previstoCheckOut'] === $datos['previstoCheckOut'])) {
+        return null;
+    }
+    $detalle = gestaloNochesGuardadasEstancia($pdo, $empresa, $actual);
+    $guardadas = $detalle['noches'];
+    $anteriores = array_keys($guardadas);
+    $nuevas = gestaloFechasNochesEstancia($datos['previstoCheckIn'], $datos['previstoCheckOut'], $actual['zonaHoraria']);
+
+    $agregadas = array_values(array_diff($nuevas, $anteriores));
+    $precioElegido = gestaloImporte(gestaloCentavos((string) $actual['precioNoche']));
+    $tarifaActual = null;
+    if ($agregadas !== []) {
+        $alojamiento = gestaloBuscarDatosAlojamiento($pdo, $empresa, (int) $actual['idAlojamiento'], $pdo->inTransaction());
+        if ($alojamiento === null) {
+            throw new DomainException('No se encontró el alojamiento para revisar su tarifa actual.');
+        }
+        $tarifaActual = [
+            'precio' => gestaloImporte(gestaloCentavos((string) $alojamiento['precio'])),
+            'moneda' => (string) $alojamiento['tipoMoneda'],
+        ];
+        $diferente = $tarifaActual['precio'] !== $precioElegido || $tarifaActual['moneda'] !== $actual['monedaReserva'];
+        $opcion = $datos['opcionTarifa'] ?? '';
+        if ($diferente && !in_array($opcion, ['reservada', 'actual', 'manual'], true)) {
+            throw new InvalidArgumentException('Elige la tarifa que se aplicará a las noches nuevas.');
+        }
+        if ($opcion === 'actual') {
+            if ($tarifaActual['moneda'] !== $actual['monedaReserva']) {
+                throw new InvalidArgumentException('La tarifa actual usa otra moneda. Introduce una tarifa en la moneda de la reserva.');
+            }
+            $precioElegido = $tarifaActual['precio'];
+        } elseif ($opcion === 'manual') {
+            if ($tarifaActual['moneda'] === $actual['monedaReserva']) {
+                throw new InvalidArgumentException('La tarifa manual solo está disponible cuando la moneda configurada es diferente.');
+            }
+            $manual = $datos['precioManual'] ?? null;
+            $centavos = gestaloCentavos(is_string($manual) ? $manual : '');
+            if ($centavos > 9999999999999) {
+                throw new InvalidArgumentException('La tarifa por noche supera el máximo permitido.');
+            }
+            $precioElegido = gestaloImporte($centavos);
+        } elseif ($opcion !== '' && $opcion !== 'reservada') {
+            throw new InvalidArgumentException('La tarifa seleccionada no es válida.');
+        }
+    }
+    $resultado = [];
+    $total = 0;
+    foreach ($nuevas as $fecha) {
+        $precio = $guardadas[$fecha] ?? $precioElegido;
+        $centavos = gestaloCentavos($precio);
+        if ($centavos > 999999999999999 - $total) {
+            throw new InvalidArgumentException('El total de la reserva supera el máximo permitido.');
+        }
+        $total += $centavos;
+        $resultado[$fecha] = $precio;
+    }
+    return [
+        'persistidas' => $detalle['persistidas'], 'anteriores' => $guardadas, 'noches' => $resultado,
+        'tarifaActual' => $tarifaActual, 'precioNoche' => $precioElegido, 'total' => gestaloImporte($total),
+    ];
 }
 
 function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, array $datos, ?array $confirmados = null): void
@@ -201,6 +397,7 @@ function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, arr
         }
         if ($confirmados !== null) {
             foreach ($confirmados as $campo => $valor) {
+                if ($campo === 'planTarifas') continue;
                 if (!array_key_exists($campo, $actual) || $actual[$campo] !== $valor) {
                     throw new DomainException('La estancia cambió desde la confirmación. Revisa y solicita nuevamente la modificación.');
                 }
@@ -217,15 +414,32 @@ function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, arr
             }
             gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'], $inicio, $fin, $idEstancia);
         }
-        $total = gestaloTotalTrasModificarEstancia($actual, $datos);
+        $plan = gestaloPlanTarifasEstancia($pdo, $idEmpresa, $actual, $datos);
+        if ($confirmados !== null && ($confirmados['planTarifas'] ?? null) !== $plan) {
+            throw new DomainException('Las tarifas cambiaron desde la confirmación. Revisa nuevamente la modificación.');
+        }
+        if ($plan !== null) {
+            if ($plan['persistidas']) {
+                $eliminar = $pdo->prepare('DELETE FROM vw_gestalo_estancias_noches WHERE idEmpresa = ? AND idEstancia = ? AND fecha = ?');
+                foreach (array_diff_key($plan['anteriores'], $plan['noches']) as $fecha => $precio) {
+                    $eliminar->execute([$idEmpresa, $idEstancia, $fecha]);
+                }
+            }
+            $insertar = $pdo->prepare('INSERT INTO vw_gestalo_estancias_noches (idEmpresa, idEstancia, fecha, precioNoche) VALUES (?, ?, ?, ?)');
+            $nuevas = $plan['persistidas'] ? array_diff_key($plan['noches'], $plan['anteriores']) : $plan['noches'];
+            foreach ($nuevas as $fecha => $precio) {
+                $insertar->execute([$idEmpresa, $idEstancia, $fecha, $precio]);
+            }
+        }
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_estancias
-             SET previstoCheckIn = ?, previstoCheckOut = ?, checkIn = ?, checkOut = ?, totalReserva = ?
+             SET previstoCheckIn = ?, previstoCheckOut = ?, checkIn = ?, checkOut = ?, precioNoche = ?, totalReserva = ?
              WHERE idEmpresa = ? AND idEstancia = ?'
         );
         $stmt->execute([
             $datos['previstoCheckIn'], $datos['previstoCheckOut'],
-            $datos['checkIn'], $datos['checkOut'], $total, $idEmpresa, $idEstancia,
+            $datos['checkIn'], $datos['checkOut'], $plan['precioNoche'] ?? $actual['precioNoche'],
+            $plan['total'] ?? $actual['totalReserva'], $idEmpresa, $idEstancia,
         ]);
         $pdo->commit();
     } catch (Throwable $e) {

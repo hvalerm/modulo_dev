@@ -27,8 +27,22 @@ if ($idInmueble === false) {
                 gestaloListarAlojamientos($pdo, $idEmpresa),
                 static fn(array $alojamiento): bool => (int) $alojamiento['idInmueble'] === $idInmueble
             );
+            if ((int) $inmueble['esAlojamiento'] === 1) {
+                if (count($alojamientos) === 0) {
+                    http_response_code(404);
+                    $error = 'El alojamiento de este inmueble no está habilitado o no está disponible.';
+                } elseif (count($alojamientos) !== 1) {
+                    throw new UnexpectedValueException('El inmueble tiene varios alojamientos únicos habilitados.');
+                } else {
+                    $unico = reset($alojamientos);
+                    $parametros = ['id' => (int) $unico['idAlojamiento'], 'empresa' => $idEmpresa];
+                    if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                    header('Location: calendario.php?' . http_build_query($parametros), true, 303);
+                    exit;
+                }
+            }
         }
-    } catch (PDOException | RuntimeException $e) {
+    } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
         error_log('GESTALO: no se pudieron cargar los alojamientos del inmueble: ' . $e->getMessage());
         http_response_code(503);
         $error = 'No se pudieron cargar los alojamientos. Inténtalo más tarde.';

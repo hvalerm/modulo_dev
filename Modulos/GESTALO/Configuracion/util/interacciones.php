@@ -1,6 +1,14 @@
 <?php
 require_once __DIR__ . '/../../Nucleo/util/confirmaciones.php';
 
+function gestaloNotificarCambioMenu(int $idEmpresa, bool $cambio): void
+{
+    if ($cambio && ($_GET['embed'] ?? null) === '1') {
+        echo '<script>window.parent.postMessage({tipo: "gestalo-propiedades-actualizadas", empresa: '
+            . $idEmpresa . '}, window.location.origin);</script>';
+    }
+}
+
 function gestaloMostrarFiltroResultadosCargados(): void
 {
     ?>
@@ -206,7 +214,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
     <script>
         const avisoProcesandoGestalo = document.getElementById('gestalo-procesando');
         document.addEventListener('submit', evento => {
-            if (!(evento.target instanceof HTMLFormElement)) return;
+            if (!(evento.target instanceof HTMLFormElement) || evento.target.method.toLowerCase() === 'dialog') return;
             setTimeout(() => {
                 if (!evento.defaultPrevented) avisoProcesandoGestalo.hidden = false;
             }, 1000);

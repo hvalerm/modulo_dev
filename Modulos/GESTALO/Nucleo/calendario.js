@@ -66,6 +66,12 @@
         mensaje.hidden = texto === '';
     }
 
+    if ((inicio !== null && reservada(inicio)) || (fin !== null && reservada(fin))) {
+        inicio = null;
+        fin = null;
+        mostrarMensaje('Una fecha seleccionada ya está reservada. Elige otras fechas.');
+    }
+
     function elegir(fecha) {
         mostrarMensaje('');
         if (inicio === null || fin !== null) {
@@ -148,7 +154,7 @@
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.textContent = numero;
-            boton.disabled = fecha < hoy;
+            boton.disabled = fecha < hoy || ocupada;
             boton.classList.toggle('reservado', ocupada);
             boton.classList.toggle('rango', inicio !== null && fin !== null && fecha >= inicio && fecha <= fin);
             boton.classList.toggle('extremo', fecha === inicio || fecha === fin);

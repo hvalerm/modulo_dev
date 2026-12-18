@@ -284,6 +284,7 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const combo = document.getElementById('idInmueble');
     const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));

@@ -31,8 +31,14 @@ SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, tipoMoneda,
        precio, disponible, habilitado, descripcion, eliminado, fechaEliminacion
 FROM alojamientos;
 
--- Para instalaciones existentes con esta vista antigua, aplicar
--- actualizar_vw_gestalo_estancias.sql en vez de volver a ejecutar este archivo.
+-- Requiere la tabla estancias_noches; en instalaciones existentes aplicar la
+-- migracion correspondiente, sin repetir esta vista.
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_noches AS
+SELECT idEmpresa, idEstancia, fecha, precioNoche
+FROM estancias_noches;
+
+-- Para una vista antigua usar actualizar_reservas_importes.sql, no el script
+-- antiguo actualizar_vw_gestalo_estancias.sql.
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias AS
 SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn,
        previstoCheckOut, checkIn, checkOut, precioNoche, monedaReserva, totalReserva,

@@ -20,6 +20,8 @@ $csrf = $_SESSION['csrf'];
 $confirmacion = gestaloLeerDecision('inmueble_eliminar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
+$desdeListado = ($_GET['origen'] ?? null) === 'listar';
+if ($desdeListado) $parametros['origen'] = 'listar';
 $idInmueble = filter_var($_POST['idInmueble'] ?? $_GET['idInmueble'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($error === '' && ($idInmueble === false || (isset($_GET['idInmueble'])
     && filter_var($_GET['idInmueble'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== $idInmueble))) {
@@ -88,7 +90,7 @@ if ($error === '') {
                         $ruta = 'detalle.php?' . http_build_query($parametros + ['idInmueble' => $idInmueble]);
                     } else {
                         $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa] = $mensaje;
-                        $ruta = 'eliminar.php?' . http_build_query($parametros);
+                        $ruta = ($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros);
                     }
                     header('Location: ' . $ruta, true, 303);
                     exit;
@@ -150,7 +152,7 @@ $mostrarAcciones = $error === '' && $inmueble !== null && (int) $inmueble['elimi
 <main<?= $confirmacion['pendiente'] !== null || $seleccionEliminacion !== null ? ' inert' : '' ?>>
     <h1>Eliminar inmueble</h1>
     <p class="contexto-empresa">Eliminando inmueble de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p><a href="<?= $h('eliminar.php?' . http_build_query($parametros)) ?>">Volver a los inmuebles</a></p>
+    <p><a href="<?= $h(($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros)) ?>">Volver a los inmuebles</a></p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($inmueble !== null): ?>
         <div class="datos-y-alojamientos">
@@ -213,5 +215,6 @@ $mostrarAcciones = $error === '' && $inmueble !== null && (int) $inmueble['elimi
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : '', $seleccionEliminacion); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 </body>
 </html>

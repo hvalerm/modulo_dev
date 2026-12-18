@@ -1,31 +1,6 @@
 <?php
 require_once __DIR__ . '/consultas.php';
 
-function gestaloFechaLocalReserva(string $fecha, string $hora, DateTimeZone $zona): DateTimeImmutable
-{
-    $texto = $fecha . ' ' . $hora;
-    $local = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $texto, new DateTimeZone('UTC'));
-    if ($local === false || $local->format('Y-m-d H:i:s') !== $texto) {
-        throw new InvalidArgumentException('La fecha o el horario del inmueble no es válido.');
-    }
-    $instante = $local->getTimestamp();
-    $transiciones = $zona->getTransitions($instante - 172800, $instante + 172800);
-    if ($transiciones === false) {
-        throw new UnexpectedValueException('No se pudieron consultar las transiciones de la zona horaria.');
-    }
-    $candidatos = [];
-    foreach ($transiciones as $transicion) {
-        $candidato = (new DateTimeImmutable('@' . ($instante - $transicion['offset'])))->setTimezone($zona);
-        if ($candidato->format('Y-m-d H:i:s') === $texto) {
-            $candidatos[$candidato->getTimestamp()] = $candidato;
-        }
-    }
-    if (count($candidatos) !== 1) {
-        throw new DomainException('El horario configurado no existe o es ambiguo en esa fecha por el cambio de hora. Configura otro horario.');
-    }
-    return reset($candidatos);
-}
-
 function gestaloIntervaloReserva(array $alojamiento, string $entrada, string $salida, ?DateTimeImmutable $ahora = null): array
 {
     if (!in_array($alojamiento['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
@@ -112,6 +87,12 @@ function gestaloGuardarReserva(PDO $pdo, int $empresa, int $idAlojamiento, array
         $stmt->execute([$empresa, $idAlojamiento, $idHuesped, $datos['inicio'], $datos['fin'],
             $datos['importe']['precio'], $datos['alojamiento']['tipoMoneda'], $datos['importe']['total']]);
         $id = (int) $pdo->lastInsertId();
+        $noches = $pdo->prepare(
+            'INSERT INTO vw_gestalo_estancias_noches (idEmpresa, idEstancia, fecha, precioNoche) VALUES (?, ?, ?, ?)'
+        );
+        foreach (gestaloFechasNochesEstancia($datos['inicio'], $datos['fin'], $datos['inmueble']['zonaHoraria']) as $fecha) {
+            $noches->execute([$empresa, $id, $fecha, $datos['importe']['precio']]);
+        }
         $pdo->commit();
         return $id;
     } catch (Throwable $e) {

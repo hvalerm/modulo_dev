@@ -110,6 +110,7 @@ if ($error !== '') {
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Actualizar datos del personal</h1>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver al personal</a></p>
     <p class="contexto-empresa">Actualizando personal de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get">

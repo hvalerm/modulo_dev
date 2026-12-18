@@ -5,6 +5,8 @@ Estructura segun los submenus
 Configuracion/
   MisPropiedades/
     Inmuebles/
+      Listar/
+        listar.php
       Crear/
         crear.php
         detalle.php
@@ -16,6 +18,8 @@ Configuracion/
         eliminar.php
         detalle.php
     Alojamientos/
+      Listar/
+        listar.php
       Crear/
         crear.php
       Habilitar/
@@ -34,6 +38,8 @@ Configuracion/
     Confirmaciones/
       confirmaciones.php
   MiPersonal/
+    Listar/
+      listar.php
     Crear/
       crear.php
     Habilitar/
@@ -52,9 +58,10 @@ acceso principal Configuracion usa un engranaje, independiente del icono de
 alojamiento del menu principal. Los alojamientos listados dinamicamente usan
 un calendario para abrir sus fechas de estancia.
 
-Cada acceso del menu es una carpeta dentro de su submenu, con su pagina
-principal del mismo nombre y los archivos que solo usa ese acceso (fichas,
-recursos propios). util contiene recursos compartidos internos
+Cada operacion tiene una carpeta con su pagina principal del mismo nombre
+y los archivos que solo usa esa operacion (fichas, recursos propios).
+Inmuebles y Alojamientos son accesos directos a sus listados; sus demas
+operaciones se abren desde esas paginas. util contiene recursos compartidos internos
 y debe estar protegido contra acceso HTTP directo, igual que Nucleo/util.
 Los submenus aun sin implementar siguen declarados sin ruta en menuLateral.php;
 no tienen carpetas ni paginas vacias. Solo se usan las rutas nuevas, sin
@@ -72,10 +79,11 @@ Tras crear alojamiento quedan bloqueados; Nuevo alojamiento los vacia.
 Los avisos de accion y empresa usan un bloque azul destacado con borde
 lateral y el nombre de la empresa en texto mas grande y negrita.
 
-Todos los listados, combos y detalles cargan solo registros no eliminados
-(eliminado = 0). Los alojamientos requieren tambien un inmueble no eliminado.
-Los deshabilitados siguen disponibles para su administracion. Los registros
-historicos se conservan en la base, pero no se muestran en estas pantallas.
+Los listados, combos y detalles cargan solo registros no eliminados
+(eliminado = 0), salvo los listados administrativos de inmuebles y
+alojamientos, que tambien muestran eliminados para restaurarlos. Los demas
+accesos de alojamientos requieren tambien un inmueble no eliminado. Los
+deshabilitados siguen disponibles para su administracion.
 En los combos que seleccionan un registro para editarlo o cargar sus datos,
 el cambio de seleccion carga automaticamente el registro. Si JavaScript esta
 desactivado, se conserva un boton de carga como alternativa.
@@ -116,6 +124,7 @@ Con JavaScript habilitado, si el envio de una accion de GESTALO sigue pendiente
 despues de un segundo, se muestra el aviso azul «Procesando, por favor espere...».
 Los envios interceptados para mostrar una confirmacion no activan el aviso
 hasta aceptar.
+Preferencias aparece al final del submenu de Configuracion.
 Preferencias > Confirmaciones configura por empresa si se muestran esos popups.
 La opcion esta activada si la empresa aun no tiene una fila de configuracion.
 Solo Administrador y Anfitrion pueden cambiarla; el servidor comprueba el cargo
@@ -125,6 +134,18 @@ Los dialogos que recogen datos necesarios para completar una accion, como la
 reasignacion de tareas o el inmueble destino, siguen apareciendo. Cargar la
 seleccion guardada de plataformas tampoco pide confirmacion cuando la opcion
 esta desactivada.
+
+MisPropiedades/Inmuebles/Listar/listar.php es el acceso directo Inmuebles.
+Muestra los inmuebles de la empresa habilitados, deshabilitados y eliminados,
+con filtros por nombre, direccion, zona horaria y estado. Incluye Crear
+inmueble y cada fila abre acciones: habilitar o deshabilitar, actualizar y
+eliminar; los eliminados ofrecen Restaurar. La restauracion recupera todos los
+alojamientos eliminados aun asociados, incluidos los eliminados individualmente,
+conserva sus estados y no mueve alojamientos trasladados. Exige confirmacion
+segun la preferencia, valida CSRF y revalida los datos en una transaccion con
+bloqueo. Un inmueble completo necesita un unico alojamiento asociado.
+Los registros ya purgados fisicamente no se pueden restaurar; la purga
+existente puede ejecutarse despues de seis meses.
 
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria, horas de entrada y salida y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
@@ -138,8 +159,32 @@ Los horarios son obligatorios, se expresan en la zona horaria del inmueble y
 tienen precision de minutos. Actualizar datos permite configurarlos o cambiarlos
 sin alterar las horas previstas de estancias ya registradas.
 
-MisPropiedades/Alojamientos/Crear/crear.php es el formulario compartido por el acceso de
-Configuracion > Mis propiedades > Alojamientos > Crear y por el boton en el detalle del inmueble.
+MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
+Alojamientos. Muestra los registros de la empresa, incluso eliminados y los
+de inmuebles eliminados, con nombre, inmueble, disponibilidad y estado.
+Permite filtrar por nombre, inmueble y estado, crear y seleccionar acciones
+por fila: habilitar o deshabilitar, actualizar y eliminar. Si el alojamiento
+esta eliminado y su inmueble no, se ofrece restaurarlo; si ambos estan
+eliminados, se puede restaurar el inmueble o trasladar el alojamiento a un
+inmueble no eliminado de la misma empresa. El destino puede estar
+deshabilitado pero no ser un inmueble completo. Al terminar el traslado se
+pregunta si restaurar el alojamiento; si no, permanece eliminado en el
+destino. Esta pregunta de decision no se omite al desactivar confirmaciones.
+Los inmuebles completos y sus alojamientos son indivisibles y no se trasladan
+por separado. Ningun alojamiento con reservas puede cambiar de inmueble,
+incluso si todas las reservas estan canceladas o anuladas. La regla tambien
+se comprueba al actualizar alojamiento y al trasladar alojamientos durante
+la eliminacion del inmueble; si alguno tiene reservas se rechaza el traslado
+completo, sin impedir la eliminacion logica sin traslado. Los registros
+inconsistentes con inmueble eliminado y
+alojamiento no eliminado requieren revision administrativa.
+La restauracion y el traslado conservan disponibilidad y habilitacion,
+validan CSRF y revalidan los datos en transacciones con bloqueo. La purga
+puede borrar fisicamente alojamientos tras seis meses; trasladar sin
+restaurar no reinicia ese plazo y lo ya purgado no puede recuperarse.
+
+MisPropiedades/Alojamientos/Crear/crear.php es el formulario compartido por el boton
+Crear alojamiento del listado y por el boton en el detalle del inmueble.
 Permite seleccionar un inmueble no eliminado de la empresa, ingresar el nombre
 del alojamiento y marcar Disponible y Habilitado.
 Incluye una descripcion opcional de hasta 2500 caracteres, guardada en
@@ -273,7 +318,18 @@ Guardar usa POST con CSRF, transaccion y redireccion 303 conservando empresa,
 alojamiento y embed. Tras guardar una reasignacion, la tabla muestra el nuevo
 inmueble; cambiar el combo de destino sin guardar no modifica la asignacion.
 
-Configuracion > Mi personal > Crear registra nombres, apellidos, tipo y
+Configuracion > Mi personal abre directamente el listado de la empresa, con
+filtros por nombre, documento y estado (habilitado, inhabilitado o eliminado)
+y boton Crear personal. Al seleccionar una fila se ofrecen Habilitar o
+Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
+para los eliminados solo se ofrece Restaurar. La restauracion conserva el
+estado de habilitacion y las asignaciones actuales: no recupera tareas
+reasignadas ni sin asignar. Las acciones respetan la preferencia de
+confirmacion de la empresa y las escrituras revalidan los datos bajo bloqueo.
+Habilitar, eliminar o cancelar desde el listado retorna conservando filtros,
+empresa y embed.
+
+Crear registra nombres, apellidos, tipo y
 numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
 correo y direccion son opcionales. Reutiliza los selectores y validaciones de
 documento y nacionalidad de huespedes, y guarda las etiquetas completas.
@@ -309,9 +365,14 @@ El responsable del esquema debe corregir los triggers de auditoria de personal
 del SQL oficial: aun refieren paisEmisorDocumento, columna ya retirada. Verificar
 tambien la base instalada antes de habilitar el acceso.
 
-Configuracion > Mis huespedes implementa Crear, Actualizar datos y
-Vetar/Permitir. Las paginas siguen la jerarquia
-Configuracion/MisHuespedes/{Crear,Actualizar,Vetar}/.
+Configuracion > Mis huespedes abre directamente el listado de la empresa,
+con filtros por nombre, documento y estado (vetado o permitido) y un boton
+Crear huesped. Cada fila abre un dialogo con Vetar o Permitir segun el estado
+y Actualizar datos en otra pagina; no se ofrece eliminar. Las acciones de
+estado respetan la preferencia de confirmacion, revalidan el estado bajo
+bloqueo y regresan al listado con sus filtros, empresa y embed incluso al
+cancelar. Las paginas siguen la jerarquia
+Configuracion/MisHuespedes/{Listar,Crear,Actualizar,Vetar}/.
 
 Crear huesped exige nombres, apellidos, tipo y numero de documento. Fecha de
 nacimiento, nacionalidad, telefono, correo y direccion son opcionales salvo
@@ -392,7 +453,25 @@ Permite alternar vetado con confirmacion, sin borrar ni modificar otros datos.
 Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
 
-Configuracion > Mis estancias contiene Modificar, Confirmar, Cancelar y Anular.
+Configuracion > Mis estancias contiene Listar y Anteriores. Listar muestra
+todas las estancias de la empresa y permite filtrar por huesped, alojamiento,
+estado e ingreso en la zona del inmueble. Al seleccionar una fila se abre un
+dialogo con Modificar, Confirmar, Anular o Cancelar reserva segun el estado y
+las fechas. Modificar esta disponible para reservas, estancias en curso o
+finalizadas; las canceladas y anuladas no admiten acciones. Cancelar abre la
+revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
+revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
+permiten volver al listado conservando empresa y embed.
+Anteriores lista las estancias cuya salida real ya paso, o cuya
+salida prevista ya paso si no hay salida real; las que no tienen salida se
+contabilizan aparte. Permite filtrar por huesped, alojamiento, estado e ingreso
+local. Al seleccionar una fila se abre un dialogo con las acciones aplicables:
+Modificar, Confirmar para reservas y Anular para estancias en curso o
+finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
+Confirmar tambien se puede abrir desde Mis propiedades, debajo de Listar.
+Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
+horas locales, conserva el instante de las fechas que no se cambian y
+convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.
 Las reservas conservan previstoCheckIn y previstoCheckOut. Confirmar
 copia ambos valores a checkIn y checkOut respectivamente y pasa la estancia
 a en curso. Cancelar conserva el registro y permite cancelar una reserva sin
@@ -407,8 +486,14 @@ estado y fechas, y muestra check-in/check-out reales. Su confirmación cambia
 el estado a anulada y conserva el registro; la revalidación transaccional
 impide anular una reserva pendiente, cancelada o ya anulada. Modificar
 puede actualizar los valores previstos y reales antes de cada cambio de
-estado; al cambiar las fechas previstas recalcula las noches y el total con
-el precio por noche guardado. Las operaciones respetan la preferencia de confirmacion y requieren CSRF, aislamiento por
+estado. Al modificar las fechas previstas mantiene el precio de cada noche
+conservada y retira las noches excluidas. Para fechas nuevas, si difiere la
+tarifa actual, solicita elegir entre la tarifa guardada y la actual; si la
+moneda configurada cambio, ofrece la guardada o una tarifa manual en la
+moneda original. No convierte monedas. La tarifa elegida para las noches
+nuevas queda como referencia para siguientes ampliaciones. El total y el
+detalle se guardan en la misma transaccion y se revalidan tras confirmacion.
+Las operaciones respetan la preferencia de confirmacion y requieren CSRF, aislamiento por
 empresa y revalidacion transaccional mediante vw_gestalo_estancias.
 Modificar una estancia activa requiere su intervalo completo y lo comprueba
 contra las demas reservas o estancias activas antes de guardar.

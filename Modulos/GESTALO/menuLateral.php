@@ -31,6 +31,7 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoCategoriaEditar = 'M3 5h11l7 7-9 9-9-9zm4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 7 4-4 2 2-4 4-2 .5z';
     $iconoMover = 'M7 7V4L2 9l5 5v-3h10v3l5-5-5-5v3zm10 10v3l5-5-5-5v3H7v-3l-5 5 5 5v-3z';
     $listas = ['disponibles' => [], 'ocupados' => []];
+    $reservasMenu = [];
     $inmueblesMenu = [];
     $idEmpresa = 0;
     $mensajeDisponibles = 'No hay alojamientos disponibles.';
@@ -40,18 +41,28 @@ return static function (array $modulo, string $nombreWeb): array {
         if ($idEmpresa === false) {
             throw new UnexpectedValueException('Falta la empresa del modulo.');
         }
-        $listas = gestaloListasMenu(
-            gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa),
-            empty($modulo['multiempresa']) ? $idEmpresa : null
-        );
+        $alojamientos = gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa);
+        $listas = gestaloListasMenu($alojamientos, empty($modulo['multiempresa']) ? $idEmpresa : null);
         $inmueblesMenu = gestaloInmueblesMenu(
             gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true),
-            empty($modulo['multiempresa']) ? $idEmpresa : null
+            empty($modulo['multiempresa']) ? $idEmpresa : null,
+            $alojamientos
         );
     } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
         error_log('GESTALO: no se pudo cargar el menu de alojamientos: ' . $e->getMessage());
         $mensajeDisponibles = 'No se pudieron cargar los alojamientos. Contacta al administrador.';
         $mensajeOcupados = $mensajeDisponibles;
+    }
+    if ($idEmpresa > 0) {
+        try {
+            $reservasMenu = gestaloMenuReservas(
+                gestaloListarEstancias(getGestaloPDO(), $idEmpresa),
+                empty($modulo['multiempresa']) ? $idEmpresa : null
+            );
+        } catch (PDOException | RuntimeException | UnexpectedValueException | DomainException $e) {
+            error_log('GESTALO: no se pudo cargar el menu de reservas: ' . $e->getMessage());
+            $mensajeOcupados = 'No se pudieron cargar las reservas. Contacta al administrador.';
+        }
     }
 
     return [
@@ -65,8 +76,10 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Mis propiedades', array_merge([
                 ['Listar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
+                ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Estancias/Confirmar/confirmar.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'confirmar', $iconoConfirmar],
                 ['Disponibles', $listas['disponibles'], null, 'disponibles', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14 6-6-1.4-1.4-4.6 4.6-2.6-2.6L7 12z', $mensajeDisponibles, 'gestalo-disponibles'],
-                ['Ocupados', $listas['ocupados'], null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
+                ['Ocupados', $reservasMenu, null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
             ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Mi personal', [
                 ['Tareas', [
@@ -87,49 +100,27 @@ return static function (array $modulo, string $nombreWeb): array {
         'script' => '../Modulos/GESTALO/menuLateral.js',
         'configuracion' => [$modulo['nombreModulo'], [
             ['Mis propiedades', [
-                ['Inmuebles', [
-                    ['Crear', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Crear/crear.php', 'crear', $iconoCrear],
-                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Habilitar/habilitar.php', 'habilitar', $iconoHabilitar],
-                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/actualizar.php', 'actualizar', $iconoActualizar],
-                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Eliminar/eliminar.php', 'eliminar', $iconoEliminar],
-                ], null, 'inmuebles', $iconoPropiedades],
-                ['Alojamientos', [
-                    ['Crear', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Crear/crear.php', 'crear', $iconoCrear],
-                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Habilitar/habilitar.php', 'habilitar', $iconoHabilitar],
-                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Actualizar/actualizar.php', 'actualizar', $iconoActualizar],
-                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Eliminar/eliminar.php', 'eliminar', $iconoEliminar],
-                ], null, 'alojamientos', $icono],
+                ['Inmuebles', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Listar/listar.php', 'inmuebles', $iconoPropiedades],
+                ['Alojamientos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Listar/listar.php', 'alojamientos', $icono],
             ], null, 'mis-propiedades', $iconoPropiedades],
-            ['Mi Personal', [
-                ['Crear', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Crear/crear.php', 'crear', $iconoCrear],
-                ['Habilitar/Inhabilitar', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Habilitar/habilitar.php', 'habilitar', $iconoHabilitar],
-                ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Actualizar/actualizar.php', 'actualizar', $iconoActualizar],
-                ['Eliminar', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Eliminar/eliminar.php', 'eliminar', $iconoEliminar],
-            ], null, 'personal', $iconoPersonal],
-            ['Mis huéspedes', [
-                ['Crear', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Crear/crear.php', 'crear', $iconoCrear],
-                ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Actualizar/actualizar.php', 'actualizar', $iconoActualizar],
-                ['Vetar/Permitir', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Vetar/vetar.php', 'vetar', $iconoEstado],
-            ], null, 'huesped', $iconoHuesped],
+            ['Mi Personal', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php', 'personal', $iconoPersonal],
+            ['Mis huéspedes', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php', 'huesped', $iconoHuesped],
             ['Mis estancias', [
-                ['Modificar', null, '../Modulos/GESTALO/Configuracion/Estancias/Modificar/modificar.php', 'modificar', $iconoActualizar],
-                ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Estancias/Confirmar/confirmar.php', 'confirmar', $iconoConfirmar],
-                ['Cancelar', null, '../Modulos/GESTALO/Configuracion/Estancias/Cancelar/cancelar.php', 'cancelar', $iconoCancelar],
-                ['Anular', null, '../Modulos/GESTALO/Configuracion/Estancias/Anular/anular.php', 'anular', $iconoAnular],
+                ['Listar', null, '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php', 'listar', $iconoLista],
+                ['Anteriores', null, '../Modulos/GESTALO/Configuracion/Estancias/Anteriores/anteriores.php', 'anteriores', $iconoLista],
             ], null, 'estancias', $iconoEstancias],
             ['Mis plataformas', [
                 ['Elegir', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'elegir', $iconoElegir],
                 ['Configurar', null, '../Modulos/GESTALO/Configuracion/Plataformas/Configurar/configurar.php', 'configurar', $iconoConfiguracion],
             ], null, 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
-            ['Preferencias', [
-                ['Confirmaciones', null, '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php', 'confirmaciones', $iconoPreferencias],
-            ], null, 'preferencias', $iconoPreferencias],
             ['Inventario', [
                 ['Crear categoría', null, null, 'crear-categoria', $iconoCategoriaCrear],
                 ['Editar categoría', null, null, 'eliminar-categoria', $iconoCategoriaEditar],
                 ['Mover entre categorías', null, null, 'mover-inventario', $iconoMover],
             ], null, 'kardex', $iconoInventario],
-            ['Exportar datos', null, null, 'exportar-datos', 'M11 3h2v9l3-3 1.4 1.4L12 16l-5.4-5.6L8 9l3 3zM4 15h2v4h12v-4h2v6H4z'],
+            ['Preferencias', [
+                ['Confirmaciones', null, '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php', 'confirmaciones', $iconoPreferencias],
+            ], null, 'preferencias', $iconoPreferencias],
         ], null, 'config-gestalo', $iconoConfiguracion],
     ];
 };

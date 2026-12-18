@@ -15,9 +15,9 @@ GESTALO conserva el contrato de modulo integrable:
     Configuracion/
       MisPropiedades/
         Inmuebles/
-          Crear/ Habilitar/ Actualizar/ Eliminar/
+          Listar/ Crear/ Habilitar/ Actualizar/ Eliminar/
         Alojamientos/
-          Crear/ Habilitar/ Actualizar/ Eliminar/
+          Listar/ Crear/ Habilitar/ Actualizar/ Eliminar/
       Plataformas/Elegir/elegir.php
       Plataformas/Configurar/configurar.php
       util/interacciones.php
@@ -27,11 +27,12 @@ GESTALO conserva el contrato de modulo integrable:
 Nucleo contiene la logica y las utilidades propias. Configuracion contiene
 las paginas y recursos propios de ajustes, organizados por los submenus
 MisPropiedades/Inmuebles, MisPropiedades/Alojamientos y Plataformas.
-Cada acceso del menu es una carpeta con su pagina
-principal del mismo nombre en minusculas y los archivos que solo usa ese
-acceso, como las fichas detalle.php. Configuracion/util contiene
+Las paginas de cada operacion estan en una carpeta con su pagina principal
+del mismo nombre en minusculas y los archivos que solo usa esa operacion,
+como las fichas detalle.php. Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
+Preferencias aparece al final del submenu de Configuracion de GESTALO.
 Configuracion > Preferencias > Confirmaciones guarda por empresa la opcion de
 mostrar confirmaciones; esta activada por defecto. Solo Administrador y
 Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
@@ -54,7 +55,33 @@ Todas las paginas del modulo usan img/SIM.png como favicon. La imagen viaja
 con el modulo al copiarlo al anfitrion. Mantenerla igual a
 Complementos/ElementosVistaBasica/img/SIM.png cuando se cambie el icono.
 
-La opcion Configuracion > Mis propiedades > Inmuebles > Crear guarda
+Configuracion > Mis propiedades > Inmuebles es un acceso al listado de todos
+los inmuebles de la empresa, incluidos los eliminados. Permite filtrar por
+nombre, direccion, zona horaria y estado; ofrece Crear inmueble y, al
+seleccionar una fila, habilitar o deshabilitar, actualizar o eliminar.
+En un inmueble eliminado ofrece Restaurar: recupera tambien todos los
+alojamientos eliminados que aun pertenezcan a el, incluso los eliminados por
+separado; los trasladados no cambian. Las operaciones usan las vistas y
+confirmaciones existentes. La purga puede haber borrado registros fisicamente
+despues de seis meses; no es posible restaurar lo que ya no existe.
+Configuracion > Mis propiedades > Alojamientos es un acceso directo a la
+tabla filtrable de la empresa. Incluye habilitados, deshabilitados y
+eliminados, tambien los de inmuebles eliminados; identifica estos inmuebles.
+Ofrece Crear alojamiento y acciones por fila. Un alojamiento eliminado de
+un inmueble no eliminado puede restaurarse conservando sus estados.
+Si el inmueble esta eliminado, se puede restaurar desde Inmuebles o trasladar
+el alojamiento eliminado a otro inmueble no eliminado de la empresa, salvo
+si cualquiera es un inmueble que se alquila completo o el alojamiento ya
+tuvo alguna reserva, incluso cancelada o anulada. Esta prohibicion tambien
+aplica al cambiar inmueble al actualizar datos y al trasladar alojamientos
+al eliminar un inmueble. Tras el traslado se
+pregunta si se restaura ahora; elegir que no conserva el traslado y deja el
+alojamiento eliminado. La pregunta sigue apareciendo con confirmaciones
+desactivadas porque requiere una decision. Los registros purgados fisicamente
+no pueden recuperarse; el traslado sin restauracion no reinicia su plazo
+de purga. Las acciones usan vistas y revalidacion bajo bloqueo.
+
+La opcion Crear inmueble guarda
 nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a
 la empresa validada por el anfitrion. Antes, esa empresa debe tener su fila
 de correspondencia en gestalo.empresas. El nombre no puede repetirse dentro
@@ -132,7 +159,7 @@ Los registros existentes duplicados requieren revision administrativa.
 Directo se muestra en modo de solo lectura y no admite cambios desde el modulo.
 En Elegir, su casilla esta deshabilitada y su estado existente se conserva.
 
-Inmuebles > Actualizar datos permite filtrar los nombres del combo y cargar
+Actualizar datos de inmuebles permite filtrar los nombres del combo y cargar
 un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
 editar nombre, direccion y zona horaria. Cada boton SVG de tacho limpia
 su campo. Guardar datos valida los campos y evita nombres duplicados dentro
@@ -145,14 +172,14 @@ El popup compara los valores anteriores
 y nuevos de ambos registros, y el guardado es atomico. Se verifica nuevamente
 el estado confirmado bajo bloqueo; no cambia el tipo ni la asignacion.
 
-Inmuebles > Eliminar lista y filtra los registros de la empresa. El detalle
+Eliminar inmueble abre el detalle, que
 permite eliminar logicamente alojamientos individuales, o eliminar el inmueble
 trasladando sus alojamientos a otro inmueble de la empresa o eliminandolos
 tambien. Cada alternativa requiere confirmacion final. La operacion es atomica,
 valida permisos, CSRF y los datos confirmados bajo bloqueo, y conserva los
 registros historicos ya eliminados. No realiza borrados fisicos.
 
-Configuracion > Mis propiedades > Alojamientos > Crear y el acceso de la ficha
+Crear alojamiento y el acceso de la ficha
 usan Configuracion/MisPropiedades/Alojamientos/Crear/crear.php. La empresa se valida en servidor; el formulario
 permite seleccionar uno de sus inmuebles no eliminados, definir el nombre y
 marcar las casillas Disponible y Habilitado.
@@ -168,7 +195,7 @@ no vacio; Nuevo alojamiento solo se activa despues de una creacion exitosa.
 Sin JavaScript, el formulario conserva la validacion nativa del nombre
 obligatorio y Nuevo alojamiento funciona mediante una solicitud GET.
 
-Alojamientos > Actualizar datos usa un combo filtrable para seleccionar el
+Actualizar datos de alojamientos usa un combo filtrable para seleccionar el
 alojamiento y muestra a la derecha los alojamientos del mismo inmueble.
 Permite modificar nombre, descripcion opcional de hasta 2500 caracteres,
 inmueble asignado, Disponible y Habilitado. La descripcion se carga de la base,
@@ -176,9 +203,10 @@ se compara en la confirmacion y se guarda con el resto de los datos; puede
 vaciarse y se conserva al cancelar. Los tachos SVG limpian nombre y descripcion.
 El guardado valida que el inmueble
 destino sea de la empresa y no este eliminado, sin modificar otras filas.
+El inmueble asignado no se puede cambiar si existe cualquier reserva del
+alojamiento; si se conserva el inmueble, los demas datos pueden editarse.
 
-Alojamientos > Eliminar ofrece un listado sin IDs visibles, con filtros y
-Actualizar alojamientos. Seleccionar abre la ficha y su inmueble.
+Eliminar desde Alojamientos abre la ficha del alojamiento y su inmueble.
 Eliminar alojamiento requiere confirmacion y cambia solo eliminado a 1,
 sin borrar fisicamente ni modificar otros alojamientos, inmuebles o registros
 relacionados. El resultado redirige al listado y se notifica una sola vez.
@@ -188,7 +216,14 @@ eliminar su alojamiento por separado: el acceso dirige a eliminar el inmueble
 completo, con confirmacion y borrado logico conjunto. Estas restricciones se
 revalidan en servidor y dentro de las transacciones, no solo en la pantalla.
 
-Configuracion > Mi personal > Crear registra nombres, apellidos, tipo y
+Configuracion > Mi personal es un acceso directo al listado de la empresa,
+con filtros por nombre, documento y estado, incluidos los eliminados. Permite
+crear personal y seleccionar una fila para habilitar, inhabilitar, actualizar
+datos en otra pagina o eliminar; los eliminados ofrecen Restaurar. Restaurar
+conserva el estado de habilitacion y las asignaciones actuales de tareas, sin
+devolver tareas reasignadas o sin asignar. Las acciones usan confirmacion
+cuando esta habilitada en la configuracion de la empresa.
+Crear registra nombres, apellidos, tipo y
 numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
 correo y direccion son opcionales. Usa los catalogos y controles de
 documento y nacionalidad de huespedes, confirmacion previa y guardado
@@ -212,10 +247,22 @@ tras seis meses si ya no quedan dependencias. Se requiere que
 personal_tarea.idPersonal admita NULL y este instalada vw_gestalo_personal_tarea.
 El SQL de referencia aun contiene triggers de auditoria de personal que
 referencian paisEmisorDocumento, ausente de la tabla actual. El responsable
-del esquema debe corregirlos y verificar la base instalada antes de usar
-Crear; este modulo no modifica triggers ni tablas.
+del esquema debe corregirlos y verificar la base instalada antes de escribir
+personal; este modulo no modifica triggers ni tablas.
 
-Configuracion > Mis huespedes permite Crear, Actualizar datos y Vetar/Permitir.
+Configuracion > Mis huespedes abre directamente el listado de la empresa,
+con filtros por nombre, documento y estado vetado o permitido y un boton para
+crear. Cada fila permite Vetar o Permitir y abrir Actualizar datos en otra
+pagina. El estado se revalida bajo bloqueo y se respeta la preferencia de
+confirmacion; cancelar o guardar vuelve al listado con sus filtros. No se
+ofrece eliminar huespedes.
+
+Configuracion > Mis estancias contiene Listar y Anteriores. Listar muestra
+las estancias de la empresa con filtros por huesped, alojamiento, estado e
+ingreso local. Cada fila abre un dialogo con Modificar, Confirmar, Anular o
+Cancelar reserva cuando corresponda al estado y fechas. Cancelar lleva a la
+revision del cargo; las acciones se revalidan y respetan la preferencia de
+confirmacion configurada.
 Crear exige nombres, apellidos, tipo y numero de documento. Tipo de documento
 es un combo filtrable por sigla y pais, con SVG para limpiar solo el filtro.
 Guarda la etiqueta completa, por ejemplo DNI - Peru. La base instalada debe
@@ -232,43 +279,74 @@ permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
-Disponibles y Ocupados agrupan los alojamientos habilitados y no eliminados
-por inmueble habilitado y no eliminado. Se usa el campo disponible del
-alojamiento: 1 es disponible y 0 es ocupado. Un inmueble con ambos tipos
-aparece en ambas listas. Las listas solo contienen datos de la empresa del
-registro recibido del anfitrion. Para multiempresa el anfitrion crea los
-grupos y agrega el parametro empresa a los enlaces; para una sola empresa
-el modulo lo incluye en los enlaces del calendario. El calendario requiere
-la sesion y llama a empresaModulo('GESTALO') antes de consultar sus datos.
-Si falla la conexion o faltan tablas, las listas muestran un aviso de error.
+Disponibles agrupa por inmueble habilitado y no eliminado los alojamientos
+habilitados, no eliminados y con disponible=1. Cuando el inmueble es el
+alojamiento, su nombre abre directamente el calendario, sin submenu.
+Ocupados muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
+estado, fecha local de ingreso y alojamiento. Por confirmar incluye Anteriores,
+Hoy, En 7 dias, En 1 mes, En 1 año y Mas adelante; Confirmados incluye Futuras,
+Hoy, Hace 7 dias, Hace 1 mes, Hace 1 año y Mas atras. Los limites son
+inclusivos, con meses y años calendario ajustados al fin del mes. Cada reserva
+pendiente aparece en rojo con (Por confirmar) y abre Confirmar; cada confirmada
+aparece en verde con (Confirmada) y abre Modificar.
+Solo se consultan datos de la empresa del registro recibido del anfitrion.
+Para multiempresa el anfitrion agrega empresa a los enlaces; para una sola
+empresa el modulo la incluye. El calendario requiere sesion y llama a
+empresaModulo('GESTALO') antes de consultar. Los errores se muestran en el menu.
 
 Mis propiedades tambien muestra directamente los inmuebles habilitados y no
-eliminados, incluso sin alojamientos. Cada inmueble abre su lista de
-alojamientos habilitados, desde donde se accede al calendario. Al crear un
-inmueble o alojamiento en el panel embebido se actualiza la barra de la
-empresa sin recargar el formulario. Si falla la actualizacion, se indica
+eliminados, incluso sin alojamientos. Un inmueble que es alojamiento abre su
+calendario directamente; los demas son submenus que despliegan sus alojamientos
+habilitados como accesos al calendario, tanto disponibles como ocupados.
+Los inmuebles sin alojamientos habilitados muestran un aviso en el submenu.
+Los nombres e iconos de esos submenus son celestes; los de los inmuebles que
+son alojamientos se muestran en verde, tambien en Disponibles.
+El menu de GESTALO sigue la distribucion del anfitrion: opciones principales
+en celeste, Configuracion en amarillo y sus opciones inmediatas en celeste.
+Los colores especificos de inmuebles y reservas tienen prioridad.
+Si el alojamiento unico no esta habilitado, se muestra un aviso. Al crear un
+inmueble o alojamiento, o al crear, modificar, confirmar, cancelar o anular
+una reserva en el panel embebido, se actualiza la barra de la empresa sin
+recargar el formulario. Si falla la actualizacion, se indica
 que se debe recargar la pagina.
 Antes de Disponibles, Listar abre una tabla con esos mismos inmuebles de la
-empresa. Cada nombre conduce a su lista de alojamientos; se indica en la
-tabla y en el detalle si el inmueble tambien es un alojamiento. Conserva la
+empresa. Cada nombre abre directamente su calendario si es alojamiento, o su
+lista de alojamientos en caso contrario; la tabla indica el tipo. Conserva la
 empresa y el modo embebido al navegar.
+Debajo de Listar, Confirmar abre el acceso existente de Mis estancias para
+confirmar reservas pendientes de la empresa.
 
 Cada alojamiento abre un calendario: las noches de estancias reservadas o
-en curso se muestran en negrita. Se seleccionan dos fechas distintas en
+en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar
+como entrada ni como salida. Se seleccionan dos fechas distintas en
 cualquier orden: la anterior es el check-in previsto y la posterior el
 check-out previsto. Se permite elegir hoy aunque la hora de entrada ya haya
 pasado, pero no una fecha anterior. El intervalo usa la hora de entrada y
 salida configuradas en el inmueble, en su zona horaria; el check-out es
-exclusivo. Se comprueba el solapamiento por fecha y hora, por lo que la salida
-y la siguiente entrada pueden coincidir el mismo dia si no se superponen.
+exclusivo. Se comprueba el solapamiento por fecha y hora. La fecha de salida
+de una reserva existente no se marca por ella como noche ocupada, aunque las
+horas aun pueden impedir seleccionarla; la fecha de entrada de la siguiente
+reserva si se marca y no puede seleccionarse en el calendario.
+Si una seleccion conservada contiene una fecha que ahora esta reservada,
+se limpia y se solicita elegir otras fechas.
 Los previstos se guardan en UTC y no cambian al editar los horarios del
 inmueble. Sin horarios configurados no se puede guardar. Las horas locales
 inexistentes o ambiguas por cambio de horario se rechazan explicitamente.
+Los listados, filtros y confirmaciones de estancias muestran las fechas en la
+zona del inmueble. Modificar presenta y recibe horas locales y las convierte
+a UTC al guardar; si una fecha no se cambia conserva el instante original.
 
 Guardar reserva calcula y muestra noches por precio del alojamiento y guarda
-el precio por noche, moneda y total; cambiar el precio del alojamiento no
-altera reservas ya creadas. Si se modifican las fechas previstas, recalcula
-el total con el precio congelado. Permite elegir un huesped de la empresa o crear uno. Un huesped
+el precio de cada noche, moneda y total; cambiar el precio o moneda del
+alojamiento no altera reservas ya creadas. Al cambiar las fechas previstas se
+mantiene la tarifa de cada fecha que permanece y se retiran las fechas que
+ya no estan incluidas. Si hay fechas nuevas y la tarifa actual difiere de la
+ultima tarifa elegida, se pregunta cual aplicar solo a las fechas nuevas.
+La reserva conserva su moneda: si la moneda configurada cambio, se ofrece la
+tarifa guardada o una tarifa manual en la moneda de la reserva, sin conversion.
+La tarifa elegida queda como referencia para futuras ampliaciones. El total
+se recalcula sumando las noches y la confirmacion muestra el total resultante.
+Permite elegir un huesped de la empresa o crear uno. Un huesped
 vetado puede seleccionarse, pero aparece una advertencia roja y se repite en
 la confirmacion si esta habilitada. La creacion del huesped y la reserva se
 hacen en una misma transaccion; antes de guardar se bloquea la empresa y se
@@ -334,6 +412,12 @@ Instalacion
    usuario indico que no hay reservas anteriores. Antes, respaldar, comparar
    tablas, vista, triggers y DEFINER, comprobar permisos y detener escrituras.
    El DDL no es atomico; reparar/restaurar vista y triggers si falla.
+   Aplicar despues Nucleo/util/actualizar_estancias_noches.sql para crear el
+   detalle por noche, su vista y auditoria. Las reservas existentes sin
+   detalle se reconstruyen al cambiar sus fechas solo si su total coincide
+   con la tarifa y fechas guardadas; de lo contrario se informa el problema
+   y no se modifica la reserva. Revisar la zona horaria del inmueble antes de
+   modificar reservas antiguas. No ejecutar dos veces ninguna migracion.
    Para una base existente sin estas interfaces, instalar una sola vez
    Nucleo/util/interfaces.sql en la base GESTALO, previa revision y respaldo.
    El script antiguo Nucleo/util/actualizar_vw_gestalo_estancias.sql no debe
@@ -353,6 +437,7 @@ Instalacion
    vw_gestalo_empresas_plataformas_configuracion y en
    vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_huespedes y
    vw_gestalo_estancias;
+   SELECT, INSERT y DELETE en vw_gestalo_estancias_noches;
    SELECT, INSERT y UPDATE en vw_gestalo_personal; SELECT y UPDATE en
    vw_gestalo_personal_tarea; y EXECUTE en
    sp_gestalo_bloquear_empresa, sp_gestalo_bloquear_plataformas y
@@ -429,6 +514,11 @@ validacion, confirmacion, aislamiento y cambios concurrentes.
 
 php tests\reservas.php verifica registro transaccional, horarios, solapamientos,
 huespedes, confirmacion, totales y cancelaciones usando SQLite.
+php tests\migraciones_mysql.php prueba las migraciones, restricciones y
+permisos de la vista de noches en una base temporal MySQL aislada.
+php tests\reservas_mysql.php prueba tarifas de noches en MySQL aislado. Ambas
+usan las variables GESTALO_TEST_DB_PORT, GESTALO_TEST_DB_USER y
+GESTALO_TEST_DB_PASS indicadas para las pruebas MySQL.
 
 Estas pruebas y php tests\consultas.php requieren PDO MySQL y un servidor
 MySQL 8.4 exclusivo de prueba en 127.0.0.1. Configurar en el entorno

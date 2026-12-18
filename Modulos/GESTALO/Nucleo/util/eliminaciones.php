@@ -38,6 +38,9 @@ function gestaloPrepararEliminacionInmueble(
     if ($modo === 'solo' && $alojamientos) {
         throw new DomainException('El inmueble tiene alojamientos. Elige trasladarlos o eliminarlos junto con él.');
     }
+    if ($modo === 'trasladar') {
+        gestaloComprobarSinReservasParaTraslado($pdo, $idEmpresa, null, $idInmueble);
+    }
     return ['inmueble' => $inmueble, 'alojamientos' => $alojamientos, 'destino' => $destino];
 }
 
@@ -67,6 +70,150 @@ function gestaloBloquearEmpresaParaEliminar(PDO $pdo, int $idEmpresa): void
     gestaloBloquearEmpresa($pdo, $idEmpresa);
 }
 
+function gestaloPrepararRestauracionInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, bool $bloquear = false): array
+{
+    if ($idEmpresa < 1 || $idInmueble < 1) {
+        throw new InvalidArgumentException('El inmueble indicado no es válido.');
+    }
+    $bloqueo = $bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    $stmt = $pdo->prepare('SELECT idInmueble, nombreInmueble, habilitado, esAlojamiento, eliminado
+        FROM vw_gestalo_inmuebles WHERE idEmpresa = ? AND idInmueble = ?' . $bloqueo);
+    $stmt->execute([$idEmpresa, $idInmueble]);
+    $inmueble = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($inmueble === false || (int) $inmueble['eliminado'] !== 1) {
+        throw new DomainException('El inmueble no existe, no está eliminado o no pertenece a esta empresa.');
+    }
+    $stmt = $pdo->prepare('SELECT idAlojamiento, nombreAlojamiento, disponible, habilitado, eliminado
+        FROM vw_gestalo_alojamientos WHERE idEmpresa = ? AND idInmueble = ? ORDER BY idAlojamiento' . $bloqueo);
+    $stmt->execute([$idEmpresa, $idInmueble]);
+    $alojamientos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if ((int) $inmueble['esAlojamiento'] === 1 && count($alojamientos) !== 1) {
+        throw new DomainException('El inmueble completo debe tener un único alojamiento para restaurarse. Contacta al administrador.');
+    }
+    return ['inmueble' => $inmueble, 'alojamientos' => $alojamientos];
+}
+
+function gestaloRestaurarInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, array $confirmados): void
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actuales = gestaloPrepararRestauracionInmueble($pdo, $idEmpresa, $idInmueble, true);
+        if ($actuales !== $confirmados) {
+            throw new DomainException('Los datos cambiaron desde la confirmación. Solicita nuevamente la restauración.');
+        }
+        gestaloComprobarNombreInmueble($pdo, $idEmpresa, $actuales['inmueble']['nombreInmueble'], $idInmueble);
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_inmuebles SET eliminado = 0
+            WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 1');
+        $stmt->execute([$idEmpresa, $idInmueble]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo restaurar el inmueble seleccionado.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_alojamientos SET eliminado = 0
+            WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 1');
+        $stmt->execute([$idEmpresa, $idInmueble]);
+        $esperados = count(array_filter($actuales['alojamientos'], static fn(array $a): bool => (int) $a['eliminado'] === 1));
+        if ($stmt->rowCount() !== $esperados) {
+            throw new DomainException('No se pudieron restaurar todos los alojamientos asociados.');
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloPrepararGestionAlojamientoEliminado(
+    PDO $pdo, int $idEmpresa, int $idAlojamiento, ?int $idDestino = null, bool $bloquear = false
+): array {
+    if ($idEmpresa < 1 || $idAlojamiento < 1 || ($idDestino !== null && $idDestino < 1)) {
+        throw new InvalidArgumentException('El alojamiento o inmueble indicado no es válido.');
+    }
+    $bloqueo = $bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    $stmt = $pdo->prepare(
+        'SELECT a.idAlojamiento, a.idInmueble, a.nombreAlojamiento, a.disponible, a.habilitado, a.eliminado,
+                i.nombreInmueble, i.esAlojamiento AS inmuebleEsAlojamiento, i.eliminado AS inmuebleEliminado
+         FROM vw_gestalo_alojamientos a
+         INNER JOIN vw_gestalo_inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
+         WHERE a.idEmpresa = ? AND a.idAlojamiento = ?' . $bloqueo
+    );
+    $stmt->execute([$idEmpresa, $idAlojamiento]);
+    $alojamiento = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($alojamiento === false || (int) $alojamiento['eliminado'] !== 1) {
+        throw new DomainException('El alojamiento no existe, no está eliminado o no pertenece a esta empresa.');
+    }
+    $destino = null;
+    if ($idDestino === null) {
+        if ((int) $alojamiento['inmuebleEliminado'] !== 0) {
+            throw new DomainException('Primero restaura el inmueble o traslada el alojamiento a otro inmueble.');
+        }
+        if ((int) $alojamiento['inmuebleEsAlojamiento'] === 1) {
+            $stmt = $pdo->prepare('SELECT idAlojamiento FROM vw_gestalo_alojamientos
+                WHERE idEmpresa = ? AND idInmueble = ? ORDER BY idAlojamiento' . $bloqueo);
+            $stmt->execute([$idEmpresa, (int) $alojamiento['idInmueble']]);
+            if (count($stmt->fetchAll(PDO::FETCH_COLUMN)) !== 1) {
+                throw new DomainException('El inmueble completo debe tener un único alojamiento para restaurarse. Contacta al administrador.');
+            }
+        }
+    } else {
+        if ((int) $alojamiento['inmuebleEliminado'] !== 1 || (int) $alojamiento['inmuebleEsAlojamiento'] === 1) {
+            throw new DomainException('Este alojamiento no puede trasladarse desde su inmueble actual.');
+        }
+        if ($idDestino === (int) $alojamiento['idInmueble']) {
+            throw new InvalidArgumentException('Selecciona otro inmueble para el traslado.');
+        }
+        $destino = gestaloBuscarInmueble($pdo, $idEmpresa, $idDestino, $bloquear);
+        if ($destino === null || (int) $destino['esAlojamiento'] === 1) {
+            throw new DomainException('El inmueble destino no existe, está eliminado o no admite alojamientos.');
+        }
+        gestaloComprobarSinReservasParaTraslado($pdo, $idEmpresa, $idAlojamiento);
+    }
+    return ['alojamiento' => $alojamiento, 'destino' => $destino];
+}
+
+function gestaloRestaurarAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamiento, array $confirmados): void
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actuales = gestaloPrepararGestionAlojamientoEliminado($pdo, $idEmpresa, $idAlojamiento, null, true);
+        if ($actuales !== $confirmados) {
+            throw new DomainException('Los datos cambiaron desde la confirmación. Solicita nuevamente la restauración.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_alojamientos SET eliminado = 0
+            WHERE idEmpresa = ? AND idAlojamiento = ? AND idInmueble = ? AND eliminado = 1');
+        $stmt->execute([$idEmpresa, $idAlojamiento, (int) $actuales['alojamiento']['idInmueble']]);
+        if ($stmt->rowCount() !== 1) throw new DomainException('No se pudo restaurar el alojamiento.');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloTrasladarAlojamientoEliminado(
+    PDO $pdo, int $idEmpresa, int $idAlojamiento, int $idDestino, array $confirmados
+): array {
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actuales = gestaloPrepararGestionAlojamientoEliminado($pdo, $idEmpresa, $idAlojamiento, $idDestino, true);
+        if ($actuales !== $confirmados) {
+            throw new DomainException('Los datos cambiaron desde la confirmación. Solicita nuevamente el traslado.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_alojamientos SET idInmueble = ?
+            WHERE idEmpresa = ? AND idAlojamiento = ? AND idInmueble = ? AND eliminado = 1');
+        $stmt->execute([$idDestino, $idEmpresa, $idAlojamiento, (int) $actuales['alojamiento']['idInmueble']]);
+        if ($stmt->rowCount() !== 1) throw new DomainException('No se pudo trasladar el alojamiento.');
+        $restauracion = gestaloPrepararGestionAlojamientoEliminado($pdo, $idEmpresa, $idAlojamiento, null, true);
+        $pdo->commit();
+        return $restauracion;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
 function gestaloTareasPendientesPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $bloquear = false): array
 {
     $sql = "SELECT idTarea, idEstancia, fechaYHora, descripcion, estado
@@ -84,6 +231,43 @@ function gestaloTareasPendientesPersonal(PDO $pdo, int $idEmpresa, int $idPerson
         $tarea['idEstancia'] = (string) $tarea['idEstancia'];
     }
     return $tareas;
+}
+
+function gestaloPrepararRestauracionPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $bloquear = false): array
+{
+    if ($idEmpresa < 1 || $idPersonal < 1) {
+        throw new InvalidArgumentException('El personal indicado no es válido.');
+    }
+    $sql = 'SELECT nombres, apellidos, tipoDocumento, numeroDocumento, habilitado, eliminado
+            FROM vw_gestalo_personal WHERE idEmpresa = ? AND idPersonal = ?';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $sql .= ' FOR UPDATE';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idPersonal]);
+    $personal = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($personal === false || (int) $personal['eliminado'] !== 1) {
+        throw new DomainException('El personal no existe, no está eliminado o no pertenece a esta empresa.');
+    }
+    return $personal;
+}
+
+function gestaloRestaurarPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, array $confirmado): void
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloPrepararRestauracionPersonal($pdo, $idEmpresa, $idPersonal, true);
+        if ($actual !== $confirmado) {
+            throw new DomainException('El personal cambió desde la confirmación. Solicita nuevamente la restauración.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal SET eliminado = 0
+            WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 1');
+        $stmt->execute([$idEmpresa, $idPersonal]);
+        if ($stmt->rowCount() !== 1) throw new DomainException('No se pudo restaurar el personal.');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
 }
 
 function gestaloPrepararEliminacionPersonal(

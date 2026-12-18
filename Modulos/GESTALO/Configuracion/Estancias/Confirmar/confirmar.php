@@ -134,6 +134,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Confirmar</p>
     <h1>Confirmar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -159,7 +160,9 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
                     <?php foreach ($reservas as $reserva):
                         $texto = trim($reserva['nombres'] . ' ' . $reserva['apellidos']);
                         $texto = $texto !== '' ? $texto : 'Huésped no disponible';
-                        $descripcion = $texto . ' · ' . $reserva['nombreAlojamiento'] . ' · ' . $reserva['previstoCheckIn'] . ' → ' . $reserva['previstoCheckOut'];
+                        $descripcion = $texto . ' · ' . $reserva['nombreAlojamiento'] . ' · '
+                            . gestaloMostrarFechaEstancia($reserva['previstoCheckIn'], $reserva['zonaHoraria'])
+                            . ' → ' . gestaloMostrarFechaEstancia($reserva['previstoCheckOut'], $reserva['zonaHoraria']);
                     ?>
                         <option value="<?= (int) $reserva['idEstancia'] ?>" data-busqueda="<?= $h(mb_strtolower($descripcion, 'UTF-8')) ?>" <?= $seleccionada && (int) $seleccionada['idEstancia'] === (int) $reserva['idEstancia'] ? 'selected' : '' ?>><?= $h($descripcion) ?></option>
                     <?php endforeach; ?>
@@ -174,8 +177,8 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
             <dl>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
                 <div><dt>Huésped titular</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
-                <div><dt>Previsto check-in</dt><dd><?= $h($seleccionada['previstoCheckIn']) ?></dd></div>
-                <div><dt>Previsto check-out</dt><dd><?= $h($seleccionada['previstoCheckOut']) ?></dd></div>
+                <div><dt>Previsto check-in</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['previstoCheckIn'], $seleccionada['zonaHoraria'])) ?></dd></div>
+                <div><dt>Previsto check-out</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['previstoCheckOut'], $seleccionada['zonaHoraria'])) ?></dd></div>
             </dl>
         </section>
         <form method="post" action="confirmar.php">
@@ -189,6 +192,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const filtro = document.getElementById('filtro-reserva');
     const combo = document.getElementById('idEstancia');

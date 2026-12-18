@@ -58,6 +58,9 @@ $previstoCheckIn = '';
 $previstoCheckOut = '';
 $checkIn = '';
 $checkOut = '';
+$tarifaAlojamiento = null;
+$tarifaDistinta = false;
+$nochesGuardadas = null;
 
 try {
     $pdo = getGestaloPDO();
@@ -81,27 +84,48 @@ try {
     }
 
     if ($seleccionada !== null) {
+        try {
+            if (!in_array($seleccionada['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+                throw new DomainException('La estancia no tiene una zona horaria válida. Contacta al administrador.');
+            }
+            $originales = [];
+            foreach (['previstoCheckIn', 'previstoCheckOut', 'checkIn', 'checkOut'] as $campo) {
+                $originales[$campo] = gestaloFechaEstanciaLocal($seleccionada[$campo], $seleccionada['zonaHoraria'], 'Y-m-d\TH:i') ?? '';
+            }
+        } catch (DomainException $e) {
+            $seleccionada = null;
+            throw $e;
+        }
+        if ($seleccionada['precioNoche'] !== null && $seleccionada['monedaReserva'] !== null) {
+            $tarifaAlojamiento = gestaloBuscarDatosAlojamiento($pdo, $idEmpresa, (int) $seleccionada['idAlojamiento']);
+            if ($tarifaAlojamiento !== null) {
+                $difiere = (string) $tarifaAlojamiento['tipoMoneda'] !== (string) $seleccionada['monedaReserva']
+                    || gestaloCentavos((string) $tarifaAlojamiento['precio']) !== gestaloCentavos((string) $seleccionada['precioNoche']);
+                if ($difiere) {
+                    $nochesGuardadas = gestaloNochesGuardadasEstancia($pdo, $idEmpresa, $seleccionada)['noches'];
+                    $tarifaDistinta = true;
+                }
+            }
+        }
         $previstoCheckIn = $metodo === 'POST'
             ? (is_string($_POST['previstoCheckIn'] ?? null) ? $_POST['previstoCheckIn'] : '')
-            : ($seleccionada['previstoCheckIn'] ? str_replace(' ', 'T', substr($seleccionada['previstoCheckIn'], 0, 16)) : '');
+            : $originales['previstoCheckIn'];
         $previstoCheckOut = $metodo === 'POST'
             ? (is_string($_POST['previstoCheckOut'] ?? null) ? $_POST['previstoCheckOut'] : '')
-            : ($seleccionada['previstoCheckOut'] ? str_replace(' ', 'T', substr($seleccionada['previstoCheckOut'], 0, 16)) : '');
+            : $originales['previstoCheckOut'];
         $checkIn = $metodo === 'POST'
             ? (is_string($_POST['checkIn'] ?? null) ? $_POST['checkIn'] : '')
-            : ($seleccionada['checkIn'] ? str_replace(' ', 'T', substr($seleccionada['checkIn'], 0, 16)) : '');
+            : $originales['checkIn'];
         $checkOut = $metodo === 'POST'
             ? (is_string($_POST['checkOut'] ?? null) ? $_POST['checkOut'] : '')
-            : ($seleccionada['checkOut'] ? str_replace(' ', 'T', substr($seleccionada['checkOut'], 0, 16)) : '');
+            : $originales['checkOut'];
 
         if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'estancias_modificar', $idEmpresa, $nombreEmpresa)) {
                 if (!$confirmacion['sinCambios']) {
-                    gestaloModificarEstancia($pdo, $idEmpresa, $idEstancia, [
-                        'previstoCheckIn' => $confirmacion['datos']['previstoCheckIn'] ?: null,
-                        'previstoCheckOut' => $confirmacion['datos']['previstoCheckOut'] ?: null,
-                        'checkIn' => $confirmacion['datos']['checkIn'] ?: null,
-                        'checkOut' => $confirmacion['datos']['checkOut'] ?: null,
+                    gestaloModificarEstancia($pdo, $idEmpresa, $idEstancia, gestaloFechasUtcModificacion($confirmacion['datos'], $seleccionada) + [
+                        'opcionTarifa' => $confirmacion['datos']['opcionTarifa'],
+                        'precioManual' => $confirmacion['datos']['precioManual'],
                     ], $confirmacion['antes']);
                 }
                 $_SESSION['gestalo_estancia_modificada'][$idEmpresa] = $confirmacion['sinCambios']
@@ -150,6 +174,9 @@ if ($error !== '') {
         .cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         label { display: block; margin-top: 12px; font-weight: 600; }
         input, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        input[type="radio"] { width: auto; margin: 0 6px 0 0; }
+        fieldset { margin-top: 18px; border: 1px solid #aebdc6; border-radius: 7px; }
+        #campoPrecioManual[hidden] { display: none; }
         button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .filtro { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
         .limpiar { margin: 0 0 1px; width: 44px; height: 44px; padding: 0; background: #526977; }
@@ -166,6 +193,7 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Modificar</p>
     <h1>Modificar estancia</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -205,10 +233,11 @@ if ($error !== '') {
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
             </dl>
         </section>
-        <form method="post" action="modificar.php?<?= $h(http_build_query(array_filter(['empresa' => $idEmpresa, 'idEstancia' => $idEstancia, 'embed' => ($_GET['embed'] ?? null) === '1' ? '1' : null]))) ?>">
+        <form method="post" id="modificarEstancia" action="modificar.php?<?= $h(http_build_query(array_filter(['empresa' => $idEmpresa, 'idEstancia' => $idEstancia, 'embed' => ($_GET['embed'] ?? null) === '1' ? '1' : null]))) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
+            <p>Las fechas y horas corresponden a <?= $h($seleccionada['zonaHoraria']) ?>.</p>
             <div class="cuadricula">
                 <label>Previsto check-in
                     <input type="datetime-local" name="previstoCheckIn" value="<?= $h($previstoCheckIn) ?>">
@@ -223,6 +252,33 @@ if ($error !== '') {
                     <input type="datetime-local" name="checkOut" value="<?= $h($checkOut) ?>">
                 </label>
             </div>
+            <?php if ($tarifaDistinta): ?>
+                <fieldset id="tarifaNoches"
+                    data-entrada="<?= $h($originales['previstoCheckIn']) ?>"
+                    data-salida="<?= $h($originales['previstoCheckOut']) ?>"
+                    data-noches="<?= $h(json_encode($nochesGuardadas, JSON_THROW_ON_ERROR)) ?>"
+                    data-moneda="<?= $h($seleccionada['monedaReserva']) ?>"
+                    data-precio-reservado="<?= $h($seleccionada['precioNoche']) ?>"
+                    data-precio-actual="<?= $h($tarifaAlojamiento['precio']) ?>">
+                    <legend>Tarifa para noches nuevas</legend>
+                    <p>Las noches que se conservan mantienen su precio. La reserva sigue en <?= $h($seleccionada['monedaReserva']) ?>.</p>
+                    <label><input type="radio" name="opcionTarifa" value="reservada" <?= ($_POST['opcionTarifa'] ?? '') === 'reservada' ? 'checked' : '' ?>>
+                        Tarifa guardada: <?= $h($seleccionada['monedaReserva'] . ' ' . $seleccionada['precioNoche']) ?> por noche</label>
+                    <?php if ($tarifaAlojamiento['tipoMoneda'] === $seleccionada['monedaReserva']): ?>
+                        <label><input type="radio" name="opcionTarifa" value="actual" <?= ($_POST['opcionTarifa'] ?? '') === 'actual' ? 'checked' : '' ?>>
+                            Tarifa actual: <?= $h($tarifaAlojamiento['tipoMoneda'] . ' ' . $tarifaAlojamiento['precio']) ?> por noche</label>
+                    <?php else: ?>
+                        <p>Tarifa actual: <?= $h($tarifaAlojamiento['tipoMoneda'] . ' ' . $tarifaAlojamiento['precio']) ?> por noche; no se convierte automáticamente.</p>
+                        <label><input type="radio" name="opcionTarifa" value="manual" <?= ($_POST['opcionTarifa'] ?? '') === 'manual' ? 'checked' : '' ?>>
+                            Introducir otra tarifa en <?= $h($seleccionada['monedaReserva']) ?></label>
+                        <label id="campoPrecioManual">Tarifa por noche en <?= $h($seleccionada['monedaReserva']) ?>
+                            <input name="precioManual" inputmode="decimal" value="<?= $h(is_string($_POST['precioManual'] ?? null) ? $_POST['precioManual'] : '') ?>">
+                        </label>
+                    <?php endif; ?>
+                    <p id="totalProyectado" aria-live="polite"></p>
+                    <noscript><p>Elige una tarifa solo si añades noches a la reserva.</p></noscript>
+                </fieldset>
+            <?php endif; ?>
             <button type="submit">Guardar datos</button>
         </form>
     <?php elseif ($idEstancia === null): ?>
@@ -230,7 +286,62 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
+    const tarifas = document.getElementById('tarifaNoches');
+    if (tarifas) {
+        const formulario = document.getElementById('modificarEstancia');
+        const entrada = formulario.elements.previstoCheckIn;
+        const salida = formulario.elements.previstoCheckOut;
+        const fechaLocal = valor => valor ? valor.slice(0, 10) : '';
+        const inicioAnterior = fechaLocal(tarifas.dataset.entrada);
+        const finAnterior = fechaLocal(tarifas.dataset.salida);
+        const manual = document.getElementById('campoPrecioManual');
+        const noches = JSON.parse(tarifas.dataset.noches);
+        const totalProyectado = document.getElementById('totalProyectado');
+        const centavos = valor => {
+            const normalizado = valor.trim().replace(',', '.');
+            if (!/^\d{1,11}(?:\.\d{1,2})?$/.test(normalizado)) return null;
+            const partes = normalizado.split('.');
+            return BigInt(partes[0]) * 100n + BigInt((partes[1] || '').padEnd(2, '0'));
+        };
+        const actualizarTarifas = () => {
+            const inicio = fechaLocal(entrada.value);
+            const fin = fechaLocal(salida.value);
+            const agregadas = inicio && fin && inicio < fin && inicioAnterior && finAnterior
+                && (inicio < inicioAnterior || fin > finAnterior);
+            tarifas.hidden = !agregadas;
+            const radios = tarifas.querySelectorAll('input[name=opcionTarifa]');
+            radios.forEach(radio => { radio.required = Boolean(agregadas); });
+            if (manual) {
+                const visible = agregadas && formulario.elements.opcionTarifa.value === 'manual';
+                manual.hidden = !visible;
+                manual.querySelector('input').required = Boolean(visible);
+            }
+            if (!agregadas) return;
+            const opcion = formulario.elements.opcionTarifa.value;
+            const valor = opcion === 'reservada' ? tarifas.dataset.precioReservado
+                : opcion === 'actual' ? tarifas.dataset.precioActual
+                    : opcion === 'manual' && manual ? manual.querySelector('input').value : '';
+            const precio = centavos(valor);
+            if (precio === null) {
+                totalProyectado.textContent = 'Selecciona una tarifa válida para calcular el total.';
+                return;
+            }
+            const cantidad = (Date.parse(fin + 'T00:00:00Z') - Date.parse(inicio + 'T00:00:00Z')) / 86400000;
+            let total = BigInt(cantidad) * precio;
+            for (const [fecha, tarifa] of Object.entries(noches)) {
+                if (fecha >= inicio && fecha < fin) total += centavos(tarifa) - precio;
+            }
+            totalProyectado.textContent = total > 999999999999999n
+                ? 'El total supera el máximo permitido.'
+                : 'Total estimado: ' + tarifas.dataset.moneda + ' ' + (total / 100n) + '.' + String(total % 100n).padStart(2, '0');
+        };
+        [entrada, salida, ...tarifas.querySelectorAll('input[name=opcionTarifa]')]
+            .forEach(elemento => elemento.addEventListener('change', actualizarTarifas));
+        if (manual) manual.querySelector('input').addEventListener('input', actualizarTarifas);
+        actualizarTarifas();
+    }
     const filtro = document.getElementById('filtro-estancia');
     const combo = document.getElementById('idEstancia');
     const limpiar = document.getElementById('limpiar-estancia');

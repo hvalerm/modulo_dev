@@ -12,7 +12,8 @@ $inmuebles = [];
 $error = '';
 try {
     $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true);
-} catch (PDOException | RuntimeException $e) {
+    $alojamientosUnicos = gestaloAlojamientosUnicosMenu(gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa));
+} catch (PDOException | RuntimeException | UnexpectedValueException $e) {
     error_log('GESTALO: no se pudieron listar los inmuebles: ' . $e->getMessage());
     http_response_code(503);
     $error = 'No se pudieron cargar los inmuebles. Inténtalo más tarde.';
@@ -53,8 +54,11 @@ session_write_close();
                 <thead><tr><th>Inmueble</th><th>Tipo</th></tr></thead>
                 <tbody>
                 <?php foreach ($inmuebles as $inmueble):
-                    $url = 'inmueble.php?' . http_build_query([
-                        'id' => (int) $inmueble['idInmueble'],
+                    $idInmueble = (int) $inmueble['idInmueble'];
+                    $idUnico = $alojamientosUnicos[$idInmueble] ?? null;
+                    $unico = (int) $inmueble['esAlojamiento'] === 1;
+                    $url = ($unico && $idUnico !== null ? 'calendario.php' : 'inmueble.php') . '?' . http_build_query([
+                        'id' => $unico && $idUnico !== null ? $idUnico : $idInmueble,
                         'empresa' => $idEmpresa,
                     ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
                 ?>

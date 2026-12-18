@@ -18,15 +18,7 @@ if (!in_array($metodo, ['GET', 'POST'], true)) {
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$zonas = DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC);
-$fechaLocal = static function (?string $fecha, ?string $zona) use ($zonas): string {
-    if ($fecha === null) return 'No registrada';
-    $instante = gestaloFechaSqlEstancia($fecha);
-    if ($instante === null || $zona === null || !in_array($zona, $zonas, true)) {
-        return $fecha . ' (UTC; zona no disponible)';
-    }
-    return $instante->setTimezone(new DateTimeZone($zona))->format('d/m/Y H:i') . ' (' . $zona . ')';
-};
+$fechaLocal = 'gestaloMostrarFechaEstancia';
 if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
@@ -145,6 +137,7 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Cancelar</p>
     <h1>Cancelar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -258,6 +251,7 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const modalidad = document.getElementById('modalidadCancelacion');
     if (modalidad) {

@@ -17,6 +17,7 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 .dias button { min-height: 42px; border: 1px solid transparent; border-radius: 6px; background: #f4f7f8; color: #1b2a35; }
 .dias button:not(:disabled):hover { border-color: #3a8fb7; }
 .dias button.reservado { font-weight: 800; }
+.dias button.reservado:disabled { background: #000; color: #bdbdbd; opacity: 1; }
 .dias button.rango { background: #d7eef8; }
 .dias button.extremo { background: #1e6d91; color: #fff; }
 .leyenda { font-size: .85rem; }

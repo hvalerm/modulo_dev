@@ -1,5 +1,5 @@
 <?php
-function crearBaseTemporalPrueba(): PDO
+function crearBaseTemporalPrueba(bool $sinEstructura = false): PDO
 {
     $puerto = filter_var(getenv('GESTALO_TEST_DB_PORT'), FILTER_VALIDATE_INT, [
         'options' => ['min_range' => 1, 'max_range' => 65535],
@@ -25,6 +25,9 @@ function crearBaseTemporalPrueba(): PDO
     });
     $pdo->exec('USE `' . $base . '`');
     $pdo->exec("SET time_zone = '+00:00'");
+    if ($sinEstructura) {
+        return $pdo;
+    }
     $pdo->exec('CREATE TABLE modulos (idModulo INT PRIMARY KEY, nombreModulo VARCHAR(100) NOT NULL)');
     $pdo->exec('CREATE TABLE empresas_modulos (idEmpresa INT, idModulo INT, habilitado BOOLEAN, licenciaExpira DATE)');
     $pdo->exec('CREATE TABLE empresas (idEmpresa INT PRIMARY KEY)');
@@ -32,6 +35,7 @@ function crearBaseTemporalPrueba(): PDO
     $pdo->exec("CREATE TABLE inmuebles (idInmueble INT PRIMARY KEY AUTO_INCREMENT, idEmpresa INT NOT NULL, nombreInmueble VARCHAR(100) NOT NULL, direccionInmueble VARCHAR(255) NOT NULL DEFAULT '', zonaHoraria VARCHAR(64) NOT NULL, horaEntrada TIME DEFAULT '15:00:00', horaSalida TIME DEFAULT '11:00:00', habilitado BOOLEAN DEFAULT 1, eliminado BOOLEAN DEFAULT 0, esAlojamiento BOOLEAN NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL)");
     $pdo->exec("CREATE TABLE alojamientos (idAlojamiento INT PRIMARY KEY AUTO_INCREMENT, idEmpresa INT NOT NULL, idInmueble INT NOT NULL, nombreAlojamiento VARCHAR(100) NOT NULL, disponible BOOLEAN, habilitado BOOLEAN, eliminado BOOLEAN DEFAULT 0, descripcion VARCHAR(2500) NOT NULL DEFAULT '', tipoMoneda CHAR(3) NOT NULL DEFAULT 'PEN', precio DECIMAL(13,2) NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL)");
     $pdo->exec("CREATE TABLE estancias (idEstancia INT PRIMARY KEY AUTO_INCREMENT, idEmpresa INT, idAlojamiento INT, idHuespedTitular INT, previstoCheckIn DATETIME, previstoCheckOut DATETIME, checkIn DATETIME, checkOut DATETIME, estado VARCHAR(20), precioNoche DECIMAL(13,2), monedaReserva CHAR(3), totalReserva DECIMAL(15,2), modalidadCancelacion VARCHAR(20), valorCancelacion DECIMAL(15,2), montoCancelacion DECIMAL(15,2), estadoCobroCancelacion VARCHAR(20))");
+    $pdo->exec('CREATE TABLE estancias_noches (idEmpresa INT NOT NULL, idEstancia INT NOT NULL, fecha DATE NOT NULL, precioNoche DECIMAL(13,2) NOT NULL, PRIMARY KEY (idEmpresa, idEstancia, fecha))');
     $pdo->exec('CREATE TABLE huespedes (idHuesped INT PRIMARY KEY, idEmpresa INT NOT NULL, nombres VARCHAR(100) NOT NULL, apellidos VARCHAR(100) NOT NULL)');
     $pdo->exec('CREATE TABLE plataformas (idPlataforma INT PRIMARY KEY AUTO_INCREMENT, nombrePlataforma VARCHAR(50) NOT NULL)');
     $pdo->exec('CREATE TABLE empresas_plataformas (idEmpresa INT NOT NULL, idPlataforma INT NOT NULL, habilitado BOOLEAN NOT NULL DEFAULT 1, PRIMARY KEY (idEmpresa, idPlataforma), FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa), FOREIGN KEY (idPlataforma) REFERENCES plataformas (idPlataforma))');
@@ -42,6 +46,7 @@ function crearBaseTemporalPrueba(): PDO
     $pdo->exec('CREATE VIEW vw_gestalo_inmuebles AS SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, horaEntrada, horaSalida, habilitado, esAlojamiento, eliminado, fechaEliminacion FROM inmuebles');
     $pdo->exec('CREATE VIEW vw_gestalo_alojamientos AS SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, tipoMoneda, precio, disponible, habilitado, descripcion, eliminado, fechaEliminacion FROM alojamientos');
     $pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn, previstoCheckOut, checkIn, checkOut, precioNoche, monedaReserva, totalReserva, modalidadCancelacion, valorCancelacion, montoCancelacion, estadoCobroCancelacion, estado FROM estancias');
+    $pdo->exec('CREATE VIEW vw_gestalo_estancias_noches AS SELECT idEmpresa, idEstancia, fecha, precioNoche FROM estancias_noches');
     $pdo->exec('CREATE VIEW vw_gestalo_huespedes AS SELECT idHuesped, idEmpresa, nombres, apellidos FROM huespedes');
     $pdo->exec('CREATE VIEW vw_gestalo_plataformas AS SELECT idPlataforma, nombrePlataforma FROM plataformas');
     $pdo->exec('CREATE VIEW vw_gestalo_empresas_plataformas AS SELECT idEmpresa, idPlataforma, habilitado FROM empresas_plataformas');

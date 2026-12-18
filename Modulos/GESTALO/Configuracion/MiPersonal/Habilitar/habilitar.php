@@ -33,6 +33,23 @@ foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
     }
     $filtros[$campo] = trim($valor);
 }
+$desdeListado = ($_GET['origen'] ?? null) === 'listar';
+$parametrosListado = ['empresa' => $idEmpresa] + $filtros;
+if (($_GET['embed'] ?? null) === '1') $parametrosListado['embed'] = '1';
+if ($desdeListado) {
+    $estadoListado = $_GET['estado'] ?? '';
+    if (!is_string($estadoListado) || !in_array($estadoListado, ['', 'habilitado', 'inhabilitado', 'eliminado'], true)) {
+        http_response_code(400);
+        $error = 'El estado seleccionado no es válido.';
+    } else {
+        $parametrosListado['estado'] = $estadoListado;
+    }
+}
+if ($desdeListado && $confirmacion['cancelada'] && $error === '') {
+    $_SESSION['gestalo_personal_estado'][$idEmpresa] = 'Acción cancelada. No se realizaron cambios.';
+    header('Location: ../Listar/listar.php?' . http_build_query($parametrosListado), true, 303);
+    exit;
+}
 
 if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     $idPersonal = filter_var($_POST['idPersonal'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -50,11 +67,8 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 $cambio = gestaloCambiarHabilitadoPersonal($pdo, $idEmpresa, $idPersonal, $habilitado === '1', $confirmacion['antes']);
                 $_SESSION['gestalo_personal_estado'][$idEmpresa] = !$cambio ? 'No hay cambios que guardar.'
                     : ($habilitado === '1' ? 'El personal se habilitó correctamente.' : 'El personal se inhabilitó correctamente.');
-                $parametros = ['empresa' => $idEmpresa] + $filtros;
-                if (($_GET['embed'] ?? null) === '1') {
-                    $parametros['embed'] = '1';
-                }
-                header('Location: habilitar.php?' . http_build_query($parametros), true, 303);
+                $ruta = $desdeListado ? '../Listar/listar.php' : 'habilitar.php';
+                header('Location: ' . $ruta . '?' . http_build_query($parametrosListado), true, 303);
                 exit;
             }
         } catch (InvalidArgumentException $e) {
@@ -115,6 +129,7 @@ if ($error !== '') {
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Habilitar/Inhabilitar personal</h1>
+    <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver al personal</a></p><?php endif; ?>
     <p class="contexto-empresa">Cambiando estado del personal de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get" class="filtros">

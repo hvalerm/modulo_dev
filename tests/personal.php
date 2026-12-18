@@ -9,9 +9,19 @@ function comprobarPersonal(bool $condicion, string $mensaje): void
     }
 }
 
-$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+class PdoPersonalPrueba extends PDO
+{
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return parent::prepare($query === 'CALL sp_gestalo_bloquear_empresa(?)'
+            ? 'SELECT idEmpresa FROM vw_gestalo_empresas WHERE idEmpresa = ?' : $query, $options);
+    }
+}
+
+$pdo = new PdoPersonalPrueba('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE vw_gestalo_empresas (idEmpresa INTEGER PRIMARY KEY)');
 $pdo->exec('INSERT INTO vw_gestalo_empresas VALUES (1)');
+$pdo->exec('CREATE TABLE vw_gestalo_configuracion_empresa (idEmpresa INTEGER, confirmarAcciones INTEGER)');
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SESSION = ['csrf' => str_repeat('c', 64)];
 $csrf = $_SESSION['csrf'];
@@ -81,6 +91,16 @@ comprobarPersonal(count(gestaloListarPersonal($pdo, 1)) === 2
     && count(gestaloListarPersonal($pdo, 1, 'Luis', '456')) === 1
     && count(gestaloListarPersonal($pdo, 1, 'Ajeno')) === 0,
     'El listado no respeta filtros, empresa o eliminación.');
+comprobarPersonal(array_column(gestaloListarPersonal($pdo, 1, '', '', true, 'eliminado'), 'nombres') === ['Eliminado']
+    && array_column(gestaloListarPersonal($pdo, 1, '', '', true, 'inhabilitado'), 'nombres') === ['Luis']
+    && array_column(gestaloListarPersonal($pdo, 1, 'Ana', '123', true, 'habilitado'), 'nombres') === ['Ana']
+    && count(gestaloListarPersonal($pdo, 1, '', '', true)) === 3,
+    'El listado administrativo no respeta el estado, los filtros o la empresa.');
+$personalListado = array_column(gestaloListarPersonal($pdo, 1), null, 'nombres');
+comprobarPersonal(array_keys($personalListado) === ['Luis', 'Ana']
+    && (int) $personalListado['Luis']['habilitado'] === 0
+    && $personalListado['Luis']['numeroDocumento'] === '456',
+    'Listar personal no incluye inhabilitados o incluye registros ajenos o eliminados.');
 $_POST = ['idPersonal' => '1', 'habilitado' => '0', 'csrf' => $csrf, 'empresa' => '1'];
 $estado = gestaloLeerDecision('personal_habilitar', 1, $csrf);
 comprobarPersonal(!gestaloConfirmarProcesamiento($estado, $pdo, 'personal_habilitar', 1, 'Empresa')
@@ -253,6 +273,70 @@ comprobarPersonal(str_contains($html, 'Asignar a todas las tareas') && str_conta
     && str_contains($html, 'INHABILITADO') && str_contains($html, 'HABILITADO')
     && str_contains($html, '&lt;Ana&gt;'), 'El popup omite controles, estados o escape de datos.');
 echo "Personal: preparación y confirmación de eliminación correctas.\n";
+
+$pdo->exec('UPDATE vw_gestalo_personal SET habilitado = 0 WHERE idPersonal = 3');
+$tareasAntes = $pdo->query('SELECT * FROM vw_gestalo_personal_tarea ORDER BY idTarea')->fetchAll(PDO::FETCH_ASSOC);
+$_POST = ['idPersonal' => '3', 'csrf' => $csrf, 'empresa' => '1'];
+$estado = gestaloLeerDecision('personal_restaurar', 1, $csrf);
+comprobarPersonal(!gestaloConfirmarProcesamiento($estado, $pdo, 'personal_restaurar', 1, 'Empresa')
+    && str_contains(json_encode($estado['pendiente']['detalles'], JSON_UNESCAPED_UNICODE), 'no se reasignan tareas'),
+    'Restaurar debe pedir confirmación y explicar que conserva las asignaciones.');
+$_POST = ['csrf' => $csrf, 'empresa' => '1', 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
+comprobarPersonal(gestaloLeerDecision('personal_restaurar', 1, $csrf)['cancelada']
+    && (int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal WHERE idPersonal = 3')->fetchColumn() === 1,
+    'Cancelar no debe restaurar a la persona.');
+foreach ([1, 4, 999] as $invalido) {
+    try {
+        gestaloPrepararRestauracionPersonal($pdo, 1, $invalido);
+        throw new RuntimeException('Se permitió restaurar personal activo, ajeno o inexistente.');
+    } catch (DomainException $e) {
+        comprobarPersonal($e->getMessage() !== '', 'No se informó el rechazo de restauración.');
+    }
+}
+$confirmado = gestaloPrepararRestauracionPersonal($pdo, 1, 3);
+$pdo->exec("UPDATE vw_gestalo_personal SET nombres = 'Cambio' WHERE idPersonal = 3");
+try {
+    gestaloRestaurarPersonal($pdo, 1, 3, $confirmado);
+    throw new RuntimeException('Se aceptó una restauración obsoleta.');
+} catch (DomainException $e) {
+    comprobarPersonal(!$pdo->inTransaction()
+        && (int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal WHERE idPersonal = 3')->fetchColumn() === 1,
+        'La restauración obsoleta debe revertirse.');
+}
+$confirmado = gestaloPrepararRestauracionPersonal($pdo, 1, 3);
+$pdo->exec("CREATE TRIGGER prueba_fallo_restaurar_personal BEFORE UPDATE OF eliminado ON vw_gestalo_personal
+    BEGIN SELECT RAISE(ABORT, 'fallo de prueba'); END");
+try {
+    gestaloRestaurarPersonal($pdo, 1, 3, $confirmado);
+    throw new RuntimeException('No se provocó el fallo de restauración.');
+} catch (PDOException $e) {
+    comprobarPersonal(!$pdo->inTransaction()
+        && (int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal WHERE idPersonal = 3')->fetchColumn() === 1,
+        'El fallo de restauración debe revertirse.');
+}
+$pdo->exec('DROP TRIGGER prueba_fallo_restaurar_personal');
+$_POST = ['idPersonal' => '3', 'csrf' => $csrf, 'empresa' => '1'];
+$estado = gestaloLeerDecision('personal_restaurar', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'personal_restaurar', 1, 'Empresa');
+$_POST = ['csrf' => $csrf, 'empresa' => '1', 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$estado = gestaloLeerDecision('personal_restaurar', 1, $csrf);
+comprobarPersonal(gestaloConfirmarProcesamiento($estado, $pdo, 'personal_restaurar', 1, 'Empresa'),
+    'No se aceptó la restauración confirmada.');
+gestaloRestaurarPersonal($pdo, 1, 3, $estado['antes']);
+comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal WHERE idPersonal = 3')->fetchColumn() === 0,
+    'No se restauró la persona tras confirmar.');
+$pdo->exec('UPDATE vw_gestalo_personal SET eliminado = 1 WHERE idPersonal = 3');
+$pdo->exec('INSERT INTO vw_gestalo_configuracion_empresa VALUES (1, 0)');
+$_POST = ['idPersonal' => '3', 'csrf' => $csrf, 'empresa' => '1'];
+$estado = gestaloLeerDecision('personal_restaurar', 1, $csrf);
+comprobarPersonal(gestaloConfirmarProcesamiento($estado, $pdo, 'personal_restaurar', 1, 'Empresa')
+    && $estado['pendiente'] === null, 'No se omite la confirmación desactivada.');
+gestaloRestaurarPersonal($pdo, 1, 3, $estado['antes']);
+comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal WHERE idPersonal = 3')->fetchColumn() === 0
+    && (int) $pdo->query('SELECT habilitado FROM vw_gestalo_personal WHERE idPersonal = 3')->fetchColumn() === 0
+    && $pdo->query('SELECT * FROM vw_gestalo_personal_tarea ORDER BY idTarea')->fetchAll(PDO::FETCH_ASSOC) === $tareasAntes,
+    'La restauración debe conservar la habilitación y las asignaciones actuales.');
+echo "Personal: restauración y asignaciones correctas.\n";
 
 if (getenv('GESTALO_TEST_DB_PORT') === false && getenv('GESTALO_TEST_DB_USER') === false
     && getenv('GESTALO_TEST_DB_PASS') === false) {

@@ -33,6 +33,22 @@ foreach (['filtroNombre' => 100, 'filtroDireccion' => 255, 'filtroZonaHoraria' =
     }
     $filtros[$campo] = trim($valor);
 }
+$desdeListado = ($_GET['origen'] ?? null) === 'listar';
+$parametrosListado = ['empresa' => $idEmpresa] + $filtros;
+if (($_GET['embed'] ?? null) === '1') $parametrosListado['embed'] = '1';
+if ($desdeListado) {
+    $estadoListado = $_GET['estado'] ?? '';
+    if (!is_string($estadoListado) || !in_array($estadoListado, ['', 'habilitado', 'deshabilitado', 'eliminado'], true)) {
+        http_response_code(400);
+        $error = 'El estado seleccionado no es válido.';
+    } else {
+        $parametrosListado['estado'] = $estadoListado;
+    }
+}
+if ($desdeListado && $confirmacion['cancelada'] && $error === '') {
+    header('Location: ../Listar/listar.php?' . http_build_query($parametrosListado), true, 303);
+    exit;
+}
 
 if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
@@ -55,11 +71,8 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                     $mensaje = 'No hay cambios que guardar.';
                 }
                 $_SESSION['gestalo_estado_inmueble'][$idEmpresa] = $mensaje;
-                $parametros = ['empresa' => $idEmpresa] + $filtros;
-                if (($_GET['embed'] ?? null) === '1') {
-                    $parametros['embed'] = '1';
-                }
-                header('Location: habilitar.php?' . http_build_query($parametros), true, 303);
+                $ruta = $desdeListado ? '../Listar/listar.php' : 'habilitar.php';
+                header('Location: ' . $ruta . '?' . http_build_query($parametrosListado), true, 303);
                 exit;
             }
         } catch (DomainException $e) {
@@ -133,6 +146,7 @@ if ($error !== '' || $errorTabla !== '') {
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Habilitar/Deshabilitar inmuebles</h1>
     <p class="contexto-empresa">Realizando cambios a empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver a los inmuebles</a></p><?php endif; ?>
     <?php if ($error !== ''): ?>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>
     <?php endif; ?>
@@ -195,6 +209,7 @@ if ($error !== '' || $errorTabla !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 </body>
 </html>

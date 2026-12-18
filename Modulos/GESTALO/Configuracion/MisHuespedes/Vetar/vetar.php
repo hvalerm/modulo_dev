@@ -9,14 +9,46 @@ requerirSesion();
 $empresa = empresaModulo('GESTALO');
 $idEmpresa = (int) $empresa['id_empresa'];
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($metodo, ['GET', 'POST'], true)) {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    exit('Método no permitido.');
+}
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $confirmacion = gestaloLeerDecision('huesped_vetar', $idEmpresa, $_SESSION['csrf']);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_huesped_estado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_huesped_estado'][$idEmpresa]);
-$buscar = is_string($_GET['buscar'] ?? null) ? trim($_GET['buscar']) : '';
-$documento = is_string($_GET['documento'] ?? null) ? trim($_GET['documento']) : '';
+$filtros = [];
+foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
+    $valor = $_GET[$campo] ?? '';
+    if (!is_string($valor) || mb_strlen(trim($valor), 'UTF-8') > $limite) {
+        http_response_code(400);
+        $error = 'Los filtros de huéspedes no son válidos.';
+        $valor = '';
+    }
+    $filtros[$campo] = trim($valor);
+}
+$buscar = $filtros['buscar'];
+$documento = $filtros['documento'];
+$desdeListado = ($_GET['origen'] ?? null) === 'listar';
+$parametrosListado = ['empresa' => $idEmpresa] + $filtros;
+if (($_GET['embed'] ?? null) === '1') $parametrosListado['embed'] = '1';
+if ($desdeListado) {
+    $estadoListado = $_GET['estado'] ?? '';
+    if (!is_string($estadoListado) || !in_array($estadoListado, ['', 'vetado', 'permitido'], true)) {
+        http_response_code(400);
+        $error = 'El estado seleccionado no es válido.';
+    } else {
+        $parametrosListado['estado'] = $estadoListado;
+    }
+}
+if ($desdeListado && $confirmacion['cancelada'] && $error === '') {
+    $_SESSION['gestalo_huesped_estado'][$idEmpresa] = 'Acción cancelada. No se realizaron cambios.';
+    header('Location: ../Listar/listar.php?' . http_build_query($parametrosListado), true, 303);
+    exit;
+}
 
 if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     $idHuesped = filter_var($_POST['idHuesped'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -31,12 +63,11 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
         try {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'huesped_vetar', $idEmpresa, $empresa['nombre_empresa'])) {
-                if (!$confirmacion['sinCambios']) gestaloCambiarVetadoHuesped($pdo, $idEmpresa, $idHuesped, $vetado === '1');
-                $mensaje = $confirmacion['sinCambios'] ? 'No hay cambios que guardar.' : ($vetado === '1' ? 'El huésped quedó vetado.' : 'El huésped quedó permitido.');
+                $cambio = gestaloCambiarVetadoHuesped($pdo, $idEmpresa, $idHuesped, $vetado === '1', $confirmacion['antes']);
+                $mensaje = !$cambio ? 'No hay cambios que guardar.' : ($vetado === '1' ? 'El huésped quedó vetado.' : 'El huésped quedó permitido.');
                 $_SESSION['gestalo_huesped_estado'][$idEmpresa] = $mensaje;
-                $parametros = ['empresa' => $idEmpresa, 'buscar' => $buscar, 'documento' => $documento];
-                if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
-                header('Location: vetar.php?' . http_build_query($parametros), true, 303);
+                $ruta = $desdeListado ? '../Listar/listar.php' : 'vetar.php';
+                header('Location: ' . $ruta . '?' . http_build_query($parametrosListado), true, 303);
                 exit;
             }
         } catch (InvalidArgumentException | DomainException $e) {
@@ -51,12 +82,14 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
 }
 
 $huespedes = [];
-try {
-    $huespedes = gestaloListarHuespedes(getGestaloPDO(), $idEmpresa, $buscar, $documento);
-} catch (PDOException | RuntimeException | InvalidArgumentException $e) {
-    error_log('GESTALO: no se pudo listar huéspedes: ' . $e->getMessage());
-    http_response_code(503);
-    $error = 'No se pudieron cargar los huéspedes.';
+if ($error === '') {
+    try {
+        $huespedes = gestaloListarHuespedes(getGestaloPDO(), $idEmpresa, $buscar, $documento);
+    } catch (PDOException | RuntimeException $e) {
+        error_log('GESTALO: no se pudo listar huéspedes: ' . $e->getMessage());
+        http_response_code(503);
+        $error = 'No se pudieron cargar los huéspedes.';
+    }
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
 ?>

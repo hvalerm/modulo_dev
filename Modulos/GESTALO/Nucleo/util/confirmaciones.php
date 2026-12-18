@@ -182,46 +182,59 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($accion === 'estancias_modificar') {
                 $datos = [
                     'idEstancia' => (string) $idEstancia,
-                    'previstoCheckIn' => gestaloParsearFechaEstancia($_POST['previstoCheckIn'] ?? null, 'previsto check-in') ?? '',
-                    'previstoCheckOut' => gestaloParsearFechaEstancia($_POST['previstoCheckOut'] ?? null, 'previsto check-out') ?? '',
-                    'checkIn' => gestaloParsearFechaEstancia($_POST['checkIn'] ?? null, 'check-in') ?? '',
-                    'checkOut' => gestaloParsearFechaEstancia($_POST['checkOut'] ?? null, 'check-out') ?? '',
+                    'previstoCheckIn' => $texto('previstoCheckIn'),
+                    'previstoCheckOut' => $texto('previstoCheckOut'),
+                    'checkIn' => $texto('checkIn'),
+                    'checkOut' => $texto('checkOut'),
+                    'opcionTarifa' => is_string($_POST['opcionTarifa'] ?? null) ? $_POST['opcionTarifa'] : '',
+                    'precioManual' => is_string($_POST['precioManual'] ?? null) ? trim($_POST['precioManual']) : '',
                 ];
-                gestaloValidarRangoEstancia($datos['previstoCheckIn'] ?: null, $datos['previstoCheckOut'] ?: null, 'previsto');
-                gestaloValidarRangoEstancia($datos['checkIn'] ?: null, $datos['checkOut'] ?: null, 'real');
-                if (($datos['checkOut'] !== '') && ($datos['checkIn'] === '')) {
+                $fechas = gestaloFechasUtcModificacion($datos, $actual);
+                gestaloValidarRangoEstancia($fechas['previstoCheckIn'], $fechas['previstoCheckOut'], 'previsto');
+                gestaloValidarRangoEstancia($fechas['checkIn'], $fechas['checkOut'], 'real');
+                if ($fechas['checkOut'] !== null && $fechas['checkIn'] === null) {
                     throw new InvalidArgumentException('El check-out real requiere un check-in real.');
                 }
                 $antes = [
+                    'idAlojamiento' => $actual['idAlojamiento'], 'estado' => $actual['estado'],
                     'previstoCheckIn' => $actual['previstoCheckIn'], 'previstoCheckOut' => $actual['previstoCheckOut'],
                     'checkIn' => $actual['checkIn'], 'checkOut' => $actual['checkOut'],
                     'precioNoche' => $actual['precioNoche'], 'monedaReserva' => $actual['monedaReserva'],
                     'totalReserva' => $actual['totalReserva'], 'zonaHoraria' => $actual['zonaHoraria'],
                 ];
+                $planTarifas = gestaloPlanTarifasEstancia($pdo, $idEmpresa, $actual, [
+                    'previstoCheckIn' => $fechas['previstoCheckIn'],
+                    'previstoCheckOut' => $fechas['previstoCheckOut'],
+                    'opcionTarifa' => $datos['opcionTarifa'], 'precioManual' => $datos['precioManual'],
+                ]);
                 $despues = [
-                    'previstoCheckIn' => $datos['previstoCheckIn'] ?: null,
-                    'previstoCheckOut' => $datos['previstoCheckOut'] ?: null,
-                    'checkIn' => $datos['checkIn'] ?: null,
-                    'checkOut' => $datos['checkOut'] ?: null,
-                    'precioNoche' => $actual['precioNoche'], 'monedaReserva' => $actual['monedaReserva'],
-                    'totalReserva' => gestaloTotalTrasModificarEstancia($actual, [
-                        'previstoCheckIn' => $datos['previstoCheckIn'] ?: null,
-                        'previstoCheckOut' => $datos['previstoCheckOut'] ?: null,
-                    ]), 'zonaHoraria' => $actual['zonaHoraria'],
+                    'idAlojamiento' => $actual['idAlojamiento'], 'estado' => $actual['estado'],
+                    'previstoCheckIn' => $fechas['previstoCheckIn'],
+                    'previstoCheckOut' => $fechas['previstoCheckOut'],
+                    'checkIn' => $fechas['checkIn'],
+                    'checkOut' => $fechas['checkOut'],
+                    'precioNoche' => $planTarifas['precioNoche'] ?? $actual['precioNoche'], 'monedaReserva' => $actual['monedaReserva'],
+                    'totalReserva' => $planTarifas['total'] ?? $actual['totalReserva'], 'zonaHoraria' => $actual['zonaHoraria'],
                 ];
                 $detalles = [
                     ['etiqueta' => 'Estancia', 'nuevo' => (string) $idEstancia],
-                    ['etiqueta' => 'Previsto check-in', 'anterior' => $antes['previstoCheckIn'] ?: 'No definido', 'nuevo' => $despues['previstoCheckIn'] ?: 'No definido'],
-                    ['etiqueta' => 'Previsto check-out', 'anterior' => $antes['previstoCheckOut'] ?: 'No definido', 'nuevo' => $despues['previstoCheckOut'] ?: 'No definido'],
-                    ['etiqueta' => 'Check-in real', 'anterior' => $antes['checkIn'] ?: 'No definido', 'nuevo' => $despues['checkIn'] ?: 'No definido'],
-                    ['etiqueta' => 'Check-out real', 'anterior' => $antes['checkOut'] ?: 'No definido', 'nuevo' => $despues['checkOut'] ?: 'No definido'],
+                    ['etiqueta' => 'Previsto check-in', 'anterior' => gestaloMostrarFechaEstancia($antes['previstoCheckIn'], $actual['zonaHoraria'], 'No definido'), 'nuevo' => gestaloMostrarFechaEstancia($despues['previstoCheckIn'], $actual['zonaHoraria'], 'No definido')],
+                    ['etiqueta' => 'Previsto check-out', 'anterior' => gestaloMostrarFechaEstancia($antes['previstoCheckOut'], $actual['zonaHoraria'], 'No definido'), 'nuevo' => gestaloMostrarFechaEstancia($despues['previstoCheckOut'], $actual['zonaHoraria'], 'No definido')],
+                    ['etiqueta' => 'Check-in real', 'anterior' => gestaloMostrarFechaEstancia($antes['checkIn'], $actual['zonaHoraria'], 'No definido'), 'nuevo' => gestaloMostrarFechaEstancia($despues['checkIn'], $actual['zonaHoraria'], 'No definido')],
+                    ['etiqueta' => 'Check-out real', 'anterior' => gestaloMostrarFechaEstancia($antes['checkOut'], $actual['zonaHoraria'], 'No definido'), 'nuevo' => gestaloMostrarFechaEstancia($despues['checkOut'], $actual['zonaHoraria'], 'No definido')],
                 ];
                 if ($actual['totalReserva'] !== null) {
                     $detalles[] = ['etiqueta' => 'Total de la reserva (' . $actual['monedaReserva'] . ')',
                         'anterior' => $antes['totalReserva'], 'nuevo' => $despues['totalReserva']];
                 }
+                if ($planTarifas !== null && array_diff_key($planTarifas['noches'], $planTarifas['anteriores']) !== []) {
+                    $detalles[] = ['etiqueta' => 'Tarifa de las noches nuevas',
+                        'nuevo' => $actual['monedaReserva'] . ' ' . $planTarifas['precioNoche']];
+                }
+                $sinCambios = $antes === $despues;
+                $antes['planTarifas'] = $planTarifas;
                 return ['datos' => $datos, 'antes' => $antes, 'titulo' => 'Modificar estancia',
-                    'detalles' => $detalles, 'sinCambios' => $antes === $despues];
+                    'detalles' => $detalles, 'sinCambios' => $sinCambios];
             }
             $acciones = [
                 'estancias_confirmar' => ['titulo' => 'Confirmar reserva', 'estado' => 'en curso', 'datos' => []],
@@ -239,8 +252,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
                     ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
                     ...($accion === 'estancias_anular' ? [
-                        ['etiqueta' => 'Check-in real', 'nuevo' => $actual['checkIn'] ?: 'No registrado'],
-                        ['etiqueta' => 'Check-out real', 'nuevo' => $actual['checkOut'] ?: 'Aún no registrado'],
+                        ['etiqueta' => 'Check-in real', 'nuevo' => gestaloMostrarFechaEstancia($actual['checkIn'], $actual['zonaHoraria'], 'No registrado')],
+                        ['etiqueta' => 'Check-out real', 'nuevo' => gestaloMostrarFechaEstancia($actual['checkOut'], $actual['zonaHoraria'], 'Aún no registrado')],
                     ] : []),
                     ['etiqueta' => 'Estado', 'anterior' => $actual['estado'], 'nuevo' => $configuracion['estado']],
                 ],
@@ -330,6 +343,19 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     ['etiqueta' => 'Plataformas seleccionadas',
                         'anterior' => $seleccionAnterior ? implode(', ', $seleccionAnterior) : 'Ninguna',
                         'nuevo' => $seleccionNueva ? implode(', ', $seleccionNueva) : 'Ninguna'],
+                ],
+            ];
+        case 'personal_restaurar':
+            $id = $entero('idPersonal');
+            $actual = gestaloPrepararRestauracionPersonal($pdo, $idEmpresa, $id);
+            return [
+                'datos' => ['idPersonal' => (string) $id], 'antes' => $actual,
+                'titulo' => 'Restaurar personal', 'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Personal', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ['etiqueta' => 'Documento', 'nuevo' => $actual['tipoDocumento'] . ' ' . $actual['numeroDocumento']],
+                    ['etiqueta' => 'Tareas', 'nuevo' => 'Las asignaciones actuales se conservan; no se reasignan tareas.'],
                 ],
             ];
         case 'personal_eliminar':
@@ -473,6 +499,44 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 throw new InvalidArgumentException('La solicitud debe corresponder a la eliminación de un alojamiento.');
             }
             return gestaloDatosConfirmacionEliminacion($pdo, $idEmpresa, $nombreEmpresa);
+        case 'alojamiento_restaurar':
+        case 'alojamiento_trasladar_eliminado':
+            $id = $entero('idAlojamiento');
+            $idDestino = $accion === 'alojamiento_trasladar_eliminado' ? $entero('idDestino') : null;
+            $actuales = gestaloPrepararGestionAlojamientoEliminado($pdo, $idEmpresa, $id, $idDestino);
+            $alojamiento = $actuales['alojamiento'];
+            $detalles = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                ['etiqueta' => 'Alojamiento', 'nuevo' => $alojamiento['nombreAlojamiento']],
+                ['etiqueta' => 'Inmueble de origen', 'nuevo' => $alojamiento['nombreInmueble']],
+            ];
+            $datos = ['idAlojamiento' => (string) $id];
+            if ($idDestino !== null) {
+                $datos['idDestino'] = (string) $idDestino;
+                $detalles[] = ['etiqueta' => 'Inmueble destino', 'nuevo' => $actuales['destino']['nombreInmueble']];
+                $detalles[] = ['etiqueta' => 'Acción', 'nuevo' => 'Trasladar el alojamiento sin restaurarlo todavía.'];
+            }
+            return [
+                'datos' => $datos, 'antes' => $actuales, 'detalles' => $detalles,
+                'titulo' => $idDestino === null ? 'Restaurar alojamiento' : 'Trasladar alojamiento eliminado',
+                'sinCambios' => false,
+            ];
+        case 'inmueble_restaurar':
+            $id = $entero('idInmueble');
+            $actuales = gestaloPrepararRestauracionInmueble($pdo, $idEmpresa, $id);
+            $cantidad = count(array_filter($actuales['alojamientos'], static fn(array $a): bool => (int) $a['eliminado'] === 1));
+            return [
+                'datos' => ['idInmueble' => (string) $id],
+                'antes' => $actuales,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Inmueble', 'nuevo' => $actuales['inmueble']['nombreInmueble']],
+                    ['etiqueta' => 'Alojamientos', 'nuevo' => 'Se restaurarán ' . $cantidad
+                        . ' alojamientos eliminados asociados, incluidos los eliminados individualmente.'],
+                ],
+                'titulo' => 'Restaurar inmueble',
+                'sinCambios' => false,
+            ];
         case 'inmueble_eliminar':
             return gestaloDatosConfirmacionEliminacion($pdo, $idEmpresa, $nombreEmpresa);
         case 'inmueble_crear':

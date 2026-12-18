@@ -20,6 +20,13 @@ $csrf = $_SESSION['csrf'];
 $confirmacion = gestaloLeerDecision('alojamiento_eliminar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
+$desdeListado = ($_GET['origen'] ?? null) === 'listar';
+if ($desdeListado) {
+    $parametros['origen'] = 'listar';
+    foreach (['filtroNombre', 'filtroInmueble', 'estado'] as $campo) {
+        if (isset($_GET[$campo])) $parametros[$campo] = $_GET[$campo];
+    }
+}
 $idAlojamiento = filter_var($_POST['idAlojamiento'] ?? $_GET['idAlojamiento'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($error === '' && ($idAlojamiento === false || (isset($_GET['idAlojamiento'])
     && filter_var($_GET['idAlojamiento'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== $idAlojamiento))) {
@@ -49,7 +56,7 @@ if ($error === '') {
                 gestaloEliminarAlojamiento($pdo, $idEmpresa, (int) $confirmacion['datos']['idInmueble'], $idAlojamiento, $confirmacion['antes']);
                 $mensaje = 'El alojamiento se eliminó lógicamente. El inmueble y los demás alojamientos se conservaron.';
                 $_SESSION['gestalo_alojamiento_eliminado_lista'][$idEmpresa] = $mensaje;
-                header('Location: eliminar.php?' . http_build_query($parametros), true, 303);
+                header('Location: ' . ($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros), true, 303);
                 exit;
             }
         }
@@ -100,7 +107,7 @@ if ($error !== '') {
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Eliminar alojamiento</h1>
     <p class="contexto-empresa">Eliminando alojamiento de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p><a href="<?= $h('eliminar.php?' . http_build_query($parametros)) ?>">Volver a los alojamientos</a></p>
+    <p><a href="<?= $h(($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros)) ?>">Volver a los alojamientos</a></p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($alojamiento !== null && $inmueble !== null): ?>
         <div class="datos-y-inmueble">

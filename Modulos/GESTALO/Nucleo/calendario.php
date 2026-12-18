@@ -114,7 +114,7 @@ session_write_close();
             <?= (string) $alojamiento['disponible'] === '1' ? 'Disponible' : 'Ocupado' ?></p>
         <h2>Calendario de reservas</h2>
         <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-        <p>Selecciona dos fechas en cualquier orden. La anterior será el check-in previsto y la posterior, el check-out previsto. Las reservas confirmadas y futuras aparecen en negrita.</p>
+        <p>Selecciona dos fechas en cualquier orden. La anterior será el check-in previsto y la posterior, el check-out previsto. Las noches reservadas o en uso aparecen en negro y no se pueden seleccionar.</p>
         <div id="calendario" class="calendario"
              data-hoy="<?= $h($hoy) ?>"
              data-hora-entrada="<?= $h($alojamiento['horaEntrada'] ?? '') ?>"
@@ -132,7 +132,7 @@ session_write_close();
                 <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
             </div>
             <div class="dias" id="dias"></div>
-            <p class="leyenda"><strong>Negrita: noche reservada</strong> · Normal: noche disponible</p>
+            <p class="leyenda"><strong>Fondo negro: noche reservada o en uso, no seleccionable</strong> · Fondo claro: noche disponible</p>
             <p id="seleccion" class="seleccion" aria-live="polite">Selecciona una fecha.</p>
             <p id="mensaje" class="aviso error" role="alert" hidden></p>
             <button type="button" id="limpiar">Limpiar selección</button>
@@ -182,6 +182,7 @@ session_write_close();
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $exito); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $exito !== ''); ?>
 <?php if ($horariosDisponibles): ?><script src="reserva.js" defer></script><?php endif; ?>
 </body>
 </html>

@@ -134,6 +134,7 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Anular</p>
     <h1>Anular estancia</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -158,8 +159,8 @@ if ($error !== '') {
                 <?php foreach ($anulables as $estancia):
                     $huesped = trim($estancia['nombres'] . ' ' . $estancia['apellidos']);
                     $huesped = $huesped !== '' ? $huesped : 'Huésped no disponible';
-                    $checkIn = $estancia['checkIn'] ?: 'No registrado';
-                    $checkOut = $estancia['checkOut'] ?: 'En curso';
+                    $checkIn = gestaloMostrarFechaEstancia($estancia['checkIn'], $estancia['zonaHoraria'], 'No registrado');
+                    $checkOut = gestaloMostrarFechaEstancia($estancia['checkOut'], $estancia['zonaHoraria'], 'En curso');
                     $busqueda = mb_strtolower($huesped . ' ' . $estancia['nombreAlojamiento'] . ' ' . $estancia['estado'] . ' ' . $checkIn . ' ' . $checkOut, 'UTF-8');
                 ?>
                     <tr data-busqueda="<?= $h($busqueda) ?>">
@@ -191,13 +192,14 @@ if ($error !== '') {
                 <div><dt>Huésped</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
-                <div><dt>Check-in real</dt><dd><?= $h($seleccionada['checkIn'] ?: 'No registrado') ?></dd></div>
-                <div><dt>Check-out real</dt><dd><?= $h($seleccionada['checkOut'] ?: 'Aún no registrado') ?></dd></div>
+                <div><dt>Check-in real</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['checkIn'], $seleccionada['zonaHoraria'], 'No registrado')) ?></dd></div>
+                <div><dt>Check-out real</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['checkOut'], $seleccionada['zonaHoraria'], 'Aún no registrado')) ?></dd></div>
             </dl>
         </section>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const filtro = document.getElementById('filtro-estancias');
     const limpiar = document.getElementById('limpiar-filtro');

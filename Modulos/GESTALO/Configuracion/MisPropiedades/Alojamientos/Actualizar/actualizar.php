@@ -168,6 +168,8 @@ if ($error !== '') {
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Actualizar datos de alojamiento</h1>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a los alojamientos</a></p>
+    <p>Un alojamiento que ya tiene reservas no se puede cambiar a otro inmueble, aunque sus reservas se hayan cancelado o anulado.</p>
     <p class="contexto-empresa">Actualizando alojamiento de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <div class="seleccion">
@@ -252,6 +254,7 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const combo = document.getElementById('idAlojamiento');
     const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));

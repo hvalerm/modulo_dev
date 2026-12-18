@@ -189,19 +189,33 @@ function gestaloActualizarInmueble(
     }
 }
 
-function gestaloListarInmuebles(PDO $pdo, int $idEmpresa, string $nombre = '', string $direccion = '', string $zonaHoraria = ''): array
+function gestaloListarInmuebles(
+    PDO $pdo, int $idEmpresa, string $nombre = '', string $direccion = '', string $zonaHoraria = '',
+    bool $incluirEliminados = false, string $estado = ''
+): array
 {
     if ($idEmpresa < 1
         || mb_strlen($nombre, 'UTF-8') > 100
         || mb_strlen($direccion, 'UTF-8') > 255
-        || mb_strlen($zonaHoraria, 'UTF-8') > 64) {
+        || mb_strlen($zonaHoraria, 'UTF-8') > 64
+        || !in_array($estado, ['', 'habilitado', 'deshabilitado', 'eliminado'], true)
+        || (!$incluirEliminados && $estado === 'eliminado')) {
         throw new InvalidArgumentException('Los filtros de inmuebles no son válidos.');
     }
 
     $sql = 'SELECT idInmueble, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado
             FROM vw_gestalo_inmuebles
-            WHERE idEmpresa = ? AND eliminado = 0';
+            WHERE idEmpresa = ?';
     $parametros = [$idEmpresa];
+    if (!$incluirEliminados || $estado === 'habilitado' || $estado === 'deshabilitado') {
+        $sql .= ' AND eliminado = 0';
+    } elseif ($estado === 'eliminado') {
+        $sql .= ' AND eliminado = 1';
+    }
+    if ($estado === 'habilitado' || $estado === 'deshabilitado') {
+        $sql .= ' AND habilitado = ?';
+        $parametros[] = $estado === 'habilitado' ? 1 : 0;
+    }
     foreach ([
         'nombreInmueble' => trim($nombre),
         'direccionInmueble' => trim($direccion),
@@ -337,6 +351,33 @@ function gestaloComprobarAsignacionAlojamiento(PDO $pdo, int $idEmpresa, int $id
         && ((int) $actual['inmuebleEsAlojamiento'] === 1 || (int) $inmueble['esAlojamiento'] === 1)) {
         throw new DomainException('Un inmueble alquilado completo y su alojamiento son una unidad: no se pueden trasladar ni añadir alojamientos por separado.');
     }
+    if ((int) $actual['idInmueble'] !== $idInmueble) {
+        gestaloComprobarSinReservasParaTraslado($pdo, $idEmpresa, $idAlojamiento);
+    }
+}
+
+function gestaloComprobarSinReservasParaTraslado(
+    PDO $pdo, int $idEmpresa, ?int $idAlojamiento = null, ?int $idInmueble = null
+): void {
+    if ($idEmpresa < 1 || ($idAlojamiento === null) === ($idInmueble === null)
+        || ($idAlojamiento !== null && $idAlojamiento < 1) || ($idInmueble !== null && $idInmueble < 1)) {
+        throw new InvalidArgumentException('El alojamiento o inmueble indicado no es válido.');
+    }
+    $sql = 'SELECT 1 FROM vw_gestalo_estancias e';
+    if ($idInmueble !== null) {
+        $sql .= ' INNER JOIN vw_gestalo_alojamientos a ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
+                  WHERE a.idEmpresa = ? AND a.idInmueble = ? AND a.eliminado = 0';
+        $id = $idInmueble;
+    } else {
+        $sql .= ' WHERE e.idEmpresa = ? AND e.idAlojamiento = ?';
+        $id = $idAlojamiento;
+    }
+    $sql .= ' LIMIT 1' . ($pdo->inTransaction() && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '');
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $id]);
+    if ($stmt->fetchColumn() !== false) {
+        throw new DomainException('No se puede trasladar un alojamiento que ya tiene reservas, incluso si fueron canceladas o anuladas.');
+    }
 }
 
 function gestaloInsertarAlojamiento(
@@ -444,19 +485,30 @@ function gestaloActualizarAlojamiento(
 }
 
 function gestaloListarEstadosAlojamientos(
-    PDO $pdo, int $idEmpresa, string $nombre = '', string $inmueble = '', ?int $idInmueble = null
+    PDO $pdo, int $idEmpresa, string $nombre = '', string $inmueble = '', ?int $idInmueble = null,
+    bool $incluirEliminados = false, string $estado = ''
 ): array
 {
     if ($idEmpresa < 1 || mb_strlen($nombre, 'UTF-8') > 100 || mb_strlen($inmueble, 'UTF-8') > 100
-        || ($idInmueble !== null && $idInmueble < 1)) {
+        || ($idInmueble !== null && $idInmueble < 1)
+        || !in_array($estado, ['', 'habilitado', 'deshabilitado', 'eliminado'], true)) {
         throw new InvalidArgumentException('Los filtros de alojamientos no son válidos.');
     }
 
+    $reserva = $incluirEliminados
+        ? ', EXISTS (SELECT 1 FROM vw_gestalo_estancias e WHERE e.idEmpresa = a.idEmpresa AND e.idAlojamiento = a.idAlojamiento) AS tieneReservas'
+        : '';
     $sql = 'SELECT a.idAlojamiento, a.idInmueble, a.nombreAlojamiento, a.disponible, a.habilitado, a.descripcion, a.tipoMoneda, a.precio, a.eliminado,
-                   i.nombreInmueble
+                   i.nombreInmueble, i.eliminado AS inmuebleEliminado, i.esAlojamiento AS inmuebleEsAlojamiento' . $reserva . '
             FROM vw_gestalo_alojamientos a
             INNER JOIN vw_gestalo_inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
-            WHERE a.idEmpresa = ? AND a.eliminado = 0 AND i.eliminado = 0';
+            WHERE a.idEmpresa = ?';
+    if (!$incluirEliminados) $sql .= ' AND a.eliminado = 0 AND i.eliminado = 0';
+    if ($estado === 'eliminado') {
+        $sql .= ' AND (a.eliminado = 1 OR i.eliminado = 1)';
+    } elseif ($estado !== '') {
+        $sql .= ' AND a.eliminado = 0 AND i.eliminado = 0 AND a.habilitado = ' . ($estado === 'habilitado' ? '1' : '0');
+    }
     $parametros = [$idEmpresa];
     if ($idInmueble !== null) {
         $sql .= ' AND a.idInmueble = ?';
@@ -496,7 +548,7 @@ function gestaloCambiarHabilitadoAlojamiento(PDO $pdo, int $idEmpresa, int $idAl
 function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa): array
 {
     $stmt = $pdo->prepare(
-        'SELECT i.idInmueble, i.nombreInmueble, a.idAlojamiento,
+        'SELECT i.idInmueble, i.nombreInmueble, i.esAlojamiento, a.idAlojamiento,
                 a.nombreAlojamiento, a.disponible
          FROM vw_gestalo_inmuebles i
          INNER JOIN vw_gestalo_alojamientos a
@@ -509,18 +561,154 @@ function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null): array
+function gestaloAlojamientosUnicosMenu(array $alojamientos): array
 {
+    $unicos = [];
+    foreach ($alojamientos as $alojamiento) {
+        if ((int) $alojamiento['esAlojamiento'] !== 1) {
+            continue;
+        }
+        $id = (int) $alojamiento['idInmueble'];
+        if (isset($unicos[$id])) {
+            throw new UnexpectedValueException('Un inmueble tiene varios alojamientos únicos habilitados.');
+        }
+        $unicos[$id] = (int) $alojamiento['idAlojamiento'];
+    }
+    return $unicos;
+}
+
+function gestaloAccesoAlojamientoMenu(array $alojamiento, ?int $idEmpresa = null): array
+{
+    $idAlojamiento = (int) $alojamiento['idAlojamiento'];
+    return [
+        $alojamiento['nombreAlojamiento'], null,
+        '../Modulos/GESTALO/Nucleo/calendario.php?id=' . $idAlojamiento
+            . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
+        'alojamiento-' . $idAlojamiento, GESTALO_ICONO_CALENDARIO,
+    ];
+}
+
+function gestaloDesplazarMesesCalendario(DateTimeImmutable $fecha, int $meses): DateTimeImmutable
+{
+    $dia = (int) $fecha->format('j');
+    $mes = $fecha->modify('first day of this month')->modify(($meses >= 0 ? '+' : '') . $meses . ' months');
+    return $mes->setDate((int) $mes->format('Y'), (int) $mes->format('n'), min($dia, (int) $mes->format('t')));
+}
+
+function gestaloMenuReservas(array $estancias, ?int $idEmpresa = null, ?DateTimeImmutable $ahora = null): array
+{
+    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $categorias = [
+        'pendiente' => ['Por confirmar', [
+            'anteriores' => 'Anteriores', 'hoy' => 'Hoy', 'semana' => 'En 7 días',
+            'mes' => 'En 1 mes', 'anio' => 'En 1 año', 'futuro' => 'Más adelante',
+        ]],
+        'confirmada' => ['Confirmados', [
+            'futuras' => 'Futuras', 'hoy' => 'Hoy', 'semana' => 'Hace 7 días',
+            'mes' => 'Hace 1 mes', 'anio' => 'Hace 1 año', 'pasado' => 'Más atrás',
+        ]],
+    ];
+    $grupos = [];
+    foreach ($estancias as $estancia) {
+        if (!in_array($estancia['estado'], ['reservada', 'en curso'], true)
+            || (int) ($estancia['inmuebleEliminado'] ?? 0) === 1
+            || (int) ($estancia['alojamientoEliminado'] ?? 0) === 1) continue;
+        $pendiente = $estancia['estado'] === 'reservada';
+        $tipo = $pendiente ? 'pendiente' : 'confirmada';
+        $fechaUtc = $pendiente ? $estancia['previstoCheckIn'] : $estancia['checkIn'];
+        $zona = $estancia['zonaHoraria'];
+        $fechaLocal = gestaloFechaEstanciaLocal($fechaUtc, $zona, 'Y-m-d H:i:s');
+        if ($fechaLocal === null || (int) ($estancia['idAlojamiento'] ?? 0) < 1
+            || (int) ($estancia['idInmueble'] ?? 0) < 1) {
+            throw new DomainException('Una reserva activa no tiene ingreso o alojamiento válido.');
+        }
+        $hoy = $ahora->setTimezone(new DateTimeZone($zona))->setTime(12, 0);
+        $dia = substr($fechaLocal, 0, 10);
+        $fechaHoy = $hoy->format('Y-m-d');
+        if ($dia === $fechaHoy) {
+            $periodo = 'hoy';
+        } elseif ($pendiente && $dia < $fechaHoy) {
+            $periodo = 'anteriores';
+        } elseif (!$pendiente && $dia > $fechaHoy) {
+            $periodo = 'futuras';
+        } else {
+            $direccion = $pendiente ? 1 : -1;
+            $dentro = static fn(string $fecha, string $limite): bool => $pendiente ? $fecha <= $limite : $fecha >= $limite;
+            if ($dentro($dia, $hoy->modify(($direccion > 0 ? '+' : '-') . '7 days')->format('Y-m-d'))) {
+                $periodo = 'semana';
+            } elseif ($dentro($dia, gestaloDesplazarMesesCalendario($hoy, $direccion)->format('Y-m-d'))) {
+                $periodo = 'mes';
+            } elseif ($dentro($dia, gestaloDesplazarMesesCalendario($hoy, $direccion * 12)->format('Y-m-d'))) {
+                $periodo = 'anio';
+            } else {
+                $periodo = $pendiente ? 'futuro' : 'pasado';
+            }
+        }
+        $idAlojamiento = (int) $estancia['idAlojamiento'];
+        $idEstancia = (int) $estancia['idEstancia'];
+        $huesped = trim($estancia['nombres'] . ' ' . $estancia['apellidos']) ?: 'Huésped no disponible';
+        $ruta = $pendiente ? 'Confirmar/confirmar.php' : 'Modificar/modificar.php';
+        $grupos[$tipo][$periodo][$idAlojamiento]['nombre'] =
+            $estancia['nombreAlojamiento'] . ' · ' . $estancia['nombreInmueble'];
+        $grupos[$tipo][$periodo][$idAlojamiento]['reservas'][] = [
+            $huesped . ' · ' . substr($fechaLocal, 0, 16) . ' (' . ($pendiente ? 'Por confirmar' : 'Confirmada') . ')',
+            null, '../Modulos/GESTALO/Configuracion/Estancias/' . $ruta . '?idEstancia=' . $idEstancia
+                . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
+            'reserva-' . $tipo . '-' . $idEstancia, GESTALO_ICONO_CALENDARIO,
+        ];
+    }
+    $resultado = [];
+    foreach ($categorias as $tipo => [$titulo, $periodos]) {
+        $listaPeriodos = [];
+        foreach ($periodos as $periodo => $etiqueta) {
+            $alojamientos = [];
+            foreach ($grupos[$tipo][$periodo] ?? [] as $idAlojamiento => $grupo) {
+                $alojamientos[] = [
+                    $grupo['nombre'], $grupo['reservas'], null, 'alojamiento-' . $idAlojamiento,
+                    GESTALO_ICONO_INMUEBLE, 'No hay reservas.', 'gestalo-reservas-' . $tipo . '-' . $periodo . '-' . $idAlojamiento,
+                ];
+            }
+            $listaPeriodos[] = [
+                $etiqueta, $alojamientos, null, $periodo, GESTALO_ICONO_CALENDARIO,
+                'No hay reservas.', 'gestalo-periodo-' . $tipo . '-' . $periodo,
+            ];
+        }
+        $resultado[] = [$titulo, $listaPeriodos, null, $tipo, GESTALO_ICONO_CALENDARIO,
+            'No hay reservas.', 'gestalo-estado-reserva-' . $tipo];
+    }
+    return $resultado;
+}
+
+function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null, array $alojamientos = []): array
+{
+    $alojamientosUnicos = gestaloAlojamientosUnicosMenu($alojamientos);
+    $accesos = [];
+    foreach ($alojamientos as $alojamiento) {
+        if ((int) $alojamiento['esAlojamiento'] !== 1) {
+            $accesos[(int) $alojamiento['idInmueble']][] = gestaloAccesoAlojamientoMenu($alojamiento, $idEmpresa);
+        }
+    }
     $items = [];
     foreach ($inmuebles as $inmueble) {
         if ((int) $inmueble['habilitado'] !== 1) {
             continue;
         }
         $idInmueble = (int) $inmueble['idInmueble'];
+        if ((int) $inmueble['esAlojamiento'] !== 1) {
+            $items[] = [
+                $inmueble['nombreInmueble'], $accesos[$idInmueble] ?? [], null,
+                'inmueble-' . $idInmueble, GESTALO_ICONO_INMUEBLE,
+                'No hay alojamientos habilitados.', 'gestalo-inmueble-' . $idInmueble,
+            ];
+            continue;
+        }
+        $idUnico = $alojamientosUnicos[$idInmueble] ?? null;
+        $ruta = $idUnico !== null
+            ? 'calendario.php?id=' . $idUnico
+            : 'inmueble.php?id=' . $idInmueble;
         $items[] = [
             $inmueble['nombreInmueble'], null,
-            '../Modulos/GESTALO/Nucleo/inmueble.php?id=' . $idInmueble
-                . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
+            '../Modulos/GESTALO/Nucleo/' . $ruta . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
             'inmueble-' . $idInmueble, GESTALO_ICONO_INMUEBLE,
         ];
     }
@@ -529,6 +717,7 @@ function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null): array
 
 function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
 {
+    gestaloAlojamientosUnicosMenu($alojamientos);
     $grupos = ['disponibles' => [], 'ocupados' => []];
     foreach ($alojamientos as $alojamiento) {
         $disponible = (string) $alojamiento['disponible'];
@@ -538,19 +727,24 @@ function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
         $tipo = $disponible === '1' ? 'disponibles' : 'ocupados';
         $idInmueble = (int) $alojamiento['idInmueble'];
         $idAlojamiento = (int) $alojamiento['idAlojamiento'];
+        if ((int) $alojamiento['esAlojamiento'] === 1) {
+            if (isset($grupos[$tipo][$idInmueble])) {
+                throw new UnexpectedValueException('Un inmueble tiene varios alojamientos únicos habilitados.');
+            }
+            $grupos[$tipo][$idInmueble] = [
+                $alojamiento['nombreInmueble'], null,
+                '../Modulos/GESTALO/Nucleo/calendario.php?id=' . $idAlojamiento
+                    . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
+                'inmueble-' . $idInmueble, GESTALO_ICONO_CALENDARIO,
+            ];
+            continue;
+        }
         if (!isset($grupos[$tipo][$idInmueble])) {
             $grupos[$tipo][$idInmueble] = [
                 $alojamiento['nombreInmueble'], [], null, 'inmueble-' . $idInmueble, GESTALO_ICONO_INMUEBLE,
             ];
         }
-        $grupos[$tipo][$idInmueble][1][] = [
-            $alojamiento['nombreAlojamiento'],
-            null,
-            '../Modulos/GESTALO/Nucleo/calendario.php?id=' . $idAlojamiento
-                . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
-            'alojamiento-' . $idAlojamiento,
-            GESTALO_ICONO_CALENDARIO,
-        ];
+        $grupos[$tipo][$idInmueble][1][] = gestaloAccesoAlojamientoMenu($alojamiento, $idEmpresa);
     }
 
     return [
@@ -713,13 +907,25 @@ function gestaloCrearPersonal(PDO $pdo, int $idEmpresa, array $datos): int
     }
 }
 
-function gestaloListarPersonal(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = ''): array
+function gestaloListarPersonal(
+    PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = '',
+    bool $incluirEliminados = false, string $estado = ''
+): array
 {
-    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30) {
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30
+        || !in_array($estado, ['', 'habilitado', 'inhabilitado', 'eliminado'], true)) {
         throw new InvalidArgumentException('Los filtros de personal no son válidos.');
     }
-    $sql = 'SELECT idPersonal, nombres, apellidos, tipoDocumento, numeroDocumento, habilitado
-            FROM vw_gestalo_personal WHERE idEmpresa = ? AND eliminado = 0';
+    $sql = 'SELECT idPersonal, nombres, apellidos, tipoDocumento, numeroDocumento, habilitado, eliminado
+            FROM vw_gestalo_personal WHERE idEmpresa = ?';
+    if (!$incluirEliminados || $estado === 'habilitado' || $estado === 'inhabilitado') {
+        $sql .= ' AND eliminado = 0';
+    } elseif ($estado === 'eliminado') {
+        $sql .= ' AND eliminado = 1';
+    }
+    if ($estado === 'habilitado' || $estado === 'inhabilitado') {
+        $sql .= ' AND habilitado = ' . ($estado === 'habilitado' ? '1' : '0');
+    }
     $parametros = [$idEmpresa];
     if ($buscar !== '') {
         $sql .= ' AND (nombres LIKE ? OR apellidos LIKE ?)';
@@ -836,9 +1042,10 @@ function gestaloCambiarHabilitadoPersonal(PDO $pdo, int $idEmpresa, int $idPerso
     }
 }
 
-function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = ''): array
+function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = '', string $estado = ''): array
 {
-    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30) {
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30
+        || !in_array($estado, ['', 'vetado', 'permitido'], true)) {
         throw new InvalidArgumentException('Los filtros de huéspedes no son válidos.');
     }
     $sql = 'SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
@@ -856,6 +1063,10 @@ function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', s
     if ($documento !== '') {
         $sql .= ' AND numeroDocumento LIKE ?';
         $parametros[] = '%' . $documento . '%';
+    }
+    if ($estado !== '') {
+        $sql .= ' AND vetado = ?';
+        $parametros[] = $estado === 'vetado' ? 1 : 0;
     }
     $sql .= ' ORDER BY apellidos, nombres, idHuesped';
     $stmt = $pdo->prepare($sql);
@@ -941,7 +1152,7 @@ function gestaloActualizarHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, arra
     }
 }
 
-function gestaloCambiarVetadoHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, bool $vetado): void
+function gestaloCambiarVetadoHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, bool $vetado, array $confirmado): bool
 {
     $pdo->beginTransaction();
     try {
@@ -950,12 +1161,20 @@ function gestaloCambiarVetadoHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, b
         if ($actual === null) {
             throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
         }
+        if (['vetado' => (string) $actual['vetado']] !== $confirmado) {
+            throw new DomainException('El estado del huésped cambió. Solicita nuevamente la acción.');
+        }
+        if ((bool) $actual['vetado'] === $vetado) {
+            $pdo->commit();
+            return false;
+        }
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_huespedes SET vetado = ?
              WHERE idEmpresa = ? AND idHuesped = ?'
         );
         $stmt->execute([$vetado ? 1 : 0, $idEmpresa, $idHuesped]);
         $pdo->commit();
+        return true;
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();

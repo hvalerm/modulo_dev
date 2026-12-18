@@ -32,6 +32,18 @@ foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
     }
     $filtros[$campo] = trim($valor);
 }
+$desdeListado = ($_GET['origen'] ?? null) === 'listar';
+$parametrosListado = ['empresa' => $idEmpresa] + $filtros;
+if (($_GET['embed'] ?? null) === '1') $parametrosListado['embed'] = '1';
+if ($desdeListado) {
+    $estadoListado = $_GET['estado'] ?? '';
+    if (!is_string($estadoListado) || !in_array($estadoListado, ['', 'habilitado', 'inhabilitado', 'eliminado'], true)) {
+        http_response_code(400);
+        $error = 'El estado seleccionado no es válido.';
+    } else {
+        $parametrosListado['estado'] = $estadoListado;
+    }
+}
 $seleccion = null;
 if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     $idPersonal = filter_var($_POST['idPersonal'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -99,11 +111,8 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 && gestaloConfirmarProcesamiento($confirmacion, $pdo, 'personal_eliminar', $idEmpresa, $empresa['nombre_empresa'])) {
                 gestaloEliminarPersonal($pdo, $idEmpresa, $idPersonal, $confirmacion['datos']['asignaciones'], $confirmacion['antes']);
                 $_SESSION['gestalo_personal_eliminado'][$idEmpresa] = 'El personal se eliminó lógicamente y sus tareas pendientes se actualizaron.';
-                $parametros = ['empresa' => $idEmpresa] + $filtros;
-                if (($_GET['embed'] ?? null) === '1') {
-                    $parametros['embed'] = '1';
-                }
-                header('Location: eliminar.php?' . http_build_query($parametros), true, 303);
+                $ruta = $desdeListado ? '../Listar/listar.php' : 'eliminar.php';
+                header('Location: ' . $ruta . '?' . http_build_query($parametrosListado), true, 303);
                 exit;
             }
         } catch (InvalidArgumentException $e) {
@@ -118,6 +127,11 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
             $error = 'No se pudo procesar la eliminación del personal. Inténtalo más tarde.';
         }
     }
+}
+if ($desdeListado && $confirmacion['cancelada'] && $error === '') {
+    $_SESSION['gestalo_personal_eliminado'][$idEmpresa] = 'Acción cancelada. No se realizaron cambios.';
+    header('Location: ../Listar/listar.php?' . http_build_query($parametrosListado), true, 303);
+    exit;
 }
 $personal = [];
 if ($error === '') {
@@ -162,6 +176,7 @@ if ($error !== '') {
 <body>
 <main<?= $confirmacion['pendiente'] !== null || $seleccion !== null ? ' inert' : '' ?>>
     <h1>Eliminar personal</h1>
+    <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver al personal</a></p><?php endif; ?>
     <p class="contexto-empresa">Eliminando personal de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get" class="filtros">
