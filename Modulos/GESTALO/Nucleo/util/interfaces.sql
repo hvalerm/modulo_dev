@@ -1,6 +1,7 @@
 -- Instalacion unica sobre el esquema GESTALO existente. No crea ni altera tablas.
 -- Requiere la base empresas en el mismo servidor y una cuenta instaladora
--- con SELECT sobre sus tablas modulos y empresas_modulos.
+-- con SELECT sobre sus tablas modulos, empresas_modulos, cuentas y
+-- empresas_cuentas.
 -- Requiere las columnas inmuebles.horaEntrada y horaSalida.
 -- Las vistas no sustituyen la autorizacion y el filtrado por empresa.
 -- El DEFINER de la vista requiere SELECT; el del procedimiento requiere
@@ -16,7 +17,13 @@
 -- Compras y recepcion: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_compras;
 -- SELECT, INSERT, UPDATE y DELETE sobre vw_gestalo_compras_detalle;
 -- SELECT, INSERT y UPDATE sobre
--- vw_gestalo_unidades_inventario; e INSERT sobre vw_gestalo_movimientos_inventario.
+-- vw_gestalo_unidades_inventario; SELECT e INSERT sobre
+-- vw_gestalo_movimientos_inventario para registrar y consultar historial.
+-- Auditoria de compras: conceder SELECT sobre vw_gestalo_cuentas y
+-- SELECT e INSERT sobre vw_gestalo_compras_eventos.
+-- Credenciales del personal: conceder SELECT y UPDATE sobre vw_gestalo_personal_acceso.
+-- Solicitudes: conceder SELECT, INSERT y UPDATE sobre
+-- vw_gestalo_solicitudes_inventario y vw_gestalo_solicitudes_inventario_detalle.
 -- Antes de desplegar devoluciones, ejecutar actualizar_devolucion_proveedor.sql
 -- para agregar el tipo de movimiento a instalaciones existentes.
 
@@ -27,6 +34,11 @@ FROM empresas;
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_configuracion_empresa AS
 SELECT idEmpresa, confirmarAcciones
 FROM configuracion_empresa;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cuentas AS
+SELECT ec.idEmpresa, c.idCuenta, c.nombreCuenta, c.correoCuenta
+FROM empresas.empresas_cuentas AS ec
+INNER JOIN empresas.cuentas AS c ON c.idCuenta = ec.idCuenta;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_modulos AS
 SELECT em.idEmpresa, em.habilitado, em.licenciaExpira, m.nombreModulo
@@ -79,6 +91,10 @@ FROM huespedes;
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal AS
 SELECT idPersonal, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
        fechaNacimiento, nacionalidad, telefono, correo, direccion, habilitado, eliminado, fechaEliminacion
+FROM personal;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_acceso AS
+SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd, habilitado, eliminado
 FROM personal;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS
@@ -149,6 +165,10 @@ SELECT idCompra, idEmpresa, idProveedor, idAlmacenDestino, fechaCompra,
        moneda, estado, observaciones
 FROM compras;
 
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_compras_eventos AS
+SELECT idEvento, idEmpresa, idCompra, idCuentaActor, tipoEvento, fechaEvento
+FROM compras_eventos;
+
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_compras_detalle AS
 SELECT idDetalleCompra, idEmpresa, idCompra, idArticulo, cantidadSolicitada,
        costoUnitario, fechaVencimiento
@@ -165,6 +185,17 @@ SELECT idMovimiento, idEmpresa, idUnidad, idDetalleSolicitud, idDetalleCompra,
        estadoNuevo, idAlmacenOrigen, idInmuebleOrigen, idAlmacenDestino,
        idInmuebleDestino, fechaMovimiento, motivo
 FROM movimientos_inventario;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_solicitudes_inventario AS
+SELECT idSolicitud, idEmpresa, idCuentaSolicitante, correoSolicitante,
+       idCuentaResolutora, estado, motivo, respuestaAnfitrion, fechaSolicitud,
+       fechaDecision
+FROM solicitudes_inventario;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_solicitudes_inventario_detalle AS
+SELECT idDetalleSolicitud, idEmpresa, idSolicitud, idUnidad, idArticulo,
+       idDetalleCompra, tipoAccion, datosPropuestos
+FROM solicitudes_inventario_detalle;
 
 -- Ejecutar dentro de una transaccion activa antes de validar y escribir.
 DELIMITER $$

@@ -121,7 +121,9 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Inventario', [
                 ['Registrar movimiento', null, '../Modulos/GESTALO/Inventario/RegistrarMovimiento/registrarmovimiento.php', 'movimiento', $iconoInventario],
                 ['Compras y recepción', null, '../Modulos/GESTALO/Inventario/ComprasRecepcion/comprasrecepcion.php', 'compras', $iconoInventario],
+                ['Solicitudes', null, '../Modulos/GESTALO/Inventario/Solicitudes/solicitudes.php', 'solicitudes', $iconoLista],
                 ['Situación', null, '../Modulos/GESTALO/Inventario/Situacion/situacion.php', 'actual', $iconoLista],
+                ['Historial', null, '../Modulos/GESTALO/Inventario/Historial/historial.php', 'historial', $iconoLista],
             ], null, 'kardex', $iconoInventario],
         ], null, 'modulo-' . (int) $modulo['idModulo']],
         'script' => '../Modulos/GESTALO/menuLateral.js',

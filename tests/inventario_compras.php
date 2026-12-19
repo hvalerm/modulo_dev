@@ -155,4 +155,33 @@ $unidadEnInmueble['idInmueble'] = '4';
 comprobarCompra(!gestaloUnidadAdmiteMovimiento($unidadEnInmueble, 'devolucion_proveedor'),
     'Permite devolver directamente una unidad que ya no está en un almacén.');
 
+$pdoAuditoria = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdoAuditoria->exec('
+    CREATE TABLE vw_gestalo_compras_eventos (
+        idEvento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idCompra INTEGER,
+        idCuentaActor INTEGER, tipoEvento TEXT, fechaEvento TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE vw_gestalo_cuentas (
+        idEmpresa INTEGER, idCuenta INTEGER, nombreCuenta TEXT, correoCuenta TEXT
+    );
+    INSERT INTO vw_gestalo_cuentas VALUES (4, 12, "María Admin", "maria@ejemplo.test")
+');
+gestaloRegistrarEventoCompra($pdoAuditoria, 4, 25, 12, 'creada');
+gestaloRegistrarEventoCompra($pdoAuditoria, 4, 25, 12, 'ordenada');
+gestaloRegistrarEventoCompra($pdoAuditoria, 4, 25, 12, 'recepcion');
+gestaloRegistrarEventoCompra($pdoAuditoria, 4, 25, 12, 'cancelada');
+$eventos = gestaloListarEventosCompra($pdoAuditoria, 4, 25);
+comprobarCompra(count($eventos) === 4
+    && $eventos[0]['tipoEvento'] === 'creada'
+    && $eventos[2]['tipoEvento'] === 'recepcion'
+    && $eventos[3]['tipoEvento'] === 'cancelada'
+    && $eventos[3]['nombreCuenta'] === 'María Admin'
+    && gestaloEtiquetaEventoCompra('cancelada') === 'Compra cancelada',
+    'No conserva y presenta quién creó, ordenó o canceló la compra.');
+esperarCompraInvalida(
+    static fn() => gestaloRegistrarEventoCompra($pdoAuditoria, 4, 25, 12, 'desconocido'),
+    'Acepta un tipo de evento de compra no definido.'
+);
+
 echo "Validación de compras y devoluciones de inventario: correcta.\n";
+echo "Auditoría de eventos de compra: correcta.\n";

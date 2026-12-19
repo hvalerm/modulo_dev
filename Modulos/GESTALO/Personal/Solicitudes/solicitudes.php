@@ -1,0 +1,404 @@
+<?php
+require_once __DIR__ . '/../../Nucleo/util/db.php';
+require_once __DIR__ . '/../../Nucleo/util/solicitudes.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
+
+gestaloIniciarSesionPersonal();
+$metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($metodo, ['GET', 'POST'], true)) {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    exit('Método no permitido.');
+}
+$h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$tiposAccion = [
+    'alta' => 'Solicitar artículos o unidades',
+    'edicion' => 'Proponer actualizar un artículo',
+    'movimiento' => 'Solicitar un movimiento de unidades',
+    'ajuste' => 'Proponer un ajuste de unidad',
+    'baja' => 'Solicitar retirar una unidad',
+    'perdida' => 'Reportar una pérdida',
+    'otra' => 'Otra propuesta de inventario',
+];
+$tiposMovimiento = [
+    'traslado' => 'Traslado entre ubicaciones',
+    'asignacion_inmueble' => 'Asignación a un inmueble',
+    'inicio_mantenimiento' => 'Enviar a mantenimiento',
+    'fin_mantenimiento' => 'Finalizar mantenimiento',
+    'consumo' => 'Registrar consumo',
+];
+$entradaFormulario = $metodo === 'POST' ? $_POST : $_GET;
+$estados = [
+    'pendiente' => 'Pendiente',
+    'parcial' => 'Parcial: algunas acciones ya tienen decisión',
+    'aceptada' => 'Aceptada',
+    'rechazada' => 'Rechazada',
+    'cancelada' => 'Cancelada',
+];
+$error = '';
+$solicitudes = [];
+$articulos = [];
+$unidades = [];
+$destinos = ['almacenes' => [], 'inmuebles' => []];
+$persona = null;
+$idEmpresa = 0;
+$tipoAccionEntrada = $entradaFormulario['tipoAccion'] ?? null;
+$tipoAccion = is_string($tipoAccionEntrada) && isset($tiposAccion[$tipoAccionEntrada])
+    ? $tipoAccionEntrada : 'alta';
+$tipoMovimientoEntrada = $entradaFormulario['tipoMovimiento'] ?? null;
+$tipoMovimiento = is_string($tipoMovimientoEntrada) && isset($tiposMovimiento[$tipoMovimientoEntrada])
+    ? $tipoMovimientoEntrada : 'traslado';
+$articuloEntrada = $entradaFormulario['idArticulo'] ?? null;
+$articuloSeleccionado = is_string($articuloEntrada) ? $articuloEntrada : '';
+$motivoFormulario = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
+$descripcionFormulario = is_string($_POST['descripcionPropuesta'] ?? null)
+    ? $_POST['descripcionPropuesta'] : '';
+$cantidadFormulario = is_string($_POST['cantidadSolicitada'] ?? null)
+    ? $_POST['cantidadSolicitada'] : '1';
+$destinoFormulario = is_string($_POST['destino'] ?? null) ? $_POST['destino'] : '';
+$unidadFormulario = is_string($_POST['idUnidad'] ?? null) ? $_POST['idUnidad'] : '';
+$unidadesFormulario = is_array($_POST['idUnidades'] ?? null)
+    ? array_map('strval', array_filter($_POST['idUnidades'], static fn($valor): bool => is_string($valor) || is_int($valor)))
+    : [];
+
+try {
+    $pdo = getGestaloPDO();
+    $persona = gestaloSesionPersonalActual($pdo);
+    if ($persona === null) {
+        $idEmpresaEntrada = filter_var($_GET['empresa'] ?? $_POST['empresa'] ?? null, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        header('Location: acceso.php' . ($idEmpresaEntrada === false ? '' : '?' . http_build_query(['empresa' => $idEmpresaEntrada])), true, 303);
+        exit;
+    }
+    $idEmpresa = (int) $persona['idEmpresa'];
+    if ((int) $persona['debeCambiarPwd'] === 1) {
+        header('Location: clave.php?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+        exit;
+    }
+    if (!is_string($_SESSION['csrf'] ?? null)) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    if ($metodo === 'POST') {
+        if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
+            http_response_code(403);
+            $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
+        } elseif (!is_string($_POST['accion'] ?? null)) {
+            http_response_code(400);
+            $error = 'Selecciona una acción válida.';
+        } elseif ($_POST['accion'] === 'crear') {
+            $campos = [
+                'tipoAccion', 'motivo', 'idArticulo', 'descripcionPropuesta',
+                'cantidadSolicitada', 'idUnidades', 'tipoMovimiento', 'destino', 'idUnidad',
+            ];
+            $entrada = array_intersect_key($_POST, array_flip($campos));
+            $idSolicitud = gestaloCrearSolicitudInventario(
+                $pdo,
+                $idEmpresa,
+                (string) $persona['correo'],
+                $entrada
+            );
+            header('Location: solicitudes.php?' . http_build_query([
+                'empresa' => $idEmpresa,
+                'creada' => $idSolicitud,
+            ]), true, 303);
+            exit;
+        } elseif ($_POST['accion'] === 'cancelar') {
+            $idSolicitud = filter_var($_POST['idSolicitud'] ?? null, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            if ($idSolicitud === false) {
+                throw new InvalidArgumentException('La solicitud seleccionada no es válida.');
+            }
+            gestaloCancelarSolicitudPersonal($pdo, $idEmpresa, (string) $persona['correo'], $idSolicitud);
+            header('Location: solicitudes.php?' . http_build_query([
+                'empresa' => $idEmpresa,
+                'cancelada' => $idSolicitud,
+            ]), true, 303);
+            exit;
+        } else {
+            http_response_code(400);
+            $error = 'La acción solicitada no está disponible.';
+        }
+    }
+    $articulos = gestaloListarArticulosSolicitud($pdo, $idEmpresa);
+    $solicitudes = gestaloListarSolicitudesPersonal($pdo, $idEmpresa, (string) $persona['correo']);
+    $articuloId = filter_var($articuloSeleccionado, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($articuloId !== false && $articuloId !== null) {
+        if ($tipoAccion === 'ajuste') {
+            $unidades = gestaloObtenerUnidadesArticulo($pdo, $idEmpresa, $articuloId);
+        } elseif ($tipoAccion === 'movimiento') {
+            $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion, $tipoMovimiento);
+        } elseif (in_array($tipoAccion, ['baja', 'perdida'], true)) {
+            $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion);
+        }
+    }
+    if ($tipoAccion === 'movimiento') {
+        $destinos = gestaloListarDestinosMovimiento($pdo, $idEmpresa);
+    }
+} catch (InvalidArgumentException $e) {
+    http_response_code(422);
+    $error = $e->getMessage();
+} catch (DomainException $e) {
+    http_response_code(409);
+    $error = $e->getMessage();
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudo cargar el portal de solicitudes: ' . $e->getMessage());
+    http_response_code(503);
+    $error = 'No se pudieron cargar las solicitudes. Inténtalo más tarde.';
+}
+
+$csrf = is_string($_SESSION['csrf'] ?? null) ? $_SESSION['csrf'] : '';
+$creada = filter_var($_GET['creada'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$cancelada = filter_var($_GET['cancelada'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$etiquetaAccion = static fn(string $tipo): string => $tiposAccion[$tipo] ?? ucfirst($tipo);
+$etiquetaMovimiento = static fn(string $tipo): string => $tiposMovimiento[$tipo] ?? ucfirst($tipo);
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mis solicitudes de inventario | GESTALO</title>
+    <link rel="icon" type="image/png" href="../../img/SIM.png">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 22px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 1080px; margin: 0 auto; }
+        header, section, article { background: #fff; border: 1px solid #dfe7ec; border-radius: 12px; }
+        header, section { margin-bottom: 18px; padding: 22px; }
+        h1, h2, h3 { margin-top: 0; }
+        p { line-height: 1.5; }
+        .barra, .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .barra { justify-content: space-between; }
+        .ayuda { color: #587080; font-size: .94rem; }
+        label { display: block; margin: 14px 0 6px; font-weight: 650; }
+        input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid #aebdc6; border-radius: 7px; color: inherit; font: inherit; }
+        textarea { min-height: 88px; resize: vertical; }
+        input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
+        button, .boton { display: inline-block; min-height: 42px; padding: 10px 16px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        .secundario { background: #e8f1f5; color: #1b4d63; }
+        .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
+        .exito { padding: 12px; border-radius: 7px; background: #e8f5ed; color: #205b36; }
+        .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }
+        .ancho { grid-column: 1 / -1; }
+        .unidades { max-height: 230px; overflow: auto; margin: 8px 0; padding: 10px; border: 1px solid #dfe7ec; border-radius: 8px; }
+        .unidad { display: flex; align-items: flex-start; gap: 9px; margin: 8px 0; font-weight: 400; }
+        .unidad input { width: auto; margin-top: 4px; }
+        .lista { display: grid; gap: 14px; }
+        article { padding: 18px; }
+        .estado { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #e8f1f5; font-size: .9rem; font-weight: 650; }
+        .detalle { padding-left: 20px; }
+        .detalle li { margin: 6px 0; }
+        @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } .campos { grid-template-columns: 1fr; } .ancho { grid-column: auto; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div class="barra">
+            <div>
+                <h1>Mis solicitudes de inventario</h1>
+                <p>Hola <?= $h(trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''))) ?>. Propón una necesidad o una acción; Administrador o Anfitrión revisará cada solicitud antes de aplicar cambios.</p>
+            </div>
+            <div class="acciones">
+                <a class="boton secundario" href="clave.php?<?= $h(http_build_query(['empresa' => $idEmpresa])) ?>">Cambiar contraseña</a>
+                <form method="post" action="salir.php">
+                    <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                    <button class="secundario" type="submit">Cerrar sesión</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if ($creada !== false && $creada !== null): ?><p class="exito" role="status">Solicitud #<?= (int) $creada ?> enviada. Podrás revisar aquí su estado y la respuesta.</p><?php endif; ?>
+    <?php if ($cancelada !== false && $cancelada !== null): ?><p class="exito" role="status">Solicitud #<?= (int) $cancelada ?> cancelada.</p><?php endif; ?>
+
+    <section>
+        <h2>Presentar una solicitud</h2>
+        <p class="ayuda">No se modifica el inventario al enviar una propuesta. Revisa el artículo y las unidades antes de enviarla.</p>
+        <form method="get" class="campos" aria-label="Elegir tipo y artículo para cargar opciones">
+            <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
+            <div>
+                <label for="tipoAccion">¿Qué necesitas proponer?</label>
+                <select id="tipoAccion" name="tipoAccion">
+                    <?php foreach ($tiposAccion as $valor => $etiqueta): ?>
+                        <option value="<?= $h($valor) ?>" <?= $tipoAccion === $valor ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="idArticulo">Artículo</label>
+                <select id="idArticulo" name="idArticulo">
+                    <option value="">Selecciona un artículo</option>
+                    <?php foreach ($articulos as $articulo): ?>
+                        <option value="<?= (int) $articulo['idArticulo'] ?>" <?= $articuloSeleccionado === (string) $articulo['idArticulo'] ? 'selected' : '' ?>>
+                            <?= $h($articulo['nombreArticulo']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div id="tipoMovimientoCampo">
+                <label for="tipoMovimiento">Tipo de movimiento</label>
+                <select id="tipoMovimiento" name="tipoMovimiento">
+                    <?php foreach ($tiposMovimiento as $valor => $etiqueta): ?>
+                        <option value="<?= $h($valor) ?>" <?= $tipoMovimiento === $valor ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="ancho"><button class="secundario" type="submit">Cargar opciones</button></div>
+        </form>
+
+        <form method="post" id="solicitud-form">
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="accion" value="crear">
+            <input type="hidden" name="tipoAccion" value="<?= $h($tipoAccion) ?>">
+            <input type="hidden" name="idArticulo" value="<?= $h($articuloSeleccionado) ?>">
+            <input type="hidden" name="tipoMovimiento" value="<?= $h($tipoMovimiento) ?>">
+            <div class="campos">
+                <div class="ancho">
+                    <label for="motivo">Motivo de la solicitud</label>
+                    <textarea id="motivo" name="motivo" maxlength="500" required><?= $h($motivoFormulario) ?></textarea>
+                </div>
+                <div id="cantidadCampo">
+                    <label for="cantidadSolicitada">Cantidad solicitada</label>
+                    <input id="cantidadSolicitada" name="cantidadSolicitada" type="number" min="1" step="1" value="<?= $h($cantidadFormulario) ?>">
+                </div>
+                <div id="destinoCampo">
+                    <label for="destino">Destino</label>
+                    <select id="destino" name="destino">
+                        <option value="">Selecciona el destino</option>
+                        <?php foreach ($destinos['almacenes'] as $almacen): ?>
+                            <?php $destino = 'almacen:' . (int) $almacen['idAlmacen']; ?>
+                            <option data-tipo="almacen" value="<?= $h($destino) ?>" <?= $destinoFormulario === $destino ? 'selected' : '' ?>>Almacén: <?= $h($almacen['nombreAlmacen']) ?></option>
+                        <?php endforeach; ?>
+                        <?php foreach ($destinos['inmuebles'] as $inmueble): ?>
+                            <?php $destino = 'inmueble:' . (int) $inmueble['idInmueble']; ?>
+                            <option data-tipo="inmueble" value="<?= $h($destino) ?>" <?= $destinoFormulario === $destino ? 'selected' : '' ?>>Inmueble: <?= $h($inmueble['nombreInmueble']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div id="unidadesCampo" class="ancho">
+                    <label>Unidades disponibles</label>
+                    <p class="ayuda">Selecciona hasta 100 unidades del mismo artículo. La persona responsable comprobará su disponibilidad antes de decidir.</p>
+                    <div class="unidades">
+                        <?php foreach ($unidades as $unidad):
+                            $ubicacion = $unidad['nombreAlmacen'] ?? $unidad['nombreInmueble'] ?? 'Sin ubicación';
+                        ?>
+                            <label class="unidad">
+                                <input type="checkbox" name="idUnidades[]" value="<?= (int) $unidad['idUnidad'] ?>" <?= in_array((string) $unidad['idUnidad'], $unidadesFormulario, true) ? 'checked' : '' ?>>
+                                <span>Unidad #<?= (int) $unidad['idUnidad'] ?> · <?= $h($unidad['estado']) ?> · <?= $h($ubicacion) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                        <?php if (!$unidades): ?><p class="ayuda">No hay unidades que cumplan los criterios seleccionados.</p><?php endif; ?>
+                    </div>
+                </div>
+                <div id="unidadAjusteCampo" class="ancho">
+                    <label for="idUnidad">Unidad que propones ajustar</label>
+                    <select id="idUnidad" name="idUnidad">
+                        <option value="">Selecciona una unidad</option>
+                        <?php foreach ($unidades as $unidad): ?>
+                            <option value="<?= (int) $unidad['idUnidad'] ?>" <?= $unidadFormulario === (string) $unidad['idUnidad'] ? 'selected' : '' ?>>Unidad #<?= (int) $unidad['idUnidad'] ?> · <?= $h($unidad['estado']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="ancho">
+                    <label for="descripcionPropuesta">Detalle de lo que propones</label>
+                    <textarea id="descripcionPropuesta" name="descripcionPropuesta" maxlength="500"><?= $h($descripcionFormulario) ?></textarea>
+                    <span class="ayuda">Explica el cambio o el motivo. No incluyas contraseñas ni datos sensibles.</span>
+                </div>
+            </div>
+            <p><button type="submit">Enviar solicitud para revisión</button></p>
+        </form>
+    </section>
+
+    <section>
+        <h2>Historial de mis solicitudes</h2>
+        <?php if (!$solicitudes): ?>
+            <p>Aún no has presentado solicitudes. Cuando envíes una, podrás seguir su revisión desde aquí.</p>
+        <?php else: ?>
+            <div class="lista">
+                <?php foreach ($solicitudes as $solicitud): ?>
+                    <article>
+                        <div class="barra">
+                            <h3>Solicitud #<?= (int) $solicitud['idSolicitud'] ?> · <?= $h($solicitud['fechaSolicitud']) ?></h3>
+                            <span class="estado"><?= $h($estados[$solicitud['estado']] ?? $solicitud['estado']) ?></span>
+                        </div>
+                        <p><strong>Motivo:</strong> <?= $h($solicitud['motivo']) ?></p>
+                        <?php if (is_string($solicitud['respuestaAnfitrion'] ?? null) && trim($solicitud['respuestaAnfitrion']) !== ''): ?>
+                            <p><strong>Respuesta:</strong> <?= $h($solicitud['respuestaAnfitrion']) ?></p>
+                        <?php endif; ?>
+                        <ul class="detalle">
+                            <?php foreach ($solicitud['detalles'] as $detalle):
+                                $propuesta = $detalle['datosPropuestos'];
+                                $descripcion = $propuesta['descripcion'] ?? $propuesta['cantidadSolicitada'] ?? '';
+                                $tipo = (string) $detalle['tipoAccion'];
+                            ?>
+                                <li>
+                                    <strong><?= $h($etiquetaAccion($tipo)) ?><?= $detalle['nombreArticulo'] ? ': ' . $h($detalle['nombreArticulo']) : '' ?></strong>
+                                    <?php if ($tipo === 'movimiento'): ?> — <?= $h($etiquetaMovimiento((string) ($propuesta['tipoMovimiento'] ?? ''))) ?><?php endif; ?>
+                                    <?php if ($descripcion !== ''): ?> — <?= $h($descripcion) ?><?php endif; ?>
+                                    <?php if ($detalle['idUnidad'] !== null): ?> — Unidad #<?= (int) $detalle['idUnidad'] ?><?php endif; ?>
+                                    <?php if ($detalle['decision'] !== null): ?> · Decisión: <?= $h($detalle['decision']) ?><?php endif; ?>
+                                    <?php if ($detalle['movimientoRegistrado']): ?> · Movimiento registrado<?php endif; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <?php if ($solicitud['estado'] === 'pendiente'): ?>
+                            <form method="post" class="cancelar-form">
+                                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                                <input type="hidden" name="accion" value="cancelar">
+                                <input type="hidden" name="idSolicitud" value="<?= (int) $solicitud['idSolicitud'] ?>">
+                                <button class="secundario" type="submit">Cancelar solicitud pendiente</button>
+                            </form>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+</main>
+<script>
+    const tipo = document.getElementById('tipoAccion');
+    const movimiento = document.getElementById('tipoMovimiento');
+    const articulo = document.getElementById('idArticulo');
+    const unidades = document.getElementById('unidadesCampo');
+    const cantidad = document.getElementById('cantidadCampo');
+    const destino = document.getElementById('destinoCampo');
+    const unidadAjuste = document.getElementById('unidadAjusteCampo');
+    const movimientoCampo = document.getElementById('tipoMovimientoCampo');
+    const descripcion = document.getElementById('descripcionPropuesta');
+    const idUnidad = document.getElementById('idUnidad');
+    const cantidadInput = document.getElementById('cantidadSolicitada');
+    const destinoInput = document.getElementById('destino');
+    function actualizarCampos() {
+        const accion = tipo.value;
+        const requiereUnidades = accion === 'movimiento' || accion === 'baja' || accion === 'perdida';
+        const requiereDestino = accion === 'movimiento' && ['traslado', 'asignacion_inmueble'].includes(movimiento.value);
+        cantidad.hidden = accion !== 'alta';
+        cantidadInput.required = accion === 'alta';
+        unidades.hidden = !requiereUnidades;
+        document.querySelectorAll('input[name="idUnidades[]"]').forEach(input => { input.required = false; });
+        unidadAjuste.hidden = accion !== 'ajuste';
+        idUnidad.required = accion === 'ajuste';
+        destino.hidden = !requiereDestino;
+        destinoInput.required = requiereDestino;
+        Array.from(destinoInput.options).forEach(opcion => {
+            opcion.hidden = accion === 'movimiento' && movimiento.value === 'asignacion_inmueble'
+                && opcion.dataset.tipo === 'almacen';
+        });
+        if (destinoInput.selectedOptions[0]?.hidden) destinoInput.value = '';
+        movimientoCampo.hidden = accion !== 'movimiento';
+        descripcion.required = ['edicion', 'ajuste', 'baja', 'perdida', 'otra'].includes(accion);
+    }
+    tipo.addEventListener('change', actualizarCampos);
+    movimiento.addEventListener('change', actualizarCampos);
+    articulo.addEventListener('change', () => document.querySelector('form[aria-label]').requestSubmit());
+    document.querySelectorAll('.cancelar-form').forEach(form => form.addEventListener('submit', event => {
+        if (!window.confirm('¿Cancelar esta solicitud pendiente? Esta acción no se puede deshacer.')) event.preventDefault();
+    }));
+    actualizarCampos();
+</script>
+</body>
+</html>

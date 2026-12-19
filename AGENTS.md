@@ -25,7 +25,7 @@
   comunicar beneficios relevantes con claridad, fomentar la confianza y
   facilitar decisiones informadas, sin mensajes enganosos ni presion indebida.
 
-## Organizacion de archivos
+## Organizacion de archivosE
 
 - Configuracion/ sigue la jerarquia de submenus. Cada acceso del menu es una
   carpeta PascalCase (Crear, Habilitar, Actualizar, Eliminar) con su pagina

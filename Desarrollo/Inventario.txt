@@ -406,3 +406,139 @@ Inventario > Compras y recepcion - 2026-12-18
   antes de cualquier ejecucion sobre una base de datos.
 - Pendiente: revision visual y ejecucion de pruebas MySQL cuando se configuren
   las variables de entorno correspondientes.
+
+Inventario > Solicitudes - 2026-12-18
+-------------------------------------
+- Estado: implementacion parcial; falta enlazar menu/rutas, actualizar
+  documentacion, validar la migracion y ejecutar pruebas.
+- El usuario eligio incluir solicitudes de articulos/cantidades y propuestas de
+  acciones de inventario. La respuesta al solicitante sera opcional. El
+  solicitante podra cancelar sus propias solicitudes pendientes y
+  Administrador/Anfitrion podra cancelar cualquiera.
+- La persona que resuelve podra decidir entre aceptar/rechazar unidades
+  individualmente o aceptar todo el movimiento; tambien decidira si una
+  aceptacion solo registra la aprobacion o registra ademas los movimientos.
+- El usuario solicita que el personal pueda presentar solicitudes desde una
+  vista dentro del modulo, posiblemente usando el correo capturado al crear su
+  ficha. Eligio acceso autenticado independiente, agregar pwd a personal y
+  limitar al personal a presentar solicitudes; Administrador/Anfitrion resolvera.
+- En cada solicitud, Administrador/Anfitrion podra elegir aprobar solamente o
+  registrar tambien los movimientos aceptados. La decision puede aplicarse por
+  unidad o a todo el movimiento. La respuesta sera opcional y las decisiones de
+  detalle se conservaran; el estado general podra ser aceptada, parcial o
+  rechazada.
+- Bloqueo de esquema: personal.correo es opcional; solicitudes_inventario solo
+  referencia empresas.empresas_cuentas como solicitante y no tiene idPersonal ni
+  credenciales. El usuario indico usar el correo del personal como FK obligatoria
+  para sus solicitudes y cambiar lo necesario en el sistema. La implementacion
+  debe conservar solicitudes previas asociadas a cuentas, si existen, y exigir
+  un correo valido/identificable al personal que tenga acceso.
+- Administrador/Anfitrion definira una contrasena temporal; el personal debera
+  cambiarla al primer acceso. Se agregaran pwd (hash, nunca texto claro) y
+  debeCambiarPwd. El estado parcial se mostrara cuando ya haya alguna decision,
+  aunque queden detalles sin decidir. El usuario eligio esta regla.
+- El estado parcial requiere ampliar ENUM y restriccion. El FK por correo exige
+  una clave unica de personal por empresa y una referencia desde la solicitud;
+  mantener compatibilidad con solicitudes existentes requiere conservar la
+  identidad anterior para filas historicas. Las paginas actuales requieren la
+  sesion de cuenta del anfitrion, por lo que el acceso independiente del personal
+  necesitara una autenticacion propia dentro del modulo. Los disparadores de
+  auditoria de personal enumeran campos y no incluyen pwd.
+- Se creo la configuracion administrativa `Configuracion/MiPersonal/Acceso`:
+  genera una clave temporal mediante hash, marca cambio obligatorio al primer
+  acceso y permite compartir la URL del portal. El listado de personal ahora
+  enlaza a esta configuracion.
+- Se crearon `Personal/Solicitudes/acceso.php` para autenticar con sesion
+  independiente, y `clave.php` para el cambio de contraseña temporal o
+  voluntario.
+- Se creo `Personal/Solicitudes/solicitudes.php`: el personal autenticado puede
+  proponer altas/cantidades, cambios de catalogo, ajustes y acciones de unidad,
+  consultar estado, decision y respuesta, y cancelar solicitudes propias
+  pendientes. `salir.php` cierra la sesion independiente. La interfaz de
+  personal usa consultas de vistas y la sesion separada `GESTALO_PERSONAL`.
+- Se creo `Inventario/Solicitudes/solicitudes.php` para Administrador/Anfitrion:
+  revisa y decide por detalle, permite aceptar todas las unidades de un
+  movimiento, registrar movimientos aprobados ahora o posteriormente y
+  cancelar solicitudes abiertas. Usa la preparacion/confirmacion existente y
+  la revalidacion transaccional del backend.
+- Se agrego Inventario > Solicitudes al menu real. El router de
+  `Complementos/ElementosVistaBasica` ya esta retirado y devuelve HTTP 410; no
+  existe una copia funcional de vista previa para actualizar. Se amplio el
+  allowlist HTTPS de `Complementos/iniciar-https.ps1` para publicar las paginas
+  dentro de `Personal/`.
+- Se actualizaron README de GESTALO, Configuracion y Complementos con el flujo,
+  permisos de vistas, migracion requerida y publicacion HTTPS. La migracion
+  preflight tambien detecta correos vacios repetidos para evitar fallar al crear
+  la clave unica.
+- Pasaron `php -l` en todos los PHP nuevos/modificados y
+  `git diff --check`. Todas las pruebas `tests/inventario_*.php` y
+  `tests/personal.php` pasaron. `tests/confirmaciones.php` requiere las variables
+  GESTALO_TEST_DB_* para MySQL temporal aislado y no pudo ejecutarse. El script
+  iniciar-https.ps1 paso la comprobacion sintactica de PowerShell.
+- El SQL oficial de referencia incluye el mismo esquema y vistas; los permisos
+  se reflejan en interfaces.sql. No se conecto ni modifico una base activa. La
+  vista previa devuelve HTTP 410, asi que no hay copia funcional que actualizar.
+- Pendiente: ejecutar pruebas de integracion y migracion en MySQL temporal
+  autorizado y probar el flujo instalado con cuentas de prueba. No desplegar ni
+  ejecutar la migracion sobre una base activa sin autorizacion explicita.
+
+Inventario > Historial - 2026-12-18
+----------------------------------
+- Inicio: el usuario indico continuar con Inventario > Historial.
+- La referencia oficial ya registra movimientos en movimientos_inventario y
+  expone vw_gestalo_movimientos_inventario. El registro incluye unidad, tipo,
+  estados anterior/nuevo, fechas, origen/destino, motivo, cuenta confirmadora
+  y referencias opcionales a compras o solicitudes.
+- Alcance previsto: consulta de solo lectura y filtrable/paginada de movimientos
+  realmente registrados, incluidos recepciones/devoluciones, movimientos
+  manuales y ejecuciones desde solicitudes. No representa aprobaciones que no
+  cambiaron inventario ni borradores de compra.
+- No se requiere modificar tablas, vistas ni procedimientos; la cuenta de
+  aplicacion necesita SELECT adicional sobre la vista de movimientos.
+- Implementacion: creado
+  Modulos/GESTALO/Inventario/Historial/historial.php como consulta GET de solo
+  lectura, con busqueda, filtros por tipo/fechas UTC/unidad, tabla, referencias
+  a compra/solicitud y paginacion de 50 registros.
+- Nucleo/util/inventario.php valida filtros y consulta mediante vistas
+  existentes, acota por empresa y muestra nombres actuales de ubicaciones junto
+  a sus identificadores. Si la fecha de confirmacion difiere de la del
+  movimiento, se presentan ambas. Se incluyo el tipo de movimiento ajuste.
+- menuLateral.php enlaza Historial; README.txt documenta alcance, limites y
+  permiso SELECT. interfaces.sql y el comentario del SQL oficial reflejan
+  SELECT e INSERT sobre vw_gestalo_movimientos_inventario. No se modifico el
+  esquema ni se conecto a una base activa; la vista previa responde HTTP 410.
+- tests/inventario_historial.php cubre filtros validos/predeterminados, fechas
+  imposibles o invertidas, tipo/unidad/pagina invalidos y etiqueta de ajuste;
+  tambien ejercita con SQLite en memoria la consulta, aislamiento por empresa,
+  fechas inclusivas, referencias, combinacion de filtros y paginacion.
+- Validacion: php -l superado en historial.php, inventario.php y la prueba;
+  tests/inventario_historial.php, inventario_movimientos.php,
+  inventario_situacion.php y git diff --check superados. No se conecto a MySQL.
+- Estado: acceso implementado y validado. Para despliegues existentes, conceder
+  SELECT en vw_gestalo_movimientos_inventario segun interfaces.sql; no aplicar
+  cambios a bases activas sin autorizacion.
+
+Trazabilidad de ordenes y movimientos - 2026-12-18
+--------------------------------------------------
+- Requisito aclarado por el usuario: toda orden o movimiento debe permitir
+  identificar quien lo solicito, registro o ejecuto, para saber quien hizo que.
+  Autorizo cambios al esquema oficial de referencia.
+- Hallazgos iniciales: movimientos_inventario ya conserva
+  idCuentaConfirmadora/fechaConfirmacion; compras no conserva identidad ni
+  fechas de creacion, orden o cancelacion. Las solicitudes guardan solicitante
+  y resolutor, pero la cancelacion del personal no asigna actor cuenta.
+- Implementacion: SQL oficial agrega compras_eventos (append-only), la vista
+  vw_gestalo_compras_eventos y vw_gestalo_cuentas para identidad visible. La
+  migracion Nucleo/util/actualizar_auditoria_inventario.sql instala objetos
+  nuevos en bases existentes, sin atribuir eventos anteriores.
+- Compras guarda eventos de creacion, edicion, orden, cada recepcion parcial y
+  cancelacion, con id de cuenta y fecha UTC. El detalle de compra muestra
+  actividad y responsable; Historial muestra solicitante y ejecutor del
+  movimiento usando las identidades de cuenta/personal disponibles.
+- README, interfaces.sql y permisos del SQL oficial reflejan objetos y accesos.
+  Las pruebas aisladas de compras, historial, movimientos y solicitudes, lint
+  de archivos PHP modificados y git diff --check pasaron. No se ejecuto la
+  migracion ni se conecto a MySQL.
+- Estado: implementado localmente; una instalacion existente requiere respaldo,
+  detener escrituras y ejecutar la migracion una sola vez. Las instalaciones
+  nuevas obtienen el esquema desde gestalo_prod.sql.

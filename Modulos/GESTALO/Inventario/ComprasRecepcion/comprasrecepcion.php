@@ -296,6 +296,8 @@ $totalSolicitado = $compra === null ? 0
         .secundario { background: #596c77; }
         .peligro { background: #a52b2b; }
         .bloque { margin-top: 24px; padding: 18px; border: 1px solid #d8e0e5; border-radius: 9px; }
+        .actividad { margin: 0; padding-left: 22px; }
+        .actividad li { margin: 10px 0; }
         .tabla-contenedor { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 11px; border-bottom: 1px solid #d8e0e5; text-align: left; vertical-align: top; }
@@ -511,6 +513,29 @@ $totalSolicitado = $compra === null ? 0
                 </div>
             <?php endif; ?>
             <p><strong>Progreso:</strong> <?= $h($totalRecibido) ?> de <?= $h($totalSolicitado) ?> unidades recibidas.</p>
+            <section class="bloque" aria-labelledby="actividad-compra">
+                <h3 id="actividad-compra">Actividad y responsables</h3>
+                <?php if ($compra['eventos'] === []): ?>
+                    <p class="nota">No hay eventos de actividad. Las compras anteriores a la activación del registro pueden no tener responsables guardados.</p>
+                <?php else: ?>
+                    <ol class="actividad">
+                        <?php foreach ($compra['eventos'] as $evento):
+                            $fechaEvento = (string) $evento['fechaEvento'];
+                            $nombreActor = trim((string) ($evento['nombreCuenta'] ?? ''));
+                            $correoActor = (string) ($evento['correoCuenta'] ?? '');
+                        ?>
+                            <li>
+                                <time datetime="<?= $h(str_replace(' ', 'T', $fechaEvento) . 'Z') ?>">
+                                    <?= $h($fechaEvento) ?> UTC
+                                </time>
+                                · <strong><?= $h(gestaloEtiquetaEventoCompra((string) $evento['tipoEvento'])) ?></strong>
+                                · <?= $h($nombreActor !== '' ? $nombreActor : 'Cuenta #' . (int) $evento['idCuentaActor']) ?>
+                                <?php if ($correoActor !== ''): ?> (<?= $h($correoActor) ?>)<?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php endif; ?>
+            </section>
 
             <?php if ($compra['estado'] === 'borrador'): ?>
                 <div class="acciones">

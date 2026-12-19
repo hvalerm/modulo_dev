@@ -449,6 +449,16 @@ El responsable del esquema debe corregir los triggers de auditoria de personal
 del SQL oficial: aun refieren paisEmisorDocumento, columna ya retirada. Verificar
 tambien la base instalada antes de habilitar el acceso.
 
+Desde el listado, Configurar acceso permite a Administrador/Anfitrion definir
+una contraseña temporal para personal no eliminado con correo valido y unico
+dentro de la empresa. Se muestra el enlace al Portal de solicitudes para
+compartirlo por un canal confiable; nunca se incluye la contraseña en el enlace.
+Las claves se almacenan como hash. El personal debe cambiar la clave temporal
+al primer acceso, y solo el personal habilitado puede iniciar sesion. La
+configuracion usa vw_gestalo_personal_acceso y requiere instalar la migracion
+Nucleo/util/actualizar_solicitudes_personal.sql antes de habilitarla en bases
+existentes.
+
 Configuracion > Mis huespedes abre directamente el listado de la empresa,
 con filtros por nombre, documento y estado (vetado o permitido) y un boton
 Crear huesped. Cada fila abre un dialogo con Vetar o Permitir segun el estado

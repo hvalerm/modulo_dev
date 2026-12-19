@@ -904,11 +904,30 @@ function gestaloValidarDatosHuesped(
     ];
 }
 
+function gestaloComprobarCorreoPersonalUnico(PDO $pdo, int $idEmpresa, ?string $correo, ?int $idExcluir = null): void
+{
+    if ($correo === null || $correo === '') {
+        return;
+    }
+    $sql = 'SELECT idPersonal FROM vw_gestalo_personal WHERE idEmpresa = ? AND correo = ?';
+    $parametros = [$idEmpresa, $correo];
+    if ($idExcluir !== null) {
+        $sql .= ' AND idPersonal <> ?';
+        $parametros[] = $idExcluir;
+    }
+    $stmt = $pdo->prepare($sql . ' LIMIT 1');
+    $stmt->execute($parametros);
+    if ($stmt->fetchColumn() !== false) {
+        throw new DomainException('Ese correo ya está asociado a otra persona de esta empresa.');
+    }
+}
+
 function gestaloCrearPersonal(PDO $pdo, int $idEmpresa, array $datos): int
 {
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
+        gestaloComprobarCorreoPersonalUnico($pdo, $idEmpresa, $datos['correo']);
         $stmt = $pdo->prepare(
             'INSERT INTO vw_gestalo_personal
              (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
@@ -1138,6 +1157,17 @@ function gestaloActualizarPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, ar
             $datos['telefono'], $datos['correo'], $datos['direccion'],
             $actual['tipoDocumento'], $actual['nacionalidad'], 'personal'
         );
+        gestaloComprobarCorreoPersonalUnico($pdo, $idEmpresa, $validados['correo'], $idPersonal);
+        if ($validados['correo'] === null && $actual['correo'] !== null) {
+            $solicitudes = $pdo->prepare(
+                'SELECT COUNT(*) FROM vw_gestalo_solicitudes_inventario
+                 WHERE idEmpresa = ? AND correoSolicitante = ?'
+            );
+            $solicitudes->execute([$idEmpresa, $actual['correo']]);
+            if ((int) $solicitudes->fetchColumn() > 0) {
+                throw new DomainException('No se puede quitar el correo porque conserva solicitudes vinculadas.');
+            }
+        }
         if ($actual !== $validados) {
             $stmt = $pdo->prepare(
                 'UPDATE vw_gestalo_personal

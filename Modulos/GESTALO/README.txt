@@ -15,8 +15,11 @@ GESTALO conserva el contrato de modulo integrable:
     Inventario/
       ComprasRecepcion/comprasrecepcion.php
       RegistrarMovimiento/registrarmovimiento.php
+      Solicitudes/solicitudes.php
       Situacion/situacion.php
+      Historial/historial.php
     Personal/
+      Solicitudes/{acceso.php,clave.php,solicitudes.php,salir.php}
       Situacion/situacion.php
       Tareas/tareas.php
       Vacaciones/vacaciones.php
@@ -30,6 +33,7 @@ GESTALO conserva el contrato de modulo integrable:
           Listar/ Crear/ Habilitar/ Actualizar/ Eliminar/
       Plataformas/Elegir/elegir.php
       Plataformas/Configurar/configurar.php
+      MiPersonal/Acceso/acceso.php
       util/interacciones.php
       util/tarifa.php
     img/SIM.png
@@ -464,6 +468,30 @@ Inventario > Situacion consulta las unidades registradas en Produccion,
 agrupadas por articulo, categoria, ubicacion actual, estado y vencimiento.
 Muestra los conteos de las unidades registradas sin estimar cantidades ni
 modificar ubicaciones.
+Inventario > Historial presenta en orden cronologico inverso los movimientos
+que efectivamente se registraron para cada unidad: recepciones, traslados,
+asignaciones, mantenimiento, ajustes, consumo, retiros, perdidas, devoluciones y
+movimientos ejecutados desde solicitudes. Permite buscar por articulo, motivo,
+ubicacion o referencia, filtrar por tipo, fechas UTC y unidad, y pagina los
+resultados. Muestra estados anterior/nuevo, ubicaciones origen/destino, motivo,
+cuenta confirmadora y referencias a compra o solicitud cuando existen. Los
+nombres de ubicaciones proceden del catalogo actual; los identificadores quedan
+registrados en cada movimiento. Si la fecha de confirmacion UTC difiere de la
+fecha del movimiento, tambien muestra la confirmacion. No muestra aprobaciones
+sin ejecucion ni borradores de compra, y consultar no modifica datos. En los
+movimientos solicitados muestra quien pidio la accion y quien la ejecuto; en
+los movimientos directos identifica a quien los registro.
+Inventario > Solicitudes permite a Administrador y Anfitrion revisar las
+propuestas que presenta el personal autenticado desde Personal > Solicitudes.
+Cada detalle se puede aceptar o rechazar por separado; en solicitudes de
+movimiento se puede aceptar todo lo pendiente y decidir si los movimientos
+aprobados se registran ahora o despues. La respuesta escrita es opcional; el
+solicitante puede consultar el estado, las decisiones y la respuesta, y cancelar
+sus propias solicitudes pendientes. Administrador/Anfitrion puede cancelar
+solicitudes pendientes o parciales. Las decisiones y movimientos se confirman
+con revalidacion bajo bloqueo; aprobar por si solo no modifica unidades.
+El estado parcial indica que ya hay decisiones, aunque queden detalles sin
+resolver.
 Inventario > Compras y recepcion permite a Administrador y Anfitrion preparar
 borradores editables, ordenarlos y recibir sus lineas de forma parcial. Un
 borrador no modifica existencias y solo se puede editar antes de ordenarlo.
@@ -486,7 +514,11 @@ empresa desactivo las confirmaciones. Si no alcanza el inventario del mismo
 articulo, se bloquea la devolucion y se explica el faltante; aun puede
 cancelarse conservando las unidades. Sin sustituciones, la confirmacion sigue
 la preferencia de la empresa. No se eliminan compras ni lineas ordenadas.
-Las operaciones usan vistas, transacciones, bloqueo de empresa y CSRF.
+La compra conserva una actividad inmutable con quien creo o edito el borrador,
+la ordeno, registro cada recepcion o la cancelo, y la fecha UTC de cada evento.
+Las unidades recibidas conservan ademas el responsable en su historial de
+movimientos. Las operaciones usan vistas, transacciones, bloqueo de empresa y
+CSRF.
 
 Inventario > Registrar movimiento permite a Administrador y Anfitrion registrar
 traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
@@ -578,11 +610,13 @@ Instalacion
    En una instalacion nueva, el SQL de referencia ya incluye las mismas
    vistas y procedimiento: no instalar las interfaces por segunda vez.
    El instalador necesita CREATE VIEW y CREATE ROUTINE en GESTALO y SELECT
-   sobre empresas.modulos y empresas.empresas_modulos. El DEFINER debe seguir
+   sobre empresas.modulos, empresas.empresas_modulos, empresas.cuentas y
+   empresas.empresas_cuentas. El DEFINER debe seguir
    existiendo y contar con los permisos requeridos sobre las tablas subyacentes,
    incluido el bloqueo de la empresa por el procedimiento.
    Conceder a la cuenta de aplicacion SELECT en vw_gestalo_empresas,
-   vw_gestalo_configuracion_empresa, vw_gestalo_modulos y vw_gestalo_plataformas;
+   vw_gestalo_configuracion_empresa, vw_gestalo_modulos, vw_gestalo_plataformas
+   y vw_gestalo_cuentas;
    SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas,
    vw_gestalo_empresas_plataformas_configuracion y en
    vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_huespedes y
@@ -592,9 +626,10 @@ Instalacion
    vw_gestalo_articulos, vw_gestalo_almacenes y vw_gestalo_proveedores;
    SELECT en vw_gestalo_categoria_articulos y
    vw_gestalo_situacion_inventario; SELECT y UPDATE en vw_gestalo_personal_tarea;
-   SELECT, INSERT y UPDATE en vw_gestalo_compras; SELECT, INSERT, UPDATE y
+   SELECT, INSERT y UPDATE en vw_gestalo_compras;
+   SELECT e INSERT en vw_gestalo_compras_eventos; SELECT, INSERT, UPDATE y
    DELETE en vw_gestalo_compras_detalle; SELECT, INSERT y UPDATE en
-   vw_gestalo_unidades_inventario; e INSERT en
+   vw_gestalo_unidades_inventario; SELECT e INSERT en
    vw_gestalo_movimientos_inventario;
    y EXECUTE en
    sp_gestalo_bloquear_empresa, sp_gestalo_bloquear_plataformas y
@@ -615,6 +650,27 @@ Instalacion
    Antes de desplegar devoluciones en instalaciones existentes, ejecutar
    Nucleo/util/actualizar_devolucion_proveedor.sql. Esta migracion agrega solo
    el valor devolucion_proveedor al ENUM movimientos_inventario.tipoMovimiento.
+   Para registrar responsables de compras en instalaciones existentes,
+   respaldar y detener escrituras; ejecutar una sola vez
+   Nucleo/util/actualizar_auditoria_inventario.sql. Crea el registro inmutable
+   de eventos de compra y las vistas de cuentas/eventos. No puede atribuir
+   retroactivamente acciones anteriores a la migracion. Conceder SELECT sobre
+   vw_gestalo_cuentas y SELECT e INSERT sobre vw_gestalo_compras_eventos.
+   Para habilitar solicitudes autenticadas del personal en una instalacion
+   existente, respaldar la base, detener escrituras y revisar
+   Nucleo/util/actualizar_solicitudes_personal.sql. Su preflight identifica
+   correos repetidos por empresa, incluidos valores vacios repetidos;
+   resolverlos antes de ejecutar la migracion.
+   Esta agrega credenciales hash al personal, permite solicitudes asociadas
+   por correo sin perder las solicitudes historicas de cuentas, amplía el estado
+   parcial y crea las vistas de acceso. No se ejecuta automaticamente ni en
+   una base activa sin autorizacion explicita.
+   El portal exige correo unico y valido por empresa, personal habilitado y una
+   clave temporal definida por Administrador/Anfitrion. El personal cambia la
+   clave al primer acceso. Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
+   SELECT, INSERT y UPDATE sobre vw_gestalo_solicitudes_inventario y
+   vw_gestalo_solicitudes_inventario_detalle. No conceder acceso directo a
+   tablas ni compartir la contraseña temporal en la URL del portal.
    El anfitrion
    conserva sus permisos y controles propios. Las vistas no reemplazan la
    autorizacion ni los filtros de la aplicacion por empresa.
@@ -664,6 +720,10 @@ php tests\personal.php verifica validacion, listado y confirmaciones de Crear,
 Habilitar/Inhabilitar, Actualizar datos y Eliminar con SQLite; si se configuran las variables
 GESTALO_TEST_DB_* tambien verifica las escrituras mediante la vista en una
 base MySQL temporal aislada.
+
+php tests\inventario_solicitudes.php verifica la validacion de solicitudes de
+articulos, cantidades y movimientos, la prohibicion de unidades repetidas y
+el hash/longitud de contrasenas temporales. No requiere una base de datos.
 
 php tests\confirmaciones.php verifica los flujos de confirmacion,
 cancelacion, integridad, expiracion, revalidacion y ausencia de escrituras

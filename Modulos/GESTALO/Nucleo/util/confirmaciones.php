@@ -5,6 +5,7 @@ require_once __DIR__ . '/plataformas.php';
 require_once __DIR__ . '/reservas.php';
 require_once __DIR__ . '/inventario.php';
 require_once __DIR__ . '/compras.php';
+require_once __DIR__ . '/solicitudes.php';
 
 function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, int $idEmpresa): bool
 {
@@ -958,6 +959,13 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return gestaloPrepararDatosMovimiento($pdo, $idEmpresa, $nombreEmpresa, $_POST);
         case 'inventario_compra':
             return gestaloPrepararDatosCompra($pdo, $idEmpresa, $nombreEmpresa, $_POST);
+        case 'inventario_solicitud_resolver':
+            return gestaloPrepararResolucionSolicitudInventario(
+                $pdo,
+                $idEmpresa,
+                $nombreEmpresa,
+                $_POST
+            );
         case 'personal_crear':
         case 'personal_actualizar':
         case 'huesped_crear':

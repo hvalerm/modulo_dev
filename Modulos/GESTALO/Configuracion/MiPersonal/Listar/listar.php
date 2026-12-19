@@ -242,6 +242,7 @@ foreach ($personal as $persona) {
                             <button type="submit" class="<?= $habilitado ? 'accion-inhabilitar' : 'accion-habilitar' ?>"><?= $habilitado ? 'Inhabilitar' : 'Habilitar' ?></button>
                         </form>
                         <a class="boton" href="<?= $h('../Actualizar/actualizar.php?' . http_build_query($parametros + ['idPersonal' => $id])) ?>">Actualizar datos</a>
+                        <a class="boton" href="<?= $h('../Acceso/acceso.php?' . http_build_query($parametros + ['idPersonal' => $id])) ?>">Configurar acceso</a>
                         <form method="post" action="<?= $h('../Eliminar/eliminar.php?' . http_build_query($accionParametros)) ?>">
                             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
