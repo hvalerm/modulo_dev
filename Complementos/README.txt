@@ -63,6 +63,11 @@ con contrasenas en scripts compartidos ni en archivos versionados.
 
 HTTPS LOCAL CON XAMPP
 
+El allowlist HTTPS de iniciar-https.ps1 publica solamente las rutas previstas
+del anfitrion y las paginas autorizadas bajo Nucleo, Configuracion e Inventario
+de los modulos. Al agregar un acceso nuevo, conservar restringidas las
+utilidades internas y volver a iniciar el servidor local.
+
 El Dockerfile no usa Composer porque este proyecto no tiene dependencias
 de Composer. Instala PDO MySQL y mbstring y bloquea el acceso HTTP a util,
 tests, menus internos y archivos de configuracion o certificados.

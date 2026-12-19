@@ -23,6 +23,10 @@ $confirmacion = gestaloLeerDecision('personal_habilitar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_personal_estado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_personal_estado'][$idEmpresa]);
+$parametrosNavegacion = ['empresa' => $idEmpresa];
+if (($_GET['embed'] ?? null) === '1') {
+    $parametrosNavegacion['embed'] = '1';
+}
 $filtros = [];
 foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
     $valor = $_GET[$campo] ?? '';
@@ -111,33 +115,43 @@ if ($error !== '') {
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
-        main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
-        .contexto-empresa { margin: 18px 0; padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; color: #123f57; font-weight: 600; }
+        body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
+        .migas { margin: 0 0 8px; color: #587080; }
+        h1 { margin: 0; }
+        .contexto-empresa { margin: 12px 0 20px; padding: 14px 16px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; color: #123f57; }
         .contexto-empresa strong { font-size: 1.2em; }
-        .filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+        .filtros { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
         label { font-weight: 600; }
-        input { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        input { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
+        input:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         button { padding: 11px 16px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .inhabilitar { background: #b52b2b; } .habilitar { background: #24743b; }
-        .tabla-contenedor { margin-top: 18px; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; } th, td { padding: 10px; border-bottom: 1px solid #dce4e8; text-align: left; }
-        th { background: #f5f8fa; } .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; } .error { background: #fff0ef; color: #8c241d; }
-        @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .filtros { grid-template-columns: 1fr; } }
+        .tabla-contenedor { margin-top: 18px; overflow-x: auto; border: 1px solid #dfe7ec; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; } th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; }
+        th { background: #f1f5f7; color: #405663; }
+        tbody tr:hover { background: #f7fafb; }
+        tbody tr:last-child td { border-bottom: 0; }
+        .estado { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; font-size: .88rem; font-weight: 700; }
+        .estado-habilitado { background: #dff1e5; color: #1f6635; }
+        .estado-inhabilitado { background: #fde2df; color: #9a2d25; }
+        .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; } .error { background: #fff0ef; color: #8c241d; }
+        @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .filtros { grid-template-columns: 1fr; } th, td { padding: 11px 10px; } }
     </style>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p class="migas"><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">GESTALO › Configuración › Mi personal</a></p>
     <h1>Habilitar/Inhabilitar personal</h1>
     <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver al personal</a></p><?php endif; ?>
-    <p class="contexto-empresa">Cambiando estado del personal de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <p class="contexto-empresa">Cambiando el estado operativo del personal de <strong><?= $h($empresa['nombre_empresa']) ?></strong>. Esta acción no modifica los datos personales.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <label>Nombre<input name="buscar" type="search" maxlength="100" value="<?= $h($filtros['buscar']) ?>"></label>
         <label>Documento<input name="documento" type="search" maxlength="30" value="<?= $h($filtros['documento']) ?>"></label>
-        <button type="submit">Actualizar personal</button>
+        <button type="submit">Aplicar filtros</button>
     </form>
     <?php if ($error === ''): ?>
         <div class="tabla-contenedor">
@@ -149,7 +163,7 @@ if ($error !== '') {
                     <tr>
                         <td><?= $h(trim($persona['apellidos'] . ', ' . $persona['nombres'])) ?></td>
                         <td><?= $h($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento']) ?></td>
-                        <td><?= $activo ? 'Habilitado' : 'Inhabilitado' ?></td>
+                        <td><span class="estado <?= $activo ? 'estado-habilitado' : 'estado-inhabilitado' ?>"><?= $activo ? 'Habilitado' : 'Inhabilitado' ?></span></td>
                         <td>
                             <form method="post">
                                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">

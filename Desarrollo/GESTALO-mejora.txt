@@ -34,3 +34,32 @@ Resumen de sesion - mejora de GESTALO - 2026-12-18
 - Pendiente: comprobar visualmente el flujo en un entorno autenticado y
   ejecutar las pruebas que requieren MySQL aislado. Corregir la prueba JS
   preexistente del listado en otra tarea si se considera oportuno.
+- Nueva accion: el usuario pidio implementar el resumen previo a guardar la
+  reserva. Se verifico que la confirmacion del servidor ya resume datos
+  revalidados, pero solo aparece despues del primer envio; se agregara ademas
+  un resumen en vivo en el formulario para revisar fechas, noches, precio y
+  huesped antes de enviarlo.
+- Implementacion: se agrego el resumen adaptable en el formulario de reserva,
+  actualizado con fechas y horas locales, huesped, precio, total estimado y
+  alcance de tarifa. Se mantiene la confirmacion autoritativa del servidor.
+  Se documentaron y ampliaron pruebas focalizadas.
+- Validacion del resumen en vivo: pruebas de precio/resumen y calendario
+  aprobadas; php -l del calendario aprobado; git diff --check limpio.
+- No se probo la interfaz visual ni una escritura real: requieren iniciar
+  sesion y datos MySQL de prueba. El backend conserva su revision y revalida
+  fechas, precio y disponibilidad antes de guardar.
+- Nueva accion: el usuario pidio aplicar la aclaracion de impuestos, los
+  anuncios accesibles de cambios y la comprobacion visual movil. Se detecto
+  un servidor escuchando en localhost:8443, pero no hay variables de conexion
+  a base de datos configuradas en este proceso; se intentara reutilizar el
+  servidor sin realizar escrituras.
+- Cambios: se aclaro junto al total que no incluye impuestos ni cargos y que
+  GESTALO no calcula IGV. Se agrego una region aria-live atomica que anuncia
+  cambios de fechas, huesped y precio, sin anunciar cada tecla del nombre.
+  Se ampliaron las pruebas del resumen.
+- Validacion: pruebas JS de resumen/precio y calendario aprobadas; php -l y
+  git diff --check aprobados. Se abrio la instancia local, que redirigio al
+  inicio de sesion. No hay una sesion autenticada ni variables de conexion
+  disponibles en este proceso, asi que la comprobacion visual movil del
+  flujo y de preferencias de confirmacion queda pendiente, sin intentar usar
+  credenciales ni datos reales.

@@ -214,6 +214,582 @@ function gestaloTrasladarAlojamientoEliminado(
     }
 }
 
+function gestaloListarTurnosPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    string $buscar = '',
+    string $estado = '',
+    string $desde = '',
+    string $hasta = ''
+): array {
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100
+        || !in_array($estado, ['', 'pendiente', 'en curso', 'completado', 'anulado', 'eliminado'], true)
+        || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
+        || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
+        || ($desde !== '' && $hasta !== '' && $hasta < $desde)) {
+        throw new InvalidArgumentException('Los filtros de turnos no son válidos.');
+    }
+    $sql = 'SELECT t.idTurno, t.idEmpresa, t.idPersonal, t.idAlojamiento,
+                   t.inicio, t.fin, t.descripcion, t.estado, t.eliminado,
+                   p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento,
+                   a.nombreAlojamiento
+            FROM vw_gestalo_personal_turnos t
+            LEFT JOIN vw_gestalo_personal p
+              ON p.idEmpresa = t.idEmpresa AND p.idPersonal = t.idPersonal
+            LEFT JOIN vw_gestalo_alojamientos a
+              ON a.idEmpresa = t.idEmpresa AND a.idAlojamiento = t.idAlojamiento
+            WHERE t.idEmpresa = ?';
+    $parametros = [$idEmpresa];
+    if ($estado === 'eliminado') {
+        $sql .= ' AND t.eliminado = 1';
+    } elseif ($estado !== '') {
+        $sql .= ' AND t.eliminado = 0 AND t.estado = ?';
+        $parametros[] = $estado;
+    }
+    if ($buscar !== '') {
+        $sql .= ' AND (t.descripcion LIKE ? OR p.nombres LIKE ? OR p.apellidos LIKE ? OR a.nombreAlojamiento LIKE ?)';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+    }
+    if ($desde !== '') {
+        $sql .= ' AND DATE(t.fin) >= ?';
+        $parametros[] = $desde;
+    }
+    if ($hasta !== '') {
+        $sql .= ' AND DATE(t.inicio) <= ?';
+        $parametros[] = $hasta;
+    }
+    $stmt = $pdo->prepare($sql . ' ORDER BY t.inicio DESC, t.idTurno DESC');
+    $stmt->execute($parametros);
+    $turnos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($turnos as &$turno) {
+        $turno['idTurno'] = (string) $turno['idTurno'];
+        $turno['idPersonal'] = (string) $turno['idPersonal'];
+        $turno['idAlojamiento'] = $turno['idAlojamiento'] === null ? null : (string) $turno['idAlojamiento'];
+        $turno['eliminado'] = (string) $turno['eliminado'];
+    }
+    unset($turno);
+    return $turnos;
+}
+
+function gestaloBuscarTurnoPersonal(PDO $pdo, int $idEmpresa, int $idTurno, bool $bloquear = false): ?array
+{
+    $sql = 'SELECT idTurno, idEmpresa, idPersonal, idAlojamiento, inicio, fin,
+                   descripcion, estado, eliminado, fechaEliminacion
+            FROM vw_gestalo_personal_turnos
+            WHERE idEmpresa = ? AND idTurno = ?';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $sql .= ' FOR UPDATE';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idTurno]);
+    $turno = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($turno === false) {
+        return null;
+    }
+    $turno['idTurno'] = (string) $turno['idTurno'];
+    $turno['idPersonal'] = (string) $turno['idPersonal'];
+    $turno['idAlojamiento'] = $turno['idAlojamiento'] === null ? null : (string) $turno['idAlojamiento'];
+    $turno['eliminado'] = (string) $turno['eliminado'];
+    return $turno;
+}
+
+function gestaloValidarTurnoPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    ?int $idAlojamiento,
+    string $inicio,
+    string $fin,
+    ?int $idTurnoExcluir = null
+): void {
+    $inicioDt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $inicio);
+    $finDt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fin);
+    if (!$inicioDt || !$finDt
+        || $inicioDt->format('Y-m-d\TH:i') !== $inicio
+        || $finDt->format('Y-m-d\TH:i') !== $fin
+        || $finDt <= $inicioDt) {
+        throw new InvalidArgumentException('La salida debe ser posterior a la entrada del turno.');
+    }
+    $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal);
+    if ($personal === null) {
+        throw new DomainException('El personal no existe, fue eliminado o no pertenece a esta empresa.');
+    }
+    if ($idAlojamiento !== null) {
+        $stmt = $pdo->prepare('SELECT 1 FROM vw_gestalo_alojamientos
+            WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0');
+        $stmt->execute([$idEmpresa, $idAlojamiento]);
+        if ($stmt->fetchColumn() === false) {
+            throw new DomainException('El alojamiento no existe, fue eliminado o no pertenece a esta empresa.');
+        }
+    }
+    $inicioSql = $inicioDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000';
+    $finSql = $finDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000';
+    $sql = 'SELECT idTurno FROM vw_gestalo_personal_turnos
+            WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0
+              AND estado IN (\'pendiente\', \'en curso\')
+              AND inicio < ? AND fin > ?';
+    $parametros = [$idEmpresa, $idPersonal, $finSql, $inicioSql];
+    if ($idTurnoExcluir !== null) {
+        $sql .= ' AND idTurno <> ?';
+        $parametros[] = $idTurnoExcluir;
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($parametros);
+    if ($stmt->fetchColumn() !== false) {
+        throw new DomainException('El turno se solapa con otro turno activo de esta persona.');
+    }
+}
+
+function gestaloCrearTurnoPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    ?int $idAlojamiento,
+    string $inicio,
+    string $fin,
+    string $descripcion
+): int {
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        gestaloValidarTurnoPersonal($pdo, $idEmpresa, $idPersonal, $idAlojamiento, $inicio, $fin);
+        $inicioDt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $inicio);
+        $finDt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fin);
+        $inicioSql = $inicioDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000';
+        $finSql = $finDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000';
+        $stmt = $pdo->prepare('INSERT INTO vw_gestalo_personal_turnos
+            (idEmpresa, idPersonal, idAlojamiento, inicio, fin, descripcion)
+            VALUES (?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$idEmpresa, $idPersonal, $idAlojamiento, $inicioSql, $finSql, $descripcion !== '' ? $descripcion : null]);
+        $idTurno = (int) $pdo->lastInsertId();
+        $pdo->commit();
+        return $idTurno;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloActualizarTurnoPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idTurno,
+    int $idPersonal,
+    ?int $idAlojamiento,
+    string $inicio,
+    string $fin,
+    string $descripcion,
+    array $confirmado
+): bool {
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarTurnoPersonal($pdo, $idEmpresa, $idTurno, true);
+        if ($actual === null || $actual !== $confirmado
+            || (int) $actual['eliminado'] === 1
+            || in_array($actual['estado'], ['completado', 'anulado'], true)) {
+            throw new DomainException('El turno cambió o ya no puede modificarse.');
+        }
+        gestaloValidarTurnoPersonal($pdo, $idEmpresa, $idPersonal, $idAlojamiento, $inicio, $fin, $idTurno);
+        $inicioDt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $inicio);
+        $finDt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fin);
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_turnos
+            SET idPersonal = ?, idAlojamiento = ?, inicio = ?, fin = ?, descripcion = ?
+            WHERE idEmpresa = ? AND idTurno = ? AND eliminado = 0');
+        $stmt->execute([
+            $idPersonal,
+            $idAlojamiento,
+            $inicioDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000',
+            $finDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000',
+            $descripcion !== '' ? $descripcion : null,
+            $idEmpresa,
+            $idTurno,
+        ]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo actualizar el turno.');
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloAnularTurnoPersonal(PDO $pdo, int $idEmpresa, int $idTurno, array $confirmado): bool
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarTurnoPersonal($pdo, $idEmpresa, $idTurno, true);
+        if ($actual === null || $actual !== $confirmado
+            || (int) $actual['eliminado'] === 1
+            || in_array($actual['estado'], ['completado', 'anulado'], true)) {
+            throw new DomainException('El turno cambió o ya no puede anularse.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_turnos
+            SET estado = \'anulado\', eliminado = 1
+            WHERE idEmpresa = ? AND idTurno = ? AND eliminado = 0');
+        $stmt->execute([$idEmpresa, $idTurno]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo anular el turno.');
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloListarTareasPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    string $buscar = '',
+    string $estado = '',
+    string $desde = '',
+    string $hasta = ''
+): array
+{
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100
+        || !in_array($estado, ['', 'pendiente', 'en proceso', 'completada', 'eliminada'], true)
+        || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
+        || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
+        || ($desde !== '' && $hasta !== '' && $hasta < $desde)) {
+        throw new InvalidArgumentException('Los filtros de tareas no son válidos.');
+    }
+    $sql = 'SELECT t.idTarea, t.idEmpresa, t.idPersonal, t.idEstancia, t.fechaYHora,
+                   t.descripcion, t.estado, t.eliminado,
+                   p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento, p.habilitado
+            FROM vw_gestalo_personal_tarea t
+            LEFT JOIN vw_gestalo_personal p
+              ON p.idEmpresa = t.idEmpresa AND p.idPersonal = t.idPersonal AND p.eliminado = 0
+            WHERE t.idEmpresa = ?';
+    $parametros = [$idEmpresa];
+    if ($estado === 'eliminada') {
+        $sql .= ' AND t.eliminado = 1';
+    } elseif ($estado !== '') {
+        $sql .= ' AND t.eliminado = 0 AND t.estado = ?';
+        $parametros[] = $estado;
+    }
+    if ($buscar !== '') {
+        $sql .= ' AND (t.descripcion LIKE ? OR p.nombres LIKE ? OR p.apellidos LIKE ?)';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+    }
+    if ($desde !== '') {
+        $sql .= ' AND DATE(t.fechaYHora) >= ?';
+        $parametros[] = $desde;
+    }
+    if ($hasta !== '') {
+        $sql .= ' AND DATE(t.fechaYHora) <= ?';
+        $parametros[] = $hasta;
+    }
+    $stmt = $pdo->prepare($sql . ' ORDER BY t.fechaYHora DESC, t.idTarea DESC');
+    $stmt->execute($parametros);
+    $tareas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($tareas as &$tarea) {
+        $tarea['idTarea'] = (string) $tarea['idTarea'];
+        $tarea['idPersonal'] = $tarea['idPersonal'] === null ? null : (string) $tarea['idPersonal'];
+        $tarea['eliminado'] = (string) $tarea['eliminado'];
+    }
+    unset($tarea);
+    return $tareas;
+}
+
+function gestaloBuscarTareaPersonal(PDO $pdo, int $idEmpresa, int $idTarea, bool $bloquear = false): ?array
+{
+    $sql = 'SELECT idTarea, idPersonal, fechaYHora, descripcion, estado, eliminado
+            FROM vw_gestalo_personal_tarea
+            WHERE idEmpresa = ? AND idTarea = ?';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $sql .= ' FOR UPDATE';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idTarea]);
+    $tarea = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($tarea === false) {
+        return null;
+    }
+    $tarea['idTarea'] = (string) $tarea['idTarea'];
+    $tarea['idPersonal'] = $tarea['idPersonal'] === null ? null : (string) $tarea['idPersonal'];
+    $tarea['eliminado'] = (string) $tarea['eliminado'];
+    return $tarea;
+}
+
+function gestaloCambiarAsignacionTareaPersonal(PDO $pdo, int $idEmpresa, int $idTarea, ?int $idPersonal, array $confirmado): bool
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarTareaPersonal($pdo, $idEmpresa, $idTarea, true);
+        if ($actual === null || $actual !== $confirmado
+            || (int) $actual['eliminado'] === 1
+            || in_array($actual['estado'], ['completada'], true)) {
+            throw new DomainException('La tarea cambió o ya no admite una nueva asignación.');
+        }
+        if ($idPersonal !== null) {
+            $destino = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal, true);
+            if ($destino === null) {
+                throw new DomainException('El personal destino no existe, fue eliminado o no pertenece a esta empresa.');
+            }
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_tarea SET idPersonal = ?
+            WHERE idEmpresa = ? AND idTarea = ? AND eliminado = 0');
+        $stmt->execute([$idPersonal, $idEmpresa, $idTarea]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo cambiar la asignación de la tarea.');
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloAnularTareaPersonal(PDO $pdo, int $idEmpresa, int $idTarea, array $confirmado): bool
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarTareaPersonal($pdo, $idEmpresa, $idTarea, true);
+        if ($actual === null || $actual !== $confirmado
+            || (int) $actual['eliminado'] === 1
+            || in_array($actual['estado'], ['completada'], true)) {
+            throw new DomainException('La tarea cambió o ya no puede anularse.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_tarea SET eliminado = 1
+            WHERE idEmpresa = ? AND idTarea = ? AND eliminado = 0');
+        $stmt->execute([$idEmpresa, $idTarea]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo anular la tarea.');
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloValidarIntervaloVacaciones(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    string $fechaInicio,
+    string $fechaFin,
+    ?int $idVacacionExcluir = null
+): void {
+    if (!preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $fechaInicio)
+        || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $fechaFin)) {
+        throw new InvalidArgumentException('Las fechas de vacaciones no son válidas.');
+    }
+    $inicio = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaInicio);
+    $fin = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaFin);
+    if (!$inicio || !$fin || $inicio->format('Y-m-d') !== $fechaInicio
+        || $fin->format('Y-m-d') !== $fechaFin || $fin < $inicio) {
+        throw new InvalidArgumentException('La fecha final debe ser igual o posterior a la fecha inicial.');
+    }
+    $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal);
+    if ($personal === null) {
+        throw new DomainException('El personal no existe, fue eliminado o no pertenece a esta empresa.');
+    }
+    $sql = 'SELECT idVacacion FROM vw_gestalo_personal_vacaciones
+            WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0
+              AND estado IN (\'pendiente\', \'aprobada\')
+              AND fechaInicio <= ? AND fechaFin >= ?';
+    $parametros = [$idEmpresa, $idPersonal, $fechaFin, $fechaInicio];
+    if ($idVacacionExcluir !== null) {
+        $sql .= ' AND idVacacion <> ?';
+        $parametros[] = $idVacacionExcluir;
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($parametros);
+    if ($stmt->fetchColumn() !== false) {
+        throw new DomainException('Ya existe una solicitud pendiente o aprobada que se solapa con esas fechas.');
+    }
+}
+
+function gestaloListarVacacionesPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    string $buscar = '',
+    string $estado = '',
+    string $desde = '',
+    string $hasta = ''
+): array {
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100
+        || !in_array($estado, ['', 'pendiente', 'aprobada', 'rechazada', 'anulada', 'finalizada', 'eliminada'], true)
+        || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
+        || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
+        || ($desde !== '' && $hasta !== '' && $hasta < $desde)) {
+        throw new InvalidArgumentException('Los filtros de vacaciones no son válidos.');
+    }
+    $sql = 'SELECT v.idVacacion, v.idEmpresa, v.idPersonal, v.fechaInicio, v.fechaFin,
+                   v.motivo, v.estado, v.comentarioRevision, v.fechaRevision,
+                   v.eliminado, v.fechaEliminacion,
+                   p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento
+            FROM vw_gestalo_personal_vacaciones v
+            LEFT JOIN vw_gestalo_personal p
+              ON p.idEmpresa = v.idEmpresa AND p.idPersonal = v.idPersonal
+            WHERE v.idEmpresa = ?';
+    $parametros = [$idEmpresa];
+    if ($estado === 'eliminada') {
+        $sql .= ' AND v.eliminado = 1';
+    } elseif ($estado !== '') {
+        $sql .= ' AND v.eliminado = 0 AND v.estado = ?';
+        $parametros[] = $estado;
+    }
+    if ($buscar !== '') {
+        $sql .= ' AND (p.nombres LIKE ? OR p.apellidos LIKE ? OR p.numeroDocumento LIKE ? OR v.motivo LIKE ?)';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+    }
+    if ($desde !== '') {
+        $sql .= ' AND v.fechaFin >= ?';
+        $parametros[] = $desde;
+    }
+    if ($hasta !== '') {
+        $sql .= ' AND v.fechaInicio <= ?';
+        $parametros[] = $hasta;
+    }
+    $stmt = $pdo->prepare($sql . ' ORDER BY v.fechaInicio DESC, v.idVacacion DESC');
+    $stmt->execute($parametros);
+    $vacaciones = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($vacaciones as &$vacacion) {
+        $vacacion['idVacacion'] = (string) $vacacion['idVacacion'];
+        $vacacion['idPersonal'] = (string) $vacacion['idPersonal'];
+        $vacacion['eliminado'] = (string) $vacacion['eliminado'];
+    }
+    unset($vacacion);
+    return $vacaciones;
+}
+
+function gestaloBuscarVacacionPersonal(PDO $pdo, int $idEmpresa, int $idVacacion, bool $bloquear = false): ?array
+{
+    $sql = 'SELECT idVacacion, idEmpresa, idPersonal, fechaInicio, fechaFin, motivo, estado,
+                   comentarioRevision, fechaRevision, eliminado, fechaEliminacion
+            FROM vw_gestalo_personal_vacaciones
+            WHERE idEmpresa = ? AND idVacacion = ?';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $sql .= ' FOR UPDATE';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idVacacion]);
+    $vacacion = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($vacacion === false) {
+        return null;
+    }
+    $vacacion['idVacacion'] = (string) $vacacion['idVacacion'];
+    $vacacion['idPersonal'] = (string) $vacacion['idPersonal'];
+    $vacacion['eliminado'] = (string) $vacacion['eliminado'];
+    return $vacacion;
+}
+
+function gestaloCrearVacacionPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    string $fechaInicio,
+    string $fechaFin,
+    string $motivo
+): int {
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        gestaloValidarIntervaloVacaciones($pdo, $idEmpresa, $idPersonal, $fechaInicio, $fechaFin);
+        $stmt = $pdo->prepare('INSERT INTO vw_gestalo_personal_vacaciones
+            (idEmpresa, idPersonal, fechaInicio, fechaFin, motivo)
+            VALUES (?, ?, ?, ?, ?)');
+        $stmt->execute([$idEmpresa, $idPersonal, $fechaInicio, $fechaFin, $motivo !== '' ? $motivo : null]);
+        $idVacacion = (int) $pdo->lastInsertId();
+        $pdo->commit();
+        return $idVacacion;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloRevisarVacacionPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idVacacion,
+    string $estado,
+    string $comentario,
+    array $confirmado
+): bool {
+    if (!in_array($estado, ['aprobada', 'rechazada', 'anulada'], true)) {
+        throw new InvalidArgumentException('La decisión de vacaciones no es válida.');
+    }
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarVacacionPersonal($pdo, $idEmpresa, $idVacacion, true);
+        if ($actual === null || $actual !== $confirmado
+            || (int) $actual['eliminado'] === 1
+            || $actual['estado'] !== 'pendiente') {
+            throw new DomainException('La solicitud cambió o ya fue revisada.');
+        }
+        if ($estado === 'aprobada') {
+            gestaloValidarIntervaloVacaciones(
+                $pdo,
+                $idEmpresa,
+                (int) $actual['idPersonal'],
+                $actual['fechaInicio'],
+                $actual['fechaFin'],
+                $idVacacion
+            );
+        }
+        $fechaRevision = gmdate('Y-m-d H:i:s') . '.000000';
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_vacaciones
+            SET estado = ?, comentarioRevision = ?, fechaRevision = ?
+            WHERE idEmpresa = ? AND idVacacion = ? AND eliminado = 0');
+        $stmt->execute([$estado, $comentario !== '' ? $comentario : null, $fechaRevision, $idEmpresa, $idVacacion]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo revisar la solicitud de vacaciones.');
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function gestaloAnularVacacionPersonal(PDO $pdo, int $idEmpresa, int $idVacacion, array $confirmado): bool
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarVacacionPersonal($pdo, $idEmpresa, $idVacacion, true);
+        if ($actual === null || $actual !== $confirmado
+            || (int) $actual['eliminado'] === 1
+            || in_array($actual['estado'], ['rechazada', 'anulada', 'finalizada'], true)) {
+            throw new DomainException('La solicitud cambió o ya no puede anularse.');
+        }
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_vacaciones
+            SET estado = \'anulada\', eliminado = 1
+            WHERE idEmpresa = ? AND idVacacion = ? AND eliminado = 0');
+        $stmt->execute([$idEmpresa, $idVacacion]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo anular la solicitud de vacaciones.');
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
 function gestaloTareasPendientesPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $bloquear = false): array
 {
     $sql = "SELECT idTarea, idEstancia, fechaYHora, descripcion, estado

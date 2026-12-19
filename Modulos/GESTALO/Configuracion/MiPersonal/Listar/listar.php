@@ -79,6 +79,20 @@ if ($error === '') {
     }
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
+$totales = [
+    'habilitado' => 0,
+    'inhabilitado' => 0,
+    'eliminado' => 0,
+];
+foreach ($personal as $persona) {
+    if ((int) $persona['eliminado'] === 1) {
+        $totales['eliminado']++;
+    } elseif ((int) $persona['habilitado'] === 1) {
+        $totales['habilitado']++;
+    } else {
+        $totales['inhabilitado']++;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -89,32 +103,71 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
-        main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-        .empresa { padding: 16px 18px; border-left: 5px solid #236d8e; background: #e8f3fa; }
-        .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
-        .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin: 20px 0; }
-        label { display: block; font-weight: 600; }
-        input, select { width: 100%; margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
-        .tabla-contenedor { overflow-x: auto; }
+        body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 1180px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
+        .migas { margin: 0 0 8px; color: #587080; }
+        h1 { margin: 0; }
+        .encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+        .empresa { margin: 12px 0 0; color: #587080; }
+        .empresa strong { color: #1b2a35; }
+        .resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+        .resumen article { min-width: 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #f8fafb; }
+        .resumen strong { display: block; margin-top: 4px; font-size: 1.65rem; }
+        .resumen span { color: #587080; }
+        .filtros { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(160px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
+        label { display: block; color: #405663; font-weight: 650; }
+        input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
+        input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
+        .tabla-contenedor { overflow-x: auto; border: 1px solid #dfe7ec; border-radius: 10px; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; overflow-wrap: anywhere; }
-        th { background: #f3f6f8; }
-        tbody tr { cursor: pointer; }
-        button, .boton { display: inline-block; padding: 10px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+        th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; overflow-wrap: anywhere; }
+        th { background: #f1f5f7; color: #405663; }
+        tbody tr { cursor: pointer; transition: background .15s ease; }
+        tbody tr:hover { background: #f7fafb; }
+        tbody tr:last-child td { border-bottom: 0; }
+        .estado { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; font-size: .88rem; font-weight: 700; }
+        .estado-habilitado { background: #dff1e5; color: #1f6635; }
+        .estado-inhabilitado { background: #fde2df; color: #9a2d25; }
+        .estado-eliminado { background: #e8ecef; color: #4c5d66; }
+        button, .boton { display: inline-block; min-height: 42px; padding: 10px 14px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        .boton-secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         .error { color: #8c241d; }
-        dialog { max-width: 600px; width: calc(100% - 32px); padding: 24px; border: 0; border-radius: 12px; }
-        dialog::backdrop { background: rgba(0,0,0,.6); }
+        dialog { max-width: 620px; width: calc(100% - 32px); padding: 24px; border: 0; border-radius: 12px; box-shadow: 0 20px 50px rgba(20,44,55,.28); }
+        dialog::backdrop { background: rgba(20,44,55,.58); }
         dialog .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
-        @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
+        dialog h2 { margin: 0 0 8px; }
+        .dialogo-estado { margin: 0 0 18px; }
+        .acciones-titulo { margin: 18px 0 10px; color: #405663; }
+        .acciones form { margin: 0; }
+        .accion-inhabilitar { background: #b52b2b; }
+        .accion-habilitar { background: #24743b; }
+        .accion-eliminar { background: #b52b2b; }
+        @media (max-width: 760px) {
+            body { padding: 12px; }
+            main { padding: 18px; }
+            .encabezado { align-items: stretch; flex-direction: column; }
+            .encabezado .boton { text-align: center; }
+            .resumen { grid-template-columns: 1fr; }
+            .filtros { grid-template-columns: 1fr; }
+            th, td { padding: 11px 10px; }
+        }
     </style>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p>Configuración › Mi personal</p>
-    <h1>Personal registrado</h1>
-    <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <p><a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear personal</a></p>
+    <p class="migas">GESTALO › Configuración › Mi personal</p>
+    <div class="encabezado">
+        <div>
+            <h1>Personal registrado</h1>
+            <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
+        </div>
+        <a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear personal</a>
+    </div>
+    <section class="resumen" aria-label="Resumen del personal">
+        <article><span>Habilitado</span><strong><?= $totales['habilitado'] ?></strong></article>
+        <article><span>Inhabilitado</span><strong><?= $totales['inhabilitado'] ?></strong></article>
+        <article><span>Eliminado</span><strong><?= $totales['eliminado'] ?></strong></article>
+    </section>
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
         <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -125,7 +178,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                 <option value="<?= $h($valor) ?>"<?= $estado === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
             <?php endforeach; ?>
         </select></label>
-        <button type="submit">Actualizar personal</button>
+        <button type="submit">Aplicar filtros</button>
     </form>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
@@ -144,8 +197,12 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                         <td><?= $h($nombre) ?></td>
                         <td><?= $h($persona['tipoDocumento']) ?></td>
                         <td><?= $h($persona['numeroDocumento']) ?></td>
-                        <td><?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?></td>
-                        <td><button type="button" data-dialogo="personal-<?= $id ?>" aria-label="<?= $h('Acciones para ' . $nombre) ?>">Seleccionar</button></td>
+                        <td>
+                            <span class="estado <?= $eliminado ? 'estado-eliminado' : ($habilitado ? 'estado-habilitado' : 'estado-inhabilitado') ?>">
+                                <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?>
+                            </span>
+                        </td>
+                        <td><button type="button" class="boton-secundario" data-dialogo="personal-<?= $id ?>" aria-label="<?= $h('Ver acciones para ' . $nombre) ?>">Ver acciones</button></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$personal): ?><tr><td colspan="5">No hay personal para estos filtros.</td></tr><?php endif; ?>
@@ -161,8 +218,13 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         ?>
             <dialog id="personal-<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
                 <h2 id="titulo-<?= $id ?>"><?= $h($nombre) ?></h2>
-                <p>Estado: <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?>.</p>
+                <p class="dialogo-estado">Estado actual:
+                    <span class="estado <?= $eliminado ? 'estado-eliminado' : ($habilitado ? 'estado-habilitado' : 'estado-inhabilitado') ?>">
+                        <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?>
+                    </span>
+                </p>
                 <?php if ($eliminado): ?><p>Al restaurar se conservan las asignaciones actuales de tareas.</p><?php endif; ?>
+                <h3 class="acciones-titulo">Acciones disponibles</h3>
                 <div class="acciones">
                     <?php if ($eliminado): ?>
                         <form method="post" action="<?= $h('listar.php?' . http_build_query($parametros + $filtros)) ?>">
@@ -177,14 +239,14 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                             <input type="hidden" name="idPersonal" value="<?= $id ?>">
                             <input type="hidden" name="habilitado" value="<?= $habilitado ? '0' : '1' ?>">
-                            <button type="submit"><?= $habilitado ? 'Inhabilitar' : 'Habilitar' ?></button>
+                            <button type="submit" class="<?= $habilitado ? 'accion-inhabilitar' : 'accion-habilitar' ?>"><?= $habilitado ? 'Inhabilitar' : 'Habilitar' ?></button>
                         </form>
                         <a class="boton" href="<?= $h('../Actualizar/actualizar.php?' . http_build_query($parametros + ['idPersonal' => $id])) ?>">Actualizar datos</a>
                         <form method="post" action="<?= $h('../Eliminar/eliminar.php?' . http_build_query($accionParametros)) ?>">
                             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                             <input type="hidden" name="idPersonal" value="<?= $id ?>">
-                            <button type="submit" name="paso" value="iniciar">Eliminar</button>
+                            <button type="submit" name="paso" value="iniciar" class="accion-eliminar">Eliminar</button>
                         </form>
                     <?php endif; ?>
                     <form method="dialog"><button type="submit">Cerrar</button></form>
@@ -198,7 +260,8 @@ if ($error !== '') $confirmacion['pendiente'] = null;
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 <script>
     document.querySelectorAll('[data-dialogo]').forEach(boton => boton.addEventListener('click', () => {
-        document.getElementById(boton.dataset.dialogo).showModal();
+        const dialogo = document.getElementById(boton.dataset.dialogo);
+        dialogo.showModal();
     }));
     document.querySelectorAll('tbody tr').forEach(fila => fila.addEventListener('click', evento => {
         if (!evento.target.closest('button')) fila.querySelector('[data-dialogo]')?.click();

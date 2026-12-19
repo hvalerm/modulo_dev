@@ -48,6 +48,43 @@ Configuracion/
       actualizar.php
     Eliminar/
       eliminar.php
+  Inventario/
+    Categorias/
+      Listar/
+        listar.php
+      Crear/
+        crear.php
+      Actualizar/
+        actualizar.php
+      Habilitar/
+        habilitar.php
+    Articulos/
+      Listar/
+        listar.php
+      Crear/
+        crear.php
+      Actualizar/
+        actualizar.php
+      Habilitar/
+        habilitar.php
+    Almacenes/
+      Listar/
+        listar.php
+      Crear/
+        crear.php
+      Actualizar/
+        actualizar.php
+      Habilitar/
+        habilitar.php
+    Proveedores/
+      Listar/
+        listar.php
+      Crear/
+        crear.php
+      Actualizar/
+        actualizar.php
+      Habilitar/
+        habilitar.php
   util/
     interacciones.php
     tarifa.php
@@ -324,9 +361,42 @@ Guardar usa POST con CSRF, transaccion y redireccion 303 conservando empresa,
 alojamiento y embed. Tras guardar una reasignacion, la tabla muestra el nuevo
 inmueble; cambiar el combo de destino sin guardar no modifica la asignacion.
 
+Mi personal > Situacion actual es un acceso operativo del menu principal.
+Clasifica el personal no eliminado por tareas activas y habilitacion:
+ocupado con tareas pendientes o en proceso, sin asignar cuando esta habilitado
+pero no tiene tareas activas e inhabilitado cuando no esta habilitado.
+Incluye filtros por nombre, documento y situacion, resumen por estado y una
+tabla responsive. Solo consulta vistas; no crea, actualiza ni elimina personal.
+
+Mi personal > Tareas es un acceso directo del menu principal. Lista tareas
+activas e historicas por filtros de descripcion, personal y estado. Dentro de
+cada fila permite seleccionar otro personal, usar Sin asignar o anular una
+tarea pendiente o en proceso. Las acciones requieren confirmacion y escriben
+mediante vw_gestalo_personal_tarea con revalidacion transaccional.
+Los filtros incluyen descripcion, personal, estado y un rango de fechas
+inclusive sobre fechaYHora.
+
+Mi personal > Vacaciones es un acceso directo del menu principal para solicitar,
+aprobar, rechazar, anular y consultar periodos. Valida fechas, solapamientos,
+empresa y personal mediante vw_gestalo_personal_vacaciones.
+Los filtros incluyen personal/motivo, estado y un rango que muestra periodos
+que intersectan las fechas indicadas.
+
+Mi personal > Turnos permite crear, actualizar y anular turnos con entrada,
+salida, personal, alojamiento opcional y descripcion. Valida el intervalo,
+el solapamiento activo y la empresa mediante vw_gestalo_personal_turnos.
+La situacion actual usa turnos vigentes para identificar En turno y conserva
+Ausente como prioridad de vacaciones aprobadas.
+
+Mi personal > Historial ofrece pestañas Personal, Tareas, Vacaciones y Turnos,
+filtros por texto y fechas y una lectura cronologica de logs_gestalo. No
+realiza escrituras ni permite exportar o cambiar registros.
+
 Configuracion > Mi personal abre directamente el listado de la empresa, con
 filtros por nombre, documento y estado (habilitado, inhabilitado o eliminado)
-y boton Crear personal. Al seleccionar una fila se ofrecen Habilitar o
+y boton Crear personal. El listado muestra resumenes de los tres estados,
+etiquetas de estado y una tabla adaptada a pantallas estrechas. Al seleccionar
+una fila se ofrecen Habilitar o
 Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
 para los eliminados solo se ofrece Restaurar. La restauracion conserva el
 estado de habilitacion y las asignaciones actuales: no recupera tareas
@@ -340,25 +410,33 @@ numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
 correo y direccion son opcionales. Reutiliza los selectores y validaciones de
 documento y nacionalidad de huespedes, y guarda las etiquetas completas.
 Requiere personal.tipoDocumento VARCHAR(60) y nacionalidad VARCHAR(50).
+El formulario presenta bloques para datos basicos, documento y datos
+adicionales, marca los campos obligatorios y ofrece cancelar con regreso al
+listado.
 Solicita confirmacion previa y escribe mediante vw_gestalo_personal en una
 transaccion, previa validacion de la empresa y CSRF. Cancelar no guarda.
 Habilitar/Inhabilitar lista el personal no eliminado de la empresa, incluidos
 los inhabilitados, con filtros por nombre y numero de documento. Cada accion
 requiere confirmacion y cambia solo habilitado mediante la vista, con CSRF,
 bloqueo y comprobacion transaccional del nombre, documento y estado confirmados.
+La pagina usa filtros visibles, etiquetas de estado y acciones claras sin
+modificar los datos personales.
 Cancelar no modifica datos. Crear usa el valor inicial habilitado de la base.
 Actualizar datos permite seleccionar personal no eliminado, incluso
 inhabilitado, y editar sus datos personales sin modificar habilitado. Usa los
 mismos controles y validaciones de Crear, y permite conservar valores antiguos
 de documento o nacionalidad solo en el mismo registro. Guardar compara los
 datos anteriores y nuevos en la confirmacion y vuelve a comprobarlos bajo
-bloqueo antes de escribir. Cancelar conserva los datos introducidos.
+bloqueo antes de escribir. La pagina organiza seleccion, datos basicos,
+documento y datos adicionales, y ofrece cancelar con regreso al listado.
 Eliminar lista personal no eliminado y permite filtrar por nombre y documento.
 Si tiene tareas no eliminadas pendientes o en proceso, un popup muestra cada
 tarea con su combo a la derecha y una opcion Sin asignar (NULL). Incluye
 destinos habilitados e inhabilitados de la misma empresa, con su estado en
 verde o rojo y mayusculas. Un combo general cambia todos los individuales y
 muestra Personalizado cuando difieren; sin JavaScript se usan los individuales.
+El popup agrupa las tareas en una lista clara, ofrece el destino comun en
+primer lugar y adapta los controles a pantallas estrechas.
 La confirmacion muestra cada destino y advierte que los destinos inhabilitados
 se habilitaran. Cancelar cualquiera de los pasos no escribe.
 Tras confirmar, se revalidan los datos y tareas bajo bloqueo y se habilitan
@@ -463,26 +541,28 @@ Configuracion > Mis estancias abre las pestanas Todas, Actuales y Anteriores.
 El listado explica las vistas y sus acciones, incluidas las consecuencias de
 confirmar, cancelar o anular y la posibilidad de ejecutar acciones sin un
 dialogo adicional cuando las confirmaciones estan desactivadas.
-Todas muestra todas las estancias de la empresa y permite filtrar por huesped, alojamiento,
-estado e ingreso en la zona del inmueble. Al seleccionar una fila se abre un
-dialogo con Modificar, Confirmar, Anular o Cancelar reserva segun el estado y
-las fechas. Modificar esta disponible para reservas, estancias en curso o
+Todas muestra todas las estancias de la empresa y permite filtrar por huesped,
+alojamiento, inmueble, estado e ingreso en la zona del inmueble. Los filtros se envian al
+servidor y abarcan todos los resultados de la vista; se muestran hasta 25 filas
+por pagina. La paginacion conserva empresa, embed, vista y filtros.
+Cada fila ofrece las acciones aplicables en un desplegable nativo que funciona
+sin JavaScript. Modificar esta disponible para reservas, estancias en curso o
 finalizadas; las canceladas y anuladas no admiten acciones. Cancelar abre la
 revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
 revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
-permiten volver al listado conservando empresa y embed.
+permiten volver al listado conservando empresa, embed, vista, filtros y pagina.
 Actuales muestra solo estancias en estado en curso cuya entrada confirmada
 no es posterior al instante actual y cuya salida confirmada es posterior;
 se excluyen entradas futuras y salidas alcanzadas. Las fechas incompletas o
 invalidas de una estancia en curso producen un aviso en esa pestana.
 Anteriores lista las estancias cuya salida real ya paso, o cuya
 salida prevista ya paso si no hay salida real; las que no tienen salida se
-contabilizan aparte. Permite filtrar por huesped, alojamiento, estado e ingreso
-local. Al seleccionar una fila se abre un dialogo con las acciones aplicables:
+contabilizan aparte. Los filtros se aplican en el servidor a todos los
+resultados. Las acciones aplicables se muestran en el desplegable nativo:
 Modificar, Confirmar para reservas y Anular para estancias en curso o
 finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
-Las pestanas comparten filtros y acciones, funcionan sin JavaScript y
-conservan empresa y embed; con JavaScript cambian sin recargar la pagina.
+Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
+lo que funcionan sin JavaScript; conservan empresa y embed.
 El acceso anterior Anteriores abre la misma pagina en esa pestana.
 Confirmar tambien se puede abrir desde Estancias, debajo de Listar.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
@@ -546,3 +626,75 @@ Solo cambia eliminado a 1: conserva el inmueble, otros alojamientos y registros
 relacionados. No hay traslado ni eliminacion conjunta de inmuebles en este
 acceso. Aceptar redirige con 303 al listado y muestra un aviso una sola vez;
 Cancelar conserva la ficha sin cambios.
+
+Configuracion > Inventario > Categorias abre el catalogo de categorias de
+articulos de la empresa. El listado filtra por nombre y estado, muestra el
+tipo (consumible o duradero), la cantidad de articulos asociados y permite
+crear, editar o habilitar/inhabilitar cada categoria. Crear exige un nombre
+de hasta 100 caracteres, unico dentro de la empresa, y el tipo de articulo.
+Actualizar permite cambiar el nombre; el tipo tambien puede cambiar mientras
+no haya articulos asociados. Cuando existen articulos, el tipo queda bloqueado
+para conservar su clasificacion. Inhabilitar no elimina la categoria ni sus
+articulos asociados; los futuros formularios de articulos no deben ofrecer
+categorias inhabilitadas.
+Nucleo/util/inventario.php contiene la logica del acceso. Las consultas y
+escrituras usan las vistas; las escrituras bloquean la empresa en transaccion,
+revalidan los valores confirmados, validan CSRF y muestran confirmacion segun
+la preferencia de la empresa. vw_gestalo_categoria_articulos solo se usa para
+consultar el conteo por categoria. Las futuras operaciones que asocien
+articulos tambien deben bloquear la empresa para serializarse con el cambio
+de tipo de categoria. No hay eliminacion fisica ni logica porque
+el esquema oficial no define esa columna y los articulos la referencian.
+La instalacion debe incluir ambas vistas en interfaces.sql y en el SQL de
+referencia oficial, y conceder a la cuenta de aplicacion INSERT/UPDATE/SELECT
+solo sobre vw_gestalo_categorias y SELECT sobre vw_gestalo_categoria_articulos.
+
+Configuracion > Inventario > Articulos abre el catalogo de articulos de la
+empresa. El listado permite filtrar por nombre, categoria y estado; muestra
+la clasificacion que hereda de la categoria, si requiere vencimiento y los
+articulos asociados aunque esten inhabilitados. Crear exige categoria
+habilitada y nombre de hasta 150 caracteres; descripcion es opcional, de hasta
+1000 caracteres. Requiere fecha de vencimiento es una casilla independiente
+de la clasificacion Consumible/Duradero, que se define en la categoria.
+Actualizar permite cambiar categoria, nombre, descripcion y requisito de
+vencimiento, sin cambiar el estado del articulo. Solo se puede asignar una
+categoria habilitada; si la categoria actual fue inhabilitada, se puede
+conservar para editar los demas datos, pero no asignarla a otro articulo.
+Habilitar/inhabilitar solo cambia el estado del articulo y conserva sus datos
+relacionados. No hay eliminacion fisica ni logica en el esquema.
+Nucleo/util/inventario.php centraliza validacion y consultas. Las operaciones
+validan empresa y CSRF, usan vw_gestalo_articulos y bloquean la empresa y las
+categorias relevantes en transacciones; las confirmaciones siguen la
+preferencia de la empresa. La base instalada requiere vw_gestalo_articulos en
+interfaces.sql y en el SQL de referencia oficial, con permisos SELECT, INSERT
+y UPDATE para la cuenta de aplicacion. No se registra costo, stock ni compra
+desde este catalogo.
+
+Configuracion > Inventario > Almacenes administra las ubicaciones de
+almacenamiento de la empresa. El listado permite buscar por nombre o direccion
+y filtrar por estado. Crear exige un nombre de hasta 100 caracteres; la
+direccion es opcional y admite hasta 255. Actualizar solo cambia esos datos.
+Habilitar/inhabilitar cambia la disponibilidad, pero conserva el almacen y
+sus referencias en compras, unidades y movimientos. No existe eliminacion
+fisica ni logica en el esquema, y el nombre no tiene una restriccion de
+unicidad. Nucleo/util/inventario.php centraliza validacion y consultas; todas
+las lecturas y escrituras usan vw_gestalo_almacenes, filtran por empresa y
+bloquean la empresa en transacciones. La instalacion requiere reflejar la
+vista en interfaces.sql y en el SQL de referencia oficial, y conceder a la
+cuenta de aplicacion SELECT, INSERT y UPDATE sobre la vista. Este acceso
+administra el catalogo, no unidades ni existencias.
+
+Configuracion > Inventario > Proveedores administra los contactos que
+abastecen a la empresa. El listado permite buscar por nombre, identificacion
+fiscal, correo o telefono, y filtrar por estado. Crear exige un nombre de
+hasta 150 caracteres; identificacion fiscal (40), correo (254) y telefono
+(30) son opcionales. Si se ingresa correo, se valida su formato. Actualizar
+edita esos datos y habilitar/inhabilitar cambia la disponibilidad, sin
+eliminar al proveedor ni las compras que ya lo referencian. El esquema no
+define eliminacion fisica/logica ni unicidad para el nombre. Nucleo/util/
+inventario.php centraliza validacion y consultas; todas usan la vista
+vw_gestalo_proveedores, filtran por empresa y bloquean la empresa en las
+escrituras. La instalacion requiere reflejar la vista en interfaces.sql y en
+el SQL oficial, con permisos SELECT, INSERT y UPDATE para la cuenta de
+aplicacion. Este acceso solo administra el catalogo; las compras se registran
+en Inventario > Compras y recepcion.

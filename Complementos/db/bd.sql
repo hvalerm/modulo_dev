@@ -112,6 +112,50 @@ CREATE TABLE personal_tarea (
         REFERENCES alojamientos (idEmpresa, idAlojamiento) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE personal_vacaciones (
+    idVacacion INT NOT NULL AUTO_INCREMENT,
+    idEmpresa INT NOT NULL,
+    idPersonal INT NOT NULL,
+    fechaInicio DATE NOT NULL,
+    fechaFin DATE NOT NULL,
+    motivo VARCHAR(500) NULL,
+    estado ENUM('pendiente', 'aprobada', 'rechazada', 'anulada', 'finalizada') NOT NULL DEFAULT 'pendiente',
+    comentarioRevision VARCHAR(500) NULL,
+    fechaRevision DATETIME(6) NULL,
+    eliminado BOOLEAN NOT NULL DEFAULT 0,
+    fechaEliminacion DATETIME(6) NULL,
+    PRIMARY KEY (idVacacion),
+    KEY idx_personal_vacaciones_personal_fecha (idEmpresa, idPersonal, fechaInicio, fechaFin),
+    KEY idx_personal_vacaciones_purga (eliminado, fechaEliminacion),
+    UNIQUE KEY uq_personal_vacaciones_empresa_id (idEmpresa, idVacacion),
+    CONSTRAINT chk_personal_vacaciones_fechas CHECK (fechaFin >= fechaInicio),
+    CONSTRAINT fk_personal_vacaciones_personal FOREIGN KEY (idEmpresa, idPersonal)
+        REFERENCES personal (idEmpresa, idPersonal) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE personal_turnos (
+    idTurno INT NOT NULL AUTO_INCREMENT,
+    idEmpresa INT NOT NULL,
+    idPersonal INT NOT NULL,
+    idAlojamiento INT NULL,
+    inicio DATETIME(6) NOT NULL,
+    fin DATETIME(6) NOT NULL,
+    descripcion VARCHAR(255) NULL,
+    estado ENUM('pendiente', 'en curso', 'completado', 'anulado') NOT NULL DEFAULT 'pendiente',
+    eliminado BOOLEAN NOT NULL DEFAULT 0,
+    fechaEliminacion DATETIME(6) NULL,
+    PRIMARY KEY (idTurno),
+    KEY idx_personal_turnos_personal_fecha (idEmpresa, idPersonal, inicio, fin),
+    KEY idx_personal_turnos_alojamiento_fecha (idEmpresa, idAlojamiento, inicio, fin),
+    KEY idx_personal_turnos_purga (eliminado, fechaEliminacion),
+    UNIQUE KEY uq_personal_turnos_empresa_id (idEmpresa, idTurno),
+    CONSTRAINT chk_personal_turnos_fechas CHECK (fin > inicio),
+    CONSTRAINT fk_personal_turnos_personal FOREIGN KEY (idEmpresa, idPersonal)
+        REFERENCES personal (idEmpresa, idPersonal) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_personal_turnos_alojamiento FOREIGN KEY (idEmpresa, idAlojamiento)
+        REFERENCES alojamientos (idEmpresa, idAlojamiento) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE plataformas (
     idPlataforma INT NOT NULL AUTO_INCREMENT,
     nombrePlataforma VARCHAR(50) NOT NULL,

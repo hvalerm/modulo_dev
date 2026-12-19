@@ -169,6 +169,7 @@
             : fin === null
                 ? 'Fecha seleccionada: ' + fechaLegible(inicio) + '. Selecciona la otra fecha.'
                 : 'Check-in: ' + fechaLegible(inicio) + ' · Check-out: ' + fechaLegible(fin);
+        calendario.dispatchEvent(new Event('seleccion-actualizada'));
     }
 
     anterior.addEventListener('click', function () {

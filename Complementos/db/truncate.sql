@@ -6,6 +6,8 @@
 SET @gestalo_foreign_key_checks = @@SESSION.FOREIGN_KEY_CHECKS;
 SET SESSION FOREIGN_KEY_CHECKS = 0;
 
+TRUNCATE TABLE personal_turnos;
+TRUNCATE TABLE personal_vacaciones;
 TRUNCATE TABLE personal_tarea;
 TRUNCATE TABLE empresas_plataformas;
 TRUNCATE TABLE estancias_acompanantes;

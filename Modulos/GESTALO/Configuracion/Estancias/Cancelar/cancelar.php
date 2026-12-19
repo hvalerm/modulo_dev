@@ -23,6 +23,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
+$parametrosRegreso = gestaloParametrosRetornoListadoEstancias($_GET, $idEmpresa);
 $confirmacion = gestaloLeerDecision('estancias_cancelar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_estancia_cancelada'][$idEmpresa] ?? '';
@@ -80,11 +81,7 @@ try {
         }
         gestaloCancelarReserva($pdo, $idEmpresa, $idConfirmado, $confirmacion['datos'], $confirmacion['antes']);
         $_SESSION['gestalo_estancia_cancelada'][$idEmpresa] = 'La reserva se canceló correctamente.';
-        $parametros = ['empresa' => $idEmpresa];
-        if (($_GET['embed'] ?? null) === '1') {
-            $parametros['embed'] = '1';
-        }
-        header('Location: cancelar.php?' . http_build_query($parametros), true, 303);
+        header('Location: cancelar.php?' . http_build_query($parametrosRegreso), true, 303);
         exit;
     }
 } catch (InvalidArgumentException | DomainException $e) {
@@ -137,7 +134,7 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Cancelar</p>
     <h1>Cancelar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -172,7 +169,7 @@ if ($error !== '') {
                         <td><?= $h($entradaLocal) ?></td>
                         <td><?= $h($salidaLocal) ?></td>
                         <td>
-                            <form method="post" action="cancelar.php<?= ($_GET['embed'] ?? null) === '1' ? '?empresa=' . $idEmpresa . '&embed=1' : '?empresa=' . $idEmpresa ?>">
+                            <form method="post" action="cancelar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
                                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                                 <input type="hidden" name="idEstancia" value="<?= (int) $reserva['idEstancia'] ?>">

@@ -22,6 +22,10 @@ $confirmacion = gestaloLeerDecision('personal_eliminar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_personal_eliminado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_personal_eliminado'][$idEmpresa]);
+$parametrosNavegacion = ['empresa' => $idEmpresa];
+if (($_GET['embed'] ?? null) === '1') {
+    $parametrosNavegacion['embed'] = '1';
+}
 $filtros = [];
 foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
     $valor = $_GET[$campo] ?? '';
@@ -160,12 +164,15 @@ if ($error !== '') {
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
-        main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
-        .contexto-empresa { margin: 18px 0; padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; color: #123f57; font-weight: 600; }
+        body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
+        .migas { margin: 0 0 8px; color: #587080; }
+        h1 { margin: 0; }
+        .contexto-empresa { margin: 12px 0 20px; padding: 14px 16px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; color: #123f57; }
         .contexto-empresa strong { font-size: 1.2em; }
         .filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
         label { font-weight: 600; } input { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        input:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         button { padding: 11px 16px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .eliminar { background: #b52b2b; } .tabla-contenedor { margin-top: 18px; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; } th, td { padding: 10px; border-bottom: 1px solid #dce4e8; text-align: left; }
@@ -175,9 +182,10 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null || $seleccion !== null ? ' inert' : '' ?>>
+    <p class="migas"><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">GESTALO › Configuración › Mi personal</a></p>
     <h1>Eliminar personal</h1>
     <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver al personal</a></p><?php endif; ?>
-    <p class="contexto-empresa">Eliminando personal de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <p class="contexto-empresa">Eliminación lógica del personal de <strong><?= $h($empresa['nombre_empresa']) ?></strong>. Las tareas activas pueden reasignarse antes de confirmar.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">

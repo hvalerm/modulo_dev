@@ -169,7 +169,7 @@ session_write_close();
                     <select id="idHuesped" name="idHuesped" required>
                         <option value="">Selecciona un huésped</option>
                         <?php foreach ($huespedes as $huesped): ?>
-                            <option value="<?= $h($huesped['idHuesped']) ?>" data-vetado="<?= $h((int) $huesped['vetado']) ?>" <?= $datos['idHuesped'] === (string) $huesped['idHuesped'] ? 'selected' : '' ?>><?= $h($huesped['nombres'] . ' ' . $huesped['apellidos'] . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento'] . ((int) $huesped['vetado'] === 1 ? ' — VETADO' : '')) ?></option>
+                            <option value="<?= $h($huesped['idHuesped']) ?>" data-nombre="<?= $h(trim($huesped['nombres'] . ' ' . $huesped['apellidos'])) ?>" data-vetado="<?= $h((int) $huesped['vetado']) ?>" <?= $datos['idHuesped'] === (string) $huesped['idHuesped'] ? 'selected' : '' ?>><?= $h($huesped['nombres'] . ' ' . $huesped['apellidos'] . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento'] . ((int) $huesped['vetado'] === 1 ? ' — VETADO' : '')) ?></option>
                         <?php endforeach; ?>
                     </select>
                     <input type="hidden" id="estadoVetado" name="estadoVetado" value="<?= $h($datos['estadoVetado']) ?>">
@@ -184,6 +184,21 @@ session_write_close();
                     <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
                     <label>Dirección<textarea name="direccion" maxlength="255"><?= $h($datos['direccion']) ?></textarea></label>
                 </div>
+                <section class="revision-reserva" aria-labelledby="tituloRevisionReserva">
+                    <h3 id="tituloRevisionReserva">Revisa la reserva antes de guardar</h3>
+                    <dl>
+                        <div><dt>Alojamiento</dt><dd><?= $h($alojamiento['nombreAlojamiento']) ?></dd></div>
+                        <div><dt>Entrada y salida previstas</dt><dd id="resumenFechas">Selecciona las fechas en el calendario.</dd></div>
+                        <div><dt>Huésped titular</dt><dd id="resumenHuesped">Selecciona un huésped o completa los datos del nuevo.</dd></div>
+                        <div><dt>Precio por noche</dt><dd id="resumenPrecio"><?= $h($alojamiento['tipoMoneda'] . ' ' . $precioVisual) ?></dd></div>
+                        <div><dt>Noches y total estimado</dt><dd id="resumenTotal">Selecciona las fechas para calcular el total.</dd></div>
+                        <div><dt>Aplicación del precio</dt><dd id="resumenAplicacion">Precio actual del alojamiento; no cambia reservas existentes.</dd></div>
+                    </dl>
+                    <p class="nota">El total estimado se calcula con el precio por noche y las noches de estancia. No incluye impuestos ni cargos adicionales; GESTALO aún no calcula el IGV.</p>
+                    <p id="resumenAdvertencia" class="aviso error advertencia-vetado" role="alert" hidden>Este huésped está marcado como vetado. Revisa antes de continuar.</p>
+                    <p>Al continuar, GESTALO volverá a comprobar disponibilidad y precio. Si las confirmaciones de la empresa están activadas, podrás revisar los datos verificados antes de guardar.</p>
+                    <p id="anuncioResumen" class="solo-lectores" role="status" aria-live="polite" aria-atomic="true"></p>
+                </section>
                 <button type="submit" class="guardar-reserva">Guardar reserva</button>
             </form>
             <dialog id="dialogoPrecio" aria-labelledby="tituloPrecio">

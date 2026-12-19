@@ -1,0 +1,126 @@
+Sesion: 2026-12-18
+Submenu u objetivo: Desarrollo incremental de Configuracion > Mi Personal.
+
+Cambios realizados:
+- No se modifico codigo; se revisaron el README de GESTALO, el README de
+  Configuracion, el contrato de estructura de Personal y las pruebas existentes.
+- Se confirmo que Crear, Habilitar/Inhabilitar, Actualizar y Eliminar ya tienen
+  implementacion y pruebas iniciales.
+- Se identificaron pendientes conocidos: validacion MySQL aislada, integracion
+  en el anfitrion y correccion de triggers de auditoria que siguen refiriendo
+  paisEmisorDocumento.
+- Se aclaro que el alcance se refiere a la ubicacion y propuesta de Personal
+  dentro del menu principal y de Configuracion.
+
+Propuesta de desarrollo por etapas:
+1. Cierre y validacion del flujo actual.
+2. Mejora de listado y experiencia de seleccion.
+3. Integracion con asignacion de tareas y reglas operativas.
+4. Calidad: pruebas SQLite/PHP, navegador y MySQL aislado.
+5. Preparacion de despliegue y documentacion.
+
+Decisiones:
+- El usuario desarrollara el alcance poco a poco y indicara el siguiente paso.
+- El resumen quedara en Desarrollo/Personal-desarrollo.txt.
+- En la siguiente etapa no se debe modificar estructura de tablas ni
+  procedimientos sin validar antes el contrato de base de datos.
+- Se eligio la opcion A: separar Operacion y Administracion de Personal.
+- El primer paso sera el submenu de Configuracion. La implementacion concreta
+  y las propuestas detalladas se presentaran en la siguiente consulta.
+
+Estado actual:
+- El menu principal ya contiene "Mi personal" para operacion, con Tareas y
+  Vacaciones; Configuracion ya contiene "Mi Personal" para administracion.
+- Pendiente elegir el modelo final de organizacion entre las propuestas
+  presentadas al usuario.
+- Analisis ampliado solicitado: explicar como opera actualmente "Mi Personal"
+  en Configuracion y proponer un arbol equivalente para cada area operativa.
+- Se solicito expresar el modelo completo por modulos, submenus y accesos,
+  separando claramente los accesos directos de los submenus operativos.
+- Se aclaro que las acciones internas no deben convertirse en submenus:
+  Mis estancias es un acceso directo que contiene acciones dentro de su pagina.
+- Se definio Situacion actual como un resumen operativo del personal:
+  disponibles, ocupados, ausentes, sin asignar y responsables de tareas
+  pendientes o vacaciones vigentes. Debe ser una vista de consulta, no una
+  administracion de datos personales.
+- Revision inicial de Mi Personal completada:
+  existe el flujo Listar/Crear/Habilitar/Actualizar/Eliminar/Restaurar,
+  las vistas se mantienen en transacciones y las pruebas SQLite pasan.
+  El MySQL aislado sigue pendiente por falta de variables GESTALO_TEST_DB_*.
+- Hallazgos para mejora:
+  el listado concentra demasiadas acciones dentro de dialogos sin fallback;
+  varias paginas repiten estructura visual y filtros;
+  las rutas directas ofrecen Habilitar, Actualizar y Eliminar como paginas
+  separadas aunque el acceso principal ya es un listado;
+  conviene consolidar el primer regreso visual en una sola experiencia
+  administrada por el listado, conservando las paginas existentes.
+- Primera mejora aplicada: rediseño del listado de Mi Personal con encabezado,
+  resumen de habilitados/inhabilitados/eliminados, filtros reorganizados,
+  etiquetas de estado, dialogo de acciones y estilos responsive.
+- Validacion: sintaxis PHP correcta, php tests/personal.php correcto,
+  git diff --check correcto. MySQL aislado pendiente de variables.
+- Segunda mejora aplicada: rediseño de Crear personal con bloques didacticos
+  Datos basicos, Documento de identidad y Datos adicionales, ayuda visual,
+  marcado obligatorio y navegación de cancelación hacia el listado.
+- Tercera mejora aplicada: rediseño de Actualizar personal con seleccion
+  separada y bloques Datos basicos, Documento de identidad y Datos adicionales,
+  conservando las validaciones y confirmaciones existentes.
+- Cuarta mejora aplicada: mejora de eliminar y reasignar tareas con popup
+  agrupado, destino comun visible, estados de personal y diseño responsive.
+- Validacion final de esta etapa: sintaxis PHP correcta y php tests/personal.php
+  vuelve a pasar tras conservar los marcadores probados del popup.
+- Quinta mejora aplicada: acciones unificadas en el dialogo de cada fila del
+  listado, con estado actual, titulo de acciones disponibles y operaciones
+  permitidas segun habilitado, inhabilitado o eliminado.
+- Sexta mejora aplicada: rediseño de Habilitar/Inhabilitar con encabezado,
+  contexto empresarial, filtros agrupados, etiquetas de estado y acciones
+  verde/roja, sin cambios en la lógica transaccional.
+- Estado final de Configuracion > Mi Personal:
+  listado, crear, actualizar, habilitar/inhabilitar, eliminar/restaurar y
+  reasignacion tienen experiencia mejorada y pasan las pruebas SQLite/PHP.
+- Preferencia global registrada: reutilizar este nivel de claridad, estados,
+  filtros, confirmaciones, diseño responsive y navegación de regreso en los
+  demas modulos y accesos que se desarrollen.
+- Inicio de Menu principal > Mi Personal:
+  se eligio Situacion actual como primer acceso e Implementar desde cero.
+- Implementacion iniciada: enlace Situacion actual en el submenu, pagina
+  Personal/Situacion/situacion.php y consulta gestaloListarSituacionPersonal
+  sobre vw_gestalo_personal y vw_gestalo_personal_tarea.
+- Estados definidos: ocupado con tareas pendientes/en proceso; sin asignar
+  habilitado sin tareas activas; inhabilitado sin revisar tareas.
+- Validacion: sintaxis PHP de la pagina, consultas y menu correctas;
+  php tests/personal.php pasa incluyendo situacion ocupada/inhabilitada.
+- Inicio de Menu principal > Mi Personal > Tareas:
+  se creo el acceso directo Personal/Tareas/tareas.php y se retiro el submenu
+  previo de Asignar/Anular.
+- Implementadas acciones internas: filtrar tareas, reasignar a personal,
+  dejar Sin asignar y anular tareas pendientes/en proceso; completadas no
+  permiten modificarla.
+- Revision previa de Vacaciones: no existe tabla, vista ni procedimiento
+  relacionado; no se implementara una pantalla ficticia sin modelo de datos.
+- Decision: Vacaciones se disena primero sin escribir codigo.
+- Implementacion de Vacaciones autorizada por el usuario:
+  se agrego personal_vacaciones al SQL oficial de Produccion, a las copias
+  de esquema/interfaz y a una migracion para instalaciones existentes.
+- La tabla, la vista vw_gestalo_personal_vacaciones y cinco triggers de auditoria
+  fueron creados y verificados en la base GESTALO configurada.
+- Implementado Historial con tres pestañas: Personal, Tareas y Vacaciones.
+  Consulta logs_gestalo por empresa y entidad, con filtros por texto y fechas.
+  No realiza escrituras ni modifica datos.
+- Completados los filtros por fechas en Tareas y Vacaciones:
+  Tareas usa rango inclusivo sobre fechaYHora; Vacaciones muestra periodos
+  cuya fechaInicio/fechaFin intersecta el rango.
+- Implementacion de Turnos autorizada por el usuario:
+  se agrego personal_turnos al SQL oficial, interfaces, copias de esquema y
+  migracion. Se aplico en la base GESTALO configurada; tabla=1, vista=1,
+  triggers=5.
+- Se agrego el acceso Personal/Turnos/turnos.php con crear, actualizar y anular,
+  asignacion opcional de alojamiento, filtros y solapamientos.
+- Situacion actual incorpora En turno y Turnos se agrego al Historial.
+- Validacion final: sintaxis PHP correcta y php tests/personal.php pasa con
+  pruebas de crear, actualizar, solapar y anular turnos.
+- Regla global del usuario: antes de cualquier accion sobre una base de datos,
+  consultar explicitamente y esperar aprobacion. No crear, modificar, ejecutar
+  migraciones ni escribir datos sin confirmacion previa.
+- Preparado para continuar con propuestas detalladas de una etapa y su archivo
+  principal, en lugar de implementar todo a la vez.

@@ -206,6 +206,109 @@ $pdo->exec("INSERT INTO vw_gestalo_personal_tarea VALUES
     (2, 1, 1, 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
     (3, 1, 1, 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
     (4, 1, 1, 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
+$pdo->exec('CREATE TABLE vw_gestalo_personal_vacaciones (
+    idVacacion INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
+    fechaInicio TEXT, fechaFin TEXT, motivo TEXT, estado TEXT DEFAULT \'pendiente\',
+    comentarioRevision TEXT, fechaRevision TEXT, eliminado INTEGER DEFAULT 0, fechaEliminacion TEXT)');
+$pdo->exec('CREATE TABLE vw_gestalo_personal_turnos (
+    idTurno INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
+    idAlojamiento INTEGER, inicio TEXT, fin TEXT, descripcion TEXT,
+    estado TEXT DEFAULT \'pendiente\', eliminado INTEGER DEFAULT 0, fechaEliminacion TEXT)');
+$pdo->exec('CREATE TABLE vw_gestalo_alojamientos (
+    idAlojamiento INTEGER PRIMARY KEY, idEmpresa INTEGER, nombreAlojamiento TEXT, eliminado INTEGER DEFAULT 0)');
+$pdo->exec('CREATE TABLE logs_gestalo (
+    idLog INTEGER PRIMARY KEY, idEmpresa INTEGER, entidad TEXT, operacion TEXT,
+    fecha TEXT, datosAnteriores TEXT, datosNuevos TEXT)');
+$pdo->exec("INSERT INTO logs_gestalo VALUES
+    (1, 1, 'personal', 'UPDATE', '2026-12-18 10:00:00.000000',
+     '{\"nombres\":\"Ana\",\"habilitado\":\"1\"}', '{\"nombres\":\"Ana\",\"habilitado\":\"0\"}'),
+    (2, 1, 'personal_tarea', 'UPDATE', '2026-12-18 11:00:00.000000',
+     '{\"idTarea\":\"1\",\"idPersonal\":\"1\"}', '{\"idTarea\":\"1\",\"idPersonal\":\"2\"}'),
+    (3, 1, 'personal_vacaciones', 'INSERT', '2026-12-18 12:00:00.000000',
+     NULL, '{\"idVacacion\":\"1\",\"estado\":\"pendiente\"}')");
+$historialPersonal = gestaloListarHistorialPersonal($pdo, 1, 'personal', 'Ana');
+$historialTareas = gestaloListarHistorialPersonal($pdo, 1, 'tareas', 'Tarea');
+$historialVacaciones = gestaloListarHistorialPersonal($pdo, 1, 'vacaciones', '', '2026-12-18', '2026-12-18');
+comprobarPersonal(count($historialPersonal) === 1
+    && count($historialTareas) === 1
+    && count($historialVacaciones) === 1,
+    'El historial no separa ni filtra correctamente las categorías.');
+$situacionPorId = array_column(gestaloListarSituacionPersonal($pdo, 1), null, 'idPersonal');
+comprobarPersonal((int) $situacionPorId['1']['tareasActivas'] === 2
+    && $situacionPorId['1']['situacion'] === 'ocupado',
+    'Situación actual no cuenta las tareas activas.');
+$idTurno = gestaloCrearTurnoPersonal($pdo, 1, 1, null,
+    '2026-12-20T08:00', '2026-12-20T12:00', 'Recepción');
+comprobarPersonal($idTurno >= 1
+    && count(gestaloListarTurnosPersonal($pdo, 1, 'Recepción')) === 1,
+    'No se crea o lista el turno general.');
+try {
+    gestaloCrearTurnoPersonal($pdo, 1, 1, null,
+        '2026-12-20T11:00', '2026-12-20T13:00', 'Solapado');
+    throw new RuntimeException('Se aceptó un turno solapado.');
+} catch (DomainException $e) {
+    comprobarPersonal(str_contains($e->getMessage(), 'solapa'), 'No se informó el solapamiento de turnos.');
+}
+$turno = gestaloBuscarTurnoPersonal($pdo, 1, $idTurno);
+gestaloActualizarTurnoPersonal($pdo, 1, $idTurno, 1, null,
+    '2026-12-20T08:30', '2026-12-20T12:30', 'Recepción actualizada', $turno);
+comprobarPersonal(str_contains((string) gestaloBuscarTurnoPersonal($pdo, 1, $idTurno)['descripcion'], 'actualizada'),
+    'No se actualizó el turno.');
+$turno = gestaloBuscarTurnoPersonal($pdo, 1, $idTurno);
+gestaloAnularTurnoPersonal($pdo, 1, $idTurno, $turno);
+comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal_turnos WHERE idTurno = ' . $idTurno)->fetchColumn() === 1,
+    'No se anuló lógicamente el turno.');
+$idVacacion = gestaloCrearVacacionPersonal($pdo, 1, 2, '2026-12-20', '2026-12-25', 'Descanso');
+comprobarPersonal((int) $idVacacion >= 1
+    && count(gestaloListarVacacionesPersonal($pdo, 1, '', 'pendiente')) === 1,
+    'No se crea o lista la solicitud de vacaciones.');
+$vacacion = gestaloBuscarVacacionPersonal($pdo, 1, $idVacacion);
+comprobarPersonal($vacacion['estado'] === 'pendiente',
+    'La solicitud de vacaciones no inicia pendiente.');
+gestaloRevisarVacacionPersonal($pdo, 1, $idVacacion, 'aprobada', 'Periodo autorizado', $vacacion);
+$vacacionAprobada = gestaloBuscarVacacionPersonal($pdo, 1, $idVacacion);
+comprobarPersonal($vacacionAprobada['estado'] === 'aprobada',
+    'No se aprobó la solicitud de vacaciones.');
+try {
+    gestaloCrearVacacionPersonal($pdo, 1, 2, '2026-12-23', '2026-12-24', 'Solapada');
+    throw new RuntimeException('Se aceptó una solicitud de vacaciones solapada.');
+} catch (DomainException $e) {
+    comprobarPersonal(str_contains($e->getMessage(), 'solapa'), 'No se informó el solapamiento.');
+}
+gestaloAnularVacacionPersonal($pdo, 1, $idVacacion, $vacacionAprobada);
+comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal_vacaciones WHERE idVacacion = ' . $idVacacion)->fetchColumn() === 1,
+    'No se anuló lógicamente la solicitud de vacaciones.');
+$tareasListado = gestaloListarTareasPersonal($pdo, 1, '', 'pendiente');
+comprobarPersonal(count($tareasListado) === 1 && $tareasListado[0]['idTarea'] === '1',
+    'El listado de tareas no filtra correctamente.');
+comprobarPersonal(count(gestaloListarTareasPersonal($pdo, 1, '', '', '2026-12-11', '2026-12-11')) === 1,
+    'El listado de tareas no filtra correctamente por fechas.');
+comprobarPersonal(count(gestaloListarVacacionesPersonal($pdo, 1, '', '', '2026-12-22', '2026-12-30')) === 1,
+    'El listado de vacaciones no filtra correctamente por solapamiento de fechas.');
+$_POST = ['idTarea' => '1', 'idPersonal' => '2', 'csrf' => $csrf, 'empresa' => '1'];
+$asignacion = gestaloDatosConfirmacion($pdo, 'personal_tarea_asignar', 1, 'Empresa');
+comprobarPersonal($asignacion['titulo'] === 'Asignar tarea'
+    && $asignacion['datos']['idPersonal'] === '2',
+    'No se prepara correctamente la asignación de tareas.');
+gestaloCambiarAsignacionTareaPersonal($pdo, 1, 1, 2, $asignacion['antes']);
+comprobarPersonal((int) $pdo->query('SELECT idPersonal FROM vw_gestalo_personal_tarea WHERE idTarea = 1')->fetchColumn() === 2,
+    'No se cambió la asignación de la tarea.');
+$asignacionActual = gestaloBuscarTareaPersonal($pdo, 1, 1);
+gestaloCambiarAsignacionTareaPersonal($pdo, 1, 1, 1, $asignacionActual);
+$_POST = ['idTarea' => '2', 'csrf' => $csrf, 'empresa' => '1'];
+$anulacion = gestaloDatosConfirmacion($pdo, 'personal_tarea_anular', 1, 'Empresa');
+gestaloAnularTareaPersonal($pdo, 1, 2, $anulacion['antes']);
+comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal_tarea WHERE idTarea = 2')->fetchColumn() === 1,
+    'No se anuló lógicamente la tarea.');
+$pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 0 WHERE idTarea = 2');
+$situacion = gestaloListarSituacionPersonal($pdo, 1);
+$situacionPorId = array_column($situacion, null, 'idPersonal');
+comprobarPersonal((int) $situacionPorId['1']['tareasActivas'] === 2
+    && $situacionPorId['1']['situacion'] === 'ocupado'
+    && $situacionPorId['2']['situacion'] === 'inhabilitado'
+    && count(gestaloListarSituacionPersonal($pdo, 1, 'Luis', 'inhabilitado')) === 1
+    && count(gestaloListarSituacionPersonal($pdo, 1, '', 'sin_asignar')) === 0,
+    'Situación actual no calcula estados o aislamiento correctamente.');
 $asignaciones = ['1' => '2', '2' => ''];
 $preparacion = gestaloPrepararEliminacionPersonal($pdo, 1, 1, $asignaciones);
 comprobarPersonal(count($preparacion['tareas']) === 2 && $preparacion['destinos'][2]['habilitado'] === '0',

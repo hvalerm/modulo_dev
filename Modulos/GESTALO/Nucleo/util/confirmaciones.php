@@ -3,6 +3,8 @@ require_once __DIR__ . '/consultas.php';
 require_once __DIR__ . '/eliminaciones.php';
 require_once __DIR__ . '/plataformas.php';
 require_once __DIR__ . '/reservas.php';
+require_once __DIR__ . '/inventario.php';
+require_once __DIR__ . '/compras.php';
 
 function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, int $idEmpresa): bool
 {
@@ -33,7 +35,7 @@ function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): arra
     if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
         return $rechazar(403, 'Solicitud no válida. Recarga la página e inténtalo de nuevo.');
     }
-    if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'gestalo_token', 'gestalo_decision'])
+    if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'gestalo_token', 'gestalo_decision', 'accion'])
         || !in_array($_POST['gestalo_decision'] ?? null, ['aceptar', 'cancelar'], true)
         || !is_string($_POST['gestalo_token'] ?? null)
         || !preg_match('/\A[a-f0-9]{64}\z/', $_POST['gestalo_token'])) {
@@ -403,6 +405,226 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return ['datos' => ['idPersonal' => (string) $id, 'asignaciones' => $preparacion['asignaciones']],
                 'antes' => $preparacion, 'titulo' => 'Eliminar personal',
                 'detalles' => $detalles, 'sinCambios' => false];
+        case 'personal_tarea_asignar':
+            $idTarea = $entero('idTarea');
+            $tarea = gestaloBuscarTareaPersonal($pdo, $idEmpresa, $idTarea);
+            if ($tarea === null || (int) $tarea['eliminado'] === 1 || $tarea['estado'] === 'completada') {
+                throw new DomainException('La tarea no existe, fue anulada o ya está completada.');
+            }
+            $valorPersonal = $_POST['idPersonal'] ?? '';
+            $idPersonal = null;
+            $nombrePersonal = 'Sin asignar';
+            if (!is_string($valorPersonal)) {
+                throw new InvalidArgumentException('La asignación de la tarea no es válida.');
+            }
+            if ($valorPersonal !== '') {
+                $idPersonal = filter_var($valorPersonal, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($idPersonal === false) {
+                    throw new InvalidArgumentException('El personal seleccionado no es válido.');
+                }
+                $personal = gestaloBuscarPersonal($pdo, $idEmpresa, (int) $idPersonal);
+                if ($personal === null) {
+                    throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
+                }
+                $nombrePersonal = trim($personal['nombres'] . ' ' . $personal['apellidos'])
+                    . ' — ' . $personal['tipoDocumento'] . ' ' . $personal['numeroDocumento'];
+            }
+            $anterior = $tarea['idPersonal'] === null
+                ? 'Sin asignar' : 'Personal actual identificado por la asignación';
+            return [
+                'datos' => ['idTarea' => (string) $idTarea, 'idPersonal' => $idPersonal === null ? '' : (string) $idPersonal],
+                'antes' => $tarea,
+                'titulo' => 'Asignar tarea',
+                'sinCambios' => (string) ($tarea['idPersonal'] ?? '') === ($idPersonal === null ? '' : (string) $idPersonal),
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Tarea', 'nuevo' => $tarea['descripcion']],
+                    ['etiqueta' => 'Fecha y hora', 'nuevo' => $tarea['fechaYHora']],
+                    ['etiqueta' => 'Asignación', 'anterior' => $anterior, 'nuevo' => $nombrePersonal],
+                ],
+            ];
+        case 'personal_tarea_anular':
+            $idTarea = $entero('idTarea');
+            $tarea = gestaloBuscarTareaPersonal($pdo, $idEmpresa, $idTarea);
+            if ($tarea === null || (int) $tarea['eliminado'] === 1 || $tarea['estado'] === 'completada') {
+                throw new DomainException('La tarea no existe, ya fue anulada o ya está completada.');
+            }
+            return [
+                'datos' => ['idTarea' => (string) $idTarea],
+                'antes' => $tarea,
+                'titulo' => 'Anular tarea',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Tarea', 'nuevo' => $tarea['descripcion']],
+                    ['etiqueta' => 'Fecha y hora', 'nuevo' => $tarea['fechaYHora']],
+                    ['etiqueta' => 'Estado', 'nuevo' => 'Anulada; se conserva el registro y deja de aparecer como activa.'],
+                ],
+            ];
+        case 'personal_vacaciones_crear':
+            $idPersonal = $entero('idPersonal');
+            $fechaInicio = $_POST['fechaInicio'] ?? null;
+            $fechaFin = $_POST['fechaFin'] ?? null;
+            $motivo = $_POST['motivo'] ?? null;
+            if (!is_string($fechaInicio) || !is_string($fechaFin)
+                || !is_string($motivo) || mb_strlen($motivo, 'UTF-8') > 500) {
+                throw new InvalidArgumentException('Los datos de vacaciones no son válidos.');
+            }
+            gestaloValidarIntervaloVacaciones($pdo, $idEmpresa, $idPersonal, $fechaInicio, $fechaFin);
+            $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal);
+            if ($personal === null) {
+                throw new DomainException('El personal no existe, fue eliminado o no pertenece a esta empresa.');
+            }
+            $datos = [
+                'idPersonal' => (string) $idPersonal,
+                'fechaInicio' => $fechaInicio,
+                'fechaFin' => $fechaFin,
+                'motivo' => $motivo,
+            ];
+            return [
+                'datos' => $datos,
+                'antes' => null,
+                'accion' => 'personal_vacaciones_crear',
+                'titulo' => 'Solicitar vacaciones',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Personal', 'nuevo' => trim($personal['nombres'] . ' ' . $personal['apellidos'])
+                        . ' — ' . $personal['tipoDocumento'] . ' ' . $personal['numeroDocumento']],
+                    ['etiqueta' => 'Periodo', 'nuevo' => $fechaInicio . ' al ' . $fechaFin],
+                    ['etiqueta' => 'Motivo', 'nuevo' => $motivo !== '' ? $motivo : 'Sin motivo'],
+                    ['etiqueta' => 'Estado', 'nuevo' => 'Pendiente de aprobación'],
+                ],
+            ];
+        case 'personal_vacaciones_revisar':
+            $idVacacion = $entero('idVacacion');
+            $estado = $_POST['estado'] ?? null;
+            $comentario = $_POST['comentarioRevision'] ?? null;
+            if (!in_array($estado, ['aprobada', 'rechazada', 'anulada'], true)
+                || !is_string($comentario) || mb_strlen($comentario, 'UTF-8') > 500) {
+                throw new InvalidArgumentException('La decisión de vacaciones no es válida.');
+            }
+            $vacacion = gestaloBuscarVacacionPersonal($pdo, $idEmpresa, $idVacacion);
+            if ($vacacion === null || (int) $vacacion['eliminado'] === 1 || $vacacion['estado'] !== 'pendiente') {
+                throw new DomainException('La solicitud no existe, fue anulada o ya fue revisada.');
+            }
+            $personal = gestaloBuscarPersonal($pdo, $idEmpresa, (int) $vacacion['idPersonal']);
+            return [
+                'datos' => ['idVacacion' => (string) $idVacacion, 'estado' => $estado, 'comentarioRevision' => $comentario],
+                'antes' => $vacacion,
+                'accion' => 'personal_vacaciones_revisar',
+                'titulo' => $estado === 'aprobada' ? 'Aprobar vacaciones'
+                    : ($estado === 'rechazada' ? 'Rechazar vacaciones' : 'Anular vacaciones'),
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Personal', 'nuevo' => $personal === null ? 'Personal no disponible'
+                        : trim($personal['nombres'] . ' ' . $personal['apellidos'])],
+                    ['etiqueta' => 'Periodo', 'nuevo' => $vacacion['fechaInicio'] . ' al ' . $vacacion['fechaFin']],
+                    ['etiqueta' => 'Decisión', 'anterior' => 'Pendiente',
+                        'nuevo' => ucfirst($estado)],
+                    ['etiqueta' => 'Comentario', 'nuevo' => $comentario !== '' ? $comentario : 'Sin comentario'],
+                ],
+            ];
+        case 'personal_vacaciones_anular':
+            $idVacacion = $entero('idVacacion');
+            $vacacion = gestaloBuscarVacacionPersonal($pdo, $idEmpresa, $idVacacion);
+            if ($vacacion === null || (int) $vacacion['eliminado'] === 1
+                || in_array($vacacion['estado'], ['rechazada', 'anulada', 'finalizada'], true)) {
+                throw new DomainException('La solicitud no existe o ya no puede anularse.');
+            }
+            return [
+                'datos' => ['idVacacion' => (string) $idVacacion],
+                'antes' => $vacacion,
+                'accion' => 'personal_vacaciones_anular',
+                'titulo' => 'Anular vacaciones',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Periodo', 'nuevo' => $vacacion['fechaInicio'] . ' al ' . $vacacion['fechaFin']],
+                    ['etiqueta' => 'Estado', 'nuevo' => 'Anulada; se conserva el registro.'],
+                ],
+            ];
+        case 'personal_turno_crear':
+        case 'personal_turno_actualizar':
+            $idPersonal = $entero('idPersonal');
+            $idAlojamiento = $_POST['idAlojamiento'] ?? '';
+            $idAlojamientoInt = null;
+            if (!is_string($idAlojamiento)) {
+                throw new InvalidArgumentException('El alojamiento del turno no es válido.');
+            }
+            if ($idAlojamiento !== '') {
+                $idAlojamientoInt = filter_var($idAlojamiento, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($idAlojamientoInt === false) {
+                    throw new InvalidArgumentException('El alojamiento seleccionado no es válido.');
+                }
+            }
+            $inicio = $_POST['inicio'] ?? null;
+            $fin = $_POST['fin'] ?? null;
+            $descripcion = $_POST['descripcion'] ?? null;
+            if (!is_string($inicio) || !is_string($fin) || !is_string($descripcion)
+                || mb_strlen($descripcion, 'UTF-8') > 255) {
+                throw new InvalidArgumentException('Los datos del turno no son válidos.');
+            }
+            $idTurnoExcluir = $accion === 'personal_turno_actualizar' ? $entero('idTurno') : null;
+            gestaloValidarTurnoPersonal($pdo, $idEmpresa, $idPersonal, $idAlojamientoInt, $inicio, $fin, $idTurnoExcluir);
+            $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal);
+            $nombreAlojamiento = 'General';
+            if ($idAlojamientoInt !== null) {
+                $stmt = $pdo->prepare('SELECT nombreAlojamiento FROM vw_gestalo_alojamientos
+                    WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0');
+                $stmt->execute([$idEmpresa, $idAlojamientoInt]);
+                $nombreAlojamiento = (string) $stmt->fetchColumn();
+            }
+            $datos = [
+                'idPersonal' => (string) $idPersonal,
+                'idAlojamiento' => $idAlojamientoInt === null ? '' : (string) $idAlojamientoInt,
+                'inicio' => $inicio,
+                'fin' => $fin,
+                'descripcion' => $descripcion,
+            ];
+            $antes = null;
+            if ($accion === 'personal_turno_actualizar') {
+                $antes = gestaloBuscarTurnoPersonal($pdo, $idEmpresa, (int) $idTurnoExcluir);
+                if ($antes === null || (int) $antes['eliminado'] === 1
+                    || in_array($antes['estado'], ['completado', 'anulado'], true)) {
+                    throw new DomainException('El turno no existe, fue anulado o ya está completado.');
+                }
+                $datos['idTurno'] = (string) $idTurnoExcluir;
+            }
+            return [
+                'datos' => $datos,
+                'antes' => $antes,
+                'titulo' => $accion === 'personal_turno_crear' ? 'Crear turno' : 'Actualizar turno',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Personal', 'nuevo' => $personal === null ? 'Personal no disponible'
+                        : trim($personal['nombres'] . ' ' . $personal['apellidos'])],
+                    ['etiqueta' => 'Alojamiento', 'nuevo' => $nombreAlojamiento],
+                    ['etiqueta' => 'Entrada', 'nuevo' => $inicio],
+                    ['etiqueta' => 'Salida', 'nuevo' => $fin],
+                    ['etiqueta' => 'Descripción', 'nuevo' => $descripcion !== '' ? $descripcion : 'Sin descripción'],
+                ],
+            ];
+        case 'personal_turno_anular':
+            $idTurno = $entero('idTurno');
+            $turno = gestaloBuscarTurnoPersonal($pdo, $idEmpresa, $idTurno);
+            if ($turno === null || (int) $turno['eliminado'] === 1
+                || in_array($turno['estado'], ['completado', 'anulado'], true)) {
+                throw new DomainException('El turno no existe, fue anulado o ya está completado.');
+            }
+            return [
+                'datos' => ['idTurno' => (string) $idTurno],
+                'antes' => $turno,
+                'titulo' => 'Anular turno',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Periodo', 'nuevo' => $turno['inicio'] . ' al ' . $turno['fin']],
+                    ['etiqueta' => 'Estado', 'nuevo' => 'Anulado; se conserva el registro.'],
+                ],
+            ];
         case 'personal_habilitar':
             $id = $entero('idPersonal');
             $estado = $_POST['habilitado'] ?? null;
@@ -426,6 +648,316 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                         'nuevo' => $estado === '1' ? 'Habilitado' : 'Inhabilitado'],
                 ],
             ];
+        case 'categoria_crear':
+            $datosCategoria = gestaloValidarDatosCategoria(
+                $idEmpresa,
+                $texto('nombreCategoria'),
+                $texto('tipoArticulo')
+            );
+            return [
+                'datos' => $datosCategoria,
+                'antes' => null,
+                'titulo' => 'Crear categoría',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Categoría', 'nuevo' => $datosCategoria['nombreCategoria']],
+                    ['etiqueta' => 'Tipo de artículo', 'nuevo' => gestaloEtiquetaTipoArticulo($datosCategoria['tipoArticulo'])],
+                ],
+            ];
+        case 'categoria_actualizar':
+            $id = $entero('idCategoria');
+            $datosCategoria = gestaloValidarDatosCategoria(
+                $idEmpresa,
+                $texto('nombreCategoria'),
+                $texto('tipoArticulo')
+            );
+            $actual = gestaloBuscarCategoria($pdo, $idEmpresa, $id);
+            if ($actual === null) {
+                throw new DomainException('La categoría no existe o no pertenece a esta empresa.');
+            }
+            if ($actual['tipoArticulo'] !== $datosCategoria['tipoArticulo'] && $actual['cantidadArticulos'] > 0) {
+                throw new DomainException('No se puede cambiar el tipo mientras haya artículos asociados a esta categoría.');
+            }
+            gestaloComprobarNombreCategoria($pdo, $idEmpresa, $datosCategoria['nombreCategoria'], $id);
+            return [
+                'datos' => ['idCategoria' => (string) $id] + $datosCategoria,
+                'antes' => $actual,
+                'titulo' => 'Actualizar categoría',
+                'sinCambios' => $actual['nombreCategoria'] === $datosCategoria['nombreCategoria']
+                    && $actual['tipoArticulo'] === $datosCategoria['tipoArticulo'],
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Nombre', 'anterior' => $actual['nombreCategoria'], 'nuevo' => $datosCategoria['nombreCategoria']],
+                    ['etiqueta' => 'Tipo de artículo', 'anterior' => gestaloEtiquetaTipoArticulo($actual['tipoArticulo']),
+                        'nuevo' => gestaloEtiquetaTipoArticulo($datosCategoria['tipoArticulo'])],
+                ],
+            ];
+        case 'categoria_habilitar':
+            $id = $entero('idCategoria');
+            $estado = $_POST['habilitado'] ?? null;
+            if (!in_array($estado, ['0', '1'], true)) {
+                throw new InvalidArgumentException('El estado de la categoría no es válido.');
+            }
+            $actual = gestaloBuscarCategoria($pdo, $idEmpresa, $id);
+            if ($actual === null) {
+                throw new DomainException('La categoría no existe o no pertenece a esta empresa.');
+            }
+            $detallesCategoria = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                ['etiqueta' => 'Categoría', 'nuevo' => $actual['nombreCategoria']],
+                ['etiqueta' => 'Tipo de artículo', 'nuevo' => gestaloEtiquetaTipoArticulo($actual['tipoArticulo'])],
+                ['etiqueta' => 'Estado', 'anterior' => $actual['habilitado'] === '1' ? 'Habilitada' : 'Inhabilitada',
+                    'nuevo' => $estado === '1' ? 'Habilitada' : 'Inhabilitada'],
+            ];
+            if ($estado === '0' && $actual['cantidadArticulos'] > 0) {
+                $detallesCategoria[] = [
+                    'etiqueta' => 'Artículos asociados',
+                    'nuevo' => $actual['cantidadArticulos'] . ' artículo(s); conservarán esta categoría y no se eliminarán.',
+                ];
+            }
+            return [
+                'datos' => ['idCategoria' => (string) $id, 'habilitado' => $estado],
+                'antes' => $actual,
+                'titulo' => $estado === '1' ? 'Habilitar categoría' : 'Inhabilitar categoría',
+                'sinCambios' => $actual['habilitado'] === $estado,
+                'detalles' => $detallesCategoria,
+            ];
+        case 'articulo_crear':
+            $idCategoria = $entero('idCategoria');
+            $datosArticulo = gestaloValidarDatosArticulo(
+                $idEmpresa,
+                $idCategoria,
+                $texto('nombreArticulo'),
+                $texto('descripcion'),
+                $check('requiereVencimiento')
+            );
+            $categoria = gestaloBuscarCategoria($pdo, $idEmpresa, $idCategoria);
+            if ($categoria === null || $categoria['habilitado'] !== '1') {
+                throw new DomainException('Selecciona una categoría habilitada de esta empresa.');
+            }
+            return [
+                'datos' => $datosArticulo,
+                'antes' => null,
+                'titulo' => 'Crear artículo',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Artículo', 'nuevo' => $datosArticulo['nombreArticulo']],
+                    ['etiqueta' => 'Categoría', 'nuevo' => $categoria['nombreCategoria']],
+                    ['etiqueta' => 'Clasificación', 'nuevo' => gestaloEtiquetaTipoArticulo($categoria['tipoArticulo'])],
+                    ['etiqueta' => 'Descripción', 'nuevo' => $datosArticulo['descripcion'] !== '' ? $datosArticulo['descripcion'] : 'Sin descripción'],
+                    ['etiqueta' => 'Requiere fecha de vencimiento', 'nuevo' => $datosArticulo['requiereVencimiento'] === '1' ? 'Sí' : 'No'],
+                ],
+            ];
+        case 'articulo_actualizar':
+            $idArticulo = $entero('idArticulo');
+            $idCategoria = $entero('idCategoria');
+            $actual = gestaloBuscarArticulo($pdo, $idEmpresa, $idArticulo);
+            if ($actual === null) {
+                throw new DomainException('El artículo no existe o no pertenece a esta empresa.');
+            }
+            $datosArticulo = gestaloValidarDatosArticulo(
+                $idEmpresa,
+                $idCategoria,
+                $texto('nombreArticulo'),
+                $texto('descripcion'),
+                $check('requiereVencimiento')
+            );
+            $categoria = gestaloBuscarCategoria($pdo, $idEmpresa, $idCategoria);
+            if ($categoria === null
+                || ($categoria['habilitado'] !== '1' && (string) $idCategoria !== $actual['idCategoria'])) {
+                throw new DomainException('Selecciona una categoría habilitada de esta empresa o conserva la categoría actual.');
+            }
+            return [
+                'datos' => ['idArticulo' => (string) $idArticulo] + $datosArticulo,
+                'antes' => $actual,
+                'titulo' => 'Actualizar artículo',
+                'sinCambios' => $actual['idCategoria'] === $datosArticulo['idCategoria']
+                    && $actual['nombreArticulo'] === $datosArticulo['nombreArticulo']
+                    && $actual['descripcion'] === $datosArticulo['descripcion']
+                    && $actual['requiereVencimiento'] === $datosArticulo['requiereVencimiento'],
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Nombre', 'anterior' => $actual['nombreArticulo'], 'nuevo' => $datosArticulo['nombreArticulo']],
+                    ['etiqueta' => 'Categoría', 'anterior' => $actual['nombreCategoria'], 'nuevo' => $categoria['nombreCategoria']],
+                    ['etiqueta' => 'Clasificación', 'nuevo' => gestaloEtiquetaTipoArticulo($categoria['tipoArticulo'])],
+                    ['etiqueta' => 'Descripción', 'anterior' => $actual['descripcion'] !== '' ? $actual['descripcion'] : 'Sin descripción',
+                        'nuevo' => $datosArticulo['descripcion'] !== '' ? $datosArticulo['descripcion'] : 'Sin descripción'],
+                    ['etiqueta' => 'Requiere fecha de vencimiento', 'anterior' => $actual['requiereVencimiento'] === '1' ? 'Sí' : 'No',
+                        'nuevo' => $datosArticulo['requiereVencimiento'] === '1' ? 'Sí' : 'No'],
+                ],
+            ];
+        case 'articulo_habilitar':
+            $idArticulo = $entero('idArticulo');
+            $estado = $_POST['habilitado'] ?? null;
+            if (!in_array($estado, ['0', '1'], true)) {
+                throw new InvalidArgumentException('El estado del artículo no es válido.');
+            }
+            $actual = gestaloBuscarArticulo($pdo, $idEmpresa, $idArticulo);
+            if ($actual === null) {
+                throw new DomainException('El artículo no existe o no pertenece a esta empresa.');
+            }
+            $detallesArticulo = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                ['etiqueta' => 'Artículo', 'nuevo' => $actual['nombreArticulo']],
+                ['etiqueta' => 'Categoría', 'nuevo' => $actual['nombreCategoria']],
+                ['etiqueta' => 'Estado', 'anterior' => $actual['habilitado'] === '1' ? 'Habilitado' : 'Inhabilitado',
+                    'nuevo' => $estado === '1' ? 'Habilitado' : 'Inhabilitado'],
+                ['etiqueta' => 'Efecto', 'nuevo' => 'Solo cambia el estado del artículo; los datos e historial relacionados se conservan.'],
+            ];
+            return [
+                'datos' => ['idArticulo' => (string) $idArticulo, 'habilitado' => $estado],
+                'antes' => $actual,
+                'titulo' => $estado === '1' ? 'Habilitar artículo' : 'Inhabilitar artículo',
+                'sinCambios' => $actual['habilitado'] === $estado,
+                'detalles' => $detallesArticulo,
+            ];
+        case 'almacen_crear':
+            $datosAlmacen = gestaloValidarDatosAlmacen(
+                $idEmpresa,
+                $texto('nombreAlmacen'),
+                $texto('direccion')
+            );
+            return [
+                'datos' => $datosAlmacen,
+                'antes' => null,
+                'titulo' => 'Crear almacén',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Almacén', 'nuevo' => $datosAlmacen['nombreAlmacen']],
+                    ['etiqueta' => 'Dirección', 'nuevo' => $datosAlmacen['direccion'] !== '' ? $datosAlmacen['direccion'] : 'Sin dirección registrada'],
+                ],
+            ];
+        case 'almacen_actualizar':
+            $idAlmacen = $entero('idAlmacen');
+            $actual = gestaloBuscarAlmacen($pdo, $idEmpresa, $idAlmacen);
+            if ($actual === null) {
+                throw new DomainException('El almacén no existe o no pertenece a esta empresa.');
+            }
+            $datosAlmacen = gestaloValidarDatosAlmacen(
+                $idEmpresa,
+                $texto('nombreAlmacen'),
+                $texto('direccion')
+            );
+            return [
+                'datos' => ['idAlmacen' => (string) $idAlmacen] + $datosAlmacen,
+                'antes' => $actual,
+                'titulo' => 'Actualizar almacén',
+                'sinCambios' => $actual['nombreAlmacen'] === $datosAlmacen['nombreAlmacen']
+                    && $actual['direccion'] === $datosAlmacen['direccion'],
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Nombre', 'anterior' => $actual['nombreAlmacen'], 'nuevo' => $datosAlmacen['nombreAlmacen']],
+                    ['etiqueta' => 'Dirección', 'anterior' => $actual['direccion'] !== '' ? $actual['direccion'] : 'Sin dirección registrada',
+                        'nuevo' => $datosAlmacen['direccion'] !== '' ? $datosAlmacen['direccion'] : 'Sin dirección registrada'],
+                ],
+            ];
+        case 'almacen_habilitar':
+            $idAlmacen = $entero('idAlmacen');
+            $estado = $_POST['habilitado'] ?? null;
+            if (!in_array($estado, ['0', '1'], true)) {
+                throw new InvalidArgumentException('El estado del almacén no es válido.');
+            }
+            $actual = gestaloBuscarAlmacen($pdo, $idEmpresa, $idAlmacen);
+            if ($actual === null) {
+                throw new DomainException('El almacén no existe o no pertenece a esta empresa.');
+            }
+            return [
+                'datos' => ['idAlmacen' => (string) $idAlmacen, 'habilitado' => $estado],
+                'antes' => $actual,
+                'titulo' => $estado === '1' ? 'Habilitar almacén' : 'Inhabilitar almacén',
+                'sinCambios' => $actual['habilitado'] === $estado,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Almacén', 'nuevo' => $actual['nombreAlmacen']],
+                    ['etiqueta' => 'Dirección', 'nuevo' => $actual['direccion'] !== '' ? $actual['direccion'] : 'Sin dirección registrada'],
+                    ['etiqueta' => 'Estado', 'anterior' => $actual['habilitado'] === '1' ? 'Habilitado' : 'Inhabilitado',
+                        'nuevo' => $estado === '1' ? 'Habilitado' : 'Inhabilitado'],
+                    ['etiqueta' => 'Efecto', 'nuevo' => 'Solo cambia la disponibilidad; no elimina el almacén ni sus referencias existentes.'],
+                ],
+            ];
+        case 'proveedor_crear':
+            $datosProveedor = gestaloValidarDatosProveedor(
+                $idEmpresa,
+                $texto('nombreProveedor'),
+                $texto('identificacionFiscal'),
+                $texto('correo'),
+                $texto('telefono')
+            );
+            return [
+                'datos' => $datosProveedor,
+                'antes' => null,
+                'titulo' => 'Crear proveedor',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Proveedor', 'nuevo' => $datosProveedor['nombreProveedor']],
+                    ['etiqueta' => 'Identificación fiscal', 'nuevo' => $datosProveedor['identificacionFiscal'] !== '' ? $datosProveedor['identificacionFiscal'] : 'Sin dato registrado'],
+                    ['etiqueta' => 'Correo', 'nuevo' => $datosProveedor['correo'] !== '' ? $datosProveedor['correo'] : 'Sin dato registrado'],
+                    ['etiqueta' => 'Teléfono', 'nuevo' => $datosProveedor['telefono'] !== '' ? $datosProveedor['telefono'] : 'Sin dato registrado'],
+                ],
+            ];
+        case 'proveedor_actualizar':
+            $idProveedor = $entero('idProveedor');
+            $actual = gestaloBuscarProveedor($pdo, $idEmpresa, $idProveedor);
+            if ($actual === null) {
+                throw new DomainException('El proveedor no existe o no pertenece a esta empresa.');
+            }
+            $datosProveedor = gestaloValidarDatosProveedor(
+                $idEmpresa,
+                $texto('nombreProveedor'),
+                $texto('identificacionFiscal'),
+                $texto('correo'),
+                $texto('telefono')
+            );
+            return [
+                'datos' => ['idProveedor' => (string) $idProveedor] + $datosProveedor,
+                'antes' => $actual,
+                'titulo' => 'Actualizar proveedor',
+                'sinCambios' => $actual['nombreProveedor'] === $datosProveedor['nombreProveedor']
+                    && $actual['identificacionFiscal'] === $datosProveedor['identificacionFiscal']
+                    && $actual['correo'] === $datosProveedor['correo']
+                    && $actual['telefono'] === $datosProveedor['telefono'],
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Nombre', 'anterior' => $actual['nombreProveedor'], 'nuevo' => $datosProveedor['nombreProveedor']],
+                    ['etiqueta' => 'Identificación fiscal', 'anterior' => $actual['identificacionFiscal'] !== '' ? $actual['identificacionFiscal'] : 'Sin dato registrado',
+                        'nuevo' => $datosProveedor['identificacionFiscal'] !== '' ? $datosProveedor['identificacionFiscal'] : 'Sin dato registrado'],
+                    ['etiqueta' => 'Correo', 'anterior' => $actual['correo'] !== '' ? $actual['correo'] : 'Sin dato registrado',
+                        'nuevo' => $datosProveedor['correo'] !== '' ? $datosProveedor['correo'] : 'Sin dato registrado'],
+                    ['etiqueta' => 'Teléfono', 'anterior' => $actual['telefono'] !== '' ? $actual['telefono'] : 'Sin dato registrado',
+                        'nuevo' => $datosProveedor['telefono'] !== '' ? $datosProveedor['telefono'] : 'Sin dato registrado'],
+                ],
+            ];
+        case 'proveedor_habilitar':
+            $idProveedor = $entero('idProveedor');
+            $estado = $_POST['habilitado'] ?? null;
+            if (!in_array($estado, ['0', '1'], true)) {
+                throw new InvalidArgumentException('El estado del proveedor no es válido.');
+            }
+            $actual = gestaloBuscarProveedor($pdo, $idEmpresa, $idProveedor);
+            if ($actual === null) {
+                throw new DomainException('El proveedor no existe o no pertenece a esta empresa.');
+            }
+            return [
+                'datos' => ['idProveedor' => (string) $idProveedor, 'habilitado' => $estado],
+                'antes' => $actual,
+                'titulo' => $estado === '1' ? 'Habilitar proveedor' : 'Inhabilitar proveedor',
+                'sinCambios' => $actual['habilitado'] === $estado,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Proveedor', 'nuevo' => $actual['nombreProveedor']],
+                    ['etiqueta' => 'Estado', 'anterior' => $actual['habilitado'] === '1' ? 'Habilitado' : 'Inhabilitado',
+                        'nuevo' => $estado === '1' ? 'Habilitado' : 'Inhabilitado'],
+                    ['etiqueta' => 'Efecto', 'nuevo' => 'Solo cambia la disponibilidad; no elimina el proveedor ni las compras que lo referencian.'],
+                ],
+            ];
+        case 'inventario_movimiento':
+            return gestaloPrepararDatosMovimiento($pdo, $idEmpresa, $nombreEmpresa, $_POST);
+        case 'inventario_compra':
+            return gestaloPrepararDatosCompra($pdo, $idEmpresa, $nombreEmpresa, $_POST);
         case 'personal_crear':
         case 'personal_actualizar':
         case 'huesped_crear':
@@ -846,7 +1378,8 @@ function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion,
         $estado['sinCambios'] = $preparada['sinCambios'];
         return true;
     }
-    if (!gestaloConfirmacionesHabilitadas($pdo, $idEmpresa)) {
+    if (empty($preparada['confirmacionObligatoria'])
+        && !gestaloConfirmacionesHabilitadas($pdo, $idEmpresa)) {
         $estado['datos'] = $preparada['datos'];
         $estado['antes'] = $preparada['antes'];
         $estado['detalles'] = $preparada['detalles'];

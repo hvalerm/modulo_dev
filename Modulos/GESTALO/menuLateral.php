@@ -14,8 +14,6 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoAsignar = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 8c0-2.76 3.58-5 8-5 1.27 0 2.47.18 3.53.51A5.5 5.5 0 0 0 17 19v1H4zm15-7v3h3v2h-3v3h-2v-3h-3v-2h3v-3z';
     $iconoAnular = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5 11H7v-2h10z';
     $iconoVacaciones = GESTALO_ICONO_CALENDARIO;
-    $iconoEntrada = 'M3 4h18v16H3zm8 0v6H7l5 6 5-6h-4V4z';
-    $iconoSalida = 'M3 4h18v16H3zm8 13v-6H7l5-6 5 6h-4v6z';
     $iconoEstado = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 14-4-4 1.4-1.4L11 14.2l5.6-5.6L18 10z';
     $iconoCrear = 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-6 12v4h-2v-4H7v-2h4V9h2v4h4v2z';
     $iconoHabilitar = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 14-4-4 1.4-1.4L11 14.2l5.6-5.6L18 10z';
@@ -27,8 +25,9 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoCancelar = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5.6 13.6L16.2 17 12 12.8 7.8 17l-1.4-1.4 4.2-4.2-4.2-4.2L7.8 5.8 12 10l4.2-4.2 1.4 1.4-4.2 4.2z';
     $iconoPreferencias = 'M4 4h16v2H4zm0 7h16v2H4zm0 7h16v2H4zM7 2v6H5V2zm8 7v6h-2V9zm-6 7v6H7v-6z';
     $iconoCategoriaCrear = 'M3 5h11l7 7-9 9-9-9zm4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 3v2h2v2h2v-2h-2v-2z';
-    $iconoCategoriaEditar = 'M3 5h11l7 7-9 9-9-9zm4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 7 4-4 2 2-4 4-2 .5z';
-    $iconoMover = 'M7 7V4L2 9l5 5v-3h10v3l5-5-5-5v3zm10 10v3l5-5-5-5v3H7v-3l-5 5 5 5v-3z';
+    $iconoArticulo = 'M4 4h16v16H4zm2 2v12h12V6zm2 2h8v2H8zm0 4h8v2H8z';
+    $iconoAlmacen = 'M3 10 12 3l9 7v11h-6v-7H9v7H3zm2 1v8h2v-7h10v7h2v-8l-7-5z';
+    $iconoProveedor = 'M3 4h18v16H3zm2 2v12h14V6zm2 2h4v4H7zm6 0h4v2h-4zm0 4h4v2h-4zM7 14h10v2H7z';
     $listas = ['disponibles' => [], 'ocupados' => []];
     $reservasMenu = [];
     $inmueblesMenu = [];
@@ -108,19 +107,21 @@ return static function (array $modulo, string $nombreWeb): array {
                 '-',
             ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Mi personal', [
-                ['Tareas', [
-                    ['Asignar', null, null, 'asignar', $iconoAsignar],
-                    ['Anular', null, null, 'anular', $iconoAnular],
-                ], null, 'tareas', 'M5 3h14v18H5zm3 4v2h2V7zm4 0v2h4V7zm-4 4v2h2v-2zm4 0v2h4v-2zm-4 4v2h2v-2zm4 0v2h4v-2z'],
-                ['Vacaciones', [
-                    ['Asignar', null, null, 'asignar', $iconoAsignar],
-                    ['Anular', null, null, 'anular', $iconoAnular],
-                ], null, 'vacaciones', $iconoVacaciones],
+                ['Situación actual', null, '../Modulos/GESTALO/Personal/Situacion/situacion.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'situacion', $iconoEstado],
+                ['Tareas', null, '../Modulos/GESTALO/Personal/Tareas/tareas.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'tareas', 'M5 3h14v18H5zm3 4v2h2V7zm4 0v2h4V7zm-4 4v2h2v-2zm4 0v2h4v-2zm-4 4v2h2v-2zm4 0v2h4v-2z'],
+                ['Vacaciones', null, '../Modulos/GESTALO/Personal/Vacaciones/vacaciones.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'vacaciones', $iconoVacaciones],
+                ['Turnos', null, '../Modulos/GESTALO/Personal/Turnos/turnos.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'turnos', $iconoEstado],
+                ['Historial', null, '../Modulos/GESTALO/Personal/Historial/historial.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
             ], null, 'personal-limpieza', $iconoPersonal],
             ['Inventario', [
-                ['Entrada', null, null, 'entrada', $iconoEntrada],
-                ['Salida', null, null, 'salida', $iconoSalida],
-                ['Situación', null, null, 'actual', $iconoLista],
+                ['Registrar movimiento', null, '../Modulos/GESTALO/Inventario/RegistrarMovimiento/registrarmovimiento.php', 'movimiento', $iconoInventario],
+                ['Compras y recepción', null, '../Modulos/GESTALO/Inventario/ComprasRecepcion/comprasrecepcion.php', 'compras', $iconoInventario],
+                ['Situación', null, '../Modulos/GESTALO/Inventario/Situacion/situacion.php', 'actual', $iconoLista],
             ], null, 'kardex', $iconoInventario],
         ], null, 'modulo-' . (int) $modulo['idModulo']],
         'script' => '../Modulos/GESTALO/menuLateral.js',
@@ -132,9 +133,10 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Mis estancias', null, '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php', 'estancias', $iconoEstancias],
             ['Mis plataformas', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
             ['Inventario', [
-                ['Crear categoría', null, null, 'crear-categoria', $iconoCategoriaCrear],
-                ['Editar categoría', null, null, 'eliminar-categoria', $iconoCategoriaEditar],
-                ['Mover entre categorías', null, null, 'mover-inventario', $iconoMover],
+                ['Categorías', null, '../Modulos/GESTALO/Configuracion/Inventario/Categorias/Listar/listar.php', 'categorias', $iconoCategoriaCrear],
+                ['Artículos', null, '../Modulos/GESTALO/Configuracion/Inventario/Articulos/Listar/listar.php', 'articulos', $iconoArticulo],
+                ['Almacenes', null, '../Modulos/GESTALO/Configuracion/Inventario/Almacenes/Listar/listar.php', 'almacenes', $iconoAlmacen],
+                ['Proveedores', null, '../Modulos/GESTALO/Configuracion/Inventario/Proveedores/Listar/listar.php', 'proveedores', $iconoProveedor],
             ], null, 'kardex', $iconoInventario],
             ['Preferencias', null, '../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php', 'preferencias', $iconoPreferencias],
         ], null, 'config-gestalo', $iconoConfiguracion],

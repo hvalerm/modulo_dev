@@ -1,0 +1,304 @@
+<?php
+require_once __DIR__ . '/../../Nucleo/util/db.php';
+require_once __DIR__ . '/../../Nucleo/util/inventario.php';
+require_once __DIR__ . '/../../Configuracion/util/interacciones.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
+
+requerirSesion();
+$empresa = empresaModulo('GESTALO');
+$idEmpresa = (int) $empresa['id_empresa'];
+$idCuenta = (int) ($_SESSION['usuario_id'] ?? 0);
+$metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($metodo, ['GET', 'POST'], true)) {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    exit('Método no permitido.');
+}
+$h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+if (!is_string($_SESSION['csrf'] ?? null)) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+$csrf = $_SESSION['csrf'];
+$confirmacion = gestaloLeerDecision('inventario_movimiento', $idEmpresa, $csrf);
+$error = $confirmacion['error'];
+$mensaje = $_SESSION['gestalo_movimiento_mensaje'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_movimiento_mensaje'][$idEmpresa]);
+
+try {
+    if (!cuentaPuedeAdministrarConfirmacionesGestalo(getPDO(), $idCuenta, $idEmpresa)) {
+        http_response_code(403);
+        exit('Solo Administrador y Anfitrión pueden registrar movimientos de inventario.');
+    }
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudo validar el cargo para registrar movimientos: ' . $e->getMessage());
+    http_response_code(503);
+    exit('No se pudo validar el permiso para registrar movimientos. Inténtalo más tarde.');
+}
+
+$tiposMovimiento = [
+    'traslado' => 'Traslado entre ubicaciones',
+    'asignacion_inmueble' => 'Asignación de almacén a inmueble',
+    'inicio_mantenimiento' => 'Iniciar mantenimiento',
+    'fin_mantenimiento' => 'Finalizar mantenimiento',
+    'consumo' => 'Registrar consumo',
+    'baja' => 'Retirar o dar de baja',
+    'perdida' => 'Registrar pérdida',
+];
+$ayudaTiposMovimiento = [
+    'traslado' => 'El traslado cambia la ubicación actual de una unidad entre almacenes e inmuebles habilitados.',
+    'asignacion_inmueble' => 'La asignación destina una unidad que está en un almacén a un inmueble habilitado.',
+    'inicio_mantenimiento' => 'Inicia el mantenimiento de unidades duraderas sin cambiar su ubicación.',
+    'fin_mantenimiento' => 'Finaliza el mantenimiento y devuelve la unidad al estado correspondiente a su ubicación.',
+    'consumo' => 'Registra el uso de unidades consumibles.',
+    'baja' => 'Retira definitivamente del inventario las unidades seleccionadas.',
+    'perdida' => 'Registra unidades que ya no se encuentran disponibles.',
+];
+$tipoMovimiento = $metodo === 'POST'
+    ? ($_POST['tipoMovimiento'] ?? 'traslado')
+    : ($_GET['tipoMovimiento'] ?? 'traslado');
+if (!is_string($tipoMovimiento) || !array_key_exists($tipoMovimiento, $tiposMovimiento)) {
+    http_response_code(400);
+    $error = 'Selecciona un tipo de movimiento válido.';
+    $tipoMovimiento = 'traslado';
+}
+$idArticuloEntrada = $metodo === 'POST'
+    ? ($_POST['idArticulo'] ?? '')
+    : ($_GET['idArticulo'] ?? '');
+$idArticuloSeleccionado = is_string($idArticuloEntrada)
+    ? filter_var($idArticuloEntrada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+    : false;
+$idArticuloSeleccionado = $idArticuloSeleccionado === false ? null : (int) $idArticuloSeleccionado;
+if ($metodo === 'GET' && $idArticuloEntrada !== '' && $idArticuloSeleccionado === null) {
+    http_response_code(400);
+    $error = 'Selecciona un artículo válido.';
+}
+$unidades = [];
+$articulos = [];
+$destinos = ['almacenes' => [], 'inmuebles' => []];
+
+try {
+    $pdo = getGestaloPDO();
+    $articulos = gestaloListarArticulosConUnidades($pdo, $idEmpresa);
+    if ($metodo === 'GET' && $idArticuloSeleccionado !== null
+        && !in_array($idArticuloSeleccionado, array_map(
+            static fn(array $articulo): int => (int) $articulo['idArticulo'],
+            $articulos
+        ), true)) {
+        http_response_code(400);
+        $error = 'El artículo seleccionado no pertenece a esta empresa o no tiene unidades registradas.';
+        $idArticuloSeleccionado = null;
+    }
+    $destinos = gestaloListarDestinosMovimiento($pdo, $idEmpresa);
+    if ($idArticuloSeleccionado !== null) {
+        $unidades = gestaloListarUnidadesParaMovimiento(
+            $pdo,
+            $idEmpresa,
+            $idArticuloSeleccionado,
+            $tipoMovimiento
+        );
+    }
+    if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
+        if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
+            http_response_code(403);
+            $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
+        } elseif (gestaloConfirmarProcesamiento(
+            $confirmacion,
+            $pdo,
+            'inventario_movimiento',
+            $idEmpresa,
+            $empresa['nombre_empresa']
+        )) {
+            $resultado = gestaloRegistrarMovimientoInventario(
+                $pdo,
+                $idEmpresa,
+                $idCuenta,
+                $confirmacion,
+                (string) $empresa['nombre_empresa']
+            );
+            $cantidad = (int) $resultado['cantidad'];
+            $mensaje = 'Se registró ' . $cantidad . ' movimiento'
+                . ($cantidad === 1 ? '' : 's') . ' de inventario.';
+            $_SESSION['gestalo_movimiento_mensaje'][$idEmpresa] = $mensaje;
+            $parametros = ['empresa' => $idEmpresa];
+            if (($_GET['embed'] ?? null) === '1') {
+                $parametros['embed'] = '1';
+            }
+            header('Location: registrarmovimiento.php?' . http_build_query($parametros), true, 303);
+            exit;
+        }
+    }
+} catch (InvalidArgumentException $e) {
+    http_response_code(422);
+    $error = $e->getMessage();
+} catch (DomainException $e) {
+    http_response_code(409);
+    $error = $e->getMessage();
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudo cargar o registrar el movimiento: ' . $e->getMessage());
+    http_response_code(503);
+    $error = 'No se pudo cargar o registrar el movimiento. Inténtalo más tarde.';
+}
+if ($error !== '') {
+    $confirmacion['pendiente'] = null;
+}
+$seleccionUnidades = is_array($_POST['idUnidades'] ?? null)
+    ? array_map('strval', $_POST['idUnidades'])
+    : [];
+$motivo = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
+$parametrosLista = ['empresa' => $idEmpresa];
+if (($_GET['embed'] ?? null) === '1') {
+    $parametrosLista['embed'] = '1';
+}
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrar movimiento | GESTALO</title>
+    <link rel="icon" type="image/png" href="../../img/SIM.png">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 1050px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+        .empresa { padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; }
+        .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
+        .selector, .formulario { display: grid; gap: 14px; margin: 22px 0; }
+        .selector { grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto; align-items: end; }
+        label { display: block; font-weight: 600; }
+        input, select, textarea { width: 100%; margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        textarea { min-height: 85px; resize: vertical; }
+        input[type="search"] { border-style: dotted; }
+        button, .boton { display: inline-block; padding: 10px 14px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: not-allowed; }
+        .bloque { margin-top: 24px; padding: 18px; border: 1px solid #d8e0e5; border-radius: 9px; }
+        .lista-unidades { max-height: 390px; overflow: auto; border: 1px solid #d8e0e5; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 11px; border-bottom: 1px solid #d8e0e5; text-align: left; vertical-align: top; }
+        th { position: sticky; top: 0; background: #f3f6f8; }
+        .fila-unidad input { width: auto; margin: 2px 8px 0 0; }
+        .unidad { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+        .nota, small { color: #425563; }
+        .aviso { padding: 12px; border-radius: 7px; }
+        .error { background: #fff0ef; color: #8c241d; }
+        .vacio { padding: 14px; border-radius: 8px; background: #f3f6f8; }
+        .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+        .cancelar { background: #596c77; }
+        @media (max-width: 760px) { body { padding: 12px; } main { padding: 20px; } .selector { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p>GESTALO › Inventario</p>
+    <h1>Registrar movimiento</h1>
+    <p class="empresa">Gestionando unidades de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras y recepción</a>.</p>
+    <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
+    <p><a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Consultar situación del inventario</a></p>
+
+    <form method="get" class="selector">
+        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+        <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+        <label for="tipoMovimiento">Tipo de operación
+            <select id="tipoMovimiento" name="tipoMovimiento">
+                <?php foreach ($tiposMovimiento as $valor => $etiqueta): ?>
+                    <option value="<?= $h($valor) ?>"<?= $tipoMovimiento === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label for="idArticulo">Artículo
+            <select id="idArticulo" name="idArticulo">
+                <option value="">Selecciona un artículo</option>
+                <?php foreach ($articulos as $articulo): ?>
+                    <option value="<?= $h($articulo['idArticulo']) ?>"<?= $idArticuloSeleccionado === (int) $articulo['idArticulo'] ? ' selected' : '' ?>>
+                        <?= $h($articulo['nombreArticulo'] . ' — ' . gestaloEtiquetaTipoArticulo((string) $articulo['tipoArticulo'])
+                            . ((int) $articulo['habilitado'] === 1 ? '' : ' — Inhabilitado')
+                            . ' — ' . $articulo['cantidadUnidades'] . ' unidades') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button type="submit">Cargar unidades disponibles</button>
+    </form>
+    <p class="nota"><?= $h($ayudaTiposMovimiento[$tipoMovimiento]) ?></p>
+
+    <?php if (!$articulos): ?>
+        <p class="vacio">No hay artículos con unidades registradas para esta operación. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>. Para obtener unidades, primero debe existir una compra ordenada y registrarse su recepción.</p>
+    <?php elseif ($idArticuloSeleccionado === null): ?>
+        <p class="vacio">Elige una operación y un artículo. La lista mostrará solo las unidades que cumplen las condiciones de esa operación.</p>
+    <?php elseif (!$unidades): ?>
+        <p class="vacio">No hay unidades de este artículo disponibles para esta operación. Puede deberse a su ubicación, estado o tipo. <a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Revisar la situación del inventario</a>.</p>
+    <?php else: ?>
+        <section class="bloque">
+            <h2><?= $h($tiposMovimiento[$tipoMovimiento]) ?>: <?= $h(count($unidades)) ?> unidades disponibles</h2>
+            <p class="nota">Selecciona unidades según su ubicación, estado, vencimiento y fecha de registro. La lista muestra un número temporal para distinguir las casillas; el identificador interno no se expone.</p>
+            <form method="post" class="formulario">
+                <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="tipoMovimiento" value="<?= $h($tipoMovimiento) ?>">
+                <input type="hidden" name="idArticulo" value="<?= $h($idArticuloSeleccionado) ?>">
+                <div class="lista-unidades">
+                    <table>
+                        <thead><tr><th>Seleccionar</th><th>Ubicación actual</th><th>Estado</th><th>Vencimiento</th><th>Registro</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($unidades as $indice => $unidad):
+                            $ubicacionActual = $unidad['idAlmacen'] !== null
+                                ? 'Almacén: ' . $unidad['nombreAlmacen']
+                                : ($unidad['idInmueble'] !== null
+                                    ? 'Inmueble: ' . $unidad['nombreInmueble']
+                                    : 'Sin ubicación');
+                            $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($unidad['fechaVencimiento'] ?? ''));
+                            $vencimiento = $unidad['fechaVencimiento'] === null
+                                ? ((int) $unidad['requiereVencimiento'] === 1 ? 'Sin fecha registrada' : 'No aplica')
+                                : ($fecha === false ? (string) $unidad['fechaVencimiento'] : $fecha->format('d/m/Y'));
+                            $registro = DateTimeImmutable::createFromFormat('Y-m-d H:i:s.u', (string) $unidad['fechaRegistro'])
+                                ?: DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $unidad['fechaRegistro']);
+                        ?>
+                            <tr class="fila-unidad">
+                                <td><label class="unidad">
+                                    <input type="checkbox" name="idUnidades[]" value="<?= $h($unidad['idUnidad']) ?>"
+                                        <?= in_array((string) $unidad['idUnidad'], $seleccionUnidades, true) ? ' checked' : '' ?>>
+                                    <span>Unidad <?= $h($indice + 1) ?></span>
+                                </label></td>
+                                <td><?= $h($ubicacionActual) ?></td>
+                                <td><?= $h(gestaloEtiquetaEstadoUnidadInventario((string) $unidad['estado'])) ?></td>
+                                <td><?= $h($vencimiento) ?></td>
+                                <td><?= $h($registro === false ? $unidad['fechaRegistro'] : $registro->format('d/m/Y H:i')) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php if (in_array($tipoMovimiento, ['traslado', 'asignacion_inmueble'], true)): ?>
+                    <label for="destino">Ubicación de destino</label>
+                    <select id="destino" name="destino" required>
+                        <option value="">Selecciona un destino habilitado</option>
+                        <?php if ($tipoMovimiento === 'traslado'): ?>
+                            <?php foreach ($destinos['almacenes'] as $almacen): ?>
+                                <option value="<?= $h('almacen:' . $almacen['idAlmacen']) ?>"
+                                    <?= ($_POST['destino'] ?? '') === 'almacen:' . $almacen['idAlmacen'] ? ' selected' : '' ?>>
+                                    <?= $h('Almacén: ' . $almacen['nombreAlmacen']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                        <?php foreach ($destinos['inmuebles'] as $inmueble): ?>
+                            <option value="<?= $h('inmueble:' . $inmueble['idInmueble']) ?>"
+                                <?= ($_POST['destino'] ?? '') === 'inmueble:' . $inmueble['idInmueble'] ? ' selected' : '' ?>>
+                                <?= $h('Inmueble: ' . $inmueble['nombreInmueble']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+                <label for="motivoMovimiento">Motivo (opcional)</label>
+                <textarea id="motivoMovimiento" name="motivo" maxlength="500"><?= $h($motivo) ?></textarea>
+                <div class="acciones"><button type="submit">Continuar y revisar movimiento</button></div>
+            </form>
+        </section>
+    <?php endif; ?>
+</main>
+<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+</body>
+</html>

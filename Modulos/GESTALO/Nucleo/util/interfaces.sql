@@ -7,6 +7,18 @@
 -- SELECT, INSERT y UPDATE sobre configuracion_empresa.
 -- Conceder EXECUTE en sp_gestalo_guardar_confirmaciones_empresa para modificar
 -- la preferencia sin acceso directo a la tabla.
+-- Categorias: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_categorias;
+-- conceder solo SELECT sobre vw_gestalo_categoria_articulos.
+-- Articulos: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_articulos.
+-- Almacenes: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_almacenes.
+-- Proveedores: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_proveedores.
+-- Situacion de inventario: conceder solo SELECT sobre vw_gestalo_situacion_inventario.
+-- Compras y recepcion: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_compras;
+-- SELECT, INSERT, UPDATE y DELETE sobre vw_gestalo_compras_detalle;
+-- SELECT, INSERT y UPDATE sobre
+-- vw_gestalo_unidades_inventario; e INSERT sobre vw_gestalo_movimientos_inventario.
+-- Antes de desplegar devoluciones, ejecutar actualizar_devolucion_proveedor.sql
+-- para agregar el tipo de movimiento a instalaciones existentes.
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas AS
 SELECT idEmpresa
@@ -72,6 +84,87 @@ FROM personal;
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS
 SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, estado, eliminado, fechaEliminacion
 FROM personal_tarea;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_vacaciones AS
+SELECT idVacacion, idEmpresa, idPersonal, fechaInicio, fechaFin, motivo, estado,
+       comentarioRevision, fechaRevision, eliminado, fechaEliminacion
+FROM personal_vacaciones;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_turnos AS
+SELECT idTurno, idEmpresa, idPersonal, idAlojamiento, inicio, fin, descripcion,
+       estado, eliminado, fechaEliminacion
+FROM personal_turnos;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_categorias AS
+SELECT idCategoria, idEmpresa, nombreCategoria, tipoArticulo, habilitado
+FROM categorias_articulo;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_articulos AS
+SELECT idArticulo, idEmpresa, idCategoria, nombreArticulo, descripcion,
+       requiereVencimiento, habilitado
+FROM articulos;
+
+CREATE ALGORITHM = TEMPTABLE SQL SECURITY DEFINER VIEW vw_gestalo_categoria_articulos AS
+SELECT idEmpresa, idCategoria, COUNT(*) AS cantidadArticulos
+FROM articulos
+GROUP BY idEmpresa, idCategoria;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_almacenes AS
+SELECT idAlmacen, idEmpresa, nombreAlmacen, direccion, habilitado
+FROM almacenes;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_proveedores AS
+SELECT idProveedor, idEmpresa, nombreProveedor, identificacionFiscal, correo,
+       telefono, habilitado
+FROM proveedores;
+
+CREATE ALGORITHM = TEMPTABLE SQL SECURITY DEFINER VIEW vw_gestalo_situacion_inventario AS
+SELECT u.idEmpresa, a.idArticulo, a.nombreArticulo, a.idCategoria,
+       c.nombreCategoria, c.tipoArticulo,
+       a.habilitado AS articuloHabilitado, c.habilitado AS categoriaHabilitada,
+       a.requiereVencimiento, u.estado,
+       u.idAlmacen, al.nombreAlmacen, al.habilitado AS almacenHabilitado,
+       u.idInmueble, i.nombreInmueble, i.habilitado AS inmuebleHabilitado,
+       i.eliminado AS inmuebleEliminado, cd.fechaVencimiento,
+       COUNT(*) AS cantidad
+FROM unidades_inventario AS u
+INNER JOIN articulos AS a
+  ON a.idEmpresa = u.idEmpresa AND a.idArticulo = u.idArticulo
+INNER JOIN categorias_articulo AS c
+  ON c.idEmpresa = a.idEmpresa AND c.idCategoria = a.idCategoria
+LEFT JOIN almacenes AS al
+  ON al.idEmpresa = u.idEmpresa AND al.idAlmacen = u.idAlmacen
+LEFT JOIN inmuebles AS i
+  ON i.idEmpresa = u.idEmpresa AND i.idInmueble = u.idInmueble
+LEFT JOIN compras_detalle AS cd
+  ON cd.idEmpresa = u.idEmpresa AND cd.idDetalleCompra = u.idDetalleCompra
+GROUP BY u.idEmpresa, a.idArticulo, a.nombreArticulo, a.idCategoria,
+         c.nombreCategoria, c.tipoArticulo, a.habilitado, c.habilitado,
+         a.requiereVencimiento, u.estado, u.idAlmacen, al.nombreAlmacen,
+         al.habilitado, u.idInmueble, i.nombreInmueble, i.habilitado,
+         i.eliminado, cd.fechaVencimiento;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_compras AS
+SELECT idCompra, idEmpresa, idProveedor, idAlmacenDestino, fechaCompra,
+       moneda, estado, observaciones
+FROM compras;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_compras_detalle AS
+SELECT idDetalleCompra, idEmpresa, idCompra, idArticulo, cantidadSolicitada,
+       costoUnitario, fechaVencimiento
+FROM compras_detalle;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_unidades_inventario AS
+SELECT idUnidad, idEmpresa, idArticulo, idDetalleCompra, estado, idAlmacen,
+       idInmueble, fechaRegistro
+FROM unidades_inventario;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_movimientos_inventario AS
+SELECT idMovimiento, idEmpresa, idUnidad, idDetalleSolicitud, idDetalleCompra,
+       idCuentaConfirmadora, fechaConfirmacion, tipoMovimiento, estadoAnterior,
+       estadoNuevo, idAlmacenOrigen, idInmuebleOrigen, idAlmacenDestino,
+       idInmuebleDestino, fechaMovimiento, motivo
+FROM movimientos_inventario;
 
 -- Ejecutar dentro de una transaccion activa antes de validar y escribir.
 DELIMITER $$

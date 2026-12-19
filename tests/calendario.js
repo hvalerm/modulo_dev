@@ -21,6 +21,7 @@ class Elemento {
     }
 
     addEventListener(tipo, funcion) { this.listeners[tipo] = funcion; }
+    dispatchEvent(evento) { this.listeners[evento.type]?.(evento); }
     setAttribute(nombre, valor) { this.attributes[nombre] = valor; }
     append(elemento) { this.children.push(elemento); }
     replaceChildren(...elementos) { this.children = elementos; }
@@ -45,8 +46,9 @@ const document = {
     getElementById: id => elementos[id],
     createElement: () => new Elemento(),
 };
+class Evento { constructor(tipo) { this.type = tipo; } }
 const script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Nucleo', 'calendario.js'), 'utf8');
-vm.runInNewContext(script, {document, Intl, Date, JSON});
+vm.runInNewContext(script, {document, Intl, Date, JSON, Event: Evento});
 
 const dia = numero => {
     const boton = elementos.dias.children.find(elemento => String(elemento.textContent) === numero.toString());
@@ -139,7 +141,7 @@ elementos.calendario.dataset.reservas = JSON.stringify([{
     inicio: '2026-12-20', fin: '2026-12-22',
     inicioUTC: Date.parse('2026-12-20T14:00:00Z') / 1000, finUTC: Date.parse('2026-12-22T21:00:00Z') / 1000,
 }]);
-vm.runInNewContext(script, {document, Intl, Date, JSON});
+vm.runInNewContext(script, {document, Intl, Date, JSON, Event: Evento});
 dia(19).click();
 dia(20).click();
 assert.match(texto(), /^Fecha seleccionada: 19 de diciembre/);
@@ -150,7 +152,7 @@ assert.match(elementos.mensaje.textContent, /reservada/);
 
 elementos.fechaEntrada.value = '2026-12-19';
 elementos.fechaSalida.value = '2026-12-20';
-vm.runInNewContext(script, {document, Intl, Date, JSON});
+vm.runInNewContext(script, {document, Intl, Date, JSON, Event: Evento});
 assert.equal(elementos.fechaEntrada.value, '');
 assert.equal(elementos.fechaSalida.value, '');
 assert.match(elementos.mensaje.textContent, /ya está reservada/);

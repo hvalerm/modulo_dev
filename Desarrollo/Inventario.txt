@@ -44,7 +44,7 @@ Propuesta inicial para discutir
 
 Restricciones vigentes
 ----------------------
-- No se modifico codigo ni SQL; no se ejecutaron pruebas.
+- No modificar la estructura de tablas de referencia.
 - Todo CRUD debe usar vistas o procedimientos almacenados, sin acceso directo
   a tablas. Los objetos nuevos/modificados deben reflejarse tambien en el SQL
   oficial y, cuando corresponda, en Nucleo/util/interfaces.sql.
@@ -54,6 +54,72 @@ Estado y siguiente paso
 -----------------------
 Pendiente: el usuario elige el modelo y prioriza el alcance. No implementar
 hasta que lo indique.
+
+Inicio de implementacion autorizado
+-----------------------------------
+- El usuario indico comenzar por Configuracion > Inventario > Categorias.
+- Contratos leidos: Configuracion/README.txt, Complementos/README.txt y
+  Complementos/ElementosVistaBasica/README.txt.
+- El README del anfitrion informa que la vista previa fue retirada; no existe
+  una copia de paginas GESTALO que sincronizar ni una ruta de vista previa que
+  registrar.
+- El acceso a datos se hara mediante vistas/procedimientos, no acceso CRUD
+  directo a tablas; cualquier interfaz nueva debe reflejarse en el SQL de
+  referencia oficial y en interfaces.sql segun aplique.
+- Contrato de configuracion: usar confirmaciones empresariales, CSRF, POST
+  para escrituras, filtro/listado por empresa y estado; no mostrar IDs en
+  tablas. Categorias no tiene borrado logico en el esquema, por lo que su
+  disponibilidad se administrara con habilitar/inhabilitar.
+- Decisiones de implementacion para este alcance: listado, crear, renombrar,
+  cambiar tipo si no hay articulos asociados y habilitar/inhabilitar. El tipo
+  queda protegido al existir articulos para preservar la clasificacion.
+- El usuario aclaro que la instruccion vigente es seguir unicamente con
+  Configuracion > Inventario > Categorias.
+- Implementacion completada: helper Nucleo/util/inventario.php; paginas
+  Categorias/Listar, Crear, Actualizar y Habilitar; confirmaciones; enlace
+  Configuracion > Inventario > Categorias; documentacion y pruebas.
+- El nombre es unico por empresa; tipo consumible/duradero se puede cambiar
+  mientras no haya articulos asociados. Solo se habilita/inhabilita, no se
+  elimina. CRUD usa vw_gestalo_categorias y el conteo usa
+  vw_gestalo_categoria_articulos; ambas vistas quedaron en interfaces.sql y
+  en el SQL oficial. No se modificaron tablas ni se implementaron otros
+  accesos de inventario.
+- Validacion: `php -l` paso en todos los PHP afectados;
+  `php tests\inventario_categorias.php` y `git diff --check` pasaron. Las pruebas
+  con MySQL no se pudieron ejecutar porque no estan configuradas las variables
+  del entorno de pruebas.
+- La vista previa de ElementosVistaBasica devuelve HTTP 410 y declara retirada;
+  no se agregaron rutas ni una copia de paginas alli.
+- Pendiente para despliegue de Categorias: instalar sus vistas y otorgar
+  permisos de acceso indicados en interfaces.sql en la base correspondiente.
+
+Segundo submenu autorizado
+--------------------------
+- El usuario indico continuar unicamente con Configuracion > Inventario >
+  Articulos.
+- Contratos y referencia releidos. Produccion.articulos tiene idCategoria,
+  nombreArticulo (150), descripcion opcional (1000), requiereVencimiento y
+  habilitado; no tiene borrado logico ni restriccion de nombre unico.
+- Se seguira el patron de Categorias. La vista previa continua retirada.
+- Alcance aprobado: CRUD acotado al catalogo, sin compras, unidades,
+  existencias ni movimientos.
+- Se agregaron validaciones/consultas CRUD,
+  confirmaciones, la vista vw_gestalo_articulos, el enlace de menu y paginas
+  Listar/Crear/Actualizar/Habilitar. README y pruebas se actualizaron.
+- Implementacion completada: se administra nombre, categoria, descripcion,
+  requisito de vencimiento y habilitacion. Solo se ofrecen categorias
+  habilitadas al crear o cambiar la asignacion; un articulo que ya pertenece
+  a una categoria inhabilitada puede conservarla para editar otros datos.
+  No se agregaron compras, costos, unidades, existencias ni eliminacion.
+- La vista vw_gestalo_articulos esta reflejada en interfaces.sql y en el SQL
+  oficial de Produccion. No se modifico ninguna tabla.
+- Validacion: `php -l` paso en todos los PHP afectados; `php
+  tests\inventario_articulos.php`, `php tests\inventario_categorias.php` y
+  `git diff --check` pasaron. No se pudieron ejecutar pruebas con MySQL porque
+  faltan variables del entorno de pruebas.
+- Pendiente para despliegue: instalar vw_gestalo_articulos junto a las vistas
+  de categorias y otorgar los permisos descritos en interfaces.sql. La vista
+  previa sigue retirada y no se agregaron rutas alli.
 
 Conversacion posterior
 ---------------------
@@ -68,3 +134,275 @@ Conversacion posterior
   situacion por articulo y ubicacion con detalle por unidad; compras y
   recepcion; movimientos; solicitudes; e historial. Son propuestas, no
   decisiones aprobadas ni implementacion.
+- Propuesta de barra de menu: Inventario principal con Situacion, Registrar
+  movimiento, Compras y recepcion, Solicitudes e Historial; Configuracion >
+  Inventario con Categorias, Articulos, Almacenes y Proveedores. El acceso
+  Dashboard > Inventario como resumen/atajo sigue pendiente de aprobacion.
+- Despues, el usuario autorizo especificamente Inventario > Situacion; se
+  agrego esa ruta al menu principal. En ese momento Entrada, Salida, compras,
+  solicitudes, movimientos e historial aun no tenian paginas.
+
+Tercer submenu autorizado: Almacenes
+-----------------------------------
+- El usuario indico continuar con Configuracion > Inventario > Almacenes.
+- La referencia oficial define almacenes con nombre obligatorio (100),
+  direccion opcional (255) y habilitado. No impone nombre unico ni define
+  eliminacion; compras, unidades y movimientos los referencian por empresa.
+- Se implementara solo el catalogo: listar/filtrar, crear, editar y
+  habilitar/inhabilitar. No se agregaran operaciones de stock ni borrado.
+- La vista previa del anfitrion independiente esta retirada; no agregar
+  copias ni rutas en Complementos.
+- Implementacion agregada: funciones CRUD en Nucleo/util/inventario.php,
+  confirmaciones, paginas Listar/Crear/Actualizar/Habilitar, enlace de menu,
+  la vista vw_gestalo_almacenes en ambos SQL de referencia, documentacion y
+  pruebas unitarias/de integracion. El CRUD no elimina almacenes porque
+  compras, unidades y movimientos pueden referenciarlos.
+- Validacion: `php -l` paso en todos los PHP afectados; `php
+  tests\inventario_almacenes.php`, `php tests\inventario_articulos.php`,
+  `php tests\inventario_categorias.php` y `git diff --check` pasaron.
+  No se ejecuto la prueba de integracion MySQL porque faltan las variables
+  de conexion al entorno aislado.
+- Pendiente para despliegue: instalar vw_gestalo_almacenes y conceder
+  SELECT/INSERT/UPDATE sobre la vista, segun interfaces.sql. No se modifico
+  la estructura de tablas ni se agrego una copia/ruta de vista previa.
+
+Cuarto submenu autorizado: Proveedores
+-------------------------------------
+- El usuario indico continuar con Configuracion > Inventario > Proveedores.
+- La referencia oficial define nombre obligatorio (150), identificacion
+  fiscal opcional (40), correo opcional (254), telefono opcional (30) y
+  habilitado. Las compras referencian al proveedor; no hay unicidad de nombre
+  ni borrado logico en la tabla.
+- Alcance: catalogar, buscar/filtrar, crear, editar y habilitar/inhabilitar.
+  No eliminar proveedores ni implementar compras.
+- Implementacion agregada: funciones CRUD, confirmaciones, paginas
+  Listar/Crear/Actualizar/Habilitar, enlace de menu, la vista
+  vw_gestalo_proveedores en ambos SQL, documentacion y pruebas enfocadas.
+- Validacion: `php -l` paso en todos los PHP afectados; `php
+  tests\inventario_proveedores.php`, `php tests\inventario_almacenes.php`,
+  `php tests\inventario_articulos.php`, `php tests\inventario_categorias.php`
+  y `git diff --check` pasaron. No se ejecuto la integracion MySQL porque
+  faltan variables para el entorno de pruebas.
+- Pendiente para despliegue: instalar vw_gestalo_proveedores y conceder
+  SELECT/INSERT/UPDATE sobre la vista, segun interfaces.sql. No se modifico
+  la estructura de tablas ni se implementaron compras o rutas de vista previa.
+
+Acceso principal autorizado: Inventario > Situacion
+---------------------------------------------------
+- El usuario indico continuar con el acceso principal Inventario > Situacion.
+- La fuente de verdad son las unidades_inventario oficiales, no cantidades
+  estimadas. Cada unidad tiene estado y ubicacion actual; las fechas de
+  vencimiento se conservan en compras_detalle.
+- Alcance previsto: pagina de consulta agrupada por articulo, categoria,
+  ubicacion, estado y vencimiento, con filtros y conteos. Incluir estados
+  terminales (consumida, retirada, perdida) separados de unidades disponibles.
+  No registrar entradas, salidas ni cambios de ubicacion.
+- Implementacion agregada: pagina de consulta, filtros de articulo/categoria/
+  ubicacion/estado, conteos por estado, vista de lectura agrupada
+  vw_gestalo_situacion_inventario, enlace del menu y documentacion. Se
+  agregaron pruebas de filtros/etiquetas y consulta MySQL.
+- El allowlist del HTTPS local se actualizo para publicar esta ruta bajo
+  Inventario y seguir bloqueando utilidades internas; se documento en
+  Complementos/README.txt. La vista previa retirada no cambia.
+- Validacion: `php -l` paso en los PHP afectados; `php
+  tests\inventario_situacion.php` y las pruebas de validacion de categorias,
+  articulos, almacenes y proveedores pasaron; `git diff --check` paso. Se
+  verifico que la ruta de Situacion se permite en HTTPS local y las utilidades
+  internas/vista previa siguen bloqueadas. La vista coincide en interfaces.sql
+  y SQL oficial.
+- No se ejecuto la integracion MySQL porque faltan las variables del entorno
+  de pruebas. Pendiente para despliegue: instalar la vista y conceder solo
+  SELECT sobre ella; no se modificaron tablas ni se implementaron movimientos.
+
+Acceso principal en desarrollo: Inventario > Registrar movimiento
+-----------------------------------------------------------------
+- Sesion iniciada el 2026-12-18; el usuario indico continuar con
+  Inventario > Registrar movimiento y eligio mantener este resumen.
+- Leidos Desarrollo/README.txt, Modulos/GESTALO/README.txt y
+  Modulos/GESTALO/Configuracion/README.txt, ademas del menu y las interfaces
+  existentes.
+- La referencia oficial define movimientos por unidad individual, con tipos
+  recepcion, traslado, asignacion_inmueble, consumo, inicio_mantenimiento,
+  fin_mantenimiento, baja, perdida y ajuste. Cada movimiento conserva estado
+  y ubicacion anterior/nueva, fecha, motivo y, opcionalmente, cuenta y fecha
+  de confirmacion; la unidad tiene estados y ubicacion actual. La aplicacion
+  debe implementar transiciones y guardar unidad/movimiento en transaccion.
+- Decisiones recibidas: permisos para Administrador y Anfitrion; motivo
+  opcional; tipos seleccionados: traslado, asignacion a inmueble, consumo,
+  inicio/fin de mantenimiento, baja y perdida. Confirmo recibir aqui compras
+  existentes y ordenadas; no se crearan ni editaran compras desde este acceso.
+  Confirmo registrar varias unidades del mismo articulo en una operacion, con
+  historial separado por unidad. No incluir ajuste sin reglas explicitas.
+- Para reducir trabajo repetitivo sin perder trazabilidad, se recomienda
+  permitir seleccionar varias unidades existentes del mismo articulo en una
+  operacion: persistir un movimiento individual por unidad dentro de una
+  transaccion, sin reemplazar las unidades por cantidades agregadas. El
+  usuario confirmo esta modalidad.
+- Se explico que asignar a inmueble mueve una unidad de un almacen a un
+  inmueble; mantenimiento conserva la ubicacion fisica y cambia/restaura el
+  estado. El usuario confirmo incluir ambas operaciones.
+- El anfitrion expone la cuenta activa como `$_SESSION['usuario_id']` y el
+  helper existente verifica cargos Administrador/Anfitrion; se aplica ese
+  control antes de leer o ejecutar movimientos.
+- Alcance aprobado: recepcion de compras ya ordenadas, traslado, asignacion a
+  inmueble, inicio/fin de mantenimiento, consumo, baja y perdida; cantidades
+  por unidad individual, pero se podran seleccionar varias unidades del mismo
+  articulo en un lote; motivo opcional. Recepcion no crea ni modifica compras
+  salvo pasar a recibida cuando todas las lineas esten recibidas. Ajustes
+  quedan fuera.
+- La implementacion usa vistas para compras, detalle, unidades y movimientos,
+  transacciones y confirmacion segun preferencia de empresa.
+- Se agregaron en Nucleo/util/inventario.php validacion de tipos/cantidades,
+  reglas de transicion, consultas de unidades/compras y registro atomico de
+  movimientos individuales, incluidos recepcion parcial/completa de compras.
+- Se anadieron vistas de compras, detalle, unidades y movimientos tanto a
+  interfaces.sql como a gestalo_prod.sql, sin alterar tablas.
+- El menu principal ahora ofrece Registrar movimiento y Situacion; se
+  retiraron los accesos Entrada/Salida aun sin pagina porque las operaciones
+  de entrada y salida aprobadas se cubren desde el nuevo acceso. README de
+  GESTALO y permisos de instalacion actualizados.
+- Se integro la preparacion de confirmacion para inventario_movimiento.
+- Se creo Inventario/RegistrarMovimiento/registrarmovimiento.php con recepcion
+  de compras pendientes, seleccion de unidades por articulo, ubicaciones
+  disponibles y confirmacion del movimiento. Se agrego
+  tests/inventario_movimientos.php para transiciones y validaciones.
+- Validacion: las seis pruebas unitarias de inventario pasaron; `php -l` paso
+  en todos los PHP afectados; las cuatro vistas nuevas coinciden con la
+  referencia oficial; el allowlist HTTPS permite esta pagina y bloquea
+  utilidades; `git diff --check` paso.
+- `tests/confirmaciones.php` y la integracion `tests/crud_mysql.php` no se
+  pudieron ejecutar por falta de variables de conexion a MySQL de prueba.
+- Pendiente: ejecutar integracion sobre una base aislada con permisos nuevos,
+  verificar escrituras/recepciones parciales y hacer comprobacion visual.
+- No modificar tablas de referencia; implementar escrituras solo mediante
+  vistas/procedimientos reflejados en interfaces.sql y en la referencia
+  oficial. Preservar cambios existentes ajenos a inventario.
+
+Revision solicitada: experiencia y Mis estancias
+------------------------------------------------
+- El usuario pidio analizar la comunicacion de las pantallas de Inventario y
+  comprobar si Mis estancias concentra todo en una sola pagina, sin autorizar
+  aun cambios funcionales.
+- Inventario muestra ayuda y limites de accion en categorias, articulos,
+  almacenes, proveedores, situacion y registro de movimientos. Oportunidades:
+  explicar mejor la diferencia entre traslado/asignacion; reemplazar «Mostrar
+  opciones» por una accion que anticipe el resultado; orientar estados vacios,
+  especialmente cuando no hay compras ordenadas; y revisar como distinguir
+  unidades en la lista sin exponer IDs internos.
+- Mis estancias usa Listar/listar.php como concentrador visual de pestanas,
+  filtros locales y dialogos de acciones. Confirmar, Modificar, Cancelar y
+  Anular tienen paginas separadas; crear reservas ocurre en el calendario.
+  Anteriores/anteriores.php es una ruta de compatibilidad hacia la pestaña.
+- Riesgos observados para Mis estancias: listar todas las filas sin paginacion,
+  generar un dialogo por estancia y filtrar/abrir acciones solo con JavaScript.
+  El README de Configuracion afirma que filtros y acciones funcionan sin
+  JavaScript, mientras listar.php muestra un aviso que pide JavaScript para
+  usarlos. Se recomienda conservar el hub visible, pero resolver el fallback
+  sin JavaScript y la carga/paginacion antes de reestructurar el menu.
+- El usuario confirmo que el analisis es correcto, autorizo implementar las
+  mejoras y pidio volver a revisar el resultado y consultarle antes de cambios
+  adicionales. Se mantiene el hub unico de Mis estancias.
+- Alcance autorizado: mejorar textos y estados vacios de Registrar movimiento;
+  mantener filtros, acciones y contexto sin JavaScript; paginar y filtrar
+  Mis estancias en servidor sin cambiar su ubicacion en el menu; actualizar los
+  README relacionados. No cambiar tablas ni agregar objetos SQL si basta con
+  las vistas existentes.
+- Implementado: Registrar movimiento ahora explica cada operacion, diferencia
+  traslado de asignacion y orienta cuando no hay articulos, unidades o compras
+  pendientes. Mis estancias usa filtros GET en el servidor, hasta 25 resultados
+  por pagina y consultas limitadas a las vistas existentes; las fechas se
+  filtran por el dia local del inmueble. Se reemplazaron los dialogos que
+  dependian de JavaScript por desplegables HTML nativos; filtros, acciones y
+  enlaces funcionan sin JavaScript y preservan el contexto al volver.
+- Los README del modulo y Configuracion describen el comportamiento actualizado.
+  No se agregaron ni modificaron tablas, vistas o procedimientos SQL.
+- Validacion: `php -l` paso en los PHP afectados; `php tests\estancias.php`,
+  `php tests\reservas.php`, `php tests\inventario_movimientos.php` y
+  `git diff --check` pasaron. La prueba MySQL de estancias se omitio por falta
+  de variables de conexion de prueba.
+- Revision posterior: el concentrador de Mis estancias ya no descarga todas
+  sus filas; queda como mejora distinta evaluar el menu lateral, que aun carga
+  estancias de la empresa para agrupar reservas y calcular disponibilidad.
+  No se cambio esa logica; consultar al usuario antes de tocarla.
+- Analisis sin cambios del menu lateral: menuLateral.php obtiene todas las
+  estancias y las entrega a gestaloMenuReservas y
+  gestaloAlojamientosConIngresoHoy. La primera necesita reservas pendientes y
+  estancias en curso para construir sus grupos; la segunda solo necesita
+  ingresos locales de hoy para disponibilidad. Propuesta: una consulta
+  acotada a las vistas existentes, con columnas minimas, que conserve todas
+  las pendientes/en curso y solo las finalizadas con ingreso local hoy; usar
+  limites UTC por zona del inmueble y conservar la deteccion de datos invalidos.
+  Asi se excluye gran parte del historial cancelado/finalizado, pero no se
+  pagina el menu, porque muestra todos los grupos pendientes/en curso.
+- Tambien se detecto que Confirmar, Modificar, Cancelar y Anular siguen leyendo
+  el listado completo para sus selectores/tablas. Es un posible trabajo aparte;
+  no se implemento ni forma parte del cambio solicitado para la vista principal.
+
+Inventario > Compras y recepcion - 2026-12-18
+----------------------------------------------
+- Estado: implementado; pendientes pruebas MySQL integradas y revision visual.
+  El usuario eligio este acceso y este archivo como resumen de continuidad.
+- Ciclo: crear compra como borrador editable, sin afectar existencias; solo
+  permitir editar sus datos y lineas en borrador. Una accion explicita la
+  ordena; las recepciones parciales existentes se integran en esta pantalla.
+  La compra queda recibida al completar todas las lineas.
+- Permisos: Administrador y Anfitrion, igual que los movimientos actuales.
+- Cancelacion: permitir cancelar ordenes parcialmente recibidas y compras
+  completamente recibidas, preguntando si se conservan las unidades recibidas.
+  Para devolver, usar primero unidades de la compra que sigan en almacen; si
+  faltan, se puede sustituir con el mismo articulo desde cualquier almacen de
+  la empresa, sin importar si es consumible o duradero. La sustitucion descuenta
+  existencias y requiere aviso/confirmacion obligatoria incluso si la preferencia
+  empresarial esta desactivada. Si no alcanza el inventario, bloquear solo la
+  devolucion y permitir cancelar conservando unidades.
+- Autorizacion especifica de esquema: agregar unicamente
+  `devolucion_proveedor` al ENUM `movimientos_inventario.tipoMovimiento` y
+  crear la migracion para instalaciones existentes. No alterar otros objetos
+  ni aplicar cambios a una base viva sin nueva consulta.
+- Referencia Produccion: compras guardan proveedor, almacen destino, fecha,
+  moneda, estado y observaciones; los detalles guardan articulo, cantidad,
+  costo unitario y vencimiento opcional. Mantener el catalogo de monedas y
+  exigir vencimiento cuando el articulo lo requiere.
+- La recepcion usara las vistas existentes y la logica transaccional actual.
+  Revisar permisos para INSERT/UPDATE de compras y CRUD de sus lineas, y
+  reflejarlos en interfaces.sql, documentacion y SQL oficial/migracion.
+- La vista previa ElementosVistaBasica esta retirada (router responde 410) y
+  no contiene una copia del modulo; no recrearla para este acceso.
+- Backend: se agrego `Nucleo/util/compras.php` para validar, listar, preparar
+  confirmaciones y procesar borradores, ordenes, recepciones y cancelaciones
+  mediante las vistas. Se anadio el movimiento `devolucion_proveedor` al
+  validador de movimientos y su preparacion a la confirmacion compartida.
+- El procesamiento de una devolucion conserva la unidad y su historial:
+  revalida y bloquea la compra/unidades, marca como retirada cada unidad que
+  siga en almacen y guarda el movimiento vinculado a la linea de compra
+  cancelada. La unidad sustituta conserva su detalle de origen.
+- Se completo `Inventario/ComprasRecepcion/comprasrecepcion.php`, se actualizo
+  el menu, se retiro la recepcion de Registrar movimiento y se actualizaron
+  README, interfaces.sql, SQL oficial y migracion. No existe copia de vista
+  previa que sincronizar.
+- El usuario eligio no imponer un maximo funcional de lineas por compra; solo
+  aplican los limites tecnicos del servidor. La interfaz y el servidor siguen
+  esa regla.
+- Al cancelar una compra con unidades recibidas, la decision conservar/devolver
+  ahora es obligatoria tambien en servidor; el selector no tiene opcion
+  preseleccionada. El usuario confirmo que las compras completamente recibidas
+  tambien se pueden cancelar con esa decision; se actualizaron backend,
+  interfaz, README y pruebas para conservar o devolver en ese estado.
+- El usuario autorizo usar unidades existentes del mismo articulo en cualquier
+  almacen y de cualquier tipo de articulo como sustitutas. El descuento se
+  advierte y confirma siempre, aun con confirmaciones empresariales desactivadas.
+- Se preparo la asignacion por articulo/almacen; se priorizan unidades de la
+  compra y las sustitutas se registran como devolucion asociada a la linea
+  cancelada, sin cambiar el origen de la unidad. Si faltan sustitutas, la
+  devolucion se bloquea, pero se puede cancelar conservando el stock restante.
+- Se agregaron pruebas unitarias de mas de 50 lineas y pruebas MySQL para la
+  decision requerida, compras completamente recibidas, sustitucion, faltante y
+  confirmacion obligatoria. Pasaron `php -l`, todas las pruebas
+  `tests/inventario_*.php` y `git diff --check` (con avisos de fin de linea
+  preexistentes). No se pudieron ejecutar `tests/crud_mysql.php` ni
+  `tests/confirmaciones.php`: faltan las variables `GESTALO_TEST_MYSQL_*` y
+  `GESTALO_TEST_DB_PORT/USER/PASS`.
+- La migracion no se ha aplicado a ninguna base viva. Confirmar con el usuario
+  antes de cualquier ejecucion sobre una base de datos.
+- Pendiente: revision visual y ejecucion de pruebas MySQL cuando se configuren
+  las variables de entorno correspondientes.

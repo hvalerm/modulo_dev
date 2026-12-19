@@ -22,6 +22,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
+$parametrosRegreso = gestaloParametrosRetornoListadoEstancias($_GET, $idEmpresa);
 $confirmacion = gestaloLeerDecision('estancias_confirmar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_estancia_confirmada'][$idEmpresa] ?? '';
@@ -76,11 +77,7 @@ try {
         if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'estancias_confirmar', $idEmpresa, $nombreEmpresa)) {
             gestaloConfirmarEstancia($pdo, $idEmpresa, $idEstancia);
             $_SESSION['gestalo_estancia_confirmada'][$idEmpresa] = 'La reserva se confirmó correctamente.';
-            $parametros = ['empresa' => $idEmpresa];
-            if (($_GET['embed'] ?? null) === '1') {
-                $parametros['embed'] = '1';
-            }
-            header('Location: confirmar.php?' . http_build_query($parametros), true, 303);
+            header('Location: confirmar.php?' . http_build_query($parametrosRegreso), true, 303);
             exit;
         }
     }
@@ -134,7 +131,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Confirmar</p>
     <h1>Confirmar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -144,7 +141,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     <?php if (count($reservas) === 0): ?>
         <p>No hay reservas pendientes con fechas previstas completas.</p>
     <?php else: ?>
-        <form method="get" action="confirmar.php">
+        <form method="get" action="confirmar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
             <div class="filtro">
@@ -182,7 +179,9 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
                 <div><dt>Previsto check-out</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['previstoCheckOut'], $seleccionada['zonaHoraria'])) ?></dd></div>
             </dl>
         </section>
-        <form method="post" action="confirmar.php">
+        <form method="post" action="confirmar.php?<?= $h(http_build_query(
+            array_merge($parametrosRegreso, ['idEstancia' => (int) $idEstancia])
+        )) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">

@@ -1,6 +1,8 @@
 -- DESACTUALIZADO: corresponde al esquema anterior. NO EJECUTAR.
 -- Este script es destructivo y no contempla el esquema actual.
 -- DROP TABLE elimina tambien los triggers asociados a cada tabla.
+DROP TABLE IF EXISTS personal_turnos;
+DROP TABLE IF EXISTS personal_vacaciones;
 DROP TABLE IF EXISTS personal_tarea;
 DROP TABLE IF EXISTS empresas_plataformas;
 DROP TABLE IF EXISTS estancias_acompanantes;

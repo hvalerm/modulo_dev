@@ -12,6 +12,16 @@ GESTALO conserva el contrato de modulo integrable:
   Modulos/GESTALO/
     menuLateral.php
     Nucleo/
+    Inventario/
+      ComprasRecepcion/comprasrecepcion.php
+      RegistrarMovimiento/registrarmovimiento.php
+      Situacion/situacion.php
+    Personal/
+      Situacion/situacion.php
+      Tareas/tareas.php
+      Vacaciones/vacaciones.php
+      Historial/historial.php
+      Turnos/turnos.php
     Configuracion/
       MisPropiedades/
         Inmuebles/
@@ -224,8 +234,41 @@ eliminar su alojamiento por separado: el acceso dirige a eliminar el inmueble
 completo, con confirmacion y borrado logico conjunto. Estas restricciones se
 revalidan en servidor y dentro de las transacciones, no solo en la pantalla.
 
+Menu principal > Mi personal > Situacion actual muestra el personal no eliminado
+de la empresa y lo clasifica como ocupado, sin asignar o inhabilitado. Ocupado
+tiene tareas pendientes o en proceso en vw_gestalo_personal_tarea; sin asignar
+esta habilitado y no tiene tareas activas; inhabilitado conserva su clasificacion
+sin revisar tareas. La pagina permite filtrar por nombre, documento y situacion
+y usa resumen visual, estados claramente identificados y una tabla responsive.
+Es una consulta de operacion y no administra ni modifica los datos personales.
+
+Menu principal > Mi personal > Tareas es un acceso directo que lista tareas
+pendientes, en proceso, completadas y anuladas de la empresa. Permite filtrar
+por descripcion o personal y cambiar la asignacion activa a otro personal
+habilitado o inhabilitado de la empresa, o dejarla sin asignar. Anular conserva
+el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
+completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
+vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
+Las tareas permiten ademas filtrar por rango de fechas inclusivo.
+Menu principal > Mi personal > Vacaciones permite solicitar periodos,
+aprobar, rechazar o anular solicitudes y consultar su historial. Usa
+personal_vacaciones, vw_gestalo_personal_vacaciones y eliminacion logica.
+Las vacaciones permiten filtrar por periodos que intersectan el rango indicado.
+Menu principal > Mi personal > Historial presenta tres pestañas: Personal,
+Tareas y Vacaciones. Cada pestaña consulta los registros de logs_gestalo de su
+entidad y permite filtrar por texto y fechas sin modificar datos.
+Menu principal > Mi personal > Turnos permite crear, actualizar y anular turnos
+de una persona. Puede asignarse a un alojamiento concreto o quedar general.
+Valida entrada/salida y solapamientos; no modifica turnos completados o
+anulados. Usa personal_turnos y vw_gestalo_personal_turnos.
+La situacion actual incluye En turno cuando el intervalo confirmado contiene
+la hora actual; Ausente por vacaciones aprobadas tiene prioridad.
+No permite solapar solicitudes pendientes o aprobadas del mismo personal.
+
 Configuracion > Mi personal es un acceso directo al listado de la empresa,
 con filtros por nombre, documento y estado, incluidos los eliminados. Permite
+mostrar un resumen visual de habilitados, inhabilitados y eliminados dentro
+del listado y distinguir cada estado con una etiqueta clara. Permite
 crear personal y seleccionar una fila para habilitar, inhabilitar, actualizar
 datos en otra pagina o eliminar; los eliminados ofrecen Restaurar. Restaurar
 conserva el estado de habilitacion y las asignaciones actuales de tareas, sin
@@ -237,6 +280,8 @@ correo y direccion son opcionales. Usa los catalogos y controles de
 documento y nacionalidad de huespedes, confirmacion previa y guardado
 transaccional por empresa mediante vw_gestalo_personal. La base instalada
 requiere personal.tipoDocumento VARCHAR(60) y nacionalidad VARCHAR(50).
+El formulario agrupa datos basicos, documento y datos adicionales, identifica
+los obligatorios y permite cancelar el alta con regreso al listado.
 Habilitar/Inhabilitar filtra el personal no eliminado por nombre o documento
 y cambia solo personal.habilitado, mediante confirmacion y revalidacion bajo
 bloqueo. Crear inicia habilitado segun el valor predeterminado de la base.
@@ -244,6 +289,8 @@ La base debe tener personal.habilitado BOOLEAN NOT NULL DEFAULT 1.
 Actualizar datos permite editar los mismos datos personales sin cambiar el
 estado de habilitacion. La confirmacion compara valores anteriores y nuevos;
 el guardado revalida y verifica los datos confirmados bajo bloqueo.
+La pagina separa la seleccion de la persona de los bloques basicos, documento
+y datos adicionales, y permite cancelar con regreso al listado.
 Eliminar muestra las tareas pendientes o en proceso para asignarlas
 individualmente a otro personal de la empresa o dejarlas sin asignar. Un
 selector general aplica un destino a todas; si difieren muestra Personalizado.
@@ -269,12 +316,13 @@ Configuracion > Mis estancias abre un listado con pestanas Todas, Actuales
 y Anteriores. Todas incluye las estancias de la empresa; Actuales muestra
 las estancias en curso cuyo intervalo confirmado incluye el instante actual;
 Anteriores incluye aquellas cuya salida real, o prevista si falta la real, ya
-paso. Las tres ofrecen filtros por huesped, alojamiento, estado e ingreso
-local. Cada fila abre un dialogo con Modificar, Confirmar, Anular o
-Cancelar reserva cuando corresponda al estado y fechas. Cancelar lleva a la
-revision del cargo; las acciones se revalidan y respetan la preferencia de
-confirmacion configurada. Las pestanas funcionan sin JavaScript y conservan
-empresa y modo embebido; con JavaScript cambian sin recargar la pagina.
+paso. Los filtros por huesped, alojamiento, inmueble, estado e ingreso local se aplican
+en el servidor a todos los resultados; se muestran hasta 25 estancias por
+pagina y la navegacion conserva filtros, empresa y modo embebido. Cada fila
+ofrece las acciones aplicables en un desplegable nativo que funciona sin
+JavaScript. Cancelar lleva a la revision del cargo; las acciones se revalidan
+y respetan la preferencia de confirmacion. Las pestanas son enlaces normales
+y tambien funcionan sin JavaScript.
 Crear exige nombres, apellidos, tipo y numero de documento. Tipo de documento
 es un combo filtrable por sigla y pais, con SVG para limpiar solo el filtro.
 Guarda la etiqueta completa, por ejemplo DNI - Peru. La base instalada debe
@@ -374,6 +422,15 @@ para esa reserva y el precio del alojamiento aplicable a reservas futuras.
 El precio general se actualiza exclusivamente al guardar la reserva y en la
 misma transaccion; cancelar o fallar el guardado no lo cambia. El dialogo
 pide datos necesarios y aparece aunque las confirmaciones esten desactivadas.
+Antes de enviar el formulario, el resumen en vivo muestra alojamiento,
+fechas y horarios locales, huesped, precio por noche, noches y total estimado,
+y si el cambio de precio afectaria futuras reservas. Avisa que el servidor
+vuelve a comprobar disponibilidad y precio; si las confirmaciones estan
+activadas, despues se presenta la revision autoritativa antes de guardar.
+Aclara que el total no incluye impuestos ni cargos adicionales y que GESTALO
+aun no calcula el IGV. Los cambios de fechas, huesped e importe se anuncian
+mediante una region de estado accesible sin repetir anuncios al escribir cada
+caracter del nombre del huesped.
 Al cambiar las fechas previstas se mantiene la tarifa de cada fecha que
 permanece y se retiran las fechas que
 ya no estan incluidas. Si hay fechas nuevas y la tarifa actual difiere de la
@@ -403,9 +460,66 @@ cuando no se puede determinar su estado.
 La vista debe estar instalada en la base GESTALO antes de desplegar este
 cambio; no ejecutar el esquema inicial completo sobre una base existente.
 
-El kardex esta pendiente de implementacion. Su esquema preve contar
-productos por ubicacion mediante entradas, salidas y traslados, sin
-registrar precios ni gastos.
+Inventario > Situacion consulta las unidades registradas en Produccion,
+agrupadas por articulo, categoria, ubicacion actual, estado y vencimiento.
+Muestra los conteos de las unidades registradas sin estimar cantidades ni
+modificar ubicaciones.
+Inventario > Compras y recepcion permite a Administrador y Anfitrion preparar
+borradores editables, ordenarlos y recibir sus lineas de forma parcial. Un
+borrador no modifica existencias y solo se puede editar antes de ordenarlo.
+Ordenar lo habilita para recepcion y protege sus datos; cada recepcion crea una
+unidad por pieza en el almacen de destino. La compra pasa a recibida al completar
+todas sus lineas. La moneda usa el catalogo compartido, cada linea registra
+cantidad y costo unitario, y se exige vencimiento para articulos que lo
+requieren. No hay un maximo funcional de lineas por compra; aplican los limites
+tecnicos del servidor. El listado filtra en el servidor y pagina los resultados.
+Se puede cancelar un borrador, una orden pendiente o una compra recibida. Si hay
+unidades recibidas, la pantalla exige elegir si se conservan o se devuelven.
+La devolucion usa primero las unidades de esa compra que sigan en almacen. Si
+faltan, puede completarse con unidades disponibles del mismo articulo en
+cualquier almacen de la empresa, sin importar si el articulo es consumible o
+duradero. Estas unidades sustitutas se descuentan del inventario marcandolas
+retiradas; cada movimiento queda asociado a la linea de compra cancelada y cada
+unidad conserva su propio origen. La confirmacion muestra articulo, almacen y
+cantidad sustituta, y siempre es obligatoria antes del descuento, incluso si la
+empresa desactivo las confirmaciones. Si no alcanza el inventario del mismo
+articulo, se bloquea la devolucion y se explica el faltante; aun puede
+cancelarse conservando las unidades. Sin sustituciones, la confirmacion sigue
+la preferencia de la empresa. No se eliminan compras ni lineas ordenadas.
+Las operaciones usan vistas, transacciones, bloqueo de empresa y CSRF.
+
+Inventario > Registrar movimiento permite a Administrador y Anfitrion registrar
+traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
+y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
+una conserva su propio movimiento y el cambio completo se guarda en una
+transaccion. La recepcion de compras se realiza desde Compras y recepcion. El
+consumo solo aplica a articulos consumibles; el mantenimiento solo a articulos
+duraderos. Las marcas de tiempo de movimiento y confirmacion se registran en UTC.
+El formulario explica cada operacion: traslado cambia la ubicacion de una unidad,
+mientras que asignacion destina una unidad desde un almacen a un inmueble. Los
+botones indican si van a cargar unidades o buscar compras pendientes. Si no hay
+compras ordenadas, se informa que este acceso recibe compras existentes pero no
+las crea ni las ordena.
+Las acciones usan vistas, confirmacion de cambios segun la preferencia de la
+empresa, token CSRF y revalidacion bajo bloqueo. No se usa el modelo anterior
+productos/kardex_movimientos.
+
+La configuracion de categorias de inventario se inicia usando el modelo
+oficial de Produccion: categorias_articulo clasifica articulos como
+consumibles o duraderos. Las categorias se administran desde Configuracion;
+no se usa el modelo anterior productos/kardex_movimientos para las paginas
+nuevas.
+Configuracion > Inventario > Articulos mantiene el catalogo de articulos
+oficial, incluidas descripcion, categoria, requisito de vencimiento y estado.
+No gestiona compras, costos ni existencias.
+Configuracion > Inventario > Almacenes administra el catalogo de ubicaciones
+compartidas por los inmuebles de la empresa. Permite buscar, crear, editar y
+habilitar/inhabilitar sin eliminar ni alterar compras, unidades o movimientos
+que ya los referencian.
+Configuracion > Inventario > Proveedores mantiene los contactos de
+abastecimiento de la empresa, sin eliminar los que ya esten referenciados por
+compras. Las operaciones se realizan en Inventario > Compras y recepcion, no
+desde este catalogo.
 
 Instalacion
 -----------
@@ -474,19 +588,33 @@ Instalacion
    vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_huespedes y
    vw_gestalo_estancias;
    SELECT, INSERT y DELETE en vw_gestalo_estancias_noches;
-   SELECT, INSERT y UPDATE en vw_gestalo_personal; SELECT y UPDATE en
-   vw_gestalo_personal_tarea; y EXECUTE en
+   SELECT, INSERT y UPDATE en vw_gestalo_personal, vw_gestalo_categorias,
+   vw_gestalo_articulos, vw_gestalo_almacenes y vw_gestalo_proveedores;
+   SELECT en vw_gestalo_categoria_articulos y
+   vw_gestalo_situacion_inventario; SELECT y UPDATE en vw_gestalo_personal_tarea;
+   SELECT, INSERT y UPDATE en vw_gestalo_compras; SELECT, INSERT, UPDATE y
+   DELETE en vw_gestalo_compras_detalle; SELECT, INSERT y UPDATE en
+   vw_gestalo_unidades_inventario; e INSERT en
+   vw_gestalo_movimientos_inventario;
+   y EXECUTE en
    sp_gestalo_bloquear_empresa, sp_gestalo_bloquear_plataformas y
    sp_gestalo_guardar_confirmaciones_empresa. En una
    instalacion que ya tenga interfaces anteriores, instalar solo las vistas
-   y procedimientos que falten, incluidas vw_gestalo_huespedes y
-   vw_gestalo_empresas_plataformas_configuracion, vw_gestalo_personal y
-   vw_gestalo_personal_tarea, sin repetir
-   objetos existentes; agregar tambien la vista de configuracion de empresa
+   y procedimientos que falten, incluidas vw_gestalo_huespedes,
+   vw_gestalo_empresas_plataformas_configuracion, vw_gestalo_personal,
+   vw_gestalo_personal_tarea, vw_gestalo_categorias, vw_gestalo_articulos,
+   vw_gestalo_categoria_articulos, vw_gestalo_almacenes,
+   vw_gestalo_proveedores y vw_gestalo_situacion_inventario, sin repetir
+   objetos existentes; agregar tambien vw_gestalo_compras,
+   vw_gestalo_compras_detalle, vw_gestalo_unidades_inventario y
+   vw_gestalo_movimientos_inventario, ademas de la vista de configuracion de empresa
    y el procedimiento para guardar confirmaciones cuando falten. El DEFINER
    de la vista necesita SELECT sobre configuracion_empresa y el DEFINER del
    procedimiento necesita SELECT, INSERT y UPDATE. No conceder acceso directo
    a tablas GESTALO ni permitirlo por permisos globales o de toda la base.
+   Antes de desplegar devoluciones en instalaciones existentes, ejecutar
+   Nucleo/util/actualizar_devolucion_proveedor.sql. Esta migracion agrega solo
+   el valor devolucion_proveedor al ENUM movimientos_inventario.tipoMovimiento.
    El anfitrion
    conserva sus permisos y controles propios. Las vistas no reemplazan la
    autorizacion ni los filtros de la aplicacion por empresa.

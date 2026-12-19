@@ -22,6 +22,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
+$parametrosRegreso = gestaloParametrosRetornoListadoEstancias($_GET, $idEmpresa);
 $confirmacion = gestaloLeerDecision('estancias_modificar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_estancia_modificada'][$idEmpresa] ?? '';
@@ -131,10 +132,7 @@ try {
                 $_SESSION['gestalo_estancia_modificada'][$idEmpresa] = $confirmacion['sinCambios']
                     ? 'No hay cambios que guardar.'
                     : 'Los datos de la estancia se guardaron correctamente.';
-                $parametros = ['empresa' => $idEmpresa, 'idEstancia' => $idEstancia];
-                if (($_GET['embed'] ?? null) === '1') {
-                    $parametros['embed'] = '1';
-                }
+                $parametros = array_merge($parametrosRegreso, ['idEstancia' => $idEstancia]);
                 header('Location: modificar.php?' . http_build_query($parametros), true, 303);
                 exit;
             }
@@ -193,14 +191,14 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a estancias</a></p>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a estancias</a></p>
     <p>Configuración › Mis estancias › Modificar</p>
     <h1>Modificar estancia</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <p>Selecciona una reserva o estancia para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
 
-    <form method="get" action="modificar.php">
+    <form method="get" action="modificar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <div class="filtro">
@@ -234,7 +232,9 @@ if ($error !== '') {
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
             </dl>
         </section>
-        <form method="post" id="modificarEstancia" action="modificar.php?<?= $h(http_build_query(array_filter(['empresa' => $idEmpresa, 'idEstancia' => $idEstancia, 'embed' => ($_GET['embed'] ?? null) === '1' ? '1' : null]))) ?>">
+        <form method="post" id="modificarEstancia" action="modificar.php?<?= $h(http_build_query(
+            array_merge($parametrosRegreso, ['idEstancia' => $idEstancia])
+        )) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
