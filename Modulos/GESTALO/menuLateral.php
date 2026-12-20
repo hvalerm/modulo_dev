@@ -134,7 +134,7 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Mis huéspedes', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php', 'huesped', $iconoHuesped],
             ['Mis reservas', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php', 'reservas', $iconoReservas],
             ['Mis plataformas', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
-            ['Inventario', [
+            ['Mi Inventario', [
                 ['Categorías', null, '../Modulos/GESTALO/Configuracion/Inventario/Categorias/Listar/listar.php', 'categorias', $iconoCategoriaCrear],
                 ['Artículos', null, '../Modulos/GESTALO/Configuracion/Inventario/Articulos/Listar/listar.php', 'articulos', $iconoArticulo],
                 ['Almacenes', null, '../Modulos/GESTALO/Configuracion/Inventario/Almacenes/Listar/listar.php', 'almacenes', $iconoAlmacen],

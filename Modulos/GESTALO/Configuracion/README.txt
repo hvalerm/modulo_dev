@@ -669,7 +669,7 @@ relacionados. No hay traslado ni eliminacion conjunta de inmuebles en este
 acceso. Aceptar redirige con 303 al listado y muestra un aviso una sola vez;
 Cancelar conserva la ficha sin cambios.
 
-Configuracion > Inventario > Categorias abre el catalogo de categorias de
+Configuracion > Mi Inventario > Categorias abre el catalogo de categorias de
 articulos de la empresa. El listado filtra por nombre y estado, muestra el
 tipo (consumible o duradero), la cantidad de articulos asociados y permite
 crear, editar o habilitar/inhabilitar cada categoria. Crear exige un nombre
@@ -691,7 +691,7 @@ La instalacion debe incluir ambas vistas en interfaces.sql y en el SQL de
 referencia oficial, y conceder a la cuenta de aplicacion INSERT/UPDATE/SELECT
 solo sobre vw_gestalo_categorias y SELECT sobre vw_gestalo_categoria_articulos.
 
-Configuracion > Inventario > Articulos abre el catalogo de articulos de la
+Configuracion > Mi Inventario > Articulos abre el catalogo de articulos de la
 empresa. El listado permite filtrar por nombre, categoria y estado; muestra
 la clasificacion que hereda de la categoria, si requiere vencimiento y los
 articulos asociados aunque esten inhabilitados. Crear exige categoria
@@ -712,7 +712,7 @@ interfaces.sql y en el SQL de referencia oficial, con permisos SELECT, INSERT
 y UPDATE para la cuenta de aplicacion. No se registra costo, stock ni compra
 desde este catalogo.
 
-Configuracion > Inventario > Almacenes administra las ubicaciones de
+Configuracion > Mi Inventario > Almacenes administra las ubicaciones de
 almacenamiento de la empresa. El listado permite buscar por nombre o direccion
 y filtrar por estado. Crear exige un nombre de hasta 100 caracteres; la
 direccion es opcional y admite hasta 255. Actualizar solo cambia esos datos.
@@ -726,7 +726,7 @@ vista en interfaces.sql y en el SQL de referencia oficial, y conceder a la
 cuenta de aplicacion SELECT, INSERT y UPDATE sobre la vista. Este acceso
 administra el catalogo, no unidades ni existencias.
 
-Configuracion > Inventario > Proveedores administra los contactos que
+Configuracion > Mi Inventario > Proveedores administra los contactos que
 abastecen a la empresa. El listado permite buscar por nombre, identificacion
 fiscal, correo o telefono, y filtrar por estado. Crear exige un nombre de
 hasta 150 caracteres; identificacion fiscal (40), correo (254) y telefono

@@ -204,3 +204,9 @@ Actualizacion - patron de funcion y listado en Turnos - 2026-12-20
   turno, antes de filtros y tabla. Vacaciones y Crear inmueble ya lo aplican.
 - Sin cambios de consultas ni formularios. php -l y diff --check correctos.
 - Comprobacion visual y despliegue pendientes.
+
+Actualizacion - etiqueta Mi Inventario - 2026-12-20
+---------------------------------------------------
+- Configuracion cambia Inventario por Mi Inventario en menuLateral.php.
+- Se conservan rutas, submenus y el nombre Inventario del menu operativo.
+- README de GESTALO y Configuracion actualizados; php -l y diff --check correctos.

@@ -558,14 +558,14 @@ oficial de Produccion: categorias_articulo clasifica articulos como
 consumibles o duraderos. Las categorias se administran desde Configuracion;
 no se usa el modelo anterior productos/kardex_movimientos para las paginas
 nuevas.
-Configuracion > Inventario > Articulos mantiene el catalogo de articulos
+Configuracion > Mi Inventario > Articulos mantiene el catalogo de articulos
 oficial, incluidas descripcion, categoria, requisito de vencimiento y estado.
 No gestiona compras, costos ni existencias.
-Configuracion > Inventario > Almacenes administra el catalogo de ubicaciones
+Configuracion > Mi Inventario > Almacenes administra el catalogo de ubicaciones
 compartidas por los inmuebles de la empresa. Permite buscar, crear, editar y
 habilitar/inhabilitar sin eliminar ni alterar compras, unidades o movimientos
 que ya los referencian.
-Configuracion > Inventario > Proveedores mantiene los contactos de
+Configuracion > Mi Inventario > Proveedores mantiene los contactos de
 abastecimiento de la empresa, sin eliminar los que ya esten referenciados por
 compras. Las operaciones se realizan en Inventario > Compras y recepcion, no
 desde este catalogo.
