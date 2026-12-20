@@ -48,3 +48,18 @@
   sin errores. Las pruebas usaron SQLite en memoria, autorizado por el usuario.
 - Pendiente: comprobacion visual autenticada de las pantallas; no hay Node.js
   disponible para ejecutar tests/menu-propiedades.js. No se modifico la base real.
+
+## Acompanantes y cargos extra
+
+- Solicitud: conservar un huesped titular obligatorio y permitir acompanantes
+  opcionales; agregar un monto extra por noche con descripcion opcional.
+- Revision: el SQL oficial contiene estancias_acompanantes, pero no existe
+  aun una vista del modulo para gestionarla. Las tablas de estancias y noches
+  no tienen campos para conservar por separado el monto extra y su descripcion;
+  el total debe coincidir con la suma del detalle de noches.
+- Pendiente: aclarar seleccion/creacion de acompanantes y reglas de los cargos.
+  Otro agente administra las tablas; se necesita acordar el soporte de datos
+  antes de implementar los extras. No se ejecuto ninguna accion sobre la base.
+- Decisiones del usuario: permitir acompanantes existentes o nuevos y varios
+  cargos extra, cada uno aplicable a noches seleccionadas. Falta precisar la
+  alternativa elegida para dar soporte a los datos.
