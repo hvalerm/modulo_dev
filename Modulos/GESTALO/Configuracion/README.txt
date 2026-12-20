@@ -422,7 +422,19 @@ encabezan los filtros y el listado, igual que en Vacaciones.
 La situacion actual usa turnos vigentes para identificar En turno y conserva
 Ausente como prioridad de vacaciones aprobadas.
 
-Mi personal > Historial ofrece pestañas Personal, Tareas, Vacaciones y Turnos,
+Personal > Faltas aparece debajo de Turnos: Por hoy (fecha UTC del sistema)
+o Por intervalo, con motivo opcional. Antes de confirmar exige revisar las
+tareas activas del periodo y elegir otro personal o Sin asignar para cada una.
+Bloquea asignaciones de tareas y nuevos turnos coincidentes, incluidos los
+destinos elegidos al eliminar personal. Los turnos existentes se conservan
+y muestran la falta. Situacion actual identifica Ausente por falta.
+Anular una falta libera disponibilidad sin restaurar asignaciones anteriores.
+El registro exige confirmacion incluso con Preferencias desactivadas.
+Usa vista, transaccion, bloqueo de empresa, auditoria y eliminacion logica.
+SQL preparado, no ejecutado: Nucleo/util/actualizar_faltas_personal.sql y
+referencia oficial; aplicar antes de desplegar.
+
+Mi personal > Historial ofrece pestañas Personal, Tareas, Vacaciones, Turnos y Faltas,
 filtros por texto y fechas y una lectura cronologica de logs_gestalo. No
 realiza escrituras ni permite exportar o cambiar registros.
 

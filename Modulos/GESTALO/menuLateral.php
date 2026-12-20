@@ -115,6 +115,8 @@ return static function (array $modulo, string $nombreWeb): array {
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'vacaciones', $iconoVacaciones],
                 ['Turnos', null, '../Modulos/GESTALO/Personal/Turnos/turnos.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'turnos', $iconoEstado],
+                ['Faltas', null, '../Modulos/GESTALO/Personal/Faltas/faltas.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'faltas', $iconoVacaciones],
                 ['Historial', null, '../Modulos/GESTALO/Personal/Historial/historial.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
             ], null, 'personal-limpieza', $iconoPersonal],

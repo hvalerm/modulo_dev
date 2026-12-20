@@ -223,3 +223,36 @@ Actualizacion - crear tarea desde Situacion actual - 2026-12-20
   destinos, cancelacion y ruta de envio; tests/tareas_confirmacion.php pasa
   con datos simulados. diff --check correcto. No se accedio a bases de datos.
 - Prueba visual en el anfitrion y despliegue pendientes.
+
+Actualizacion - Faltas: reglas y flujo preparados
+------------------------------------------------
+- Acuerdo: Por hoy / Por intervalo; revisar tareas del periodo y elegir
+  otro personal o Sin asignar antes de confirmar. Conservar turnos existentes
+  e impedir nuevos turnos coincidentes y asignaciones de tareas.
+- Se agregaron helpers transaccionales, guardias en tareas, turnos y eliminacion
+  de personal; Situacion actual muestra la falta y mantiene el popup para otras fechas.
+- Pagina Personal/Faltas preparada con revision, confirmacion, anulacion,
+  divisor y listado filtrable. Acceso debajo de Turnos e historial de Faltas.
+- SQL autorizado solo para preparar archivos; NO consultar ni ejecutar BD.
+  Migracion y referencia en proceso de revision. Pruebas sin BD pendientes.
+- Preparados tabla personal_faltas, vista y cinco triggers de fecha/auditoria
+  en referencia oficial y migracion. Sin alterar tablas existentes ni evento.
+  FK compuesta con personal y cascada al purgarlo; auditoria en logs_gestalo.
+- README actualizado. Revisar tareas exige elegir explicitamente un destino.
+  Turnos que terminan a medianoche no invaden el dia siguiente.
+- Pruebas sin BD superadas: faltas_personal.php (PDO simulado), confirmaciones
+  de Tareas, radios de Faltas, popup compartido y filtro de Vacaciones.
+  Registro atomico y rollback, snapshot concurrente, aislamiento, fechas,
+  destinos con faltas y anulacion sin recuperar asignaciones verificados.
+- PHP lint y diff --check correctos. Fixtures de tests/personal.php ampliados
+  pero NO ejecutados porque escriben BD. Falta validacion visual y MySQL real.
+- Ajuste de conservacion: editar descripcion u otros datos de un turno existente
+  sigue permitido si no cambia personal ni fechas; moverlo requiere disponibilidad.
+  Validacion de fechas de falta rechaza formatos alterados antes de interpretarlos.
+- Cierre: pruebas PHP/JS y lint nuevamente correctos; el test de turnos fija UTC
+  para no depender de la zona horaria local. Elegir Sin asignar es obligatorio
+  tambien en servidor: se rechaza la opcion vacia del selector.
+- Comparacion de archivos: tabla, vista y cinco triggers identicos en referencia
+  oficial y migracion; vista identica en interfaces.sql. SQL NO ejecutado.
+- Pendiente: autorizar aplicacion de migracion, desplegar y validar visualmente
+  en anfitrion y con MySQL real. No se crearon commits ni se hizo push.

@@ -248,7 +248,9 @@ if ($error !== '') {
                             <td><?= $h($turno['nombreAlojamiento'] ?: 'General') ?></td>
                             <td><?= $h($turno['inicio']) ?></td>
                             <td><?= $h($turno['fin']) ?></td>
-                            <td><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoTurno)) ?>"><?= $h(ucfirst($estadoTurno)) ?></span></td>
+                            <td><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoTurno)) ?>"><?= $h(ucfirst($estadoTurno)) ?></span>
+                                <?php if ((int) $turno['tieneFalta'] === 1): ?><p>Falta registrada en este periodo. El turno se conserva.</p><?php endif; ?>
+                            </td>
                             <td>
                                 <?php if ($modificable): ?>
                                     <details>

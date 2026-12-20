@@ -22,6 +22,8 @@
 -- Auditoria de compras: conceder SELECT sobre vw_gestalo_cuentas y
 -- SELECT e INSERT sobre vw_gestalo_compras_eventos.
 -- Credenciales del personal: conceder SELECT y UPDATE sobre vw_gestalo_personal_acceso.
+-- Faltas: requiere personal_faltas y sus triggers (actualizar_faltas_personal.sql).
+-- Conceder SELECT, INSERT y UPDATE sobre vw_gestalo_personal_faltas.
 -- Solicitudes: conceder SELECT, INSERT y UPDATE sobre
 -- vw_gestalo_solicitudes_inventario y vw_gestalo_solicitudes_inventario_detalle.
 -- Antes de desplegar devoluciones, ejecutar actualizar_devolucion_proveedor.sql
@@ -106,6 +108,10 @@ CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_vacacione
 SELECT idVacacion, idEmpresa, idPersonal, fechaInicio, fechaFin, motivo, estado,
        comentarioRevision, fechaRevision, eliminado, fechaEliminacion
 FROM personal_vacaciones;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_faltas AS
+SELECT idFalta, idEmpresa, idPersonal, fechaInicio, fechaFin, motivo, eliminado, fechaEliminacion
+FROM personal_faltas;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_turnos AS
 SELECT idTurno, idEmpresa, idPersonal, idAlojamiento, inicio, fin, descripcion,

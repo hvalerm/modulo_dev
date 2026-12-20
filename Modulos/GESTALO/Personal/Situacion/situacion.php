@@ -157,7 +157,9 @@ $estadoLabels = [
                             aria-label="Crear tarea para <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
                             <td><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
                             <td><?= $h($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento']) ?></td>
-                            <td><span class="estado estado-<?= $h(str_replace('_', '-', $situacionPersona)) ?>"><?= $h($estadoLabels[$situacionPersona]) ?></span></td>
+                            <td><span class="estado estado-<?= $h(str_replace('_', '-', $situacionPersona)) ?>"><?= $h($estadoLabels[$situacionPersona]) ?></span>
+                                <?php if ((int) $persona['faltaVigente'] === 1): ?><span>Falta registrada hoy</span><?php endif; ?>
+                            </td>
                             <td class="tareas"><?= $h((string) $persona['tareasActivas']) ?></td>
                         </tr>
                     <?php endforeach; ?>

@@ -407,6 +407,48 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return ['datos' => ['idPersonal' => (string) $id, 'asignaciones' => $preparacion['asignaciones']],
                 'antes' => $preparacion, 'titulo' => 'Eliminar personal',
                 'detalles' => $detalles, 'sinCambios' => false];
+        case 'personal_falta_crear':
+            $idPersonal = $entero('idPersonal');
+            $inicio = $texto('fechaInicio');
+            $fin = $texto('fechaFin');
+            $motivo = $texto('motivo');
+            $datos = gestaloValidarFechasFalta($inicio, $fin, $motivo);
+            $asignaciones = $_POST['asignaciones'] ?? [];
+            if (!is_array($asignaciones)) {
+                throw new InvalidArgumentException('La asignación de tareas no es válida.');
+            }
+            $preparacion = gestaloPrepararFaltaPersonal($pdo, $idEmpresa, $idPersonal, $datos, $asignaciones);
+            $detalles = [
+                ['etiqueta' => 'Personal', 'nuevo' => trim($preparacion['personal']['nombres'] . ' ' . $preparacion['personal']['apellidos'])],
+                ['etiqueta' => 'Periodo', 'nuevo' => $inicio . ' al ' . $fin],
+                ['etiqueta' => 'Motivo', 'nuevo' => $motivo !== '' ? $motivo : 'Sin motivo'],
+                ['etiqueta' => 'Efecto', 'nuevo' => 'No podrá recibir tareas ni nuevos turnos en estas fechas. Los turnos existentes se conservan.'],
+            ];
+            foreach ($preparacion['tareas'] as $tarea) {
+                $idDestino = $preparacion['asignaciones'][$tarea['idTarea']];
+                $destino = $idDestino === '' ? null : $preparacion['destinos'][$idDestino];
+                $detalles[] = ['etiqueta' => 'Tarea: ' . $tarea['descripcion'], 'nuevo' => $destino === null
+                    ? 'Sin asignar' : trim($destino['nombres'] . ' ' . $destino['apellidos'])];
+            }
+            $asignacionesConfirmadas = array_map(
+                static fn(string $destino): string => $destino === '' ? 'sin_asignar' : $destino,
+                $preparacion['asignaciones']
+            );
+            return ['datos' => ['idPersonal' => (string) $idPersonal] + $datos + ['asignaciones' => $asignacionesConfirmadas],
+                'antes' => $preparacion, 'accion' => 'personal_falta_crear', 'titulo' => 'Registrar falta',
+                'confirmacionObligatoria' => true, 'sinCambios' => false, 'detalles' => $detalles];
+        case 'personal_falta_anular':
+            $id = $entero('idFalta');
+            $falta = gestaloBuscarFaltaPersonal($pdo, $idEmpresa, $id);
+            if ($falta === null || (int) $falta['eliminado'] === 1) {
+                throw new DomainException('La falta no existe o ya está anulada.');
+            }
+            return ['datos' => ['idFalta' => (string) $id], 'antes' => $falta,
+                'accion' => 'personal_falta_anular', 'titulo' => 'Anular falta', 'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Periodo', 'nuevo' => $falta['fechaInicio'] . ' al ' . $falta['fechaFin']],
+                    ['etiqueta' => 'Efecto', 'nuevo' => 'Se libera la disponibilidad. Las tareas reasignadas no vuelven automáticamente.'],
+                ]];
         case 'personal_tarea_crear':
             $idPersonal = $entero('idPersonal');
             $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal);
@@ -426,6 +468,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $idDestino,
                 $fecha
             );
+            gestaloValidarPersonalSinFalta($pdo, $idEmpresa, $idPersonal, $fecha, $fecha);
             if ($tipoDestino === 'reserva') {
                 $destino = gestaloBuscarReserva($pdo, $idEmpresa, $idDestino);
                 $nombreDestino = $destino === null ? '' : 'Reserva ' . $idDestino;
@@ -474,6 +517,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 if ($personal === null) {
                     throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
                 }
+                $fechaTarea = substr($tarea['fechaYHora'], 0, 10);
+                gestaloValidarPersonalSinFalta($pdo, $idEmpresa, (int) $idPersonal, $fechaTarea, $fechaTarea);
                 $nombrePersonal = trim($personal['nombres'] . ' ' . $personal['apellidos'])
                     . ' — ' . $personal['tipoDocumento'] . ' ' . $personal['numeroDocumento'];
             }

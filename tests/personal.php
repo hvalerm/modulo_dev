@@ -216,6 +216,9 @@ $pdo->exec('CREATE TABLE vw_gestalo_personal_turnos (
     idTurno INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
     idAlojamiento INTEGER, inicio TEXT, fin TEXT, descripcion TEXT,
     estado TEXT DEFAULT \'pendiente\', eliminado INTEGER DEFAULT 0, fechaEliminacion TEXT)');
+$pdo->exec('CREATE TABLE vw_gestalo_personal_faltas (
+    idFalta INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
+    fechaInicio TEXT, fechaFin TEXT, motivo TEXT, eliminado INTEGER DEFAULT 0, fechaEliminacion TEXT)');
 $pdo->exec('CREATE TABLE vw_gestalo_alojamientos (
     idAlojamiento INTEGER PRIMARY KEY, idEmpresa INTEGER, nombreAlojamiento TEXT, eliminado INTEGER DEFAULT 0)');
 $pdo->exec('CREATE TABLE logs_gestalo (

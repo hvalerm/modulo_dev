@@ -25,6 +25,7 @@ GESTALO conserva el contrato de modulo integrable:
       Vacaciones/vacaciones.php
       Historial/historial.php
       Turnos/turnos.php
+      Faltas/faltas.php
     Configuracion/
       MisPropiedades/
         Inmuebles/
@@ -52,6 +53,27 @@ mostrar confirmaciones; esta activada por defecto. Solo Administrador y
 Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
 acciones, sin omitir autorizacion ni validaciones; se conservan los dialogos
 que solicitan datos necesarios para completar la accion.
+
+Personal > Faltas aparece debajo de Turnos. Permite registrar Por hoy
+(fecha UTC del sistema) o Por intervalo, con fechas inclusivas y motivo opcional.
+Antes de confirmar exige elegir otro personal o Sin asignar para cada tarea
+pendiente o en proceso del periodo. El registro y las reasignaciones se guardan
+en una unica transaccion, revalidando empresa, fechas, tareas y destinos.
+No se permiten faltas superpuestas activas de la misma persona.
+La falta bloquea crear/asignar tareas y crear/modificar turnos coincidentes.
+En un turno existente se permite editar otros datos si conserva personal y
+fechas; cambiar personal o periodo exige que no coincida con una falta.
+Los turnos existentes no se eliminan: muestran la falta en su periodo.
+Situacion actual muestra Ausente por falta, sin impedir crear tareas para otra
+fecha desde la fila. La reasignacion al eliminar personal tambien valida faltas.
+Faltas registradas incluye filtros por personal/motivo, estado y periodo.
+Anular libera la disponibilidad sin devolver automaticamente tareas reasignadas.
+Historial incorpora Faltas; el CRUD utiliza vw_gestalo_personal_faltas.
+La confirmacion de registro siempre aparece porque implica resolver tareas.
+Preparacion SQL: Nucleo/util/actualizar_faltas_personal.sql y referencia oficial;
+no ejecutadas. Desplegar solo despues de aplicar la migracion autorizada.
+El evento de purga existente no cambia. La relacion empresa-personal de faltas
+es compuesta; la purga fisica de personal retira sus faltas por cascada.
 Los listados filtrables de propiedades, personal y huespedes ofrecen ademas
 un filtro local si hay hasta 500 resultados cargados; la actualizacion y los
 filtros del servidor siguen disponibles para datos recientes u otros registros.

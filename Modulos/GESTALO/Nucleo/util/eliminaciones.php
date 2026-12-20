@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/consultas.php';
+require_once __DIR__ . '/faltas.php';
 
 function gestaloPrepararEliminacionInmueble(
     PDO $pdo, int $idEmpresa, int $idInmueble, string $modo, ?int $idDestino = null, bool $bloquear = false
@@ -232,7 +233,11 @@ function gestaloListarTurnosPersonal(
     $sql = 'SELECT t.idTurno, t.idEmpresa, t.idPersonal, t.idAlojamiento,
                    t.inicio, t.fin, t.descripcion, t.estado, t.eliminado,
                    p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento,
-                   a.nombreAlojamiento
+                   a.nombreAlojamiento,
+                   EXISTS (SELECT 1 FROM vw_gestalo_personal_faltas f
+                     WHERE f.idEmpresa = t.idEmpresa AND f.idPersonal = t.idPersonal AND f.eliminado = 0
+                       AND f.fechaInicio <= DATE(t.fin) AND f.fechaFin >= DATE(t.inicio)
+                       AND NOT (f.fechaInicio = DATE(t.fin) AND TIME(t.fin) = \'00:00:00\')) AS tieneFalta
             FROM vw_gestalo_personal_turnos t
             LEFT JOIN vw_gestalo_personal p
               ON p.idEmpresa = t.idEmpresa AND p.idPersonal = t.idPersonal
@@ -327,6 +332,15 @@ function gestaloValidarTurnoPersonal(
     }
     $inicioSql = $inicioDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000';
     $finSql = $finDt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s') . '.000000';
+    $turnoExistente = $idTurnoExcluir === null ? null : gestaloBuscarTurnoPersonal($pdo, $idEmpresa, $idTurnoExcluir);
+    $conservaAsignacion = $turnoExistente !== null && (int) $turnoExistente['idPersonal'] === $idPersonal
+        && substr($turnoExistente['inicio'], 0, 19) === substr($inicioSql, 0, 19)
+        && substr($turnoExistente['fin'], 0, 19) === substr($finSql, 0, 19);
+    if (!$conservaAsignacion) {
+        gestaloValidarPersonalSinFalta($pdo, $idEmpresa, $idPersonal,
+            substr($inicioSql, 0, 10),
+            $finDt->setTimezone(new DateTimeZone('UTC'))->modify('-1 second')->format('Y-m-d'));
+    }
     $sql = 'SELECT idTurno FROM vw_gestalo_personal_turnos
             WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0
               AND estado IN (\'pendiente\', \'en curso\')
@@ -545,6 +559,7 @@ function gestaloCrearTareaPersonal(
         if ($personal === null) {
             throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
         }
+        gestaloValidarPersonalSinFalta($pdo, $idEmpresa, $idPersonal, $datos['fecha'], $datos['fecha']);
         $stmt = $pdo->prepare(
             'SELECT COALESCE(MAX(prioridad), 0) + 1
              FROM vw_gestalo_personal_tarea
@@ -619,6 +634,8 @@ function gestaloCambiarAsignacionTareaPersonal(PDO $pdo, int $idEmpresa, int $id
             if ($destino === null) {
                 throw new DomainException('El personal destino no existe, fue eliminado o no pertenece a esta empresa.');
             }
+            $fecha = substr($actual['fechaYHora'], 0, 10);
+            gestaloValidarPersonalSinFalta($pdo, $idEmpresa, $idPersonal, $fecha, $fecha);
         }
         $stmt = $pdo->prepare('UPDATE vw_gestalo_personal_tarea SET idPersonal = ?
             WHERE idEmpresa = ? AND idTarea = ? AND eliminado = 0');
@@ -969,6 +986,13 @@ function gestaloPrepararEliminacionPersonal(
             throw new DomainException('Un destino no existe, fue eliminado o no pertenece a esta empresa.');
         }
         $destinos[$idDestino] = $destino;
+    }
+    foreach ($tareas as $tarea) {
+        $destino = $normalizadas[$tarea['idTarea']];
+        if ($destino !== '') {
+            $fecha = substr($tarea['fechaYHora'], 0, 10);
+            gestaloValidarPersonalSinFalta($pdo, $idEmpresa, (int) $destino, $fecha, $fecha);
+        }
     }
     return ['personal' => $personal, 'tareas' => $tareas, 'destinos' => $destinos, 'asignaciones' => $normalizadas];
 }

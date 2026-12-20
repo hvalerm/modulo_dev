@@ -1042,7 +1042,10 @@ function gestaloListarSituacionPersonal(PDO $pdo, int $idEmpresa, string $buscar
     $hoy = gmdate('Y-m-d');
     $sql = 'SELECT p.idPersonal, p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento,
                    p.habilitado,
-                   COUNT(t.idTarea) AS tareasActivas,
+                   COUNT(DISTINCT t.idTarea) AS tareasActivas,
+                   EXISTS (SELECT 1 FROM vw_gestalo_personal_faltas f
+                     WHERE f.idEmpresa = p.idEmpresa AND f.idPersonal = p.idPersonal AND f.eliminado = 0
+                       AND f.fechaInicio <= ? AND f.fechaFin >= ?) AS faltaVigente,
                    COUNT(DISTINCT CASE WHEN v.estado = \'aprobada\' AND v.eliminado = 0
                                            AND v.fechaInicio <= ? AND v.fechaFin >= ?
                                       THEN v.idVacacion END) AS vacacionesVigentes,
@@ -1064,7 +1067,7 @@ function gestaloListarSituacionPersonal(PDO $pdo, int $idEmpresa, string $buscar
              AND tr.idPersonal = p.idPersonal
             WHERE p.idEmpresa = ? AND p.eliminado = 0';
     $ahora = gmdate('Y-m-d H:i:s') . '.000000';
-    $parametros = [$hoy, $hoy, $ahora, $ahora, $idEmpresa];
+    $parametros = [$hoy, $hoy, $hoy, $hoy, $ahora, $ahora, $idEmpresa];
     if ($buscar !== '') {
         $sql .= ' AND (p.nombres LIKE ? OR p.apellidos LIKE ? OR p.numeroDocumento LIKE ?)';
         $parametros[] = '%' . $buscar . '%';
@@ -1078,13 +1081,16 @@ function gestaloListarSituacionPersonal(PDO $pdo, int $idEmpresa, string $buscar
     $personal = $stmt->fetchAll(PDO::FETCH_ASSOC);
     foreach ($personal as &$persona) {
         $tareas = (int) $persona['tareasActivas'];
-        $ausente = (int) $persona['vacacionesVigentes'] > 0;
+        $vacaciones = (int) $persona['vacacionesVigentes'] > 0;
+        $falta = (int) $persona['faltaVigente'] > 0;
+        $ausente = $vacaciones || $falta;
         $enTurno = (int) $persona['turnosActuales'] > 0;
         $habilitado = (int) $persona['habilitado'] === 1;
         $persona['situacion'] = !$habilitado ? 'inhabilitado'
             : ($ausente ? 'ausente' : ($enTurno ? 'en_turno' : ($tareas > 0 ? 'ocupado' : 'sin_asignar')));
         $persona['tareasActivas'] = (string) $tareas;
-        $persona['vacacionesVigentes'] = (string) ($ausente ? 1 : 0);
+        $persona['vacacionesVigentes'] = (string) ($vacaciones ? 1 : 0);
+        $persona['faltaVigente'] = (string) ($falta ? 1 : 0);
         $persona['turnosActuales'] = (string) ($enTurno ? 1 : 0);
         $persona['habilitado'] = (string) $persona['habilitado'];
     }
@@ -1113,7 +1119,7 @@ function gestaloListarHistorialPersonal(
     string $hasta = ''
 ): array {
     if ($idEmpresa < 1
-        || !in_array($pestana, ['personal', 'tareas', 'vacaciones', 'turnos'], true)
+        || !in_array($pestana, ['personal', 'tareas', 'vacaciones', 'turnos', 'faltas'], true)
         || mb_strlen($buscar, 'UTF-8') > 100
         || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
         || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))) {
@@ -1124,6 +1130,7 @@ function gestaloListarHistorialPersonal(
         'tareas' => 'personal_tarea',
         'vacaciones' => 'personal_vacaciones',
         'turnos' => 'personal_turnos',
+        'faltas' => 'personal_faltas',
     ][$pestana];
     $sql = 'SELECT idLog, idEmpresa, entidad, operacion, fecha, datosAnteriores, datosNuevos
             FROM logs_gestalo

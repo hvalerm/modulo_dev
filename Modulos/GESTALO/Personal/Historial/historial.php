@@ -18,7 +18,7 @@ $buscar = $_GET['buscar'] ?? '';
 $desde = $_GET['desde'] ?? '';
 $hasta = $_GET['hasta'] ?? '';
 $error = '';
-if (!is_string($pestana) || !in_array($pestana, ['personal', 'tareas', 'vacaciones', 'turnos'], true)
+if (!is_string($pestana) || !in_array($pestana, ['personal', 'tareas', 'vacaciones', 'turnos', 'faltas'], true)
     || !is_string($buscar) || mb_strlen(trim($buscar), 'UTF-8') > 100
     || !is_string($desde) || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
     || !is_string($hasta) || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
@@ -53,6 +53,7 @@ $pestanas = [
     'tareas' => 'Tareas',
     'vacaciones' => 'Vacaciones',
     'turnos' => 'Turnos',
+    'faltas' => 'Faltas',
 ];
 $operaciones = [
     'INSERT' => 'Creado',

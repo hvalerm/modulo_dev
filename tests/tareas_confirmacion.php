@@ -37,6 +37,9 @@ class DatosConfirmacionTarea extends PDO
         if (str_contains($query, 'FROM vw_gestalo_configuracion_empresa')) {
             return new ConsultaConfirmacionTarea(['confirmarAcciones' => 1]);
         }
+        if (str_contains($query, 'FROM vw_gestalo_personal_faltas')) {
+            return new ConsultaConfirmacionTarea([]);
+        }
         if (str_contains($query, 'FROM vw_gestalo_personal WHERE')) {
             return new ConsultaConfirmacionTarea([
                 'nombres' => 'Ana', 'apellidos' => 'Prueba', 'tipoDocumento' => 'PAS',
