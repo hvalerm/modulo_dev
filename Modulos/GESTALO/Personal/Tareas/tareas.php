@@ -171,11 +171,6 @@ if ($error !== '') {
         .opciones-vinculo label { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: start; margin: 0; padding: 12px; border: 1px solid #b4c3cb; border-radius: 8px; background: #fff; cursor: pointer; }
         .opciones-vinculo label:has(input:checked) { border: 2px solid #236d8e; background: #edf7fb; }
         .opciones-vinculo strong { display: block; }
-        .opciones-prioridad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-        .opciones-prioridad label { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: start; margin: 0; padding: 11px; border: 1px solid #b4c3cb; border-radius: 8px; background: #fff; cursor: pointer; }
-        .opciones-prioridad label:has(input:checked) { border: 2px solid #236d8e; background: #edf7fb; }
-        .opciones-prioridad input { width: auto; margin: 2px 0 0; }
-        .opciones-prioridad strong { display: block; }
         .tabla-personal { max-height: 220px; overflow: auto; border: 1px solid #dfe7ec; border-radius: 8px; }
         .tabla-personal table { width: 100%; border-collapse: collapse; }
         .tabla-personal th, .tabla-personal td { padding: 9px 10px; border-bottom: 1px solid #dfe7ec; text-align: left; }
@@ -217,7 +212,6 @@ if ($error !== '') {
             .barra-tareas { align-items: stretch; flex-direction: column; }
             .dialogo-grid { grid-template-columns: 1fr; }
             .opciones-vinculo { grid-template-columns: 1fr; }
-            .opciones-prioridad { grid-template-columns: 1fr; }
             .dialogo-acciones { flex-direction: column-reverse; }
             .dialogo-acciones button { width: 100%; }
             th, td { padding: 11px 10px; }
@@ -298,15 +292,15 @@ if ($error !== '') {
                             </select>
                             <span class="ayuda-campo">Elige la actividad que mejor describe el trabajo.</span>
                         </label>
-                        <fieldset>
-                            <legend>¿Qué tan urgente es?</legend>
-                            <div class="opciones-prioridad">
-                                <label><input type="radio" name="prioridad" value="baja" required><span><strong>Baja</strong><span class="ayuda-campo">Puede hacerse otro día.</span></span></label>
-                                <label><input type="radio" name="prioridad" value="normal" checked><span><strong>Normal</strong><span class="ayuda-campo">Dentro del horario habitual.</span></span></label>
-                                <label><input type="radio" name="prioridad" value="alta"><span><strong>Alta</strong><span class="ayuda-campo">Necesita atención hoy.</span></span></label>
-                                <label><input type="radio" name="prioridad" value="urgente"><span><strong>Urgente</strong><span class="ayuda-campo">Debe hacerse de inmediato.</span></span></label>
-                            </div>
-                        </fieldset>
+                        <label>¿Qué tan urgente es?
+                            <select name="prioridad" id="crearPrioridad" aria-describedby="descripcionPrioridad" required>
+                                <option value="baja" data-descripcion="Puede hacerse otro día.">Baja</option>
+                                <option value="normal" data-descripcion="Dentro del horario habitual." selected>Normal</option>
+                                <option value="alta" data-descripcion="Necesita atención hoy.">Alta</option>
+                                <option value="urgente" data-descripcion="Debe hacerse de inmediato.">Urgente</option>
+                            </select>
+                            <span class="ayuda-campo" id="descripcionPrioridad" aria-live="polite">Dentro del horario habitual.</span>
+                        </label>
                     </div>
                     <fieldset>
                         <legend>¿Dónde se realizará?</legend>
@@ -410,6 +404,15 @@ if ($error !== '') {
     const crearTipoDestino = document.getElementById('crearTipoDestino');
     const crearIdDestino = document.getElementById('crearIdDestino');
     const crearSeleccionDestino = document.getElementById('crearSeleccionDestino');
+    const crearPrioridad = document.getElementById('crearPrioridad');
+    const descripcionPrioridad = document.getElementById('descripcionPrioridad');
+    if (crearPrioridad && descripcionPrioridad) {
+        const actualizarDescripcionPrioridad = () => {
+            descripcionPrioridad.textContent = crearPrioridad.selectedOptions[0].dataset.descripcion;
+        };
+        crearPrioridad.addEventListener('change', actualizarDescripcionPrioridad);
+        actualizarDescripcionPrioridad();
+    }
     const opcionesDestino = {
         estancia: <?= json_encode(array_map(static fn(array $e): array => [
             'id' => (string) $e['idEstancia'],

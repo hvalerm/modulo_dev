@@ -65,6 +65,17 @@ Actualizacion - contraseña temporal aleatoria - 2026-12-20
 - Validaciones ejecutadas:
   - php -l de acceso.php correcto.
   - php tests/inventario_solicitudes.php correcto.
+
+  Actualizacion - descripcion de urgencia - 2026-12-20
+  --------------------------------------------------
+  - En Crear tarea se sustituyeron las tarjetas de urgencia por un combo.
+    Normal permanece seleccionada por defecto y una descripcion cambia segun
+    la opcion elegida. Se conserva el valor enviado para cada prioridad.
+  - La vista previa separada fue retirada; solo existe la pagina del modulo real.
+  - Validacion: php -l correcto en tareas.php y tests/personal.php; la prueba
+    tests/tareas-urgencia.js paso con el motor JavaScript de VS Code y comprobo
+    las cuatro descripciones y la seleccion inicial. No se accedio a bases de
+    datos; comprobacion visual en el anfitrion pendiente.
   - Se agrego la generación de enlaces firmados sin datos sensibles en la URL.
   - Se agrego Preferencias con vigencia configurable y predeterminada de 48 horas.
   - Validacion final PHP: cuatro paginas principales y util personal_acceso
