@@ -442,6 +442,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return [
                 'datos' => ['idPersonal' => (string) $idPersonal] + $datos,
                 'antes' => null,
+                'accion' => 'personal_tarea_crear',
                 'titulo' => 'Crear tarea',
                 'sinCambios' => false,
                 'detalles' => [
@@ -481,6 +482,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return [
                 'datos' => ['idTarea' => (string) $idTarea, 'idPersonal' => $idPersonal === null ? '' : (string) $idPersonal],
                 'antes' => $tarea,
+                'accion' => 'personal_tarea_asignar',
                 'titulo' => 'Asignar tarea',
                 'sinCambios' => (string) ($tarea['idPersonal'] ?? '') === ($idPersonal === null ? '' : (string) $idPersonal),
                 'detalles' => [
@@ -499,6 +501,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return [
                 'datos' => ['idTarea' => (string) $idTarea],
                 'antes' => $tarea,
+                'accion' => 'personal_tarea_anular',
                 'titulo' => 'Anular tarea',
                 'sinCambios' => false,
                 'detalles' => [

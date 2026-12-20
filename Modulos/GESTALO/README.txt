@@ -253,6 +253,7 @@ habilitado o inhabilitado de la empresa, o dejarla sin asignar. Anular conserva
 el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
 completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
 vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
+El popup conserva la accion de crear, asignar o anular al aceptar o cancelar.
 Las tareas permiten ademas filtrar por rango de fechas inclusivo.
 Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
 fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
@@ -271,6 +272,8 @@ Menu principal > Mi personal > Turnos permite crear, actualizar y anular turnos
 de una persona. Puede asignarse a un alojamiento concreto o quedar general.
 Valida entrada/salida y solapamientos; no modifica turnos completados o
 anulados. Usa personal_turnos y vw_gestalo_personal_turnos.
+Crear turno se separa con una linea del titulo Turnos registrados, seguido
+de los filtros y la tabla.
 La situacion actual incluye En turno cuando el intervalo confirmado contiene
 la hora actual; Ausente por vacaciones aprobadas tiene prioridad.
 No permite solapar solicitudes pendientes o aprobadas del mismo personal.

@@ -168,3 +168,39 @@ Actualizacion - prioridad y fecha de tareas - 2026-12-20
 - php -l correcto en pagina, utilidades y prueba; la validacion PHP acepta
   fechas completas y rechaza fecha con hora. No se ejecuto ninguna prueba con
   base de datos ni se consulto o modifico la base real.
+
+Actualizacion - confirmacion de Crear tarea - 2026-12-20
+-------------------------------------------------------
+- Causa: la confirmacion de tareas no incluia accion en el popup; al aceptar
+  Crear tarea, tareas.php intentaba validar el token como personal_tarea_asignar.
+- Se incluyo accion en las confirmaciones de crear, asignar y anular, siguiendo
+  el patron existente de Vacaciones. Se conservan controles de empresa y token.
+- tests/tareas_confirmacion.php verifica el formulario real y el controlador
+  de tareas con PDO simulado, sin conexion ni escrituras en base de datos.
+- Validacion: aceptacion y cancelacion de crear/asignar/anular correctas;
+  rechazo de tokens reutilizados correcto. Sintaxis PHP y diff --check correctos.
+- No se desplego el cambio ni se probo la creacion en la base real.
+
+Actualizacion - filtro de Personal en Vacaciones - 2026-12-20
+------------------------------------------------------------
+- Solicitar vacaciones incorpora Filtrar personal encima del selector Personal.
+  Busca entre opciones cargadas por nombre, apellidos o documento, ignorando
+  mayusculas y tildes; conserva la seleccion y restaura opciones al borrar.
+- No cambia consultas, solicitudes POST ni base de datos.
+- Validacion: php -l y diff --check correctos; tests/vacaciones-personal.js paso
+  con el motor de VS Code (nombre sin tildes, apellido, documento, sin resultados,
+  borrado del filtro y conservacion de seleccion). Sin base de datos.
+- Comprobacion visual en el anfitrion y despliegue pendientes.
+
+Actualizacion - separacion del listado de vacaciones - 2026-12-20
+----------------------------------------------------------------
+- Debajo de Solicitar vacaciones se agrego una linea divisora y el titulo
+  Vacaciones registradas, antes de los filtros del listado.
+- No cambian formularios ni consultas. php -l y diff --check correctos.
+
+Actualizacion - patron de funcion y listado en Turnos - 2026-12-20
+------------------------------------------------------------------
+- Se agregaron linea divisora y titulo Turnos registrados debajo de Crear
+  turno, antes de filtros y tabla. Vacaciones y Crear inmueble ya lo aplican.
+- Sin cambios de consultas ni formularios. php -l y diff --check correctos.
+- Comprobacion visual y despliegue pendientes.

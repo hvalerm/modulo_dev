@@ -137,6 +137,7 @@ if ($error !== '') {
         main { max-width: 1180px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
         .migas { margin: 0 0 8px; color: #587080; }
         h1, h2 { margin-top: 0; }
+        hr { margin: 24px 0; border: 0; border-top: 1px solid #dfe7ec; }
         .empresa { margin: 12px 0 20px; color: #587080; }
         .empresa strong { color: #1b2a35; }
         fieldset { margin: 18px 0; padding: 18px; border: 1px solid #dfe7ec; border-radius: 10px; }
@@ -189,20 +190,27 @@ if ($error !== '') {
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="accion" value="personal_vacaciones_crear">
-                <label>Personal<select name="idPersonal" required>
-                    <option value="">Selecciona una persona</option>
-                    <?php foreach ($personal as $persona): ?>
-                        <option value="<?= $h($persona['idPersonal']) ?>">
-                            <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'] . ' — ' . $persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'])) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select></label>
+                <div>
+                    <label for="filtroPersonal">Filtrar personal</label>
+                    <input id="filtroPersonal" type="search" placeholder="Nombre, apellidos o documento" autocomplete="off" aria-controls="personalVacaciones">
+                    <label for="personalVacaciones">Personal</label>
+                    <select id="personalVacaciones" name="idPersonal" required>
+                        <option value="">Selecciona una persona</option>
+                        <?php foreach ($personal as $persona): ?>
+                            <option value="<?= $h($persona['idPersonal']) ?>">
+                                <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'] . ' — ' . $persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'])) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <label>Desde<input name="fechaInicio" type="date" required></label>
                 <label>Hasta<input name="fechaFin" type="date" required></label>
                 <label style="grid-column: 1 / -1;">Motivo<textarea name="motivo" maxlength="500"></textarea></label>
                 <button type="submit">Solicitar</button>
             </form>
         </fieldset>
+        <hr>
+        <h2>Vacaciones registradas</h2>
         <form method="get" class="filtros">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -267,5 +275,23 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<script>
+(() => {
+    const personal = document.getElementById('personalVacaciones');
+    const filtro = document.getElementById('filtroPersonal');
+    if (!personal || !filtro) return;
+    const opciones = Array.from(personal.options, opcion => opcion.cloneNode(true));
+    const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+    filtro.addEventListener('input', () => {
+        const seleccionado = personal.value;
+        const texto = normalizar(filtro.value.trim());
+        personal.replaceChildren(...opciones.filter(opcion => opcion.value === ''
+            || opcion.value === seleccionado
+            || normalizar(opcion.textContent).includes(texto))
+            .map(opcion => opcion.cloneNode(true)));
+        personal.value = seleccionado;
+    });
+})();
+</script>
 </body>
 </html>

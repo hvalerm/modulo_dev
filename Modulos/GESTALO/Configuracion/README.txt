@@ -403,12 +403,18 @@ inclusive sobre fechaYHora.
 Mi personal > Vacaciones es un acceso directo del menu principal para solicitar,
 aprobar, rechazar, anular y consultar periodos. Valida fechas, solapamientos,
 empresa y personal mediante vw_gestalo_personal_vacaciones.
+Solicitar vacaciones incluye un filtro encima del selector Personal para buscar
+por nombre, apellidos o documento sin recargar ni perder la persona seleccionada.
+Una linea divisora separa Solicitar vacaciones del titulo Vacaciones registradas,
+que encabeza los filtros y el listado.
 Los filtros incluyen personal/motivo, estado y un rango que muestra periodos
 que intersectan las fechas indicadas.
 
 Mi personal > Turnos permite crear, actualizar y anular turnos con entrada,
 salida, personal, alojamiento opcional y descripcion. Valida el intervalo,
 el solapamiento activo y la empresa mediante vw_gestalo_personal_turnos.
+Debajo de Crear turno, una linea divisora y el titulo Turnos registrados
+encabezan los filtros y el listado, igual que en Vacaciones.
 La situacion actual usa turnos vigentes para identificar En turno y conserva
 Ausente como prioridad de vacaciones aprobadas.
 

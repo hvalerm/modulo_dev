@@ -143,6 +143,8 @@ if ($error !== '') {
         main { max-width: 1180px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
         .migas { margin: 0 0 8px; color: #587080; }
         h1 { margin: 0; }
+        h2 { margin-top: 0; }
+        hr { margin: 24px 0; border: 0; border-top: 1px solid #dfe7ec; }
         .empresa { margin: 12px 0 20px; color: #587080; }
         .empresa strong { color: #1b2a35; }
         fieldset { margin: 18px 0; padding: 18px; border: 1px solid #dfe7ec; border-radius: 10px; }
@@ -216,6 +218,8 @@ if ($error !== '') {
                 <button type="submit">Crear turno</button>
             </form>
         </fieldset>
+        <hr>
+        <h2>Turnos registrados</h2>
         <form method="get" class="filtros">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
