@@ -278,10 +278,10 @@ Acceso principal en desarrollo: Inventario > Registrar movimiento
   vistas/procedimientos reflejados en interfaces.sql y en la referencia
   oficial. Preservar cambios existentes ajenos a inventario.
 
-Revision solicitada: experiencia y Mis estancias
+Revision solicitada: experiencia y Mis reservas
 ------------------------------------------------
 - El usuario pidio analizar la comunicacion de las pantallas de Inventario y
-  comprobar si Mis estancias concentra todo en una sola pagina, sin autorizar
+  comprobar si Mis reservas concentra todo en una sola pagina, sin autorizar
   aun cambios funcionales.
 - Inventario muestra ayuda y limites de accion en categorias, articulos,
   almacenes, proveedores, situacion y registro de movimientos. Oportunidades:
@@ -289,45 +289,45 @@ Revision solicitada: experiencia y Mis estancias
   opciones» por una accion que anticipe el resultado; orientar estados vacios,
   especialmente cuando no hay compras ordenadas; y revisar como distinguir
   unidades en la lista sin exponer IDs internos.
-- Mis estancias usa Listar/listar.php como concentrador visual de pestanas,
+- Mis reservas usa Listar/listar.php como concentrador visual de pestanas,
   filtros locales y dialogos de acciones. Confirmar, Modificar, Cancelar y
   Anular tienen paginas separadas; crear reservas ocurre en el calendario.
   Anteriores/anteriores.php es una ruta de compatibilidad hacia la pestaña.
-- Riesgos observados para Mis estancias: listar todas las filas sin paginacion,
-  generar un dialogo por estancia y filtrar/abrir acciones solo con JavaScript.
+- Riesgos observados para Mis reservas: listar todas las filas sin paginacion,
+  generar un dialogo por reserva y filtrar/abrir acciones solo con JavaScript.
   El README de Configuracion afirma que filtros y acciones funcionan sin
   JavaScript, mientras listar.php muestra un aviso que pide JavaScript para
   usarlos. Se recomienda conservar el hub visible, pero resolver el fallback
   sin JavaScript y la carga/paginacion antes de reestructurar el menu.
 - El usuario confirmo que el analisis es correcto, autorizo implementar las
   mejoras y pidio volver a revisar el resultado y consultarle antes de cambios
-  adicionales. Se mantiene el hub unico de Mis estancias.
+  adicionales. Se mantiene el hub unico de Mis reservas.
 - Alcance autorizado: mejorar textos y estados vacios de Registrar movimiento;
   mantener filtros, acciones y contexto sin JavaScript; paginar y filtrar
-  Mis estancias en servidor sin cambiar su ubicacion en el menu; actualizar los
+  Mis reservas en servidor sin cambiar su ubicacion en el menu; actualizar los
   README relacionados. No cambiar tablas ni agregar objetos SQL si basta con
   las vistas existentes.
 - Implementado: Registrar movimiento ahora explica cada operacion, diferencia
   traslado de asignacion y orienta cuando no hay articulos, unidades o compras
-  pendientes. Mis estancias usa filtros GET en el servidor, hasta 25 resultados
+  pendientes. Mis reservas usa filtros GET en el servidor, hasta 25 resultados
   por pagina y consultas limitadas a las vistas existentes; las fechas se
   filtran por el dia local del inmueble. Se reemplazaron los dialogos que
   dependian de JavaScript por desplegables HTML nativos; filtros, acciones y
   enlaces funcionan sin JavaScript y preservan el contexto al volver.
 - Los README del modulo y Configuracion describen el comportamiento actualizado.
   No se agregaron ni modificaron tablas, vistas o procedimientos SQL.
-- Validacion: `php -l` paso en los PHP afectados; `php tests\estancias.php`,
+- Validacion: `php -l` paso en los PHP afectados; `php tests\reservas.php`,
   `php tests\reservas.php`, `php tests\inventario_movimientos.php` y
-  `git diff --check` pasaron. La prueba MySQL de estancias se omitio por falta
+  `git diff --check` pasaron. La prueba MySQL de reservas se omitio por falta
   de variables de conexion de prueba.
-- Revision posterior: el concentrador de Mis estancias ya no descarga todas
+- Revision posterior: el concentrador de Mis reservas ya no descarga todas
   sus filas; queda como mejora distinta evaluar el menu lateral, que aun carga
-  estancias de la empresa para agrupar reservas y calcular disponibilidad.
+  reservas de la empresa para agrupar reservas y calcular disponibilidad.
   No se cambio esa logica; consultar al usuario antes de tocarla.
 - Analisis sin cambios del menu lateral: menuLateral.php obtiene todas las
-  estancias y las entrega a gestaloMenuReservas y
+  reservas y las entrega a gestaloMenuReservas y
   gestaloAlojamientosConIngresoHoy. La primera necesita reservas pendientes y
-  estancias en curso para construir sus grupos; la segunda solo necesita
+  reservas en curso para construir sus grupos; la segunda solo necesita
   ingresos locales de hoy para disponibilidad. Propuesta: una consulta
   acotada a las vistas existentes, con columnas minimas, que conserve todas
   las pendientes/en curso y solo las finalizadas con ingreso local hoy; usar

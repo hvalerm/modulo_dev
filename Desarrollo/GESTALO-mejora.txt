@@ -2,13 +2,13 @@ Resumen de sesion - mejora de GESTALO - 2026-12-18
 --------------------------------------------------
 - Objetivo: mejorar la experiencia y comunicacion de GESTALO para facilitar
   la comprension, comunicar beneficios y fomentar decisiones informadas.
-- Decision del usuario: comenzar por el submenu Estancias y mejorar la
+- Decision del usuario: comenzar por el submenu Reservas y mejorar la
   experiencia y comunicacion desde el menu hasta el final de sus flujos.
 - Revision inicial: se consultaron las instrucciones de seguimiento, el
   menu y las secciones iniciales de los contratos del modulo y configuracion,
   ademas de los README del anfitrion y la vista previa. Este ultimo indica
   que la vista previa de GESTALO fue retirada; verificar antes de modificar.
-- Se revisaron los contratos de Estancias: incluyen exploracion, calendario,
+- Se revisaron los contratos de Reservas: incluyen exploracion, calendario,
   reserva, listado y acciones de confirmacion, modificacion, cancelacion y
   anulacion; se conservaran sus reglas y la separacion por empresa.
 - Se identificaron oportunidades de claridad: el menu «Ocupados» incluye
@@ -19,9 +19,9 @@ Resumen de sesion - mejora de GESTALO - 2026-12-18
   y cancelar. Se agregaron enlaces de regreso conservando empresa y embed.
   Las pruebas del menu se ajustaron a las nuevas etiquetas.
 - Validaciones: php -l superado para los PHP modificados; pruebas PHP de
-  nombres, reservas y estancias SQLite aprobadas. MySQL se omitio por falta
+  nombres, reservas y reservas SQLite aprobadas. MySQL se omitio por falta
   de configuracion de prueba. Con el runtime de VS Code pasaron las pruebas JS
-  de menu, calendario y pestanas. estancias-listado.js falla al ejecutar PHP
+  de menu, calendario y pestanas. reservas-listado.js falla al ejecutar PHP
   sin procesar: la prueba y las expresiones PHP ya eran asi en HEAD.
   confirmaciones.php requiere un MySQL aislado sin configurar aqui.
 - Se actualizaron los contratos del modulo y de Configuracion con las
@@ -30,7 +30,7 @@ Resumen de sesion - mejora de GESTALO - 2026-12-18
   noche sin reserva no se anuncia como disponible y se identifican fechas
   pasadas. Se agrego una prueba especifica.
 - El anfitrion recorta etiquetas largas del menu; se habilito el ajuste de
-  linea solo para las dos etiquetas de Estancias modificadas.
+  linea solo para las dos etiquetas de Reservas modificadas.
 - Pendiente: comprobar visualmente el flujo en un entorno autenticado y
   ejecutar las pruebas que requieren MySQL aislado. Corregir la prueba JS
   preexistente del listado en otra tarea si se considera oportuno.

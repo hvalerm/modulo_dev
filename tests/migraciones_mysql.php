@@ -30,26 +30,26 @@ $pdo->exec("CREATE TABLE inmuebles (
     eliminado BOOLEAN NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL,
     UNIQUE KEY uq_inmuebles_empresa_id (idEmpresa, idInmueble)
 ) ENGINE=InnoDB");
-$pdo->exec("CREATE TABLE estancias (
+$pdo->exec("CREATE TABLE reservas (
     idEstancia INT PRIMARY KEY, idEmpresa INT NOT NULL, idAlojamiento INT NOT NULL,
     idHuespedTitular INT NOT NULL, previstoCheckIn DATETIME NULL, previstoCheckOut DATETIME NULL,
     checkIn DATETIME NULL, checkOut DATETIME NULL,
     estado ENUM('reservada','en curso','finalizada','cancelada','anulada') NOT NULL DEFAULT 'reservada',
-    UNIQUE KEY uq_estancias_empresa_id (idEmpresa, idEstancia)
+    UNIQUE KEY uq_reservas_empresa_id (idEmpresa, idEstancia)
 ) ENGINE=InnoDB");
 $pdo->exec("CREATE TABLE logs_gestalo (
     idLog BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, idEmpresa INT, entidad VARCHAR(40),
     operacion ENUM('INSERT','UPDATE','DELETE'), datosAnteriores JSON, datosNuevos JSON
 ) ENGINE=InnoDB");
 $pdo->exec('CREATE VIEW vw_gestalo_inmuebles AS SELECT * FROM inmuebles');
-$pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT * FROM estancias');
-foreach (['inmuebles', 'estancias'] as $tabla) {
+$pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT * FROM reservas');
+foreach (['inmuebles', 'reservas'] as $tabla) {
     foreach (['insert' => 'INSERT', 'update' => 'UPDATE', 'delete' => 'DELETE'] as $sufijo => $operacion) {
         $pdo->exec("CREATE TRIGGER trg_{$tabla}_{$sufijo} AFTER {$operacion} ON {$tabla}
             FOR EACH ROW INSERT INTO logs_gestalo (entidad, operacion) VALUES ('{$tabla}', '{$operacion}')");
     }
 }
-foreach (['actualizar_horarios_inmuebles.sql', 'actualizar_reservas_importes.sql', 'actualizar_estancias_noches.sql'] as $migracion) {
+foreach (['actualizar_horarios_inmuebles.sql', 'actualizar_reservas_importes.sql', 'actualizar_reservas_noches.sql'] as $migracion) {
     ejecutarMigracion($pdo, $migracion);
 }
 $pdo->exec("INSERT INTO vw_gestalo_inmuebles
@@ -63,7 +63,7 @@ $pdo->exec("DELETE FROM vw_gestalo_estancias_noches WHERE idEmpresa=1 AND idEsta
 $pdo->exec("UPDATE vw_gestalo_estancias SET totalReserva=10.00 WHERE idEmpresa=1 AND idEstancia=1");
 $pdo->exec("UPDATE vw_gestalo_estancias SET estado='cancelada', modalidadCancelacion='porcentaje',
     valorCancelacion=12.50, montoCancelacion=1.25, estadoCobroCancelacion='pendiente' WHERE idEmpresa=1 AND idEstancia=1");
-comprobarMigracion((int) $pdo->query("SELECT COUNT(*) FROM logs_gestalo WHERE entidad='estancias_noches'")->fetchColumn() === 3,
+comprobarMigracion((int) $pdo->query("SELECT COUNT(*) FROM logs_gestalo WHERE entidad='reservas_noches'")->fetchColumn() === 3,
     'Los cambios de noches no quedan en auditoría.');
 $base = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
 $usuario = 'gestalo_t_' . bin2hex(random_bytes(5));
@@ -85,7 +85,7 @@ $limitada->exec("INSERT INTO vw_gestalo_estancias_noches VALUES (1,1,'2027-01-03
 $limitada->exec("DELETE FROM vw_gestalo_estancias_noches WHERE idEmpresa=1 AND idEstancia=1 AND fecha='2027-01-03'");
 $limitada->commit();
 try {
-    $limitada->query('SELECT * FROM estancias_noches');
+    $limitada->query('SELECT * FROM reservas_noches');
     throw new RuntimeException('La cuenta limitada accede directamente a la tabla.');
 } catch (PDOException $e) {
     comprobarMigracion((string) $e->getCode() === '42000', 'Error inesperado en los permisos de tabla.');

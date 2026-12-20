@@ -22,11 +22,11 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
-$parametrosRegreso = gestaloParametrosRetornoListadoEstancias($_GET, $idEmpresa);
-$confirmacion = gestaloLeerDecision('estancias_modificar', $idEmpresa, $csrf);
+$parametrosRegreso = gestaloParametrosRetornoListadoReservas($_GET, $idEmpresa);
+$confirmacion = gestaloLeerDecision('reservas_modificar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
-$mensaje = $_SESSION['gestalo_estancia_modificada'][$idEmpresa] ?? '';
-unset($_SESSION['gestalo_estancia_modificada'][$idEmpresa]);
+$mensaje = $_SESSION['gestalo_reserva_modificada'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_reserva_modificada'][$idEmpresa]);
 
 $idGet = isset($_GET['idEstancia'])
     ? filter_var($_GET['idEstancia'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
@@ -43,14 +43,14 @@ if ($metodo === 'POST') {
         $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
     } elseif ($idEstancia === false) {
         http_response_code(400);
-        $error = 'La estancia indicada no es válida.';
+        $error = 'La reserva indicada no es válida.';
     } elseif ($idGet !== null && $idGet !== $idEstancia) {
         http_response_code(400);
-        $error = 'La estancia enviada no coincide con la seleccionada.';
+        $error = 'La reserva enviada no coincide con la seleccionada.';
     }
 } elseif ($idGet === false) {
     http_response_code(400);
-    $error = 'La estancia indicada no es válida.';
+    $error = 'La reserva indicada no es válida.';
 }
 
 $opciones = [];
@@ -65,21 +65,21 @@ $nochesGuardadas = null;
 
 try {
     $pdo = getGestaloPDO();
-    $opciones = gestaloListarEstancias($pdo, $idEmpresa);
+    $opciones = gestaloListarReservas($pdo, $idEmpresa);
     $opciones = array_values(array_filter(
         $opciones,
-        static fn(array $estancia): bool => !in_array($estancia['estado'], ['cancelada', 'anulada'], true)
+        static fn(array $reserva): bool => !in_array($reserva['estado'], ['cancelada', 'anulada'], true)
     ));
 
     if ($error === '' && $idEstancia !== null && $idEstancia !== false) {
-        $seleccionada = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia);
+        $seleccionada = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
         if ($seleccionada === null) {
             http_response_code(404);
-            $error = 'La estancia no existe o no pertenece a esta empresa.';
+            $error = 'La reserva no existe o no pertenece a esta empresa.';
             $seleccionada = null;
         } elseif (in_array($seleccionada['estado'], ['cancelada', 'anulada'], true)) {
             http_response_code(409);
-            $error = 'Una estancia cancelada o anulada no puede modificarse.';
+            $error = 'Una reserva cancelada o anulada no puede modificarse.';
             $seleccionada = null;
         }
     }
@@ -87,11 +87,11 @@ try {
     if ($seleccionada !== null) {
         try {
             if (!in_array($seleccionada['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
-                throw new DomainException('La estancia no tiene una zona horaria válida. Contacta al administrador.');
+                throw new DomainException('La reserva no tiene una zona horaria válida. Contacta al administrador.');
             }
             $originales = [];
             foreach (['previstoCheckIn', 'previstoCheckOut', 'checkIn', 'checkOut'] as $campo) {
-                $originales[$campo] = gestaloFechaEstanciaLocal($seleccionada[$campo], $seleccionada['zonaHoraria'], 'Y-m-d\TH:i') ?? '';
+                $originales[$campo] = gestaloFechaReservaLocal($seleccionada[$campo], $seleccionada['zonaHoraria'], 'Y-m-d\TH:i') ?? '';
             }
         } catch (DomainException $e) {
             $seleccionada = null;
@@ -103,7 +103,7 @@ try {
                 $difiere = (string) $tarifaAlojamiento['tipoMoneda'] !== (string) $seleccionada['monedaReserva']
                     || gestaloCentavos((string) $tarifaAlojamiento['precio']) !== gestaloCentavos((string) $seleccionada['precioNoche']);
                 if ($difiere) {
-                    $nochesGuardadas = gestaloNochesGuardadasEstancia($pdo, $idEmpresa, $seleccionada)['noches'];
+                    $nochesGuardadas = gestaloNochesGuardadasReserva($pdo, $idEmpresa, $seleccionada)['noches'];
                     $tarifaDistinta = true;
                 }
             }
@@ -122,16 +122,16 @@ try {
             : $originales['checkOut'];
 
         if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
-            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'estancias_modificar', $idEmpresa, $nombreEmpresa)) {
+            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'reservas_modificar', $idEmpresa, $nombreEmpresa)) {
                 if (!$confirmacion['sinCambios']) {
-                    gestaloModificarEstancia($pdo, $idEmpresa, $idEstancia, gestaloFechasUtcModificacion($confirmacion['datos'], $seleccionada) + [
+                    gestaloModificarReserva($pdo, $idEmpresa, $idEstancia, gestaloFechasUtcModificacion($confirmacion['datos'], $seleccionada) + [
                         'opcionTarifa' => $confirmacion['datos']['opcionTarifa'],
                         'precioManual' => $confirmacion['datos']['precioManual'],
                     ], $confirmacion['antes']);
                 }
-                $_SESSION['gestalo_estancia_modificada'][$idEmpresa] = $confirmacion['sinCambios']
+                $_SESSION['gestalo_reserva_modificada'][$idEmpresa] = $confirmacion['sinCambios']
                     ? 'No hay cambios que guardar.'
-                    : 'Los datos de la estancia se guardaron correctamente.';
+                    : 'Los datos de la reserva se guardaron correctamente.';
                 $parametros = array_merge($parametrosRegreso, ['idEstancia' => $idEstancia]);
                 header('Location: modificar.php?' . http_build_query($parametros), true, 303);
                 exit;
@@ -142,14 +142,14 @@ try {
     http_response_code($e instanceof DomainException ? 409 : 422);
     $error = $e->getMessage();
 } catch (PDOException $e) {
-    error_log('GESTALO: no se pudo cargar o modificar la estancia: ' . $e->getMessage());
+    error_log('GESTALO: no se pudo cargar o modificar la reserva: ' . $e->getMessage());
     http_response_code(503);
-    $error = gestaloMensajeErrorInterfazEstancias($e);
+    $error = gestaloMensajeErrorInterfazReservas($e);
     $seleccionada = null;
 } catch (RuntimeException $e) {
-    error_log('GESTALO: no se pudo cargar o modificar la estancia: ' . $e->getMessage());
+    error_log('GESTALO: no se pudo cargar o modificar la reserva: ' . $e->getMessage());
     http_response_code(503);
-    $error = gestaloMensajeErrorConexionEstancias($e);
+    $error = gestaloMensajeErrorConexionReservas($e);
     $seleccionada = null;
 }
 if ($error !== '') {
@@ -161,7 +161,7 @@ if ($error !== '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Modificar estancia | GESTALO</title>
+    <title>Modificar reserva | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -191,27 +191,27 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a estancias</a></p>
-    <p>Configuración › Mis estancias › Modificar</p>
-    <h1>Modificar estancia</h1>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p>Configuración › Mis reservas › Modificar</p>
+    <h1>Modificar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p>Selecciona una reserva o estancia para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
+    <p>Selecciona una reserva o reserva para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
 
     <form method="get" action="modificar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <div class="filtro">
-            <label for="filtro-estancia">Filtrar estancias
-                <input id="filtro-estancia" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o estado">
+            <label for="filtro-reserva">Filtrar reservas
+                <input id="filtro-reserva" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o estado">
             </label>
-            <button type="button" class="limpiar" id="limpiar-estancia" title="Borrar filtro" aria-label="Borrar filtro">
+            <button type="button" class="limpiar" id="limpiar-reserva" title="Borrar filtro" aria-label="Borrar filtro">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
             </button>
         </div>
-        <label for="idEstancia">Estancia
+        <label for="idEstancia">Reserva
             <select id="idEstancia" name="idEstancia">
-                <option value="">Selecciona una estancia</option>
+                <option value="">Selecciona una reserva</option>
                 <?php foreach ($opciones as $opcion):
                     $texto = trim($opcion['nombres'] . ' ' . $opcion['apellidos']);
                     $texto = $texto !== '' ? $texto : 'Huésped no disponible';
@@ -221,18 +221,18 @@ if ($error !== '') {
                 <?php endforeach; ?>
             </select>
         </label>
-        <noscript><button type="submit">Cargar estancia</button></noscript>
+        <noscript><button type="submit">Cargar reserva</button></noscript>
     </form>
 
     <?php if ($seleccionada !== null): ?>
-        <section class="datos" aria-label="Datos de la estancia">
+        <section class="datos" aria-label="Datos de la reserva">
             <dl>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
                 <div><dt>Huésped titular</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
             </dl>
         </section>
-        <form method="post" id="modificarEstancia" action="modificar.php?<?= $h(http_build_query(
+        <form method="post" id="modificarReserva" action="modificar.php?<?= $h(http_build_query(
             array_merge($parametrosRegreso, ['idEstancia' => $idEstancia])
         )) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -283,7 +283,7 @@ if ($error !== '') {
             <button type="submit">Guardar datos</button>
         </form>
     <?php elseif ($idEstancia === null): ?>
-        <p>Selecciona una estancia para editar sus fechas.</p>
+        <p>Selecciona una reserva para editar sus fechas.</p>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
@@ -291,7 +291,7 @@ if ($error !== '') {
 <script>
     const tarifas = document.getElementById('tarifaNoches');
     if (tarifas) {
-        const formulario = document.getElementById('modificarEstancia');
+        const formulario = document.getElementById('modificarReserva');
         const entrada = formulario.elements.previstoCheckIn;
         const salida = formulario.elements.previstoCheckOut;
         const fechaLocal = valor => valor ? valor.slice(0, 10) : '';
@@ -343,9 +343,9 @@ if ($error !== '') {
         if (manual) manual.querySelector('input').addEventListener('input', actualizarTarifas);
         actualizarTarifas();
     }
-    const filtro = document.getElementById('filtro-estancia');
+    const filtro = document.getElementById('filtro-reserva');
     const combo = document.getElementById('idEstancia');
-    const limpiar = document.getElementById('limpiar-estancia');
+    const limpiar = document.getElementById('limpiar-reserva');
     if (filtro && combo) {
         const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
         const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');

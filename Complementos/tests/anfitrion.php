@@ -80,7 +80,7 @@ foreach ([[1, 2], [2, 1], [4, 3], [5, 1]] as [$cuenta, $empresa]) {
 echo "Pruebas de cuentas multiempresa: correctas.\n";
 
 $definicion = [
-    'principal' => ['GESTALO', 'icono', [['Estancias', [], 'estancias.php?embed=1', 'estancias']], null, 'modulo-1'],
+    'principal' => ['GESTALO', 'icono', [['Reservas', [], 'reservas.php?embed=1', 'reservas']], null, 'modulo-1'],
     'configuracion' => ['GESTALO', [['Preferencias', null, 'preferencias.php', 'preferencias']], null, 'config-gestalo'],
 ];
 $opciones = paginasEmpresa($definicion['principal'][2], 1);

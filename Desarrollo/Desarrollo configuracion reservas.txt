@@ -1,22 +1,22 @@
 Submenu u objetivo
-- Configuracion -> Mis estancias
+- Configuracion -> Mis reservas
 - Fecha: 2026-12-06
 
 Cambios realizados
 - Inicio de sesion registrado.
 - Revisados README.txt del modulo, configuracion y Desarrollo.
-- Confirmado que no existe todavia una carpeta Estancias ni rutas para este submenu.
+- Confirmado que no existe todavia una carpeta Reservas ni rutas para este submenu.
 - Definido el modelo: previstoCheckIn y previstoCheckOut ademas de checkIn/checkOut.
-- Agregados los accesos Modificar, Confirmar, Cancelar y Anular bajo Configuracion/Estancias.
-- Creado Nucleo/util/estancias.php con listado, busqueda, validacion y cambios transaccionales.
+- Agregados los accesos Modificar, Confirmar, Cancelar y Anular bajo Configuracion/Reservas.
+- Creado Nucleo/util/reservas.php con listado, busqueda, validacion y cambios transaccionales.
 - Integrados estos accesos en menuLateral.php y en las confirmaciones compartidas.
-- Alineada vw_gestalo_estancias en interfaces.sql con los campos previstos.
-- Actualizado el calendario para considerar reservas futuras previstas y estancias en curso reales.
+- Alineada vw_gestalo_reservas en interfaces.sql con los campos previstos.
+- Actualizado el calendario para considerar reservas futuras previstas y reservas en curso reales.
 
 Decisiones tomadas
 - Confirmar copia previstoCheckIn y previstoCheckOut a checkIn y checkOut y cambia estado a en curso.
 - Cancelar solo reservas futuras y cambia estado a cancelada.
-- Anular permite reservas, estancias en curso y finalizadas, cambiando estado a anulada.
+- Anular permite reservas, reservas en curso y finalizadas, cambiando estado a anulada.
 - El SQL oficial ya usa los nombres previstoCheckIn, previstoCheckOut y el estado anulada.
 - No se modifica la estructura de tablas ni el esquema de referencia oficial.
 
@@ -26,7 +26,7 @@ Validaciones ejecutadas
   GESTALO_TEST_DB_PORT, GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS para
   el MySQL aislado de pruebas.
 - No se ejecutó una base real ni se modificaron datos.
-- Corregidas las reglas: modificar rechaza estancias canceladas/anuladas;
+- Corregidas las reglas: modificar rechaza reservas canceladas/anuladas;
   anular requiere estado en curso o finalizada.
 - Actualizados los fixtures de MySQL temporal y vista previa para incluir
   previstoCheckIn, previstoCheckOut e idHuespedTitular.
@@ -35,27 +35,27 @@ Validaciones ejecutadas
 - Validado php -l en los archivos PHP modificados.
 - Validado el parser con ambos formatos de fecha.
 - git diff --check sin errores de whitespace.
-- Corregido el nombre de funcion compartida: las cuatro paginas Estancias
+- Corregido el nombre de funcion compartida: las cuatro paginas Reservas
   usan gestaloMostrarInteracciones() en lugar de gestaloRenderInteraccion().
 - Confirmar: el archivo actual ya usa gestaloMostrarInteracciones(); la
   captura mostrada correspondia a la version anterior y requiere recargar
   la pagina despues de guardar el servidor.
 - Mejorada la carga de Cancelar y Anular: los JOIN con alojamiento y huesped
   ahora son LEFT JOIN y muestran registros aunque falte alguno.
-- Agregados mensajes cuando no existen estancias disponibles para cancelar o anular.
+- Agregados mensajes cuando no existen reservas disponibles para cancelar o anular.
 - Corregidas las comillas anidadas del SQL de carga; pendientes de repetir el lint.
-- Validacion repetida: php -l correcto en estancias.php y las cuatro paginas.
+- Validacion repetida: php -l correcto en reservas.php y las cuatro paginas.
 - Modificar se amplio con combo filtrable, datos de alojamiento y huesped,
   fechas previstas y reales, aviso de empresa, redireccion 303 y confirmacion
   revalidada antes de guardar.
-- php -l aprobado en Modificar, confirmaciones y estancias.
+- php -l aprobado en Modificar, confirmaciones y reservas.
 - Validada la restricción: check-out real no puede existir sin check-in real.
 - Confirmar ampliado con listado filtrable, datos visibles, confirmacion modal
   y redireccion 303; solo acepta reservas reservadas con ambos previstos.
 - Agregada validacion transaccional contra solapamientos con reservas y
-  estancias en curso del mismo alojamiento.
+  reservas en curso del mismo alojamiento.
 - Eliminado el texto PHP visible accidentalmente en Cancelar.
-- php -l aprobado en Confirmar, Cancelar y estancias.php.
+- php -l aprobado en Confirmar, Cancelar y reservas.php.
 - Cancelar reconstruido con tabla filtrable, datos de la reserva, confirmacion
   modal, mensaje de resultado y redireccion 303.
 - La cancelacion solo admite reservas reservadas con rango previsto valido y
@@ -72,9 +72,9 @@ Validaciones ejecutadas
   curso o finalizada; el registro permanece en historial.
 - Documentación de Configuracion actualizada con el flujo de Anular.
 - Investigados errores genéricos en Modificar y Confirmar: ambos consultan
-  columnas previstas mediante vw_gestalo_estancias; en instalaciones antiguas
+  columnas previstas mediante vw_gestalo_reservas; en instalaciones antiguas
   la vista puede no exponerlas aunque el SQL oficial sí.
-- Creado actualizar_vw_gestalo_estancias.sql para actualizar solo la vista.
+- Creado actualizar_vw_gestalo_reservas.sql para actualizar solo la vista.
   La afirmacion inicial sobre conservar el DEFINER se corrige mas abajo.
 - Los dos accesos ahora distinguen errores MySQL de columna/vista faltante y
   falta de permisos; detalles SQL permanecen en el error_log.
@@ -86,11 +86,11 @@ Validaciones ejecutadas
   revelo la causa real: MySQL con ANSI_QUOTES interpreta los literales SQL
   entre comillas dobles como identificadores; error 1054 para "Alojamiento
   no disponible". No se habia confirmado que la vista estuviera desactualizada.
-- Corregidos literales SQL en gestaloListarEstancias y gestaloBuscarEstancia;
+- Corregidos literales SQL en gestaloListarReservas y gestaloBuscarReserva;
   el mensaje 1054 ya no atribuye el fallo a una vista sin evidencia.
 - La afirmacion anterior de que ALTER VIEW conserva siempre el DEFINER no esta
   garantizada; se advierte revisar su valor y permisos tras ejecutarlo.
-- tests/estancias.php valida listado, detalle, aislamiento por empresa y
+- tests/reservas.php valida listado, detalle, aislamiento por empresa y
   mensaje 1054 con SQLite; incluye prueba MySQL ANSI_QUOTES en base aislada.
 - Pruebas SQLite, php -l y git diff --check aprobados. Prueba MySQL omitida
   porque no estan configuradas las credenciales de una base de pruebas.
@@ -102,4 +102,4 @@ Estado actual
 Pasos pendientes
 - Recargar los accesos y revisar el registro si persiste algun error.
 - Ejecutar la prueba MySQL aislada cuando haya un entorno de pruebas configurado.
-*** Update File: C:\Users\hecto\OneDrive\Desktop\Proyecto Completo OpenDoors_V2\1. NUEVO PROYECTO MODULAR\Programa web\Modulos\GESTALO\Desarrollo\Desarrollo configuracion estancias.txt
+*** Update File: C:\Users\hecto\OneDrive\Desktop\Proyecto Completo OpenDoors_V2\1. NUEVO PROYECTO MODULAR\Programa web\Modulos\GESTALO\Desarrollo\Desarrollo configuracion reservas.txt

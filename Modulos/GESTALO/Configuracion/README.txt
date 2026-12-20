@@ -93,7 +93,7 @@ Configuracion/
 Cada entrada de Configuracion se identifica con un icono SVG apropiado; el
 acceso principal Configuracion usa un engranaje, independiente del icono de
 alojamiento del menu principal. Los alojamientos listados dinamicamente usan
-un calendario para abrir sus fechas de estancia.
+un calendario para abrir sus fechas de reserva.
 
 Cada operacion tiene una carpeta con su pagina principal del mismo nombre
 y los archivos que solo usa esa operacion (fichas, recursos propios).
@@ -146,9 +146,10 @@ copiarse juntos. Sin correo valido no se activa el acceso automático.
 
 Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
 El popup exige seleccionar personal, tipo, prioridad, descripcion, fecha/hora
-y vinculo con una estancia, alojamiento o inmueble. Los tipos admitidos son
+y vinculo con una reserva, alojamiento o inmueble. Los tipos admitidos son
 Operativas, Mantenimiento, Limpieza, Recepcion, Inventario, Administrativas y
-Personalizadas. La prioridad se elige en un combo, con Normal por defecto;
+Personalizadas. Al elegir un tipo, se muestra una breve descripcion de su uso.
+La prioridad se elige en un combo, con Normal por defecto;
 la descripcion cambia segun la opcion: puede hacerse otro dia, dentro del
 horario habitual, atencion hoy o de inmediato.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
@@ -218,7 +219,7 @@ alojamiento unico toma su nombre automaticamente; al cambiar el nombre del
 inmueble se actualiza el del alojamiento. No se edita por separado.
 Los horarios son obligatorios, se expresan en la zona horaria del inmueble y
 tienen precision de minutos. Actualizar datos permite configurarlos o cambiarlos
-sin alterar las horas previstas de estancias ya registradas.
+sin alterar las horas previstas de reservas ya registradas.
 
 MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
 Mis alojamientos. Muestra los registros de la empresa, incluso eliminados y los
@@ -573,39 +574,39 @@ Permite alternar vetado con confirmacion, sin borrar ni modificar otros datos.
 Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
 
-Configuracion > Mis estancias abre las pestanas Todas, Actuales y Anteriores.
+Configuracion > Mis reservas abre las pestanas Todas, Actuales y Anteriores.
 El listado explica las vistas y sus acciones, incluidas las consecuencias de
 confirmar, cancelar o anular y la posibilidad de ejecutar acciones sin un
 dialogo adicional cuando las confirmaciones estan desactivadas.
-Todas muestra todas las estancias de la empresa y permite filtrar por huesped,
+Todas muestra todas las reservas de la empresa y permite filtrar por huesped,
 alojamiento, inmueble, estado e ingreso en la zona del inmueble. Los filtros se envian al
 servidor y abarcan todos los resultados de la vista; se muestran hasta 25 filas
 por pagina. La paginacion conserva empresa, embed, vista y filtros.
 Cada fila ofrece las acciones aplicables en un desplegable nativo que funciona
-sin JavaScript. Modificar esta disponible para reservas, estancias en curso o
+sin JavaScript. Modificar esta disponible para reservas, reservas en curso o
 finalizadas; las canceladas y anuladas no admiten acciones. Cancelar abre la
 revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
 revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
 permiten volver al listado conservando empresa, embed, vista, filtros y pagina.
-Actuales muestra solo estancias en estado en curso cuya entrada confirmada
+Actuales muestra solo reservas en estado en curso cuya entrada confirmada
 no es posterior al instante actual y cuya salida confirmada es posterior;
 se excluyen entradas futuras y salidas alcanzadas. Las fechas incompletas o
-invalidas de una estancia en curso producen un aviso en esa pestana.
-Anteriores lista las estancias cuya salida real ya paso, o cuya
+invalidas de una reserva en curso producen un aviso en esa pestana.
+Anteriores lista las reservas cuya salida real ya paso, o cuya
 salida prevista ya paso si no hay salida real; las que no tienen salida se
 contabilizan aparte. Los filtros se aplican en el servidor a todos los
 resultados. Las acciones aplicables se muestran en el desplegable nativo:
-Modificar, Confirmar para reservas y Anular para estancias en curso o
+Modificar, Confirmar para reservas y Anular para reservas en curso o
 finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
 Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
 lo que funcionan sin JavaScript; conservan empresa y embed.
 El acceso anterior Anteriores abre la misma pagina en esa pestana.
-Confirmar tambien se puede abrir desde Estancias, debajo de Listar.
+Confirmar tambien se puede abrir desde Reservas, debajo de Listar.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y
 convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.
 Las reservas conservan previstoCheckIn y previstoCheckOut. Confirmar
-copia ambos valores a checkIn y checkOut respectivamente y pasa la estancia
+copia ambos valores a checkIn y checkOut respectivamente y pasa la reserva
 a en curso. Cancelar conserva el registro y permite cancelar una reserva sin
 check-in con salida prevista futura. El usuario elige gratuita o cargo total,
 fijo o porcentual, y en este caso pendiente o cobrado externamente. El cargo
@@ -613,7 +614,7 @@ se guarda junto con la cancelacion y se muestra en el historial; no se realizan
 pagos ni devoluciones automaticas. El listado permite filtrar por huésped,
 alojamiento y fechas; exige revisión y respeta la preferencia de confirmacion,
 con comprobacion transaccional de fechas, estado e importes. Anular lista
-estancias en curso o finalizadas, permite filtrar por huésped, alojamiento,
+reservas en curso o finalizadas, permite filtrar por huésped, alojamiento,
 estado y fechas, y muestra check-in/check-out reales. Su confirmación cambia
 el estado a anulada y conserva el registro; la revalidación transaccional
 impide anular una reserva pendiente, cancelada o ya anulada. Modificar
@@ -627,8 +628,8 @@ nuevas queda como referencia para siguientes ampliaciones. El total y el
 detalle se guardan en la misma transaccion y se revalidan tras confirmacion.
 Las operaciones respetan la preferencia de confirmacion y requieren CSRF, aislamiento por
 empresa y revalidacion transaccional mediante vw_gestalo_estancias.
-Modificar una estancia activa requiere su intervalo completo y lo comprueba
-contra las demas reservas o estancias activas antes de guardar.
+Modificar una reserva activa requiere su intervalo completo y lo comprueba
+contra las demas reservas o reservas activas antes de guardar.
 
 MisPropiedades/Inmuebles/Eliminar/eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
 inmuebles. Seleccionar un registro no eliminado abre detalle.php en la misma carpeta,

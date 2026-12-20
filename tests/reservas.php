@@ -10,7 +10,7 @@ function comprobarReserva(bool $condicion, string $mensaje): void
 function formularioLocalReserva(array $datos): array
 {
     foreach (['previstoCheckIn', 'previstoCheckOut', 'checkIn', 'checkOut'] as $campo) {
-        $datos[$campo] = gestaloFechaEstanciaLocal($datos[$campo] ?? null, 'America/Lima', 'Y-m-d\TH:i') ?? '';
+        $datos[$campo] = gestaloFechaReservaLocal($datos[$campo] ?? null, 'America/Lima', 'Y-m-d\TH:i') ?? '';
     }
     return $datos;
 }
@@ -179,11 +179,11 @@ $filaNueva = $pdo->query('SELECT h.nombres, h.vetado FROM vw_gestalo_estancias e
 comprobarReserva($filaNueva['nombres'] === 'Nuevo' && (int) $filaNueva['vetado'] === 0,
     'No guarda el huésped nuevo y la reserva en conjunto.');
 try {
-    gestaloModificarEstancia($pdo, 1, $idNueva, [
+    gestaloModificarReserva($pdo, 1, $idNueva, [
         'previstoCheckIn' => $fila['previstoCheckIn'], 'previstoCheckOut' => $fila['previstoCheckOut'],
         'checkIn' => null, 'checkOut' => null,
     ]);
-    throw new RuntimeException('Permite modificar una estancia sobre otra reserva.');
+    throw new RuntimeException('Permite modificar una reserva sobre otra reserva.');
 } catch (DomainException $e) {
     comprobarReserva(str_contains($e->getMessage(), 'solapa') && !$pdo->inTransaction(),
         'Modificar no rechaza el solapamiento o deja una transacción abierta.');
@@ -213,7 +213,7 @@ comprobarReserva(!gestaloConfirmarProcesamiento($estado, $pdo, 'reserva_crear', 
 $_POST = ['csrf' => $_SESSION['csrf'], 'empresa' => '1', 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
 $cancelada = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
 comprobarReserva($cancelada['cancelada'] && (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias')->fetchColumn() === 3,
-    'Cancelar la confirmación no conserva las estancias.');
+    'Cancelar la confirmación no conserva las reservas.');
 $_POST = $formulario + ['idAlojamiento' => '1', 'csrf' => $_SESSION['csrf']];
 $_POST['fechaEntrada'] = $fecha(8);
 $_POST['fechaSalida'] = $fecha(9);
@@ -238,8 +238,8 @@ $datosModificar = [
     'previstoCheckIn' => $fecha(10) . ' 20:00:00', 'previstoCheckOut' => $fecha(13) . ' 16:00:00',
     'checkIn' => null, 'checkOut' => null, 'opcionTarifa' => 'reservada',
 ];
-gestaloModificarEstancia($pdo, 1, $idModificar, $datosModificar);
-$modificada = gestaloBuscarEstancia($pdo, 1, $idModificar);
+gestaloModificarReserva($pdo, 1, $idModificar, $datosModificar);
+$modificada = gestaloBuscarReserva($pdo, 1, $idModificar);
 comprobarReserva($modificada['precioNoche'] === '10.00' && $modificada['totalReserva'] === '30.00',
     'Modificar fechas no recalcula el total con el precio congelado.');
 $ampliacion = [
@@ -247,15 +247,15 @@ $ampliacion = [
     'checkIn' => null, 'checkOut' => null,
 ];
 try {
-    gestaloModificarEstancia($pdo, 1, $idModificar, $ampliacion);
+    gestaloModificarReserva($pdo, 1, $idModificar, $ampliacion);
     throw new RuntimeException('Acepta agregar noches con tarifas distintas sin elegir una.');
 } catch (InvalidArgumentException $e) {
     comprobarReserva(str_contains($e->getMessage(), 'Elige la tarifa') && !$pdo->inTransaction(),
         'No solicita elegir una tarifa para las noches nuevas.');
 }
 $ampliacion['opcionTarifa'] = 'actual';
-gestaloModificarEstancia($pdo, 1, $idModificar, $ampliacion);
-$modificada = gestaloBuscarEstancia($pdo, 1, $idModificar);
+gestaloModificarReserva($pdo, 1, $idModificar, $ampliacion);
+$modificada = gestaloBuscarReserva($pdo, 1, $idModificar);
 comprobarReserva($modificada['precioNoche'] === '200.00' && $modificada['totalReserva'] === '430.00',
     'La tarifa actual alteró noches anteriores o no se aplicó a las noches nuevas.');
 $pdo->exec("UPDATE vw_gestalo_alojamientos SET precio='220.00' WHERE idAlojamiento=1");
@@ -263,16 +263,16 @@ $reduccion = [
     'previstoCheckIn' => $fecha(11) . ' 20:00:00', 'previstoCheckOut' => $fecha(14) . ' 16:00:00',
     'checkIn' => null, 'checkOut' => null,
 ];
-gestaloModificarEstancia($pdo, 1, $idModificar, $reduccion);
-comprobarReserva(gestaloBuscarEstancia($pdo, 1, $idModificar)['totalReserva'] === '220.00',
+gestaloModificarReserva($pdo, 1, $idModificar, $reduccion);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idModificar)['totalReserva'] === '220.00',
     'Reducir fechas no conserva las tarifas de las noches restantes.');
 $pdo->exec("UPDATE vw_gestalo_alojamientos SET tipoMoneda='USD', precio='15.00' WHERE idAlojamiento=1");
 $desplazamiento = [
     'previstoCheckIn' => $fecha(12) . ' 20:00:00', 'previstoCheckOut' => $fecha(15) . ' 16:00:00',
     'checkIn' => null, 'checkOut' => null, 'opcionTarifa' => 'manual', 'precioManual' => '30.00',
 ];
-gestaloModificarEstancia($pdo, 1, $idModificar, $desplazamiento);
-$modificada = gestaloBuscarEstancia($pdo, 1, $idModificar);
+gestaloModificarReserva($pdo, 1, $idModificar, $desplazamiento);
+$modificada = gestaloBuscarReserva($pdo, 1, $idModificar);
 comprobarReserva($modificada['monedaReserva'] === 'PEN' && $modificada['precioNoche'] === '30.00'
     && $modificada['totalReserva'] === '240.00',
     'El desplazamiento no conserva fechas y moneda o no aplica la tarifa manual.');
@@ -280,33 +280,33 @@ $sinCambiar = $modificada;
 $desplazamiento['previstoCheckOut'] = $fecha(16) . ' 16:00:00';
 $desplazamiento['opcionTarifa'] = 'actual';
 try {
-    gestaloModificarEstancia($pdo, 1, $idModificar, $desplazamiento);
+    gestaloModificarReserva($pdo, 1, $idModificar, $desplazamiento);
     throw new RuntimeException('Acepta aplicar una tarifa en otra moneda sin conversión.');
 } catch (InvalidArgumentException $e) {
-    comprobarReserva(gestaloBuscarEstancia($pdo, 1, $idModificar) === $sinCambiar && !$pdo->inTransaction(),
+    comprobarReserva(gestaloBuscarReserva($pdo, 1, $idModificar) === $sinCambiar && !$pdo->inTransaction(),
         'El rechazo de la moneda modificó la reserva.');
 }
 $desplazamiento['opcionTarifa'] = 'manual';
 $desplazamiento['precioManual'] = '45.00';
 $_POST = formularioLocalReserva($desplazamiento) + ['idEstancia' => (string) $idModificar];
-$preparada = gestaloDatosConfirmacion($pdo, 'estancias_modificar', 1, 'Empresa');
+$preparada = gestaloDatosConfirmacion($pdo, 'reservas_modificar', 1, 'Empresa');
 $pdo->exec("UPDATE vw_gestalo_alojamientos SET precio='16.00' WHERE idAlojamiento=1");
 try {
-    gestaloModificarEstancia($pdo, 1, $idModificar, $desplazamiento, $preparada['antes']);
+    gestaloModificarReserva($pdo, 1, $idModificar, $desplazamiento, $preparada['antes']);
     throw new RuntimeException('Acepta una tarifa cambiada tras la confirmación.');
 } catch (DomainException $e) {
     comprobarReserva(str_contains($e->getMessage(), 'tarifas cambiaron')
-        && gestaloBuscarEstancia($pdo, 1, $idModificar) === $sinCambiar && !$pdo->inTransaction(),
+        && gestaloBuscarReserva($pdo, 1, $idModificar) === $sinCambiar && !$pdo->inTransaction(),
         'No rechaza o no revierte el cambio concurrente de tarifa.');
 }
 $nochesAntes = $pdo->query('SELECT fecha, precioNoche FROM vw_gestalo_estancias_noches WHERE idEstancia=' . $idModificar . ' ORDER BY fecha')->fetchAll(PDO::FETCH_ASSOC);
 $pdo->exec("CREATE TRIGGER fallo_noche BEFORE INSERT ON vw_gestalo_estancias_noches BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END");
 try {
-    gestaloModificarEstancia($pdo, 1, $idModificar, $desplazamiento);
+    gestaloModificarReserva($pdo, 1, $idModificar, $desplazamiento);
     throw new RuntimeException('No se provocó el fallo de las noches.');
 } catch (PDOException $e) {
     $nochesDespues = $pdo->query('SELECT fecha, precioNoche FROM vw_gestalo_estancias_noches WHERE idEstancia=' . $idModificar . ' ORDER BY fecha')->fetchAll(PDO::FETCH_ASSOC);
-    comprobarReserva($nochesAntes === $nochesDespues && gestaloBuscarEstancia($pdo, 1, $idModificar) === $sinCambiar
+    comprobarReserva($nochesAntes === $nochesDespues && gestaloBuscarReserva($pdo, 1, $idModificar) === $sinCambiar
         && !$pdo->inTransaction(), 'Un fallo del detalle dejó cambios parciales.');
 }
 $pdo->exec('DROP TRIGGER fallo_noche');
@@ -317,7 +317,7 @@ $antigua = [
 ];
 $pdo->exec("UPDATE vw_gestalo_estancias SET totalReserva='50.00' WHERE idEstancia=" . $idNueva);
 try {
-    gestaloModificarEstancia($pdo, 1, $idNueva, $antigua);
+    gestaloModificarReserva($pdo, 1, $idNueva, $antigua);
     throw new RuntimeException('Reconstruye una reserva antigua con importe inconsistente.');
 } catch (DomainException $e) {
     comprobarReserva(str_contains($e->getMessage(), 'total de la reserva') && !$pdo->inTransaction()
@@ -325,42 +325,42 @@ try {
         'La reconstrucción inconsistente no se rechazó sin cambios.');
 }
 $pdo->exec("UPDATE vw_gestalo_estancias SET totalReserva='10.00' WHERE idEstancia=" . $idNueva);
-gestaloModificarEstancia($pdo, 1, $idNueva, $antigua);
-comprobarReserva(gestaloBuscarEstancia($pdo, 1, $idNueva)['totalReserva'] === '20.00'
+gestaloModificarReserva($pdo, 1, $idNueva, $antigua);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idNueva)['totalReserva'] === '20.00'
     && (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias_noches WHERE idEstancia=' . $idNueva)->fetchColumn() === 2,
     'No reconstruye el detalle de una reserva anterior con total coherente.');
 $pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=1 WHERE idEmpresa=1');
 $_POST = formularioLocalReserva($desplazamiento) + ['idEstancia' => (string) $idModificar, 'csrf' => $_SESSION['csrf']];
-$decision = gestaloLeerDecision('estancias_modificar', 1, $_SESSION['csrf']);
-comprobarReserva(!gestaloConfirmarProcesamiento($decision, $pdo, 'estancias_modificar', 1, 'Empresa')
+$decision = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_modificar', 1, 'Empresa')
     && in_array('285.00', array_column($decision['pendiente']['detalles'], 'nuevo'), true),
     'No muestra el total de la ampliación antes de confirmarla.');
 $_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'gestalo_token' => $decision['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
-$decision = gestaloLeerDecision('estancias_modificar', 1, $_SESSION['csrf']);
-comprobarReserva(gestaloConfirmarProcesamiento($decision, $pdo, 'estancias_modificar', 1, 'Empresa'),
+$decision = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_modificar', 1, 'Empresa'),
     'No acepta la confirmación de la tarifa elegida.');
-gestaloModificarEstancia($pdo, 1, $idModificar,
-    gestaloFechasUtcModificacion($decision['datos'], gestaloBuscarEstancia($pdo, 1, $idModificar)) + $decision['datos'], $decision['antes']);
-comprobarReserva(gestaloBuscarEstancia($pdo, 1, $idModificar)['totalReserva'] === '285.00',
+gestaloModificarReserva($pdo, 1, $idModificar,
+    gestaloFechasUtcModificacion($decision['datos'], gestaloBuscarReserva($pdo, 1, $idModificar)) + $decision['datos'], $decision['antes']);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idModificar)['totalReserva'] === '285.00',
     'No conserva el total confirmado.');
 $pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=0 WHERE idEmpresa=1');
 $desplazamiento['previstoCheckOut'] = $fecha(17) . ' 16:00:00';
 $desplazamiento['opcionTarifa'] = 'reservada';
 $_POST = formularioLocalReserva($desplazamiento) + ['idEstancia' => (string) $idModificar, 'csrf' => $_SESSION['csrf']];
-$decision = gestaloLeerDecision('estancias_modificar', 1, $_SESSION['csrf']);
-comprobarReserva(gestaloConfirmarProcesamiento($decision, $pdo, 'estancias_modificar', 1, 'Empresa')
+$decision = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_modificar', 1, 'Empresa')
     && $decision['confirmacionOmitida'], 'No respeta la preferencia de confirmación al cambiar fechas.');
-gestaloModificarEstancia($pdo, 1, $idModificar,
-    gestaloFechasUtcModificacion($decision['datos'], gestaloBuscarEstancia($pdo, 1, $idModificar)) + $decision['datos'], $decision['antes']);
-comprobarReserva(gestaloBuscarEstancia($pdo, 1, $idModificar)['totalReserva'] === '330.00',
+gestaloModificarReserva($pdo, 1, $idModificar,
+    gestaloFechasUtcModificacion($decision['datos'], gestaloBuscarReserva($pdo, 1, $idModificar)) + $decision['datos'], $decision['antes']);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idModificar)['totalReserva'] === '330.00',
     'No guarda la ampliación sin confirmación.');
-$cargoMixto = gestaloCalcularCancelacion(gestaloBuscarEstancia($pdo, 1, $idModificar), [
+$cargoMixto = gestaloCalcularCancelacion(gestaloBuscarReserva($pdo, 1, $idModificar), [
     'modalidadCancelacion' => 'porcentaje', 'valorCancelacion' => '10', 'estadoCobro' => 'pendiente',
 ]);
 comprobarReserva($cargoMixto['montoCancelacion'] === '33.00',
     'La cancelación no calcula el porcentaje sobre el total de todas las noches.');
 
-$actual = gestaloBuscarEstancia($pdo, 1, $id);
+$actual = gestaloBuscarReserva($pdo, 1, $id);
 $gratuita = gestaloCalcularCancelacion($actual, ['modalidadCancelacion' => 'gratuita']);
 $total = gestaloCalcularCancelacion($actual, ['modalidadCancelacion' => 'total', 'estadoCobro' => 'pendiente']);
 $porcentaje = gestaloCalcularCancelacion($actual, ['modalidadCancelacion' => 'porcentaje', 'valorCancelacion' => '12.50', 'estadoCobro' => 'cobrado']);
@@ -401,15 +401,15 @@ comprobarReserva(!gestaloReservaCancelable($mismaFecha, new DateTimeImmutable('2
 $pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=1 WHERE idEmpresa=1');
 $_POST = ['idEstancia' => (string) $id, 'modalidadCancelacion' => 'porcentaje',
     'valorCancelacion' => '12.50', 'estadoCobro' => 'cobrado', 'csrf' => $_SESSION['csrf']];
-$decision = gestaloLeerDecision('estancias_cancelar', 1, $_SESSION['csrf']);
-comprobarReserva(!gestaloConfirmarProcesamiento($decision, $pdo, 'estancias_cancelar', 1, 'Empresa'),
+$decision = gestaloLeerDecision('reservas_cancelar', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_cancelar', 1, 'Empresa'),
     'No solicita confirmar el cargo de cancelación.');
 $_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'gestalo_token' => $decision['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
-$decision = gestaloLeerDecision('estancias_cancelar', 1, $_SESSION['csrf']);
-comprobarReserva(gestaloConfirmarProcesamiento($decision, $pdo, 'estancias_cancelar', 1, 'Empresa'),
+$decision = gestaloLeerDecision('reservas_cancelar', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_cancelar', 1, 'Empresa'),
     'No acepta la confirmación de cancelación.');
 gestaloCancelarReserva($pdo, 1, $id, $decision['datos'], $decision['antes']);
-$canceladaGuardada = gestaloBuscarEstancia($pdo, 1, $id);
+$canceladaGuardada = gestaloBuscarReserva($pdo, 1, $id);
 comprobarReserva($canceladaGuardada['estado'] === 'cancelada'
     && $canceladaGuardada['modalidadCancelacion'] === 'porcentaje'
     && $canceladaGuardada['montoCancelacion'] === '2.50'
@@ -425,43 +425,43 @@ foreach ([['2027-03-14', '02:30:00'], ['2027-11-07', '01:30:00']] as [$fechaCamb
 }
 
 comprobarReserva(
-    gestaloMostrarFechaEstancia('2027-01-02 02:30:00', 'America/Lima') === '01/01/2027 21:30 (America/Lima)'
-    && gestaloMostrarFechaEstancia('2027-01-01 12:00:00', 'Pacific/Kiritimati') === '02/01/2027 02:00 (Pacific/Kiritimati)'
-    && gestaloMostrarFechaEstancia(null, 'America/Lima', 'Pendiente') === 'Pendiente',
+    gestaloMostrarFechaReserva('2027-01-02 02:30:00', 'America/Lima') === '01/01/2027 21:30 (America/Lima)'
+    && gestaloMostrarFechaReserva('2027-01-01 12:00:00', 'Pacific/Kiritimati') === '02/01/2027 02:00 (Pacific/Kiritimati)'
+    && gestaloMostrarFechaReserva(null, 'America/Lima', 'Pendiente') === 'Pendiente',
     'No muestra las fechas en la zona del inmueble o no respeta fechas ausentes.'
 );
 comprobarReserva(
-    gestaloParsearFechaEstancia('2027-01-01T21:30', 'entrada', 'America/Lima') === '2027-01-02 02:30:00'
-    && gestaloParsearFechaEstancia('2027-01-02T02:00', 'entrada', 'Pacific/Kiritimati') === '2027-01-01 12:00:00',
+    gestaloParsearFechaReserva('2027-01-01T21:30', 'entrada', 'America/Lima') === '2027-01-02 02:30:00'
+    && gestaloParsearFechaReserva('2027-01-02T02:00', 'entrada', 'Pacific/Kiritimati') === '2027-01-01 12:00:00',
     'No convierte correctamente la entrada local a UTC.'
 );
 foreach (['2027-03-14T02:30', '2027-11-07T01:30'] as $fechaAmbigua) {
     try {
-        gestaloParsearFechaEstancia($fechaAmbigua, 'entrada', 'America/New_York');
+        gestaloParsearFechaReserva($fechaAmbigua, 'entrada', 'America/New_York');
         throw new RuntimeException('Acepta modificar a una hora inexistente o ambigua.');
     } catch (DomainException $e) {
         comprobarReserva(str_contains($e->getMessage(), 'cambio de hora'), 'No explica el cambio de horario.');
     }
 }
 comprobarReserva(
-    gestaloParsearFechaEstancia('2027-11-07T01:30', 'entrada', 'America/New_York', '2027-11-07 06:30:45') === '2027-11-07 06:30:45',
+    gestaloParsearFechaReserva('2027-11-07T01:30', 'entrada', 'America/New_York', '2027-11-07 06:30:45') === '2027-11-07 06:30:45',
     'Cambiar otros datos altera una hora ambigua previamente guardada.'
 );
-$sinCambio = gestaloBuscarEstancia($pdo, 1, $idModificar);
+$sinCambio = gestaloBuscarReserva($pdo, 1, $idModificar);
 $_POST = formularioLocalReserva($sinCambio) + ['idEstancia' => (string) $idModificar];
-$revision = gestaloDatosConfirmacion($pdo, 'estancias_modificar', 1, 'Empresa');
+$revision = gestaloDatosConfirmacion($pdo, 'reservas_modificar', 1, 'Empresa');
 comprobarReserva($revision['sinCambios']
     && gestaloFechasUtcModificacion($revision['datos'], $sinCambio)['previstoCheckIn'] === $sinCambio['previstoCheckIn']
     && str_contains($revision['detalles'][1]['nuevo'], '(America/Lima)'),
     'Una edición sin cambios altera las horas UTC o no muestra la zona en la confirmación.');
 $_POST['previstoCheckIn'] = $fecha(12) . 'T23:30';
-$revision = gestaloDatosConfirmacion($pdo, 'estancias_modificar', 1, 'Empresa');
+$revision = gestaloDatosConfirmacion($pdo, 'reservas_modificar', 1, 'Empresa');
 $cambioLocal = gestaloFechasUtcModificacion($revision['datos'], $sinCambio);
 comprobarReserva($cambioLocal['previstoCheckIn'] === $fecha(13) . ' 04:30:00'
     && $revision['antes']['planTarifas']['total'] === $sinCambio['totalReserva'],
     'No conserva el día local y las tarifas al editar una hora que cruza la medianoche UTC.');
-gestaloModificarEstancia($pdo, 1, $idModificar, $cambioLocal + $revision['datos'], $revision['antes']);
-comprobarReserva(gestaloBuscarEstancia($pdo, 1, $idModificar)['previstoCheckIn'] === $fecha(13) . ' 04:30:00',
+gestaloModificarReserva($pdo, 1, $idModificar, $cambioLocal + $revision['datos'], $revision['antes']);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idModificar)['previstoCheckIn'] === $fecha(13) . ' 04:30:00',
     'No guarda en UTC la hora local confirmada.');
 
 $ahoraMenu = new DateTimeImmutable('2024-01-31 12:00:00', new DateTimeZone('UTC'));
@@ -595,30 +595,30 @@ $pdo->exec("INSERT INTO vw_gestalo_estancias
     VALUES (990,1,1,1,'reservada','2024-01-31 05:00:00','2024-02-02 16:00:00'),
            (991,2,1,2,'reservada','2024-01-31 05:00:00','2024-02-02 16:00:00')");
 $filasIntegracion = array_values(array_filter(
-    gestaloListarEstancias($pdo, 1),
-    static fn(array $estancia): bool => in_array((int) $estancia['idEstancia'], [990, 991], true)
+    gestaloListarReservas($pdo, 1),
+    static fn(array $reserva): bool => in_array((int) $reserva['idEstancia'], [990, 991], true)
 ));
 comprobarReserva(count($filasIntegracion) === 1 && (int) $filasIntegracion[0]['idEstancia'] === 990
     && isset(gestaloAlojamientosConIngresoHoy($filasIntegracion, $ahoraDisponibles)[1]),
-    'La consulta de estancias no alimenta Disponibles con la empresa y la zona correctas.');
+    'La consulta de reservas no alimenta Disponibles con la empresa y la zona correctas.');
 $pdo->exec('DELETE FROM vw_gestalo_estancias WHERE idEstancia IN (990, 991)');
 
 $pdo->exec("INSERT INTO vw_gestalo_estancias (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,estado)
     VALUES (999,2,1,2,'reservada')");
-comprobarReserva(!in_array(999, array_column(gestaloListarEstancias($pdo, 1), 'idEstancia'))
-    && in_array(999, array_column(gestaloListarEstancias($pdo, 2), 'idEstancia')),
-    'El listado de estancias no respeta la empresa solicitada.');
+comprobarReserva(!in_array(999, array_column(gestaloListarReservas($pdo, 1), 'idEstancia'))
+    && in_array(999, array_column(gestaloListarReservas($pdo, 2), 'idEstancia')),
+    'El listado de reservas no respeta la empresa solicitada.');
 
-$historial = gestaloEstanciasAnteriores([
+$historial = gestaloReservasAnteriores([
     ['idEstancia' => 1, 'checkOut' => '2024-01-31 11:59:59', 'previstoCheckOut' => '2024-02-01 00:00:00'],
     ['idEstancia' => 2, 'checkOut' => null, 'previstoCheckOut' => '2024-01-30 00:00:00'],
     ['idEstancia' => 3, 'checkOut' => '2024-01-31 12:00:00', 'previstoCheckOut' => '2024-01-01 00:00:00'],
     ['idEstancia' => 4, 'checkOut' => null, 'previstoCheckOut' => null],
 ], $ahoraMenu);
-comprobarReserva(array_column($historial['estancias'], 'idEstancia') === [1, 2] && $historial['sinSalida'] === 1,
+comprobarReserva(array_column($historial['reservas'], 'idEstancia') === [1, 2] && $historial['sinSalida'] === 1,
     'El historial no prioriza la salida real o clasifica mal el instante límite y las salidas ausentes.');
 try {
-    gestaloEstanciasAnteriores([['checkOut' => 'fecha inválida', 'previstoCheckOut' => null]], $ahoraMenu);
+    gestaloReservasAnteriores([['checkOut' => 'fecha inválida', 'previstoCheckOut' => null]], $ahoraMenu);
     throw new RuntimeException('El historial acepta una salida inválida.');
 } catch (DomainException $e) {
     comprobarReserva(str_contains($e->getMessage(), 'salida inválida'), 'No informa la salida inválida.');
@@ -627,7 +627,7 @@ $baseActual = [
     'idEstancia' => 1, 'estado' => 'en curso',
     'checkIn' => '2024-01-31 12:00:00', 'checkOut' => '2024-02-01 12:00:00',
 ];
-$actuales = gestaloEstanciasActuales([
+$actuales = gestaloReservasActuales([
     $baseActual,
     array_replace($baseActual, ['idEstancia' => 2, 'checkIn' => '2024-01-31 12:00:01']),
     array_replace($baseActual, ['idEstancia' => 3, 'checkIn' => '2024-01-30 12:00:00', 'checkOut' => '2024-01-31 12:00:00']),
@@ -635,14 +635,14 @@ $actuales = gestaloEstanciasActuales([
     array_replace($baseActual, ['idEstancia' => 5, 'estado' => 'finalizada']),
 ], $ahoraMenu);
 comprobarReserva(array_column($actuales, 'idEstancia') === [1],
-    'Actuales debe incluir solo estancias en curso desde la entrada inclusiva hasta la salida exclusiva.');
+    'Actuales debe incluir solo reservas en curso desde la entrada inclusiva hasta la salida exclusiva.');
 foreach ([
     ['checkIn' => null],
     ['checkOut' => 'fecha inválida'],
     ['checkOut' => '2024-01-31 12:00:00'],
 ] as $cambioInvalido) {
     try {
-        gestaloEstanciasActuales([array_replace($baseActual, $cambioInvalido)], $ahoraMenu);
+        gestaloReservasActuales([array_replace($baseActual, $cambioInvalido)], $ahoraMenu);
         throw new RuntimeException('Actuales acepta fechas inválidas.');
     } catch (DomainException $e) {
         comprobarReserva(str_contains($e->getMessage(), 'fechas inválidas'), 'No informa el error de fechas actuales.');
@@ -650,20 +650,20 @@ foreach ([
 }
 $reservaListado = ['estado' => 'reservada', 'previstoCheckIn' => '2024-01-30 12:00:00',
     'previstoCheckOut' => '2024-02-01 12:00:00', 'checkIn' => null];
-comprobarReserva(gestaloFechaEstanciaLocal('2024-01-31 01:00:00', 'America/Lima', 'Y-m-d') === '2024-01-30'
-    && gestaloFechaEstanciaLocal('2024-01-31 23:00:00', 'Asia/Tokyo', 'Y-m-d') === '2024-02-01',
+comprobarReserva(gestaloFechaReservaLocal('2024-01-31 01:00:00', 'America/Lima', 'Y-m-d') === '2024-01-30'
+    && gestaloFechaReservaLocal('2024-01-31 23:00:00', 'Asia/Tokyo', 'Y-m-d') === '2024-02-01',
     'El ingreso para filtrar no corresponde al día local del inmueble.');
-comprobarReserva(gestaloAccionesListadoEstancia($reservaListado, $ahoraMenu)
+comprobarReserva(gestaloAccionesListadoReserva($reservaListado, $ahoraMenu)
     === ['modificar' => true, 'confirmar' => true, 'anular' => false, 'cancelar' => true],
     'El listado no ofrece confirmar y revisar la cancelación de una reserva vigente.');
-comprobarReserva(gestaloAccionesListadoEstancia(array_replace($reservaListado, ['previstoCheckOut' => '2024-01-31 12:00:00']), $ahoraMenu)
+comprobarReserva(gestaloAccionesListadoReserva(array_replace($reservaListado, ['previstoCheckOut' => '2024-01-31 12:00:00']), $ahoraMenu)
     === ['modificar' => true, 'confirmar' => true, 'anular' => false, 'cancelar' => false],
     'El listado permite cancelar una reserva cuya salida ya pasó.');
-comprobarReserva(gestaloAccionesListadoEstancia(array_replace($reservaListado, ['previstoCheckIn' => null]), $ahoraMenu)
+comprobarReserva(gestaloAccionesListadoReserva(array_replace($reservaListado, ['previstoCheckIn' => null]), $ahoraMenu)
     === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => false],
     'El listado no permite corregir fechas incompletas o ofrece acciones indebidas.');
 foreach (['en curso', 'finalizada', 'cancelada', 'anulada'] as $estadoListado) {
-    $acciones = gestaloAccionesListadoEstancia(array_replace($reservaListado, ['estado' => $estadoListado]), $ahoraMenu);
+    $acciones = gestaloAccionesListadoReserva(array_replace($reservaListado, ['estado' => $estadoListado]), $ahoraMenu);
     comprobarReserva($acciones === ['modificar' => in_array($estadoListado, ['en curso', 'finalizada'], true),
         'confirmar' => false, 'anular' => in_array($estadoListado, ['en curso', 'finalizada'], true), 'cancelar' => false],
         'El listado ofrece acciones incorrectas para el estado ' . $estadoListado . '.');

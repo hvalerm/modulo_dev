@@ -203,10 +203,10 @@ $pdo->exec('CREATE TABLE vw_gestalo_personal_tarea (idTarea INTEGER PRIMARY KEY,
     idPersonal INTEGER, idEstancia INTEGER, tipoTarea TEXT, prioridad TEXT,
     tipoDestino TEXT, idDestino INTEGER, fechaYHora TEXT, descripcion TEXT, estado TEXT, eliminado INTEGER)');
 $pdo->exec("INSERT INTO vw_gestalo_personal_tarea VALUES
-    (1, 1, 1, 10, 'limpieza', 'normal', 'estancia', 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
-    (2, 1, 1, 11, 'mantenimiento', 'alta', 'estancia', 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
-    (3, 1, 1, 12, 'administrativas', 'baja', 'estancia', 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
-    (4, 1, 1, 13, 'personalizadas', 'urgente', 'estancia', 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
+    (1, 1, 1, 10, 'limpieza', 'normal', 'reserva', 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
+    (2, 1, 1, 11, 'mantenimiento', 'alta', 'reserva', 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
+    (3, 1, 1, 12, 'administrativas', 'baja', 'reserva', 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
+    (4, 1, 1, 13, 'personalizadas', 'urgente', 'reserva', 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
 $pdo->exec('CREATE TABLE vw_gestalo_personal_vacaciones (
     idVacacion INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
     fechaInicio TEXT, fechaFin TEXT, motivo TEXT, estado TEXT DEFAULT \'pendiente\',
@@ -288,14 +288,14 @@ $datosNuevaTarea = gestaloValidarDatosCrearTareaPersonal(
     'mantenimiento',
     'Revisar ventilación',
     'alta',
-    'estancia',
+    'reserva',
     10,
     '2026-12-21T09:30'
 );
 comprobarPersonal(
     $datosNuevaTarea['tipoTarea'] === 'mantenimiento'
     && $datosNuevaTarea['prioridad'] === 'alta'
-    && $datosNuevaTarea['tipoDestino'] === 'estancia',
+    && $datosNuevaTarea['tipoDestino'] === 'reserva',
     'No se validan correctamente tipo, prioridad y vínculo de tareas.'
 );
 $idNuevaTarea = gestaloCrearTareaPersonal($pdo, 1, 1, $datosNuevaTarea);
@@ -304,7 +304,7 @@ comprobarPersonal(
     is_array($filaNuevaTarea)
     && $filaNuevaTarea['tipoTarea'] === 'mantenimiento'
     && $filaNuevaTarea['prioridad'] === 'alta'
-    && $filaNuevaTarea['tipoDestino'] === 'estancia',
+    && $filaNuevaTarea['tipoDestino'] === 'reserva',
     'Crear tarea no guarda clasificación, prioridad y vínculo.'
 );
 $pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 1 WHERE idTarea = ' . $idNuevaTarea);
@@ -478,7 +478,7 @@ comprobarPersonal(
     && str_contains($vistaCrearTarea, 'id="descripcionPrioridad"')
     && str_contains($vistaCrearTarea, 'Puede hacerse otro día')
     && str_contains($vistaCrearTarea, 'Debe hacerse de inmediato')
-    && str_contains($vistaCrearTarea, 'value="estancia" checked')
+    && str_contains($vistaCrearTarea, 'value="reserva" checked')
     && str_contains($vistaCrearTarea, '¿Dónde se realizará?')
     && str_contains($vistaCrearTarea, '¿Qué debe hacer exactamente?'),
     'Crear tarea no ofrece la vista por personal ni los valores predeterminados solicitados.'

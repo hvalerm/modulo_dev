@@ -52,18 +52,18 @@ comprobarNombreUnidad(array_column(gestaloListarInmuebles($pdo, 1, '', '', '', t
     'Los filtros administrativos de inmuebles no respetan empresa, texto o estado.');
 $construirMenu = require __DIR__ . '/../Modulos/GESTALO/menuLateral.php';
 $menuConfiguracion = $construirMenu(['idModulo' => 1, 'nombreModulo' => 'GESTALO', 'idEmpresa' => 0], '');
-$menuPrincipalEstancias = $menuConfiguracion['principal'][2][1];
-comprobarNombreUnidad($menuPrincipalEstancias[0] === 'Estancias',
-    'El menú principal debe llamarse Estancias.');
+$menuPrincipalReservas = $menuConfiguracion['principal'][2][1];
+comprobarNombreUnidad($menuPrincipalReservas[0] === 'Reservas',
+    'El menú principal debe llamarse Reservas.');
 $menuPropiedades = $menuConfiguracion['principal'][2][1][1];
 comprobarNombreUnidad($menuPropiedades[0][0] === 'Explorar'
     && str_starts_with($menuPropiedades[0][2], '../Modulos/GESTALO/Nucleo/listar.php?empresa=')
     && $menuPropiedades[0][3] === 'listar',
     'Explorar debe conservar el acceso y la clave del listado.');
 comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
-    && $menuPropiedades[3][0] === 'Disponibles sin ingreso hoy' && $menuPropiedades[4][0] === 'Reservas y estancias en curso'
+    && $menuPropiedades[3][0] === 'Disponibles sin ingreso hoy' && $menuPropiedades[4][0] === 'Reservas y reservas en curso'
     && $menuPropiedades[5] === '-',
-    'Estancias debe separar Confirmar y Ocupados de los elementos siguientes.');
+    'Reservas debe separar Confirmar y Ocupados de los elementos siguientes.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);
@@ -97,12 +97,12 @@ comprobarNombreUnidad($accesoListarHuespedes[0] === 'Mis huéspedes' && $accesoL
     && $accesoListarHuespedes[2] === '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php'
     && is_file(__DIR__ . '/../' . substr($accesoListarHuespedes[2], 3)),
     'Mis huéspedes no es un acceso directo al listado administrativo.');
-$accesoListarEstancias = $menuConfiguracion['configuracion'][1][4];
-comprobarNombreUnidad($accesoListarEstancias[0] === 'Mis estancias' && $accesoListarEstancias[1] === null
-    && $accesoListarEstancias[3] === 'estancias'
-    && $accesoListarEstancias[2] === '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php'
-    && is_file(__DIR__ . '/../' . substr($accesoListarEstancias[2], 3)),
-    'Mis estancias debe abrir directamente el listado.');
+$accesoListarReservas = $menuConfiguracion['configuracion'][1][4];
+comprobarNombreUnidad($accesoListarReservas[0] === 'Mis reservas' && $accesoListarReservas[1] === null
+    && $accesoListarReservas[3] === 'reservas'
+    && $accesoListarReservas[2] === '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php'
+    && is_file(__DIR__ . '/../' . substr($accesoListarReservas[2], 3)),
+    'Mis reservas debe abrir directamente el listado.');
 $accesoPlataformas = $menuConfiguracion['configuracion'][1][5];
 comprobarNombreUnidad($accesoPlataformas[0] === 'Mis plataformas' && $accesoPlataformas[1] === null
     && $accesoPlataformas[3] === 'plataformas'
@@ -470,17 +470,17 @@ comprobarNombreUnidad($guardada['inmueble']['nombreInmueble'] === 'Casa creada'
     && $guardada['inmueble']['horaEntrada'] === '15:00:00'
     && $guardada['inmueble']['horaSalida'] === '11:00:00',
     'Crear no guarda el mismo nombre y los horarios en ambos registros.');
-$pdo->exec('CREATE TABLE estancias (idEstancia INTEGER, previstoCheckIn TEXT, previstoCheckOut TEXT)');
-$pdo->exec("INSERT INTO estancias VALUES (1, '2026-12-20 15:00:00', '2026-12-21 11:00:00')");
+$pdo->exec('CREATE TABLE reservas (idEstancia INTEGER, previstoCheckIn TEXT, previstoCheckOut TEXT)');
+$pdo->exec("INSERT INTO reservas VALUES (1, '2026-12-20 15:00:00', '2026-12-21 11:00:00')");
 gestaloActualizarInmueble($pdo, 1, $id, 'Casa actualizada', 'Calle', 'America/Lima', '16:30', '10:15', $unidad, $guardada);
 $guardada = gestaloDatosEdicionInmueble($pdo, 1, $id);
 comprobarNombreUnidad($guardada['inmueble']['nombreInmueble'] === 'Casa actualizada'
     && $guardada['alojamiento']['nombreAlojamiento'] === 'Casa actualizada'
     && $guardada['inmueble']['horaEntrada'] === '16:30:00'
     && $guardada['inmueble']['horaSalida'] === '10:15:00'
-    && $pdo->query('SELECT previstoCheckIn FROM estancias WHERE idEstancia = 1')->fetchColumn() === '2026-12-20 15:00:00'
-    && $pdo->query('SELECT previstoCheckOut FROM estancias WHERE idEstancia = 1')->fetchColumn() === '2026-12-21 11:00:00',
-    'Editar no actualiza los horarios o modifica una estancia ya guardada.');
+    && $pdo->query('SELECT previstoCheckIn FROM reservas WHERE idEstancia = 1')->fetchColumn() === '2026-12-20 15:00:00'
+    && $pdo->query('SELECT previstoCheckOut FROM reservas WHERE idEstancia = 1')->fetchColumn() === '2026-12-21 11:00:00',
+    'Editar no actualiza los horarios o modifica una reserva ya guardada.');
 foreach (['', '24:00', '12:60', '-01:00', '12:00:01'] as $horaInvalida) {
     try {
         gestaloActualizarInmueble($pdo, 1, $id, 'Casa actualizada', 'Calle', 'America/Lima', $horaInvalida, '11:00', $unidad, $guardada);

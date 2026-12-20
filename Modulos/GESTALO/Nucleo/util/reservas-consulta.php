@@ -1,25 +1,25 @@
 <?php
 require_once __DIR__ . '/importes.php';
 
-function gestaloMensajeErrorInterfazEstancias(PDOException $error): string
+function gestaloMensajeErrorInterfazReservas(PDOException $error): string
 {
     $codigoMysql = isset($error->errorInfo[1]) ? (int) $error->errorInfo[1] : 0;
     if ($codigoMysql === 1054) {
-        return 'No se pudo completar la consulta de estancias. Contacta al administrador para revisar el registro de errores.';
+        return 'No se pudo completar la consulta de reservas. Contacta al administrador para revisar el registro de errores.';
     }
     if ($codigoMysql === 1356) {
         return 'Una vista requerida no es válida o su DEFINER no tiene los permisos necesarios. Contacta al administrador.';
     }
     if ($codigoMysql === 1146) {
-        return 'Falta una tabla o vista requerida para estancias. Contacta al administrador.';
+        return 'Falta una tabla o vista requerida para reservas. Contacta al administrador.';
     }
     if (in_array($codigoMysql, [1142, 1143], true)) {
         return 'La cuenta de GESTALO no tiene los permisos necesarios para esta operación.';
     }
-    return 'No se pudieron cargar o guardar los datos de la estancia.';
+    return 'No se pudieron cargar o guardar los datos de la reserva.';
 }
 
-function gestaloMensajeErrorConexionEstancias(RuntimeException $error): string
+function gestaloMensajeErrorConexionReservas(RuntimeException $error): string
 {
     $mensaje = $error->getMessage();
     if (in_array($mensaje, [
@@ -32,10 +32,10 @@ function gestaloMensajeErrorConexionEstancias(RuntimeException $error): string
     ], true)) {
         return $mensaje;
     }
-    return 'No se pudieron cargar o guardar los datos de la estancia.';
+    return 'No se pudieron cargar o guardar los datos de la reserva.';
 }
 
-function gestaloListarEstancias(PDO $pdo, int $idEmpresa): array
+function gestaloListarReservas(PDO $pdo, int $idEmpresa): array
 {
     $stmt = $pdo->prepare(
         'SELECT e.idEstancia, e.idAlojamiento, e.idHuespedTitular, e.previstoCheckIn,
@@ -60,7 +60,7 @@ function gestaloListarEstancias(PDO $pdo, int $idEmpresa): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function gestaloValidarFiltrosListadoEstancias(array $entrada): array
+function gestaloValidarFiltrosListadoReservas(array $entrada): array
 {
     $vista = $entrada['vista'] ?? 'todas';
     $buscar = $entrada['buscar'] ?? '';
@@ -73,7 +73,7 @@ function gestaloValidarFiltrosListadoEstancias(array $entrada): array
         || !is_string($estado) || !in_array($estado, ['', 'reservada', 'en curso', 'finalizada', 'cancelada', 'anulada'], true)
         || !is_string($desde) || !is_string($hasta)
         || (!is_string($pagina) && !is_int($pagina))) {
-        throw new InvalidArgumentException('Los filtros de estancias no son válidos.');
+        throw new InvalidArgumentException('Los filtros de reservas no son válidos.');
     }
     foreach (['desde' => $desde, 'hasta' => $hasta] as $campo => $fecha) {
         if ($fecha === '') continue;
@@ -102,14 +102,14 @@ function gestaloValidarFiltrosListadoEstancias(array $entrada): array
     ];
 }
 
-function gestaloListarEstanciasPaginadas(
+function gestaloListarReservasPaginadas(
     PDO $pdo,
     int $idEmpresa,
     array $filtros,
     int $porPagina = 25,
     ?DateTimeImmutable $ahora = null
 ): array {
-    $filtros = gestaloValidarFiltrosListadoEstancias($filtros);
+    $filtros = gestaloValidarFiltrosListadoReservas($filtros);
     if ($idEmpresa < 1 || $porPagina < 1 || $porPagina > 100) {
         throw new InvalidArgumentException('Los parámetros de paginación no son válidos.');
     }
@@ -134,7 +134,7 @@ function gestaloListarEstanciasPaginadas(
         );
         $stmt->execute([$idEmpresa]);
         if ((int) $stmt->fetchColumn() > 0) {
-            throw new DomainException('Una estancia en curso tiene fechas inválidas. Contacta al administrador.');
+            throw new DomainException('Una reserva en curso tiene fechas inválidas. Contacta al administrador.');
         }
         $condicionesVista[] = "e.estado = 'en curso' AND e.checkIn <= ? AND e.checkOut > ?";
         $parametrosVista[] = $ahoraSql;
@@ -226,7 +226,7 @@ function gestaloListarEstanciasPaginadas(
     $consultaPagina->bindValue(count($parametrosConsulta) + 2, $offset, PDO::PARAM_INT);
     $consultaPagina->execute();
     return [
-        'estancias' => $consultaPagina->fetchAll(PDO::FETCH_ASSOC),
+        'reservas' => $consultaPagina->fetchAll(PDO::FETCH_ASSOC),
         'total' => $total,
         'pagina' => $pagina,
         'paginas' => $paginas,
@@ -234,7 +234,7 @@ function gestaloListarEstanciasPaginadas(
     ];
 }
 
-function gestaloParametrosRetornoListadoEstancias(array $entrada, int $idEmpresa): array
+function gestaloParametrosRetornoListadoReservas(array $entrada, int $idEmpresa): array
 {
     $parametros = ['empresa' => $idEmpresa];
     if (($entrada['embed'] ?? null) === '1') $parametros['embed'] = '1';
@@ -246,7 +246,7 @@ function gestaloParametrosRetornoListadoEstancias(array $entrada, int $idEmpresa
     return $parametros;
 }
 
-function gestaloBuscarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, bool $bloquear = false): ?array
+function gestaloBuscarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, bool $bloquear = false): ?array
 {
     $sql = 'SELECT e.idEstancia, e.idEmpresa, e.idAlojamiento, e.idHuespedTitular,
                    e.previstoCheckIn, e.previstoCheckOut, e.checkIn, e.checkOut, e.estado,
@@ -298,29 +298,29 @@ function gestaloFechaLocalReserva(string $fecha, string $hora, DateTimeZone $zon
     return reset($candidatos);
 }
 
-function gestaloFechaEstanciaLocal(?string $utc, ?string $zona, string $formato = 'd/m/Y H:i'): ?string
+function gestaloFechaReservaLocal(?string $utc, ?string $zona, string $formato = 'd/m/Y H:i'): ?string
 {
     if ($utc === null || $utc === '') return null;
-    $instante = gestaloFechaSqlEstancia($utc);
+    $instante = gestaloFechaSqlReserva($utc);
     if ($instante === null || $zona === null
         || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
-        throw new DomainException('La estancia tiene una fecha o zona horaria inválida. Contacta al administrador.');
+        throw new DomainException('La reserva tiene una fecha o zona horaria inválida. Contacta al administrador.');
     }
     return $instante->setTimezone(new DateTimeZone($zona))->format($formato);
 }
 
-function gestaloMostrarFechaEstancia(?string $utc, ?string $zona, string $sinFecha = 'No registrada'): string
+function gestaloMostrarFechaReserva(?string $utc, ?string $zona, string $sinFecha = 'No registrada'): string
 {
     if ($utc === null || $utc === '') return $sinFecha;
     try {
-        return gestaloFechaEstanciaLocal($utc, $zona) . ' (' . $zona . ')';
+        return gestaloFechaReservaLocal($utc, $zona) . ' (' . $zona . ')';
     } catch (DomainException $e) {
         error_log('GESTALO: ' . $e->getMessage());
         return 'Fecha o zona horaria no válida';
     }
 }
 
-function gestaloParsearFechaEstancia(?string $valor, string $campo, ?string $zona, ?string $anterior = null): ?string
+function gestaloParsearFechaReserva(?string $valor, string $campo, ?string $zona, ?string $anterior = null): ?string
 {
     if ($valor === null || trim($valor) === '') {
         return null;
@@ -342,10 +342,10 @@ function gestaloParsearFechaEstancia(?string $valor, string $campo, ?string $zon
         throw new InvalidArgumentException('La fecha de ' . $campo . ' no es válida.');
     }
     if ($zona === null || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
-        throw new DomainException('La estancia no tiene una zona horaria válida. Contacta al administrador.');
+        throw new DomainException('La reserva no tiene una zona horaria válida. Contacta al administrador.');
     }
     $formato = str_contains($valor, 'T') ? 'Y-m-d\TH:i' : 'Y-m-d H:i:s';
-    if ($anterior !== null && gestaloFechaEstanciaLocal($anterior, $zona, $formato) === $valor) {
+    if ($anterior !== null && gestaloFechaReservaLocal($anterior, $zona, $formato) === $valor) {
         return $anterior;
     }
     return gestaloFechaLocalReserva($fecha->format('Y-m-d'), $fecha->format('H:i:s'), new DateTimeZone($zona))
@@ -359,19 +359,19 @@ function gestaloFechasUtcModificacion(array $datos, array $actual): array
         'checkIn' => 'check-in', 'checkOut' => 'check-out'] as $campo => $etiqueta) {
         $valor = $datos[$campo] ?? '';
         if (!is_string($valor)) throw new InvalidArgumentException('La fecha de ' . $etiqueta . ' no es válida.');
-        $fechas[$campo] = gestaloParsearFechaEstancia($valor, $etiqueta, $actual['zonaHoraria'], $actual[$campo]);
+        $fechas[$campo] = gestaloParsearFechaReserva($valor, $etiqueta, $actual['zonaHoraria'], $actual[$campo]);
     }
     return $fechas;
 }
 
-function gestaloValidarRangoEstancia(?string $entrada, ?string $salida, string $prefijo): void
+function gestaloValidarRangoReserva(?string $entrada, ?string $salida, string $prefijo): void
 {
     if ($entrada !== null && $salida !== null && $salida <= $entrada) {
         throw new InvalidArgumentException('La salida ' . $prefijo . ' debe ser posterior a la entrada ' . $prefijo . '.');
     }
 }
 
-function gestaloFechaSqlEstancia(?string $valor): ?DateTimeImmutable
+function gestaloFechaSqlReserva(?string $valor): ?DateTimeImmutable
 {
     if ($valor === null) {
         return null;
@@ -386,67 +386,67 @@ function gestaloFechaSqlEstancia(?string $valor): ?DateTimeImmutable
     return $fecha;
 }
 
-function gestaloEstanciasAnteriores(array $estancias, ?DateTimeImmutable $ahora = null): array
+function gestaloReservasAnteriores(array $reservas, ?DateTimeImmutable $ahora = null): array
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $anteriores = [];
     $sinSalida = 0;
-    foreach ($estancias as $estancia) {
-        $valor = $estancia['checkOut'] ?? $estancia['previstoCheckOut'];
+    foreach ($reservas as $reserva) {
+        $valor = $reserva['checkOut'] ?? $reserva['previstoCheckOut'];
         if ($valor === null) {
             $sinSalida++;
             continue;
         }
-        $salida = gestaloFechaSqlEstancia($valor);
+        $salida = gestaloFechaSqlReserva($valor);
         if ($salida === null) {
-            throw new DomainException('Una estancia tiene una fecha de salida inválida. Contacta al administrador.');
+            throw new DomainException('Una reserva tiene una fecha de salida inválida. Contacta al administrador.');
         }
-        if ($salida < $ahora) $anteriores[] = $estancia;
+        if ($salida < $ahora) $anteriores[] = $reserva;
     }
-    return ['estancias' => $anteriores, 'sinSalida' => $sinSalida];
+    return ['reservas' => $anteriores, 'sinSalida' => $sinSalida];
 }
 
-function gestaloEstanciasActuales(array $estancias, ?DateTimeImmutable $ahora = null): array
+function gestaloReservasActuales(array $reservas, ?DateTimeImmutable $ahora = null): array
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $actuales = [];
-    foreach ($estancias as $estancia) {
-        if ($estancia['estado'] !== 'en curso') continue;
-        $entrada = gestaloFechaSqlEstancia($estancia['checkIn'] ?? null);
-        $salida = gestaloFechaSqlEstancia($estancia['checkOut'] ?? null);
+    foreach ($reservas as $reserva) {
+        if ($reserva['estado'] !== 'en curso') continue;
+        $entrada = gestaloFechaSqlReserva($reserva['checkIn'] ?? null);
+        $salida = gestaloFechaSqlReserva($reserva['checkOut'] ?? null);
         if ($entrada === null || $salida === null || $salida <= $entrada) {
-            throw new DomainException('Una estancia en curso tiene fechas inválidas. Contacta al administrador.');
+            throw new DomainException('Una reserva en curso tiene fechas inválidas. Contacta al administrador.');
         }
-        if ($entrada <= $ahora && $ahora < $salida) $actuales[] = $estancia;
+        if ($entrada <= $ahora && $ahora < $salida) $actuales[] = $reserva;
     }
     return $actuales;
 }
 
-function gestaloReservaCancelable(array $estancia, ?DateTimeImmutable $ahora = null): bool
+function gestaloReservaCancelable(array $reserva, ?DateTimeImmutable $ahora = null): bool
 {
-    if (($estancia['estado'] ?? null) !== 'reservada' || ($estancia['checkIn'] ?? null) !== null) {
+    if (($reserva['estado'] ?? null) !== 'reservada' || ($reserva['checkIn'] ?? null) !== null) {
         return false;
     }
-    $entrada = gestaloFechaSqlEstancia(is_string($estancia['previstoCheckIn'] ?? null) ? $estancia['previstoCheckIn'] : null);
-    $salida = gestaloFechaSqlEstancia(is_string($estancia['previstoCheckOut'] ?? null) ? $estancia['previstoCheckOut'] : null);
+    $entrada = gestaloFechaSqlReserva(is_string($reserva['previstoCheckIn'] ?? null) ? $reserva['previstoCheckIn'] : null);
+    $salida = gestaloFechaSqlReserva(is_string($reserva['previstoCheckOut'] ?? null) ? $reserva['previstoCheckOut'] : null);
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     return $entrada !== null && $salida !== null && $salida > $entrada && $salida > $ahora;
 }
 
-function gestaloEstanciaAnulable(array $estancia): bool
+function gestaloReservaAnulable(array $reserva): bool
 {
-    return in_array($estancia['estado'] ?? null, ['en curso', 'finalizada'], true);
+    return in_array($reserva['estado'] ?? null, ['en curso', 'finalizada'], true);
 }
 
-function gestaloAccionesListadoEstancia(array $estancia, ?DateTimeImmutable $ahora = null): array
+function gestaloAccionesListadoReserva(array $reserva, ?DateTimeImmutable $ahora = null): array
 {
     return [
-        'modificar' => in_array($estancia['estado'] ?? null, ['reservada', 'en curso', 'finalizada'], true),
-        'confirmar' => ($estancia['estado'] ?? null) === 'reservada'
-            && ($estancia['previstoCheckIn'] ?? null) !== null
-            && ($estancia['previstoCheckOut'] ?? null) !== null,
-        'anular' => gestaloEstanciaAnulable($estancia),
-        'cancelar' => gestaloReservaCancelable($estancia, $ahora),
+        'modificar' => in_array($reserva['estado'] ?? null, ['reservada', 'en curso', 'finalizada'], true),
+        'confirmar' => ($reserva['estado'] ?? null) === 'reservada'
+            && ($reserva['previstoCheckIn'] ?? null) !== null
+            && ($reserva['previstoCheckOut'] ?? null) !== null,
+        'anular' => gestaloReservaAnulable($reserva),
+        'cancelar' => gestaloReservaCancelable($reserva, $ahora),
     ];
 }
 
@@ -459,26 +459,26 @@ function gestaloComprobarDisponibilidadReserva(PDO $pdo, int $empresa, int $aloj
         . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' && $pdo->inTransaction() ? ' FOR UPDATE' : '')
     );
     $stmt->execute([$empresa, $alojamiento]);
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $estancia) {
-        if ((int) $estancia['idEstancia'] === $excluir) {
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $reserva) {
+        if ((int) $reserva['idEstancia'] === $excluir) {
             continue;
         }
-        $desde = $estancia['estado'] === 'reservada' ? $estancia['previstoCheckIn'] : $estancia['checkIn'];
-        $hasta = $estancia['estado'] === 'reservada' ? $estancia['previstoCheckOut'] : $estancia['checkOut'];
+        $desde = $reserva['estado'] === 'reservada' ? $reserva['previstoCheckIn'] : $reserva['checkIn'];
+        $hasta = $reserva['estado'] === 'reservada' ? $reserva['previstoCheckOut'] : $reserva['checkOut'];
         if (!is_string($desde) || !is_string($hasta)
-            || gestaloFechaSqlEstancia($desde) === null || gestaloFechaSqlEstancia($hasta) === null || $hasta <= $desde) {
-            throw new DomainException('Una estancia activa no tiene fechas válidas. Contacta al administrador.');
+            || gestaloFechaSqlReserva($desde) === null || gestaloFechaSqlReserva($hasta) === null || $hasta <= $desde) {
+            throw new DomainException('Una reserva activa no tiene fechas válidas. Contacta al administrador.');
         }
         if ($desde < $fin && $hasta > $inicio) {
-            throw new DomainException('El horario seleccionado se solapa con una reserva o estancia activa.');
+            throw new DomainException('El horario seleccionado se solapa con una reserva o reserva activa.');
         }
     }
 }
 
-function gestaloFechasNochesEstancia(?string $entrada, ?string $salida, ?string $zonaHoraria): array
+function gestaloFechasNochesReserva(?string $entrada, ?string $salida, ?string $zonaHoraria): array
 {
-    $desde = gestaloFechaSqlEstancia($entrada);
-    $hasta = gestaloFechaSqlEstancia($salida);
+    $desde = gestaloFechaSqlReserva($entrada);
+    $hasta = gestaloFechaSqlReserva($salida);
     if ($desde === null || $hasta === null || $hasta <= $desde || $zonaHoraria === null
         || !in_array($zonaHoraria, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
         throw new DomainException('No se puede recalcular el total sin fechas previstas y zona horaria válidas.');
@@ -496,9 +496,9 @@ function gestaloFechasNochesEstancia(?string $entrada, ?string $salida, ?string 
     return $fechas;
 }
 
-function gestaloNochesGuardadasEstancia(PDO $pdo, int $empresa, array $actual): array
+function gestaloNochesGuardadasReserva(PDO $pdo, int $empresa, array $actual): array
 {
-    $anteriores = gestaloFechasNochesEstancia($actual['previstoCheckIn'], $actual['previstoCheckOut'], $actual['zonaHoraria']);
+    $anteriores = gestaloFechasNochesReserva($actual['previstoCheckIn'], $actual['previstoCheckOut'], $actual['zonaHoraria']);
     $stmt = $pdo->prepare(
         'SELECT fecha, precioNoche FROM vw_gestalo_estancias_noches WHERE idEmpresa = ? AND idEstancia = ? ORDER BY fecha'
         . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' && $pdo->inTransaction() ? ' FOR UPDATE' : '')
@@ -524,16 +524,16 @@ function gestaloNochesGuardadasEstancia(PDO $pdo, int $empresa, array $actual): 
     return ['persistidas' => $persistidas, 'noches' => $guardadas];
 }
 
-function gestaloPlanTarifasEstancia(PDO $pdo, int $empresa, array $actual, array $datos): ?array
+function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array $datos): ?array
 {
     if ($actual['precioNoche'] === null
         || ($actual['previstoCheckIn'] === $datos['previstoCheckIn'] && $actual['previstoCheckOut'] === $datos['previstoCheckOut'])) {
         return null;
     }
-    $detalle = gestaloNochesGuardadasEstancia($pdo, $empresa, $actual);
+    $detalle = gestaloNochesGuardadasReserva($pdo, $empresa, $actual);
     $guardadas = $detalle['noches'];
     $anteriores = array_keys($guardadas);
-    $nuevas = gestaloFechasNochesEstancia($datos['previstoCheckIn'], $datos['previstoCheckOut'], $actual['zonaHoraria']);
+    $nuevas = gestaloFechasNochesReserva($datos['previstoCheckIn'], $datos['previstoCheckOut'], $actual['zonaHoraria']);
 
     $agregadas = array_values(array_diff($nuevas, $anteriores));
     $precioElegido = gestaloImporte(gestaloCentavos((string) $actual['precioNoche']));
@@ -588,35 +588,35 @@ function gestaloPlanTarifasEstancia(PDO $pdo, int $empresa, array $actual, array
     ];
 }
 
-function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, array $datos, ?array $confirmados = null): void
+function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, array $datos, ?array $confirmados = null): void
 {
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
-        $actual = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia, true);
+        $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia, true);
         if ($actual === null) {
-            throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
+            throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
         }
         if ($confirmados !== null) {
             foreach ($confirmados as $campo => $valor) {
                 if ($campo === 'planTarifas') continue;
                 if (!array_key_exists($campo, $actual) || $actual[$campo] !== $valor) {
-                    throw new DomainException('La estancia cambió desde la confirmación. Revisa y solicita nuevamente la modificación.');
+                    throw new DomainException('La reserva cambió desde la confirmación. Revisa y solicita nuevamente la modificación.');
                 }
             }
         }
         if (in_array($actual['estado'], ['cancelada', 'anulada'], true)) {
-            throw new DomainException('Una estancia cancelada o anulada no puede modificarse.');
+            throw new DomainException('Una reserva cancelada o anulada no puede modificarse.');
         }
         if (in_array($actual['estado'], ['reservada', 'en curso'], true)) {
             $inicio = $actual['estado'] === 'reservada' ? $datos['previstoCheckIn'] : $datos['checkIn'];
             $fin = $actual['estado'] === 'reservada' ? $datos['previstoCheckOut'] : $datos['checkOut'];
             if ($inicio === null || $fin === null || $fin <= $inicio) {
-                throw new DomainException('Una estancia activa necesita fechas de entrada y salida completas y válidas.');
+                throw new DomainException('Una reserva activa necesita fechas de entrada y salida completas y válidas.');
             }
             gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'], $inicio, $fin, $idEstancia);
         }
-        $plan = gestaloPlanTarifasEstancia($pdo, $idEmpresa, $actual, $datos);
+        $plan = gestaloPlanTarifasReserva($pdo, $idEmpresa, $actual, $datos);
         if ($confirmados !== null && ($confirmados['planTarifas'] ?? null) !== $plan) {
             throw new DomainException('Las tarifas cambiaron desde la confirmación. Revisa nuevamente la modificación.');
         }
@@ -652,14 +652,14 @@ function gestaloModificarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, arr
     }
 }
 
-function gestaloConfirmarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia): void
+function gestaloConfirmarReserva(PDO $pdo, int $idEmpresa, int $idEstancia): void
 {
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
-        $actual = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia, true);
+        $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia, true);
         if ($actual === null) {
-            throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
+            throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
         }
         if ($actual['estado'] !== 'reservada'
             || $actual['previstoCheckIn'] === null || $actual['previstoCheckOut'] === null) {
@@ -685,18 +685,18 @@ function gestaloConfirmarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia): vo
     }
 }
 
-function gestaloCambiarEstadoEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, string $estado): void
+function gestaloCambiarEstadoReserva(PDO $pdo, int $idEmpresa, int $idEstancia, string $estado): void
 {
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
-        $actual = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia, true);
+        $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia, true);
         if ($actual === null) {
-            throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
+            throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
         }
-        $permitido = $estado === 'anulada' && gestaloEstanciaAnulable($actual);
+        $permitido = $estado === 'anulada' && gestaloReservaAnulable($actual);
         if (!$permitido) {
-            throw new DomainException('La estancia no admite la acción solicitada en su estado actual.');
+            throw new DomainException('La reserva no admite la acción solicitada en su estado actual.');
         }
 
         $stmt = $pdo->prepare(
@@ -718,7 +718,7 @@ function gestaloCancelarReserva(PDO $pdo, int $empresa, int $idEstancia, array $
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $empresa);
-        $actual = gestaloBuscarEstancia($pdo, $empresa, $idEstancia, true);
+        $actual = gestaloBuscarReserva($pdo, $empresa, $idEstancia, true);
         if ($actual === null || !gestaloReservaCancelable($actual)) {
             throw new DomainException('La reserva ya no se puede cancelar.');
         }

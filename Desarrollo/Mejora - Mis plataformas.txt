@@ -1,12 +1,12 @@
 Submenu: Configuracion > Mis plataformas
 Fecha: 2026-12-10
 Objetivo: continuar la mejora indicada desde el archivo
-Nucleo/util/actualizar_vw_gestalo_estancias.sql.
+Nucleo/util/actualizar_vw_gestalo_reservas.sql.
 
 Cambios realizados:
 - Se verificaron README.txt de GESTALO, Configuracion y Desarrollo.
 - Se reviso el contrato de Mis plataformas y la migracion de
-  vw_gestalo_estancias para instalaciones existentes.
+  vw_gestalo_reservas para instalaciones existentes.
 - Se implemento una cola de configuracion al guardar plataformas que estaban
   deshabilitadas.
 - Elegir redirige a Configurar para la primera plataforma nueva.
@@ -27,7 +27,7 @@ Decisiones tomadas:
 - No se modifico codigo ni base de datos durante el inicio de sesion.
 
 Validaciones ejecutadas:
-- Se confirmo que la migracion altera solo vw_gestalo_estancias y expone
+- Se confirmo que la migracion altera solo vw_gestalo_reservas y expone
   previstoCheckIn y previstoCheckOut.
 - Se revisaron interfaces.sql y el contrato de README; no se detecto una
   solicitud concreta de cambio en el mensaje inicial.
@@ -173,7 +173,7 @@ Solicitud posterior:
   Para plataformas acepta una copia temporal que puede quedar desactualizada
   hasta actualizar. Acepta filtros locales para listas de hasta 500 registros;
   listas mayores deben conservar el filtro en servidor.
-- Inventario: estancias, combos y calendario ya filtran o navegan localmente;
+- Inventario: reservas, combos y calendario ya filtran o navegan localmente;
   hay formularios de filtro en inmuebles, alojamientos, personal y huespedes
   que consultan el servidor. Se conservaran los filtros y recarga del servidor
   y se ofrecera filtrar solo los resultados ya cargados cuando no excedan 500.

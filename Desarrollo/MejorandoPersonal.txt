@@ -43,7 +43,7 @@ concreta del usuario para aplicar una mejora especifica.
 
 Actualizacion - 2026-12-20
 --------------------------
-- El submenu operativo ubicado debajo de Estancias paso a llamarse Personal
+- El submenu operativo ubicado debajo de Reservas paso a llamarse Personal
   en MenuPrincipal/menuLateral.php. Antes se mostraba como "Mi personal".
 - No se cambiaron los accesos Situacion actual, Tareas, Vacaciones, Turnos,
   Historial, ni las rutas que contienen.
@@ -65,6 +65,14 @@ Actualizacion - contraseña temporal aleatoria - 2026-12-20
 - Validaciones ejecutadas:
   - php -l de acceso.php correcto.
   - php tests/inventario_solicitudes.php correcto.
+
+  Actualizacion - descripcion del tipo de trabajo - 2026-12-20
+  ------------------------------------------------------------
+  - Crear tarea muestra debajo del tipo de trabajo una descripcion que cambia
+    al elegir otra opcion. Se conservan los nombres y valores existentes.
+  - Validacion: php -l correcto en tareas.php y prueba de los dos combos con
+    el motor JavaScript de VS Code correcta. No se accedio a bases de datos;
+    comprobacion visual en el anfitrion pendiente.
 
   Actualizacion - descripcion de urgencia - 2026-12-20
   --------------------------------------------------
@@ -101,7 +109,7 @@ Actualizacion - crear tareas desde la tabla - 2026-12-20
 -------------------------------------------------------
 - Se agrego el boton Crear tarea dentro de la pagina Personal > Tareas.
 - Se agrego popup para seleccionar personal, tipo, descripcion, prioridad,
-  fecha/hora y vinculo con estancia, alojamiento o inmueble.
+  fecha/hora y vinculo con reserva, alojamiento o inmueble.
 - Se prepararon confirmacion y guardado mediante vw_gestalo_personal_tarea.
 - Se creo una migracion pendiente actualizar_tareas_personal.sql.
 - No se ejecuto la migracion ni se escribieron datos en la base real.
@@ -118,7 +126,7 @@ Actualizacion - flujo Crear tarea por personal - 2026-12-20
   descripcion y fecha/hora.
 - La fecha/hora se precarga con la hora actual.
 - Prioridad usa Normal como opcion predeterminada.
-- Vinculo empieza en Estancia y los radios cargan el combo dinamicamente.
+- Vinculo empieza en Reserva y los radios cargan el combo dinamicamente.
 - Validacion: sintaxis PHP correcta y php tests/personal.php pasa.
 -
 Actualizacion - opciones didácticas del popup Crear tarea - 2026-12-20

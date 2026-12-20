@@ -22,11 +22,11 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
-$parametrosRegreso = gestaloParametrosRetornoListadoEstancias($_GET, $idEmpresa);
-$confirmacion = gestaloLeerDecision('estancias_anular', $idEmpresa, $csrf);
+$parametrosRegreso = gestaloParametrosRetornoListadoReservas($_GET, $idEmpresa);
+$confirmacion = gestaloLeerDecision('reservas_anular', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
-$mensaje = $_SESSION['gestalo_estancia_anulada'][$idEmpresa] ?? '';
-unset($_SESSION['gestalo_estancia_anulada'][$idEmpresa]);
+$mensaje = $_SESSION['gestalo_reserva_anulada'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_reserva_anulada'][$idEmpresa]);
 
 $idEstancia = isset($_POST['idEstancia'])
     ? filter_var($_POST['idEstancia'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
@@ -38,8 +38,8 @@ $ejecutarAccion = $confirmacion['aceptada'];
 try {
     $pdo = getGestaloPDO();
     $anulables = array_values(array_filter(
-        gestaloListarEstancias($pdo, $idEmpresa),
-        static fn(array $estancia): bool => gestaloEstanciaAnulable($estancia)
+        gestaloListarReservas($pdo, $idEmpresa),
+        static fn(array $reserva): bool => gestaloReservaAnulable($reserva)
     ));
 
     if ($metodo === 'POST' && !$confirmacion['aceptada'] && !$confirmacion['cancelada'] && $error === '') {
@@ -49,20 +49,20 @@ try {
             $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
         } elseif ($idEstancia === false || $idEstancia === null) {
             http_response_code(400);
-            $error = 'Selecciona una estancia válida para anular.';
+            $error = 'Selecciona una reserva válida para anular.';
         } else {
-            $seleccionada = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia);
+            $seleccionada = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
             if ($seleccionada === null) {
                 http_response_code(404);
-                $error = 'La estancia no existe o no pertenece a esta empresa.';
+                $error = 'La reserva no existe o no pertenece a esta empresa.';
                 $seleccionada = null;
-            } elseif (!gestaloEstanciaAnulable($seleccionada)) {
+            } elseif (!gestaloReservaAnulable($seleccionada)) {
                 http_response_code(409);
-                $error = 'Esta estancia ya no se puede anular. Solo se permiten estancias en curso o finalizadas.';
+                $error = 'Esta reserva ya no se puede anular. Solo se permiten reservas en curso o finalizadas.';
                 $seleccionada = null;
             } else {
                 $ejecutarAccion = gestaloConfirmarProcesamiento(
-                    $confirmacion, $pdo, 'estancias_anular', $idEmpresa, $nombreEmpresa
+                    $confirmacion, $pdo, 'reservas_anular', $idEmpresa, $nombreEmpresa
                 );
             }
         }
@@ -74,10 +74,10 @@ try {
             ['options' => ['min_range' => 1]]
         );
         if ($idConfirmado === false) {
-            throw new InvalidArgumentException('La estancia confirmada no es válida.');
+            throw new InvalidArgumentException('La reserva confirmada no es válida.');
         }
-        gestaloCambiarEstadoEstancia($pdo, $idEmpresa, $idConfirmado, 'anulada');
-        $_SESSION['gestalo_estancia_anulada'][$idEmpresa] = 'La estancia se anuló correctamente.';
+        gestaloCambiarEstadoReserva($pdo, $idEmpresa, $idConfirmado, 'anulada');
+        $_SESSION['gestalo_reserva_anulada'][$idEmpresa] = 'La reserva se anuló correctamente.';
         header('Location: anular.php?' . http_build_query($parametrosRegreso), true, 303);
         exit;
     }
@@ -85,9 +85,9 @@ try {
     http_response_code($e instanceof DomainException ? 409 : 422);
     $error = $e->getMessage();
 } catch (PDOException | RuntimeException $e) {
-    error_log('GESTALO: no se pudo cargar o anular la estancia: ' . $e->getMessage());
+    error_log('GESTALO: no se pudo cargar o anular la reserva: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudieron cargar o anular las estancias.';
+    $error = 'No se pudieron cargar o anular las reservas.';
     $seleccionada = null;
 }
 if ($error !== '') {
@@ -99,7 +99,7 @@ if ($error !== '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Anular estancia | GESTALO</title>
+    <title>Anular reserva | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -131,20 +131,20 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a estancias</a></p>
-    <p>Configuración › Mis estancias › Anular</p>
-    <h1>Anular estancia</h1>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p>Configuración › Mis reservas › Anular</p>
+    <h1>Anular reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p>Esta acción cambia el estado de una estancia en curso o finalizada a «anulada». El registro se conserva y deja de contar como ocupación activa.</p>
+    <p>Esta acción cambia el estado de una reserva en curso o finalizada a «anulada». El registro se conserva y deja de contar como ocupación activa.</p>
     <p>Según las preferencias de la empresa, la anulación puede ejecutarse sin una confirmación adicional.</p>
 
     <?php if ($anulables === []): ?>
-        <p class="sin-resultados">No hay estancias en curso o finalizadas que se puedan anular.</p>
+        <p class="sin-resultados">No hay reservas en curso o finalizadas que se puedan anular.</p>
     <?php else: ?>
         <div class="filtro">
-            <label for="filtro-estancias">Filtrar estancias
-                <input id="filtro-estancias" type="search" maxlength="100" autocomplete="off" placeholder="Huésped, alojamiento, estado o fechas">
+            <label for="filtro-reservas">Filtrar reservas
+                <input id="filtro-reservas" type="search" maxlength="100" autocomplete="off" placeholder="Huésped, alojamiento, estado o fechas">
             </label>
             <button type="button" class="limpiar" id="limpiar-filtro" title="Borrar filtro" aria-label="Borrar filtro">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
@@ -153,45 +153,45 @@ if ($error !== '') {
         <div class="tabla-contenedor">
             <table>
                 <thead><tr><th>Huésped</th><th>Alojamiento</th><th>Estado</th><th>Check-in real</th><th>Check-out real</th><th>Acción</th></tr></thead>
-                <tbody id="filas-estancias">
-                <?php foreach ($anulables as $estancia):
-                    $huesped = trim($estancia['nombres'] . ' ' . $estancia['apellidos']);
+                <tbody id="filas-reservas">
+                <?php foreach ($anulables as $reserva):
+                    $huesped = trim($reserva['nombres'] . ' ' . $reserva['apellidos']);
                     $huesped = $huesped !== '' ? $huesped : 'Huésped no disponible';
-                    $checkIn = gestaloMostrarFechaEstancia($estancia['checkIn'], $estancia['zonaHoraria'], 'No registrado');
-                    $checkOut = gestaloMostrarFechaEstancia($estancia['checkOut'], $estancia['zonaHoraria'], 'En curso');
-                    $busqueda = mb_strtolower($huesped . ' ' . $estancia['nombreAlojamiento'] . ' ' . $estancia['estado'] . ' ' . $checkIn . ' ' . $checkOut, 'UTF-8');
+                    $checkIn = gestaloMostrarFechaReserva($reserva['checkIn'], $reserva['zonaHoraria'], 'No registrado');
+                    $checkOut = gestaloMostrarFechaReserva($reserva['checkOut'], $reserva['zonaHoraria'], 'En curso');
+                    $busqueda = mb_strtolower($huesped . ' ' . $reserva['nombreAlojamiento'] . ' ' . $reserva['estado'] . ' ' . $checkIn . ' ' . $checkOut, 'UTF-8');
                 ?>
                     <tr data-busqueda="<?= $h($busqueda) ?>">
                         <td><?= $h($huesped) ?></td>
-                        <td><?= $h($estancia['nombreAlojamiento']) ?></td>
-                        <td><?= $h($estancia['estado']) ?></td>
+                        <td><?= $h($reserva['nombreAlojamiento']) ?></td>
+                        <td><?= $h($reserva['estado']) ?></td>
                         <td><?= $h($checkIn) ?></td>
                         <td><?= $h($checkOut) ?></td>
                         <td>
                             <form method="post" action="anular.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
                                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
-                                <input type="hidden" name="idEstancia" value="<?= (int) $estancia['idEstancia'] ?>">
-                                <button type="submit">Anular estancia</button>
+                                <input type="hidden" name="idEstancia" value="<?= (int) $reserva['idEstancia'] ?>">
+                                <button type="submit">Anular reserva</button>
                             </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
-            <p id="sin-coincidencias" class="sin-resultados" hidden>No hay estancias que coincidan con el filtro.</p>
+            <p id="sin-coincidencias" class="sin-resultados" hidden>No hay reservas que coincidan con el filtro.</p>
         </div>
     <?php endif; ?>
 
     <?php if ($seleccionada !== null): ?>
-        <section class="datos" aria-label="Estancia seleccionada">
-            <h2>Estancia que se anulará</h2>
+        <section class="datos" aria-label="Reserva seleccionada">
+            <h2>Reserva que se anulará</h2>
             <dl>
                 <div><dt>Huésped</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
-                <div><dt>Check-in real</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['checkIn'], $seleccionada['zonaHoraria'], 'No registrado')) ?></dd></div>
-                <div><dt>Check-out real</dt><dd><?= $h(gestaloMostrarFechaEstancia($seleccionada['checkOut'], $seleccionada['zonaHoraria'], 'Aún no registrado')) ?></dd></div>
+                <div><dt>Check-in real</dt><dd><?= $h(gestaloMostrarFechaReserva($seleccionada['checkIn'], $seleccionada['zonaHoraria'], 'No registrado')) ?></dd></div>
+                <div><dt>Check-out real</dt><dd><?= $h(gestaloMostrarFechaReserva($seleccionada['checkOut'], $seleccionada['zonaHoraria'], 'Aún no registrado')) ?></dd></div>
             </dl>
         </section>
     <?php endif; ?>
@@ -199,9 +199,9 @@ if ($error !== '') {
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
-    const filtro = document.getElementById('filtro-estancias');
+    const filtro = document.getElementById('filtro-reservas');
     const limpiar = document.getElementById('limpiar-filtro');
-    const filas = Array.from(document.querySelectorAll('#filas-estancias tr'));
+    const filas = Array.from(document.querySelectorAll('#filas-reservas tr'));
     const avisoSinCoincidencias = document.getElementById('sin-coincidencias');
     if (filtro && limpiar) {
         const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');

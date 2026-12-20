@@ -112,7 +112,7 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
 
 $tareas = [];
 $personal = [];
-$estancias = [];
+$reservas = [];
 $alojamientos = [];
 $inmuebles = [];
 if ($error === '') {
@@ -122,7 +122,7 @@ if ($error === '') {
         $personal = $crear
             ? gestaloListarPersonal($pdo, $idEmpresa, trim($buscarPersonal), trim($documentoPersonal), false, $estadoPersonal)
             : gestaloListarPersonal($pdo, $idEmpresa);
-        $estancias = gestaloListarEstancias($pdo, $idEmpresa);
+        $reservas = gestaloListarReservas($pdo, $idEmpresa);
         $alojamientos = gestaloListarAlojamientos($pdo, $idEmpresa);
         $inmuebles = gestaloListarInmueblesNoEliminados($pdo, $idEmpresa, true);
     } catch (InvalidArgumentException $e) {
@@ -271,26 +271,22 @@ if ($error !== '') {
                     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                     <input type="hidden" name="accion" value="personal_tarea_crear">
                     <input type="hidden" name="idPersonal" id="crearIdPersonal">
-                    <input type="hidden" name="tipoDestino" id="crearTipoDestino" value="estancia">
+                    <input type="hidden" name="tipoDestino" id="crearTipoDestino" value="reserva">
                     <input type="hidden" name="idDestino" id="crearIdDestino">
                     <h2 id="tituloCrearTarea">Crear tarea</h2>
                     <p class="personal-seleccionado"><strong>Persona responsable</strong><span id="crearNombrePersonal"></span></p>
                     <div class="dialogo-grid">
                         <label>¿Qué tipo de trabajo es?
-                            <select name="tipoTarea" required>
-                                <?php foreach ([
-                                    'operativas' => 'Trabajo diario',
-                                    'mantenimiento' => 'Revisión y arreglos',
-                                    'limpieza' => 'Limpieza',
-                                    'recepcion' => 'Atención a huéspedes',
-                                    'inventario' => 'Revisión de materiales',
-                                    'administrativas' => 'Administración',
-                                    'personalizadas' => 'Otro tipo de trabajo',
-                                ] as $valor => $etiqueta): ?>
-                                    <option value="<?= $h($valor) ?>"><?= $h($etiqueta) ?></option>
-                                <?php endforeach; ?>
+                            <select name="tipoTarea" id="crearTipoTarea" aria-describedby="descripcionTipoTarea" required>
+                                <option value="operativas" data-descripcion="Actividades habituales para que todo funcione bien.">Trabajo diario</option>
+                                <option value="mantenimiento" data-descripcion="Revisar o reparar instalaciones, equipos y muebles.">Revisión y arreglos</option>
+                                <option value="limpieza" data-descripcion="Limpiar y ordenar espacios.">Limpieza</option>
+                                <option value="recepcion" data-descripcion="Recibir, orientar o ayudar a los huéspedes.">Atención a huéspedes</option>
+                                <option value="inventario" data-descripcion="Revisar o contar materiales y suministros.">Revisión de materiales</option>
+                                <option value="administrativas" data-descripcion="Organizar documentos, pagos u otras gestiones.">Administración</option>
+                                <option value="personalizadas" data-descripcion="Una tarea que no encaja en las otras opciones.">Otro tipo de trabajo</option>
                             </select>
-                            <span class="ayuda-campo">Elige la actividad que mejor describe el trabajo.</span>
+                            <span class="ayuda-campo" id="descripcionTipoTarea" aria-live="polite">Actividades habituales para que todo funcione bien.</span>
                         </label>
                         <label>¿Qué tan urgente es?
                             <select name="prioridad" id="crearPrioridad" aria-describedby="descripcionPrioridad" required>
@@ -305,14 +301,14 @@ if ($error !== '') {
                     <fieldset>
                         <legend>¿Dónde se realizará?</legend>
                         <div class="opciones-vinculo">
-                            <label><input type="radio" name="tipoDestinoRadio" value="estancia" checked><span><strong>Reserva concreta</strong><span class="ayuda-campo">Una visita o estancia específica.</span></span></label>
+                            <label><input type="radio" name="tipoDestinoRadio" value="reserva" checked><span><strong>Reserva concreta</strong><span class="ayuda-campo">Una visita o reserva específica.</span></span></label>
                             <label><input type="radio" name="tipoDestinoRadio" value="alojamiento"><span><strong>Habitación o unidad</strong><span class="ayuda-campo">Un alojamiento de la propiedad.</span></span></label>
                             <label><input type="radio" name="tipoDestinoRadio" value="inmueble"><span><strong>Propiedad</strong><span class="ayuda-campo">El inmueble o edificio completo.</span></span></label>
                         </div>
                     </fieldset>
                     <label>Selecciona una opción
                         <select id="crearSeleccionDestino" required>
-                            <option value="">Primero elige Estancia, Alojamiento o Inmueble</option>
+                            <option value="">Primero elige Reserva, Alojamiento o Inmueble</option>
                         </select>
                     </label>
                     <label>¿Cuándo debe hacerse?
@@ -404,20 +400,23 @@ if ($error !== '') {
     const crearTipoDestino = document.getElementById('crearTipoDestino');
     const crearIdDestino = document.getElementById('crearIdDestino');
     const crearSeleccionDestino = document.getElementById('crearSeleccionDestino');
-    const crearPrioridad = document.getElementById('crearPrioridad');
-    const descripcionPrioridad = document.getElementById('descripcionPrioridad');
-    if (crearPrioridad && descripcionPrioridad) {
-        const actualizarDescripcionPrioridad = () => {
-            descripcionPrioridad.textContent = crearPrioridad.selectedOptions[0].dataset.descripcion;
+    function vincularDescripcion(selectorId, descripcionId) {
+        const selector = document.getElementById(selectorId);
+        const descripcion = document.getElementById(descripcionId);
+        if (!selector || !descripcion) return;
+        const actualizar = () => {
+            descripcion.textContent = selector.selectedOptions[0].dataset.descripcion;
         };
-        crearPrioridad.addEventListener('change', actualizarDescripcionPrioridad);
-        actualizarDescripcionPrioridad();
+        selector.addEventListener('change', actualizar);
+        actualizar();
     }
+    vincularDescripcion('crearTipoTarea', 'descripcionTipoTarea');
+    vincularDescripcion('crearPrioridad', 'descripcionPrioridad');
     const opcionesDestino = {
-        estancia: <?= json_encode(array_map(static fn(array $e): array => [
+        reserva: <?= json_encode(array_map(static fn(array $e): array => [
             'id' => (string) $e['idEstancia'],
-            'label' => 'Estancia ' . $e['idEstancia'] . ' — ' . trim(($e['nombreAlojamiento'] ?? '') . ' · ' . ($e['nombreInmueble'] ?? ''), ' ·'),
-        ], $estancias), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
+            'label' => 'Reserva ' . $e['idEstancia'] . ' — ' . trim(($e['nombreAlojamiento'] ?? '') . ' · ' . ($e['nombreInmueble'] ?? ''), ' ·'),
+        ], $reservas), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
         alojamiento: <?= json_encode(array_map(static fn(array $a): array => [
             'id' => (string) $a['idAlojamiento'],
             'label' => 'Alojamiento: ' . ($a['nombreAlojamiento'] ?? '') . ' — ' . ($a['nombreInmueble'] ?? ''),
@@ -445,9 +444,9 @@ if ($error !== '') {
         boton.addEventListener('click', () => {
             crearIdPersonal.value = boton.dataset.id || '';
             crearNombrePersonal.textContent = boton.dataset.nombre || '';
-            cargarOpcionesDestino('estancia');
+            cargarOpcionesDestino('reserva');
             document.querySelectorAll('input[name="tipoDestinoRadio"]').forEach(radio => {
-                radio.checked = radio.value === 'estancia';
+                radio.checked = radio.value === 'reserva';
             });
             if (typeof dialogoCrearTarea.showModal === 'function') {
                 dialogoCrearTarea.showModal();

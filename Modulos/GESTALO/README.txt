@@ -106,7 +106,7 @@ de la misma empresa. Las zonas se seleccionan de los
 identificadores de zona horaria disponibles en PHP. Las horas de entrada y
 salida son obligatorias al crear, tienen precision de minutos y se interpretan
 en la zona horaria del inmueble. Se pueden editar sin modificar horas de
-estancias ya guardadas. Si un inmueble existente no tiene horarios, se deben
+reservas ya guardadas. Si un inmueble existente no tiene horarios, se deben
 configurar en Actualizar datos. Debajo del formulario
 se muestra el listado de inmuebles de esa empresa; se puede filtrar por
 nombre, direccion y zona horaria y recargarlo con Actualizar inmuebles.
@@ -256,6 +256,7 @@ vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
 Las tareas permiten ademas filtrar por rango de fechas inclusivo.
 Al crear una tarea, la urgencia se elige en un combo con Normal por defecto;
 la descripcion explica la opcion seleccionada y cambia al elegir otra.
+El combo del tipo de trabajo tambien muestra una descripcion de cada opcion.
 Menu principal > Mi personal > Vacaciones permite solicitar periodos,
 aprobar, rechazar o anular solicitudes y consultar su historial. Usa
 personal_vacaciones, vw_gestalo_personal_vacaciones y eliminacion logica.
@@ -318,12 +319,12 @@ pagina. El estado se revalida bajo bloqueo y se respeta la preferencia de
 confirmacion; cancelar o guardar vuelve al listado con sus filtros. No se
 ofrece eliminar huespedes.
 
-Configuracion > Mis estancias abre un listado con pestanas Todas, Actuales
-y Anteriores. Todas incluye las estancias de la empresa; Actuales muestra
-las estancias en curso cuyo intervalo confirmado incluye el instante actual;
+Configuracion > Mis reservas abre un listado con pestanas Todas, Actuales
+y Anteriores. Todas incluye las reservas de la empresa; Actuales muestra
+las reservas en curso cuyo intervalo confirmado incluye el instante actual;
 Anteriores incluye aquellas cuya salida real, o prevista si falta la real, ya
 paso. Los filtros por huesped, alojamiento, inmueble, estado e ingreso local se aplican
-en el servidor a todos los resultados; se muestran hasta 25 estancias por
+en el servidor a todos los resultados; se muestran hasta 25 reservas por
 pagina y la navegacion conserva filtros, empresa y modo embebido. Cada fila
 ofrece las acciones aplicables en un desplegable nativo que funciona sin
 JavaScript. Cancelar lleva a la revision del cargo; las acciones se revalidan
@@ -345,16 +346,16 @@ permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
-El menu principal Estancias incluye «Disponibles sin ingreso hoy» y
-«Reservas y estancias en curso». El primer acceso agrupa
+El menu principal Reservas incluye «Disponibles sin ingreso hoy» y
+«Reservas y reservas en curso». El primer acceso agrupa
 por inmueble habilitado y no eliminado los alojamientos
 habilitados, no eliminados y con disponible=1. Cuando el inmueble es el
 alojamiento, su nombre abre directamente el calendario, sin submenu. No incluye
 alojamientos con check-in previsto en una reserva pendiente o check-in
-confirmado de una estancia en curso o finalizada en el dia actual, segun la
+confirmado de una reserva en curso o finalizada en el dia actual, segun la
 zona horaria del inmueble. El check-out no afecta este filtro; un ingreso de
-otro dia no excluye el alojamiento aunque la estancia siga en curso.
-«Reservas y estancias en curso» muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
+otro dia no excluye el alojamiento aunque la reserva siga en curso.
+«Reservas y reservas en curso» muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
 estado, fecha local de ingreso y alojamiento. Por confirmar incluye Anteriores,
 Hoy, En 7 dias, En 1 mes, En 1 año y Mas adelante; Confirmados incluye Futuras,
 Hoy, Hace 7 dias, Hace 1 mes, Hace 1 año y Mas atras. Los limites son
@@ -368,7 +369,7 @@ Para multiempresa el anfitrion agrega empresa a los enlaces; para una sola
 empresa el modulo la incluye. El calendario requiere sesion y llama a
 empresaModulo('GESTALO') antes de consultar. Los errores se muestran en el menu.
 
-Estancias tambien muestra directamente los inmuebles habilitados y no
+Reservas tambien muestra directamente los inmuebles habilitados y no
 eliminados, incluso sin alojamientos. Un inmueble que es alojamiento abre su
 calendario directamente; los demas son submenus que despliegan sus alojamientos
 habilitados como accesos al calendario, tanto disponibles como ocupados.
@@ -387,18 +388,18 @@ Antes de Disponibles, Explorar abre una tabla con esos mismos inmuebles de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
-Debajo de Explorar, Confirmar abre el acceso existente de Mis estancias para
+Debajo de Explorar, Confirmar abre el acceso existente de Mis reservas para
 confirmar reservas pendientes de la empresa.
-El menu incluye lineas divisoras despues de Confirmar y despues de «Reservas y estancias en curso»,
+El menu incluye lineas divisoras despues de Confirmar y despues de «Reservas y reservas en curso»,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
 Los titulos se conservan al actualizar el menu de propiedades. Explorar
-explica que el filtro de ingresos de hoy puede incluir estancias en curso y
+explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble
 y calendario permiten volver a Explorar conservando empresa y modo embebido.
 Las etiquetas de disponibilidad y reservas pueden ocupar varias lineas para
 que el menu no las recorte.
 
-Cada alojamiento abre un calendario: las noches de estancias reservadas o
+Cada alojamiento abre un calendario: las noches de reservas reservadas o
 en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar
 como entrada ni como salida. Se seleccionan dos fechas distintas en
 cualquier orden: la anterior es el check-in previsto y la posterior el
@@ -418,7 +419,7 @@ se limpia y se solicita elegir otras fechas.
 Los previstos se guardan en UTC y no cambian al editar los horarios del
 inmueble. Sin horarios configurados no se puede guardar. Las horas locales
 inexistentes o ambiguas por cambio de horario se rechazan explicitamente.
-Los listados, filtros y confirmaciones de estancias muestran las fechas en la
+Los listados, filtros y confirmaciones de reservas muestran las fechas en la
 zona del inmueble. Modificar presenta y recibe horas locales y las convierte
 a UTC al guardar; si una fecha no se cambia conserva el instante original.
 
@@ -453,16 +454,16 @@ la confirmacion si esta habilitada. La creacion del huesped y la reserva se
 hacen en una misma transaccion; antes de guardar se bloquea la empresa y se
 verifica nuevamente la disponibilidad y los datos confirmados. La reserva
 se guarda en estado reservada con fechas previstas, sin entrada ni salida
-reales. Las modificaciones de estancias activas tambien comprueban fechas
+reales. Las modificaciones de reservas activas tambien comprueban fechas
 completas y solapamientos. Cancelar permite reservas sin check-in cuya salida
 prevista no haya pasado; solicita elegir cancelacion gratuita, total, monto o
 porcentaje del total y, si hay cargo, pendiente o cobrado externamente. Guarda
-la modalidad, valor, importe y estado en la estancia y los muestra en el
+la modalidad, valor, importe y estado en la reserva y los muestra en el
 historial. El porcentaje se redondea a dos decimales; no se ejecutan cobros ni
 devoluciones automaticas. El alquiler, el desalojo, la simulacion de ingresos y el
 IGV aun no estan implementados.
 Las fechas visualizadas proceden de previstos en reservas y fechas reales en
-estancias en curso mediante vw_gestalo_estancias. Una estancia activa sin fechas validas impide
+reservas en curso mediante vw_gestalo_estancias. Una reserva activa sin fechas validas impide
 mostrar el calendario y genera un error, para no presentar dias como libres
 cuando no se puede determinar su estado.
 La vista debe estar instalada en la base GESTALO antes de desplegar este
@@ -604,7 +605,7 @@ Instalacion
    usuario indico que no hay reservas anteriores. Antes, respaldar, comparar
    tablas, vista, triggers y DEFINER, comprobar permisos y detener escrituras.
    El DDL no es atomico; reparar/restaurar vista y triggers si falla.
-   Aplicar despues Nucleo/util/actualizar_estancias_noches.sql para crear el
+   Aplicar despues Nucleo/util/actualizar_reservas_noches.sql para crear el
    detalle por noche, su vista y auditoria. Las reservas existentes sin
    detalle se reconstruyen al cambiar sus fechas solo si su total coincide
    con la tarifa y fechas guardadas; de lo contrario se informa el problema
@@ -615,7 +616,7 @@ Instalacion
    El script antiguo Nucleo/util/actualizar_vw_gestalo_estancias.sql no debe
    ejecutarse despues de actualizar_reservas_importes.sql, pues retiraria de
    la vista los campos nuevos. Antes de migrar, comprobar que existen
-   estancias.previstoCheckIn y estancias.previstoCheckOut. Si falta
+   reservas.previstoCheckIn y reservas.previstoCheckOut. Si falta
    otra vista indicada por el error de la pagina, instalar solo esa interfaz.
    En una instalacion nueva, el SQL de referencia ya incluye las mismas
    vistas y procedimiento: no instalar las interfaces por segunda vez.
@@ -709,7 +710,7 @@ Instalacion
    copias de seguridad y el acceso a los datos personales de auditoria.
 6. El registro local empresas debe tener el mismo idEmpresa del anfitrion
    antes de guardar sus datos. El modulo no lo crea automaticamente.
-7. El esquema guarda instantes de estancias en UTC. El modulo conecta en
+7. El esquema guarda instantes de reservas en UTC. El modulo conecta en
    UTC y convierte las fechas a la zona IANA del inmueble.
 
 Pruebas

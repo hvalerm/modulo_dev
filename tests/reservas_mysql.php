@@ -15,26 +15,26 @@ $pdo->exec("INSERT INTO inmuebles (idInmueble,idEmpresa,nombreInmueble,zonaHorar
 $pdo->exec("INSERT INTO alojamientos (idAlojamiento,idEmpresa,idInmueble,nombreAlojamiento,tipoMoneda,precio,disponible,habilitado)
     VALUES (1,1,1,'Cuarto','PEN',20.00,1,1)");
 $pdo->exec("INSERT INTO huespedes (idHuesped,idEmpresa,nombres,apellidos) VALUES (1,1,'Ana','Prueba')");
-$pdo->exec("INSERT INTO estancias (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,previstoCheckIn,previstoCheckOut,estado,precioNoche,monedaReserva,totalReserva)
+$pdo->exec("INSERT INTO reservas (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,previstoCheckIn,previstoCheckOut,estado,precioNoche,monedaReserva,totalReserva)
     VALUES (1,1,1,1,'2027-01-10 20:00:00','2027-01-12 16:00:00','reservada',10.00,'PEN',20.00)");
-$pdo->exec("INSERT INTO estancias_noches VALUES (1,1,'2027-01-10',10.00),(1,1,'2027-01-11',10.00)");
+$pdo->exec("INSERT INTO reservas_noches VALUES (1,1,'2027-01-10',10.00),(1,1,'2027-01-11',10.00)");
 $datos = [
     'previstoCheckIn' => '2027-01-10 20:00:00', 'previstoCheckOut' => '2027-01-14 16:00:00',
     'checkIn' => null, 'checkOut' => null, 'opcionTarifa' => 'actual', 'precioManual' => '',
 ];
 $_POST = $datos + ['idEstancia' => '1'];
 foreach (['previstoCheckIn', 'previstoCheckOut', 'checkIn', 'checkOut'] as $campo) {
-    $_POST[$campo] = gestaloFechaEstanciaLocal($datos[$campo], 'America/Lima', 'Y-m-d\TH:i') ?? '';
+    $_POST[$campo] = gestaloFechaReservaLocal($datos[$campo], 'America/Lima', 'Y-m-d\TH:i') ?? '';
 }
-$preparada = gestaloDatosConfirmacion($pdo, 'estancias_modificar', 1, 'Empresa');
-gestaloModificarEstancia($pdo, 1, 1, $datos, $preparada['antes']);
-$actual = gestaloBuscarEstancia($pdo, 1, 1);
+$preparada = gestaloDatosConfirmacion($pdo, 'reservas_modificar', 1, 'Empresa');
+gestaloModificarReserva($pdo, 1, 1, $datos, $preparada['antes']);
+$actual = gestaloBuscarReserva($pdo, 1, 1);
 comprobarReservaMysql($actual['totalReserva'] === '60.00' && $actual['precioNoche'] === '20.00',
     'MySQL no conservó la tarifa de las noches anteriores.');
 $noches = $pdo->query('SELECT fecha, precioNoche FROM vw_gestalo_estancias_noches ORDER BY fecha')->fetchAll(PDO::FETCH_ASSOC);
 comprobarReservaMysql(array_column($noches, 'precioNoche') === ['10.00', '10.00', '20.00', '20.00'],
     'MySQL no guardó el desglose esperado.');
-comprobarReservaMysql(gestaloBuscarEstancia($pdo, 2, 1) === null, 'Se permite acceder a una estancia de otra empresa.');
+comprobarReservaMysql(gestaloBuscarReserva($pdo, 2, 1) === null, 'Se permite acceder a una reserva de otra empresa.');
 $pdo->exec("ALTER TABLE huespedes ADD tipoDocumento VARCHAR(60) NOT NULL DEFAULT 'DNI',
     ADD numeroDocumento VARCHAR(30) NOT NULL DEFAULT '123', ADD fechaNacimiento DATE NULL,
     ADD nacionalidad VARCHAR(50) NULL, ADD telefono VARCHAR(30) NULL, ADD correo VARCHAR(254) NULL,

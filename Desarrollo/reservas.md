@@ -1,14 +1,25 @@
 # Resumen de sesion - Reservas - 2026-12-20
 
-- Objetivo: mejorar el submenu Reservas de GESTALO siguiendo las indicaciones que se recibiran durante esta sesion.
-- Cambios: aun no se modifico codigo. Se prepararon los contratos y el alcance de trabajo.
+- Objetivo: renombrar Estancias como Reservas en el submenu, su codigo y su documentacion funcional.
+- Cambios:
+  - Se renombro Configuracion/Estancias a Configuracion/Reservas y se actualizaron sus rutas.
+  - El menu principal muestra Reservas y la configuracion muestra Mis reservas.
+  - Se reemplazaron etiquetas, variables, funciones y claves JS/PHP de estancia por reserva en el modulo y pruebas.
+  - Se renombro el utilitario de listado a reservas-consulta.php y se cargo desde consultas.php.
+  - Se corrigio la etiqueta Reservas y reservas en curso a Reservas en curso.
+  - Los nombres fisicos de base conservan temporalmente las vistas/columnas existentes de estancias (por ejemplo vw_gestalo_estancias e idEstancia); no se modifico la estructura ni datos.
 - Contrato revisado:
   - Modulos/GESTALO/README.txt
   - Modulos/GESTALO/Configuracion/README.txt
   - Desarrollo/README.txt
   - Complementos/README.txt
   - Complementos/ElementosVistaBasica/README.txt
-- Decisiones: conservar el calendario y las reservas dentro de Nucleo; toda accion CRUD debe usar vistas o procedimientos almacenados y reflejarse en el SQL de referencia.
-- Validaciones: no se ejecuto ninguna accion sobre base de datos ni prueba de codigo.
-- Estado actual: listo para recibir la primera mejora concreta de reservas.
-- Pasos pendientes: identificar el flujo exacto indicado por el usuario y leer los archivos relacionados antes de modificar.
+- Decisiones: conservar temporalmente las vistas y columnas fisicas existentes de la base. Solo se renombro el dominio visible y las rutas internas.
+- Validaciones ejecutadas:
+  - php -l sobre los PHP del modulo y pruebas: sin errores de sintaxis.
+  - php tests/reservas.php: OK.
+  - php tests/reservas-listado.php: OK.
+  - git diff --check: sin errores de whitespace.
+  - No se ejecuto ninguna accion sobre la base real.
+- Estado actual: terminada la sustitucion funcional de Estancia por Reserva en el modulo.
+- Pendiente: migrar los nombres fisicos de base solo si se aprueba una accion sobre la base y se ejecuta el cambio correspondiente en vistas, procedimientos y SQL de referencia.

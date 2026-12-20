@@ -7,14 +7,14 @@ La estructura de tablas del SQL de produccion pertenece a otro agente y no
 debe modificarse; solo se pueden agregar o cambiar vistas y procedimientos.
 
 Analisis inicial: el CRUD implementado comprende inmuebles y alojamientos;
-hay lecturas adicionales de empresas y estancias. Se conservaran las
+hay lecturas adicionales de empresas y reservas. Se conservaran las
 transacciones, confirmaciones, aislamiento por empresa y reglas de unidades
 completas. La vista previa existente usa SQLite en memoria.
 
 Hallazgos: las consultas directas del modulo estan principalmente en
 Nucleo/util/consultas.php, confirmaciones.php y eliminaciones.php; la pagina
 de creacion de alojamiento contiene otra insercion exclusiva de vista previa.
-El calendario lee estancias. gestaloModuloHabilitado consulta tablas del
+El calendario lee reservas. gestaloModuloHabilitado consulta tablas del
 anfitrion, aunque no hay llamadas a esa funcion en el modulo actual.
 La vista previa se recrea en memoria para cada solicitud y las pruebas de
 consultas, confirmaciones y eliminaciones dependen de sintaxis de SQLite.
@@ -29,10 +29,10 @@ tests/eliminaciones.php paso con SQLite antes de la migracion.
 No se han ejecutado migraciones ni consultas en produccion.
 
 2026-12-05: se agregaron al SQL de referencia vistas para empresas,
-inmuebles, alojamientos y estancias, y un procedimiento para bloquear una
+inmuebles, alojamientos y reservas, y un procedimiento para bloquear una
 empresa dentro de la transaccion del llamador. No se modificaron tablas.
 Inicialmente la aplicacion no utilizaba estas interfaces. La estructura de
-referencia ya no incluye entradaPrevista ni salidaPrevista en estancias.
+referencia ya no incluye entradaPrevista ni salidaPrevista en reservas.
 El usuario confirmo que las fechas ahora se manejan con checkIn y checkOut.
 Validacion: el SQL de referencia se instalo en un contenedor MySQL 8.4
 aislado, sin red y con datos ficticios. Una cuenta limitada a las vistas y
@@ -40,7 +40,7 @@ al procedimiento pudo insertar y actualizar mediante vistas y revertir la
 transaccion; no pudo leer directamente la tabla de inmuebles. El contenedor
 se retiro al terminar. En ese momento faltaba integrar las demas interfaces.
 
-El calendario consulta checkIn y checkOut mediante vw_gestalo_estancias.
+El calendario consulta checkIn y checkOut mediante vw_gestalo_reservas.
 Se actualizaron ambas copias del modulo, los datos de vista previa y la
 prueba existente, manteniendo el rechazo de fechas incompletas. El esquema local de referencia
 Nucleo/util/esquema.sql aun contiene las columnas antiguas y no se cambio:
@@ -48,12 +48,12 @@ la estructura de tablas la gestiona otro agente.
 Validacion del calendario: pruebas de consultas, confirmaciones,
 eliminaciones y menu multiempresa correctas; sintaxis PHP correcta y ambas
 copias de consultas identicas. Tambien se ejecuto la funcion PHP contra
-MySQL 8.4 con usuario limitado a la vista y una estancia ficticia en UTC;
+MySQL 8.4 con usuario limitado a la vista y una reserva ficticia en UTC;
 se verificaron las fechas en America/Lima. El contenedor se elimino.
 
 Migracion completa del CRUD implementado: las dos copias del modulo usan
 las vistas vw_gestalo_empresas, vw_gestalo_modulos, vw_gestalo_inmuebles,
-vw_gestalo_alojamientos y vw_gestalo_estancias; el bloqueo de empresa usa
+vw_gestalo_alojamientos y vw_gestalo_reservas; el bloqueo de empresa usa
 sp_gestalo_bloquear_empresa. No quedan referencias SQL directas a estas
 tablas en los PHP del modulo. El SQL oficial y el instalador desplegable
 Nucleo/util/interfaces.sql contienen las mismas vistas y procedimiento.
@@ -70,7 +70,7 @@ denegado. Se probo por separado interfaces.sql y se comparo con el SQL de
 referencia. Todos los contenedores de prueba se retiraron. En produccion
 falta que un administrador instale las interfaces y ajuste permisos antes
 de desplegar el modulo; no se modificaron tablas ni bases reales.
-La carga de datos ficticios de inmuebles, alojamientos y estancias tambien
+La carga de datos ficticios de inmuebles, alojamientos y reservas tambien
 usa vistas. Se repitieron las pruebas HTTP y de menu tras el cambio y se
 verifico que no quedan bases temporales en el servidor de pruebas.
 El evento preexistente ev_gestalo_purgar_logs del SQL de referencia sigue

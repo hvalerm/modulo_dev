@@ -55,7 +55,7 @@ Exploracion ampliada
   icono; se cambio para verificar el icono de calendario.
 - Ya se agrego GESTALO_ICONO_CALENDARIO y se asigno a los accesos dinamicos.
 - Los accesos principales, anidados y de Configuracion tienen SVG en su quinto
-  campo; los nodos de estancias y vacaciones usan el calendario y las acciones
+  campo; los nodos de reservas y vacaciones usan el calendario y las acciones
   usan iconos de crear, habilitar, actualizar, eliminar, confirmar/cancelar,
   entrada/salida y movimiento segun corresponda.
 - Actualizados los README del modulo y Configuracion para documentar la regla.
@@ -63,7 +63,7 @@ Exploracion ampliada
 - git diff --check paso para los archivos cambiados.
 - tests/consultas.php no pudo ejecutarse: faltan GESTALO_TEST_DB_PORT,
   GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS para MySQL de prueba.
-- El estado de Git contiene cambios concurrentes adicionales en estancias,
+- El estado de Git contiene cambios concurrentes adicionales en reservas,
   huespedes, plataformas y documentacion. Se conservaron y no se revirtieron.
 
 Completado
@@ -80,7 +80,7 @@ todos los combos de GESTALO usados para editar o cargar informacion.
 Exploracion
 -----------
 - Se encontraron seis combos con boton Cargar: configurar plataforma,
-  actualizar huesped, modificar/confirmar estancia, actualizar inmueble y
+  actualizar huesped, modificar/confirmar reserva, actualizar inmueble y
   actualizar alojamiento.
 - Inmuebles y alojamientos ya enviaban el GET al cambiar seleccion mediante
   JavaScript; se mantendra ese flujo y el boton solo como alternativa sin JS.
@@ -94,7 +94,7 @@ Exploracion
 
 Completado
 ----------
-La seleccion de plataforma, huesped, estancia, reserva, inmueble o alojamiento
+La seleccion de plataforma, huesped, reserva, reserva, inmueble o alojamiento
 carga sus datos automaticamente. Se conserva la carga manual solo como
 alternativa cuando JavaScript esta deshabilitado.
 

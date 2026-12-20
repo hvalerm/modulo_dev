@@ -2,7 +2,8 @@
 require_once __DIR__ . '/monedas.php';
 require_once __DIR__ . '/documentos.php';
 require_once __DIR__ . '/nacionalidades.php';
-require_once __DIR__ . '/estancias.php';
+require_once __DIR__ . '/reservas.php';
+require_once __DIR__ . '/reservas-consulta.php';
 
 const GESTALO_ICONO_INMUEBLE = 'M2 11 12 3l10 8-1.3 1.6L20 12v9h-6v-6h-4v6H4v-9l-.7.6z';
 const GESTALO_ICONO_CALENDARIO = 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14zM7 11h3v3H7zm5 0h3v3h-3z';
@@ -595,7 +596,7 @@ function gestaloDesplazarMesesCalendario(DateTimeImmutable $fecha, int $meses): 
     return $mes->setDate((int) $mes->format('Y'), (int) $mes->format('n'), min($dia, (int) $mes->format('t')));
 }
 
-function gestaloMenuReservas(array $estancias, ?int $idEmpresa = null, ?DateTimeImmutable $ahora = null): array
+function gestaloMenuReservas(array $reservas, ?int $idEmpresa = null, ?DateTimeImmutable $ahora = null): array
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $categorias = [
@@ -609,17 +610,17 @@ function gestaloMenuReservas(array $estancias, ?int $idEmpresa = null, ?DateTime
         ]],
     ];
     $grupos = [];
-    foreach ($estancias as $estancia) {
-        if (!in_array($estancia['estado'], ['reservada', 'en curso'], true)
-            || (int) ($estancia['inmuebleEliminado'] ?? 0) === 1
-            || (int) ($estancia['alojamientoEliminado'] ?? 0) === 1) continue;
-        $pendiente = $estancia['estado'] === 'reservada';
+    foreach ($reservas as $reserva) {
+        if (!in_array($reserva['estado'], ['reservada', 'en curso'], true)
+            || (int) ($reserva['inmuebleEliminado'] ?? 0) === 1
+            || (int) ($reserva['alojamientoEliminado'] ?? 0) === 1) continue;
+        $pendiente = $reserva['estado'] === 'reservada';
         $tipo = $pendiente ? 'pendiente' : 'confirmada';
-        $fechaUtc = $pendiente ? $estancia['previstoCheckIn'] : $estancia['checkIn'];
-        $zona = $estancia['zonaHoraria'];
-        $fechaLocal = gestaloFechaEstanciaLocal($fechaUtc, $zona, 'Y-m-d H:i:s');
-        if ($fechaLocal === null || (int) ($estancia['idAlojamiento'] ?? 0) < 1
-            || (int) ($estancia['idInmueble'] ?? 0) < 1) {
+        $fechaUtc = $pendiente ? $reserva['previstoCheckIn'] : $reserva['checkIn'];
+        $zona = $reserva['zonaHoraria'];
+        $fechaLocal = gestaloFechaReservaLocal($fechaUtc, $zona, 'Y-m-d H:i:s');
+        if ($fechaLocal === null || (int) ($reserva['idAlojamiento'] ?? 0) < 1
+            || (int) ($reserva['idInmueble'] ?? 0) < 1) {
             throw new DomainException('Una reserva activa no tiene ingreso o alojamiento válido.');
         }
         $hoy = $ahora->setTimezone(new DateTimeZone($zona))->setTime(12, 0);
@@ -644,15 +645,15 @@ function gestaloMenuReservas(array $estancias, ?int $idEmpresa = null, ?DateTime
                 $periodo = $pendiente ? 'futuro' : 'pasado';
             }
         }
-        $idAlojamiento = (int) $estancia['idAlojamiento'];
-        $idEstancia = (int) $estancia['idEstancia'];
-        $huesped = trim($estancia['nombres'] . ' ' . $estancia['apellidos']) ?: 'Huésped no disponible';
+        $idAlojamiento = (int) $reserva['idAlojamiento'];
+        $idEstancia = (int) $reserva['idEstancia'];
+        $huesped = trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible';
         $ruta = $pendiente ? 'Confirmar/confirmar.php' : 'Modificar/modificar.php';
         $grupos[$tipo][$periodo][$idAlojamiento]['nombre'] =
-            $estancia['nombreAlojamiento'] . ' · ' . $estancia['nombreInmueble'];
+            $reserva['nombreAlojamiento'] . ' · ' . $reserva['nombreInmueble'];
         $grupos[$tipo][$periodo][$idAlojamiento]['reservas'][] = [
             $huesped . ' · ' . substr($fechaLocal, 0, 16) . ' (' . ($pendiente ? 'Por confirmar' : 'Confirmada') . ')',
-            null, '../Modulos/GESTALO/Configuracion/Estancias/' . $ruta . '?idEstancia=' . $idEstancia
+            null, '../Modulos/GESTALO/Configuracion/Reservas/' . $ruta . '?idEstancia=' . $idEstancia
                 . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
             'reserva-' . $tipo . '-' . $idEstancia, GESTALO_ICONO_CALENDARIO,
         ];
@@ -719,22 +720,22 @@ function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null, array $a
     return $items;
 }
 
-function gestaloAlojamientosConIngresoHoy(array $estancias, ?DateTimeImmutable $ahora = null): array
+function gestaloAlojamientosConIngresoHoy(array $reservas, ?DateTimeImmutable $ahora = null): array
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $ingresos = [];
-    foreach ($estancias as $estancia) {
-        if (!in_array($estancia['estado'], ['reservada', 'en curso', 'finalizada'], true)
-            || (int) ($estancia['inmuebleEliminado'] ?? 0) === 1
-            || (int) ($estancia['alojamientoEliminado'] ?? 0) === 1) {
+    foreach ($reservas as $reserva) {
+        if (!in_array($reserva['estado'], ['reservada', 'en curso', 'finalizada'], true)
+            || (int) ($reserva['inmuebleEliminado'] ?? 0) === 1
+            || (int) ($reserva['alojamientoEliminado'] ?? 0) === 1) {
             continue;
         }
-        $idAlojamiento = (int) ($estancia['idAlojamiento'] ?? 0);
-        $fechaUtc = $estancia['estado'] === 'reservada' ? $estancia['previstoCheckIn'] : $estancia['checkIn'];
-        $zona = $estancia['zonaHoraria'];
-        $fechaLocal = gestaloFechaEstanciaLocal($fechaUtc, $zona, 'Y-m-d');
+        $idAlojamiento = (int) ($reserva['idAlojamiento'] ?? 0);
+        $fechaUtc = $reserva['estado'] === 'reservada' ? $reserva['previstoCheckIn'] : $reserva['checkIn'];
+        $zona = $reserva['zonaHoraria'];
+        $fechaLocal = gestaloFechaReservaLocal($fechaUtc, $zona, 'Y-m-d');
         if ($idAlojamiento < 1 || $fechaLocal === null) {
-            throw new DomainException('Una estancia no tiene ingreso o alojamiento válido.');
+            throw new DomainException('Una reserva no tiene ingreso o alojamiento válido.');
         }
         if ($fechaLocal === $ahora->setTimezone(new DateTimeZone($zona))->format('Y-m-d')) {
             $ingresos[$idAlojamiento] = true;
@@ -809,15 +810,15 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
     $stmt->execute([$idEmpresa, $idAlojamiento]);
     $utc = new DateTimeZone('UTC');
     $reservas = [];
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $estancia) {
-        $entrada = $estancia['estado'] === 'reservada'
-            ? $estancia['previstoCheckIn']
-            : $estancia['checkIn'];
-        $salida = $estancia['estado'] === 'reservada'
-            ? $estancia['previstoCheckOut']
-            : $estancia['checkOut'];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $reserva) {
+        $entrada = $reserva['estado'] === 'reservada'
+            ? $reserva['previstoCheckIn']
+            : $reserva['checkIn'];
+        $salida = $reserva['estado'] === 'reservada'
+            ? $reserva['previstoCheckOut']
+            : $reserva['checkOut'];
         if (!is_string($entrada) || !is_string($salida)) {
-            throw new UnexpectedValueException('Una estancia activa no tiene fechas completas.');
+            throw new UnexpectedValueException('Una reserva activa no tiene fechas completas.');
         }
         $inicio = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $entrada, $utc);
         $fin = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $salida, $utc);
@@ -825,7 +826,7 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
             || $inicio->format('Y-m-d H:i:s') !== $entrada
             || $fin->format('Y-m-d H:i:s') !== $salida
             || $fin <= $inicio) {
-            throw new UnexpectedValueException('Una estancia activa tiene fechas invalidas.');
+            throw new UnexpectedValueException('Una reserva activa tiene fechas invalidas.');
         }
         $diaInicio = $inicio->setTimezone($zona)->format('Y-m-d');
         $diaFin = $fin->setTimezone($zona)->format('Y-m-d');

@@ -106,7 +106,7 @@ function gestaloGuardarReserva(PDO $pdo, int $empresa, int $idAlojamiento, array
         $noches = $pdo->prepare(
             'INSERT INTO vw_gestalo_estancias_noches (idEmpresa, idEstancia, fecha, precioNoche) VALUES (?, ?, ?, ?)'
         );
-        foreach (gestaloFechasNochesEstancia($datos['inicio'], $datos['fin'], $datos['inmueble']['zonaHoraria']) as $fecha) {
+        foreach (gestaloFechasNochesReserva($datos['inicio'], $datos['fin'], $datos['inmueble']['zonaHoraria']) as $fecha) {
             $noches->execute([$empresa, $id, $fecha, $datos['importe']['precio']]);
         }
         if ($datos['alcanceTarifa'] === 'alojamiento') {

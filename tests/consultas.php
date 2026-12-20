@@ -117,7 +117,7 @@ comprobar(str_contains($listas['ocupados'][0][1][0][2], 'calendario.php?id=2'), 
 comprobar(gestaloBuscarAlojamiento($pdo, 1, 5) === null, 'Permite consultar un alojamiento de otra empresa.');
 comprobar(gestaloBuscarAlojamiento($pdo, 1, 3) === null, 'Permite consultar un alojamiento deshabilitado.');
 
-$pdo->exec("INSERT INTO estancias (idEstancia, idEmpresa, idAlojamiento, estado, previstoCheckIn, previstoCheckOut) VALUES
+$pdo->exec("INSERT INTO reservas (idEstancia, idEmpresa, idAlojamiento, estado, previstoCheckIn, previstoCheckOut) VALUES
     (1, 1, 1, 'reservada', '2027-01-02 05:00:00', '2027-01-04 05:00:00'),
     (2, 1, 1, 'cancelada', '2027-01-05 05:00:00', '2027-01-06 05:00:00'),
     (3, 2, 1, 'reservada', '2027-01-07 05:00:00', '2027-01-08 05:00:00')");
@@ -125,10 +125,10 @@ $reservas = gestaloReservasCalendario($pdo, 1, 1, new DateTimeZone('America/Lima
 comprobar($reservas === [['inicio' => '2027-01-02', 'fin' => '2027-01-04',
     'inicioUTC' => strtotime('2027-01-02 05:00:00 UTC'), 'finUTC' => strtotime('2027-01-04 05:00:00 UTC')]],
     'No respeta zona, empresa o estados de reserva.');
-$pdo->exec("INSERT INTO estancias (idEstancia, idEmpresa, idAlojamiento, estado, checkIn, checkOut) VALUES (4, 1, 1, 'en curso', NULL, NULL)");
+$pdo->exec("INSERT INTO reservas (idEstancia, idEmpresa, idAlojamiento, estado, checkIn, checkOut) VALUES (4, 1, 1, 'en curso', NULL, NULL)");
 try {
     gestaloReservasCalendario($pdo, 1, 1, new DateTimeZone('America/Lima'));
-    throw new RuntimeException('Acepta una estancia activa sin fechas.');
+    throw new RuntimeException('Acepta una reserva activa sin fechas.');
 } catch (UnexpectedValueException $e) {
     comprobar(str_contains($e->getMessage(), 'fechas'), 'Error inesperado al validar fechas.');
 }

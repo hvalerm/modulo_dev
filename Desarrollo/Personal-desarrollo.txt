@@ -38,7 +38,7 @@ Estado actual:
 - Se solicito expresar el modelo completo por modulos, submenus y accesos,
   separando claramente los accesos directos de los submenus operativos.
 - Se aclaro que las acciones internas no deben convertirse en submenus:
-  Mis estancias es un acceso directo que contiene acciones dentro de su pagina.
+  Mis reservas es un acceso directo que contiene acciones dentro de su pagina.
 - Se definio Situacion actual como un resumen operativo del personal:
   disponibles, ocupados, ausentes, sin asignar y responsables de tareas
   pendientes o vacaciones vigentes. Debe ser una vista de consulta, no una

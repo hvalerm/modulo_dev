@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const archivo = path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion', 'Estancias', 'Listar', 'listar.php');
+const archivo = path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion', 'Reservas', 'Listar', 'listar.php');
 const plantilla = fs.readFileSync(archivo, 'utf8');
 const script = plantilla.match(/<script>\s*([\s\S]*?)<\/script>/)[1]
     .replace('<?= $ahora->getTimestamp() ?>', '1706702400')
@@ -26,7 +26,7 @@ const filas = [
 const pestanas = ['todas', 'actuales', 'anteriores'].map(vista => elemento({
     dataset: { vista }, href: `https://example.test/listar.php?empresa=1&embed=1&vista=${vista}`,
 }));
-const elementos = Object.fromEntries(['buscar', 'estado', 'desde', 'hasta', 'resultados', 'listado', 'sin-estancias',
+const elementos = Object.fromEntries(['buscar', 'estado', 'desde', 'hasta', 'resultados', 'listado', 'sin-reservas',
     'aviso-anteriores', 'error-actuales', 'error-anteriores'].map(id => [id, elemento()]));
 const eventos = {};
 const window = {
@@ -58,7 +58,7 @@ function visibles() { return filas.map((fila, i) => fila.hidden ? null : i).filt
 
 seleccionar(1);
 assert.deepEqual(visibles(), [0]);
-assert.equal(elementos.resultados.textContent, '1 de 1 estancias.');
+assert.equal(elementos.resultados.textContent, '1 de 1 reservas.');
 assert.match(window.location.href, /empresa=1&embed=1&vista=actuales/);
 elementos.buscar.value = 'Luis';
 elementos.buscar.listeners.input();
@@ -75,7 +75,7 @@ assert.deepEqual(visibles(), [0]);
 reloj += 61000;
 eventos.intervalo();
 assert.deepEqual(visibles(), []);
-assert.equal(elementos['sin-estancias'].hidden, false);
+assert.equal(elementos['sin-reservas'].hidden, false);
 elementos['error-anteriores'].textContent = 'Error de prueba';
 seleccionar(2);
 assert.equal(elementos.listado.hidden, true);
@@ -83,4 +83,4 @@ assert.equal(elementos['error-anteriores'].hidden, false);
 seleccionar(0);
 assert.equal(elementos.listado.hidden, false);
 assert.deepEqual(visibles(), [0, 1, 2]);
-console.log('Pestañas de estancias: navegación, filtros, tiempo y errores correctos.');
+console.log('Pestañas de reservas: navegación, filtros, tiempo y errores correctos.');

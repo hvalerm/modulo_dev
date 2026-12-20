@@ -14,7 +14,7 @@ function baseEliminaciones(): PDO
     $pdo = crearBaseTemporalPrueba();
     $pdo->exec('ALTER TABLE inmuebles ADD UNIQUE KEY (idEmpresa, idInmueble), ADD FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa)');
     $pdo->exec('ALTER TABLE alojamientos ADD UNIQUE KEY (idEmpresa, idAlojamiento), ADD FOREIGN KEY (idEmpresa, idInmueble) REFERENCES inmuebles (idEmpresa, idInmueble)');
-    $pdo->exec('ALTER TABLE estancias ADD FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento)');
+    $pdo->exec('ALTER TABLE reservas ADD FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento)');
     $pdo->exec('CREATE TABLE personal_tarea (idTarea INT PRIMARY KEY, idEmpresa INT, idAlojamiento INT, FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento))');
     $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
     $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES
@@ -28,7 +28,7 @@ function baseEliminaciones(): PDO
         (3, 1, 1, 'Historico', 0, 0, 1), (4, 1, 2, 'Ya en destino', 1, 1, 0),
         (5, 2, 5, 'Otra empresa', 1, 1, 0), (6, 1, 4, 'Inmueble eliminado', 1, 1, 0),
         (7, 1, 3, 'Historico sin activos', 1, 0, 1)");
-    $pdo->exec('INSERT INTO estancias (idEstancia, idEmpresa, idAlojamiento) VALUES (1, 1, 1), (2, 1, 2)');
+    $pdo->exec('INSERT INTO reservas (idEstancia, idEmpresa, idAlojamiento) VALUES (1, 1, 1), (2, 1, 2)');
     $pdo->exec('INSERT INTO personal_tarea VALUES (1, 1, 1), (2, 1, 2)');
     return $pdo;
 }
@@ -38,7 +38,7 @@ function datosEliminaciones(PDO $pdo): array
     return [
         'inmuebles' => $pdo->query('SELECT * FROM inmuebles ORDER BY idInmueble')->fetchAll(PDO::FETCH_ASSOC),
         'alojamientos' => $pdo->query('SELECT * FROM alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC),
-        'estancias' => $pdo->query('SELECT * FROM estancias ORDER BY idEstancia')->fetchAll(PDO::FETCH_ASSOC),
+        'reservas' => $pdo->query('SELECT * FROM reservas ORDER BY idEstancia')->fetchAll(PDO::FETCH_ASSOC),
         'tareas' => $pdo->query('SELECT * FROM personal_tarea ORDER BY idTarea')->fetchAll(PDO::FETCH_ASSOC),
     ];
 }

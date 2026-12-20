@@ -18,16 +18,16 @@ if (!in_array($metodo, ['GET', 'POST'], true)) {
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$fechaLocal = 'gestaloMostrarFechaEstancia';
+$fechaLocal = 'gestaloMostrarFechaReserva';
 if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
-$parametrosRegreso = gestaloParametrosRetornoListadoEstancias($_GET, $idEmpresa);
-$confirmacion = gestaloLeerDecision('estancias_cancelar', $idEmpresa, $csrf);
+$parametrosRegreso = gestaloParametrosRetornoListadoReservas($_GET, $idEmpresa);
+$confirmacion = gestaloLeerDecision('reservas_cancelar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
-$mensaje = $_SESSION['gestalo_estancia_cancelada'][$idEmpresa] ?? '';
-unset($_SESSION['gestalo_estancia_cancelada'][$idEmpresa]);
+$mensaje = $_SESSION['gestalo_reserva_cancelada'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_reserva_cancelada'][$idEmpresa]);
 
 $idEstancia = isset($_POST['idEstancia'])
     ? filter_var($_POST['idEstancia'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
@@ -39,9 +39,9 @@ $ejecutarAccion = $confirmacion['aceptada'];
 
 try {
     $pdo = getGestaloPDO();
-    $estancias = gestaloListarEstancias($pdo, $idEmpresa);
-    $cancelables = array_values(array_filter($estancias, static fn(array $estancia): bool => gestaloReservaCancelable($estancia)));
-    $canceladas = array_values(array_filter($estancias, static fn(array $estancia): bool => $estancia['estado'] === 'cancelada'));
+    $reservas = gestaloListarReservas($pdo, $idEmpresa);
+    $cancelables = array_values(array_filter($reservas, static fn(array $reserva): bool => gestaloReservaCancelable($reserva)));
+    $canceladas = array_values(array_filter($reservas, static fn(array $reserva): bool => $reserva['estado'] === 'cancelada'));
 
     if ($metodo === 'POST' && !$confirmacion['aceptada'] && !$confirmacion['cancelada'] && $error === '') {
         $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
@@ -52,7 +52,7 @@ try {
             http_response_code(400);
             $error = 'Selecciona una reserva válida para cancelar.';
         } else {
-            $seleccionada = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia);
+            $seleccionada = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
             if ($seleccionada === null) {
                 http_response_code(404);
                 $error = 'La reserva no existe o no pertenece a esta empresa.';
@@ -63,7 +63,7 @@ try {
                 $seleccionada = null;
             } elseif (($_POST['paso'] ?? '') === 'cancelar') {
                 $ejecutarAccion = gestaloConfirmarProcesamiento(
-                    $confirmacion, $pdo, 'estancias_cancelar', $idEmpresa, $nombreEmpresa
+                    $confirmacion, $pdo, 'reservas_cancelar', $idEmpresa, $nombreEmpresa
                 );
             } elseif (($_POST['paso'] ?? '') !== 'revisar') {
                 throw new InvalidArgumentException('El paso de cancelación no es válido.');
@@ -77,10 +77,10 @@ try {
             ['options' => ['min_range' => 1]]
         );
         if ($idConfirmado === false) {
-            throw new InvalidArgumentException('La estancia confirmada no es válida.');
+            throw new InvalidArgumentException('La reserva confirmada no es válida.');
         }
         gestaloCancelarReserva($pdo, $idEmpresa, $idConfirmado, $confirmacion['datos'], $confirmacion['antes']);
-        $_SESSION['gestalo_estancia_cancelada'][$idEmpresa] = 'La reserva se canceló correctamente.';
+        $_SESSION['gestalo_reserva_cancelada'][$idEmpresa] = 'La reserva se canceló correctamente.';
         header('Location: cancelar.php?' . http_build_query($parametrosRegreso), true, 303);
         exit;
     }
@@ -134,8 +134,8 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a estancias</a></p>
-    <p>Configuración › Mis estancias › Cancelar</p>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p>Configuración › Mis reservas › Cancelar</p>
     <h1>Cancelar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>

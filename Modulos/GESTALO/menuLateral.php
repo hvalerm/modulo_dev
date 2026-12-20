@@ -20,7 +20,7 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoActualizar = 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.04a1 1 0 0 0 0-1.41l-2.5-2.5a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z';
     $iconoEliminar = 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zm13-15h-3.5l-1-1h-5l-1 1H5v2h14z';
     $iconoHuesped = 'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 20c0-4 3.6-7 8-7s8 3 8 7v1H4z';
-    $iconoEstancias = GESTALO_ICONO_CALENDARIO;
+    $iconoReservas = GESTALO_ICONO_CALENDARIO;
     $iconoConfirmar = $iconoHabilitar;
     $iconoCancelar = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5.6 13.6L16.2 17 12 12.8 7.8 17l-1.4-1.4 4.2-4.2-4.2-4.2L7.8 5.8 12 10l4.2-4.2 1.4 1.4-4.2 4.2z';
     $iconoPreferencias = 'M4 4h16v2H4zm0 7h16v2H4zm0 7h16v2H4zM7 2v6H5V2zm8 7v6h-2V9zm-6 7v6H7v-6z';
@@ -53,9 +53,9 @@ return static function (array $modulo, string $nombreWeb): array {
         $mensajeOcupados = $mensajeDisponibles;
     }
     if ($idEmpresa > 0) {
-        $estancias = null;
+        $reservas = null;
         try {
-            $estancias = gestaloListarEstancias(getGestaloPDO(), $idEmpresa);
+            $reservas = gestaloListarReservas(getGestaloPDO(), $idEmpresa);
         } catch (PDOException | RuntimeException $e) {
             error_log('GESTALO: no se pudieron consultar las reservas del menu: ' . $e->getMessage());
             $mensajeOcupados = 'No se pudieron cargar las reservas. Contacta al administrador.';
@@ -63,10 +63,10 @@ return static function (array $modulo, string $nombreWeb): array {
                 $mensajeDisponibles = 'No se pudo calcular la disponibilidad. Contacta al administrador.';
             }
         }
-        if ($estancias !== null) {
+        if ($reservas !== null) {
             try {
                 $reservasMenu = gestaloMenuReservas(
-                    $estancias,
+                    $reservas,
                     empty($modulo['multiempresa']) ? $idEmpresa : null
                 );
             } catch (RuntimeException | UnexpectedValueException | DomainException $e) {
@@ -74,12 +74,12 @@ return static function (array $modulo, string $nombreWeb): array {
                 $mensajeOcupados = 'No se pudieron cargar las reservas. Contacta al administrador.';
             }
         }
-        if ($estancias !== null && $alojamientos !== null) {
+        if ($reservas !== null && $alojamientos !== null) {
             try {
                 $listas = gestaloListasMenu(
                     $alojamientos,
                     empty($modulo['multiempresa']) ? $idEmpresa : null,
-                    gestaloAlojamientosConIngresoHoy($estancias)
+                    gestaloAlojamientosConIngresoHoy($reservas)
                 );
             } catch (RuntimeException | UnexpectedValueException | DomainException $e) {
                 error_log('GESTALO: no se pudo calcular la disponibilidad: ' . $e->getMessage());
@@ -96,14 +96,14 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Alojamiento', null, null, 'inmueble-alojamiento', $icono],
                 ['Inventario', null, null, 'inventario', $iconoInventario],
             ], null, 'dashboard', 'M3 3h8v8H3zm10 0h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
-            ['Estancias', array_merge([
+            ['Reservas', array_merge([
                 ['Explorar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
-                ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Estancias/Confirmar/confirmar.php'
+                ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Reservas/Confirmar/confirmar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'confirmar', $iconoConfirmar],
                 '-',
                 ['Disponibles sin ingreso hoy', $listas['disponibles'], null, 'disponibles', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14 6-6-1.4-1.4-4.6 4.6-2.6-2.6L7 12z', $mensajeDisponibles, 'gestalo-disponibles'],
-                ['Reservas y estancias en curso', $reservasMenu, null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
+                ['Reservas en curso', $reservasMenu, null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
                 '-',
             ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Personal', [
@@ -132,7 +132,7 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Mis alojamientos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Listar/listar.php', 'alojamientos', $icono],
             ['Mi Personal', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php', 'personal', $iconoPersonal],
             ['Mis huéspedes', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Listar/listar.php', 'huesped', $iconoHuesped],
-            ['Mis estancias', null, '../Modulos/GESTALO/Configuracion/Estancias/Listar/listar.php', 'estancias', $iconoEstancias],
+            ['Mis reservas', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php', 'reservas', $iconoReservas],
             ['Mis plataformas', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
             ['Inventario', [
                 ['Categorías', null, '../Modulos/GESTALO/Configuracion/Inventario/Categorias/Listar/listar.php', 'categorias', $iconoCategoriaCrear],

@@ -28,12 +28,12 @@ Solicitud 2026-12-18: convertir Inmuebles de Configuracion en acceso.
   prueba; tests/eliminaciones.php tambien requiere MySQL aislado. No se
   valido MySQL ni el anfitrion real. No se modifico el SQL de referencia.
 
-Solicitud 2026-12-18: Listar en Configuracion > Mis estancias.
-- Agregado Listar con todas las estancias de la empresa y un dialogo por
-  estancia. Ofrece Confirmar, Anular o Cancelar reserva segun aplicabilidad,
+Solicitud 2026-12-18: Listar en Configuracion > Mis reservas.
+- Agregado Listar con todas las reservas de la empresa y un dialogo por
+  reserva. Ofrece Confirmar, Anular o Cancelar reserva segun aplicabilidad,
   usando los flujos existentes, CSRF y revision del cargo de cancelacion.
   Contratos actualizados y pruebas de acceso y reglas de acciones agregadas;
-  pasan pruebas SQLite de reservas, menu y estancias, sintaxis PHP y diff.
+  pasan pruebas SQLite de reservas, menu y reservas, sintaxis PHP y diff.
   En navegador simulado con HTML generado por la pagina y datos ficticios se
   comprobaron dialogos, acciones por estado, formularios, CSRF, empresa y
   embed. MySQL de prueba se omitio por falta de configuracion; falta prueba
@@ -91,8 +91,8 @@ Solicitud 2026-12-18: reorganizar Ocupados por reservas e historial.
   En 1 ano y Mas adelante. Confirmadas: Futuras, Hoy, Hace 7 dias, Hace 1 mes,
   Hace 1 ano y Mas atras. Los limites de mes y ano son calendario.
 - Las pendientes son rojas y abren Confirmar; las confirmadas son verdes y
-  abren Modificar. Se agregara Configuracion > Mis estancias > Anteriores,
-  tabla filtrable de estancias cuya salida ya paso, con popup de acciones
+  abren Modificar. Se agregara Configuracion > Mis reservas > Anteriores,
+  tabla filtrable de reservas cuya salida ya paso, con popup de acciones
   aplicables al estado.
 - Implementados grupos, colores, historial y aviso de actualizacion del menu
   al crear, modificar, confirmar, cancelar o anular. Reservas SQLite, nombres
@@ -100,12 +100,12 @@ Solicitud 2026-12-18: reorganizar Ocupados por reservas e historial.
   inclusivos, mes, año bisiesto, zona local, rutas e historial; calendario JS
   y git diff --check tambien pasan. Se agrego cobertura de aislamiento por
   empresa y zonas a ambos lados de UTC. Contratos del modulo y Configuracion
-  actualizados. Se ajusto el esquema SQLite de tests/estancias.php al nuevo
-  campo consultado; estancias y reservas SQLite pasan. La prueba MySQL se
+  actualizados. Se ajusto el esquema SQLite de tests/reservas.php al nuevo
+  campo consultado; reservas y reservas SQLite pasan. La prueba MySQL se
   omitio por falta de configuracion de base aislada; el servicio local esta
   detenido. Falta prueba extremo a extremo con anfitrion y MySQL aislado.
 
-Solicitud 2026-12-18: revisar zonas horarias en reservas y estancias.
+Solicitud 2026-12-18: revisar zonas horarias en reservas y reservas.
 - Detectado UTC mostrado en Confirmar, Anular y Modificar, y fechas editadas
   interpretadas como UTC en vez de hora local. En correccion: conversiones
   usando zona del inmueble y rechazo de horas ambiguas o inexistentes.
@@ -132,7 +132,7 @@ Solicitud 2026-12-18: distinguir inmuebles por color en el menu.
 
 Solicitud 2026-12-18: acceso Confirmar bajo Listar en Mis propiedades.
 - Se enlaza la pagina existente para confirmar reservas de la empresa,
-  manteniendo el acceso previo en Configuracion > Mis estancias.
+  manteniendo el acceso previo en Configuracion > Mis reservas.
 - Validado el orden y las rutas para una empresa y multiempresa mediante la
   definicion del menu sin conexion a BD. Pasaron tests\reservas.php, sintaxis
   PHP y git diff --check; pendiente prueba en el anfitrion real.
@@ -155,11 +155,11 @@ Solicitud 2026-12-18: acceso directo de inmuebles que son alojamientos.
   sintaxis PHP y git diff --check; pendiente prueba HTTP del anfitrion real.
 
 Solicitud 2026-12-18: registrar reservas pasadas en Configuracion.
-- Pendiente implementar acceso Mis estancias > Registrar reserva pasada.
+- Pendiente implementar acceso Mis reservas > Registrar reserva pasada.
   Los previstos usan las horas configuradas, y el usuario registra las horas
-  reales. Admitir estancias en curso: salida real pendiente y disponibilidad
+  reales. Admitir reservas en curso: salida real pendiente y disponibilidad
   bloqueada hasta la salida prevista incluso si esta ya se supero.
-- Impedir conflictos con otras reservas o estancias. Los dias reservados y
+- Impedir conflictos con otras reservas o reservas. Los dias reservados y
   confirmados se distinguen con fondo negro y numero gris; cambio aplicado y
   validado en navegador simulado y tests\calendario.js.
 - Calcular noches por fechas previstas. El usuario elige tarifa uniforme
@@ -212,7 +212,7 @@ Solicitud 2026-12-18: validar migraciones e implementar seleccion de tarifa.
   de sesion; servidor limitado a localhost con credenciales aleatorias. Las
   tres migraciones pasaron sobre un esquema anterior de prueba, incluidos
   restricciones, auditoria y privilegios de la vista sin acceso a tabla.
-  Las pruebas MySQL de estancias, confirmaciones y tarifas tambien pasaron.
+  Las pruebas MySQL de reservas, confirmaciones y tarifas tambien pasaron.
 - Se implemento el detalle por noche con vista y migracion; reserva, cambio
   de fechas y totales son transaccionales y revalidan la tarifa confirmada.
   La interfaz se probo con datos simulados en navegador para tarifa guardada,
@@ -283,7 +283,7 @@ Solicitud adicional en analisis: configurar las confirmaciones de GESTALO.
   inicialmente. No se ha modificado codigo ni base de datos para esta opcion.
 - Se revisaron confirmaciones.php, interacciones.php, el menu y el SQL oficial.
   La confirmacion central valida datos y conserva estado; cancelar/anular
-  estancias y recargar plataformas tienen flujos adicionales.
+  reservas y recargar plataformas tienen flujos adicionales.
 - El SQL oficial revisado no contiene una tabla de preferencias generales.
   Crear o modificar tablas corresponde al agente responsable del esquema.
 - El usuario eligio preferencia por empresa, desactivar todas las
@@ -351,7 +351,7 @@ Compatibilidad con anfitrion C:\xampp\htdocs\OpenDoors_V2:
   no declara proteccion para Configuracion/util; revisar antes de desplegar.
 
 Solicitud posterior: redisenar Mis propiedades con Disponibles, Ocupados e
-inmuebles; abrir alojamientos, calendario y registro de estancia con huesped
+inmuebles; abrir alojamientos, calendario y registro de reserva con huesped
 existente o nuevo. El usuario solicita propuestas, sin implementar aun.
 Actualmente el menu usa la bandera disponible y el calendario solo permite
 seleccionar fechas de forma informativa, sin guardar reservas ni huesped.
@@ -385,7 +385,7 @@ Falta acordar criterios de ocupacion, horarios y flujo de registro.
   registrar los horarios. La migracion requiere respaldo, comparar definiciones
   y detener escrituras: el reemplazo DROP/CREATE no es atomico.
 - Validado: pruebas SQLite de creacion, edicion, confirmacion, horas invalidas,
-  inmuebles sin horario y conservacion de estancias; pruebas del anfitrion,
+  inmuebles sin horario y conservacion de reservas; pruebas del anfitrion,
   sintaxis PHP, diff check y coincidencia de vistas/disparadores SQL.
   Las pruebas MySQL siguen bloqueadas por falta de configuracion de una base
   aislada. El calendario aun no guarda reservas ni utiliza los horarios.
@@ -429,7 +429,7 @@ Falta acordar criterios de ocupacion, horarios y flujo de registro.
   existentes. No se ejecuto SQL. En curso: validar migracion, restricciones,
   redondeo, interfaz, pruebas y documentacion; no desplegar aun.
 Continuacion reservas y cancelaciones:
-- Las vistas y los tres disparadores de estancias de la migracion coinciden
+- Las vistas y los tres disparadores de reservas de la migracion coinciden
   con el SQL de referencia (ignorando saltos de linea). La vista tambien
   coincide con interfaces.sql. No se ha ejecutado DDL en ninguna base.
 - Se actualizaron los README del modulo y Configuracion con los importes,
@@ -437,7 +437,7 @@ Continuacion reservas y cancelaciones:
   migracion. El script antiguo de vista no se debe ejecutar despues.
 - En el equipo solo se detecto MariaDB 10.4 y Docker no esta disponible;
   falta una base MySQL 8.4 aislada autorizada para validar la migracion.
-- Validacion: reservas y estancias SQLite y sintaxis PHP pasan; confirmaciones
+- Validacion: reservas y reservas SQLite y sintaxis PHP pasan; confirmaciones
   MySQL no se pudo ejecutar por faltar las tres variables de base de prueba.
   git diff --check pasa. Se ampliaron pruebas de total del calendario y de
   redondeo y limite de cargos. Node no esta en PATH; ejecutar JavaScript con
@@ -466,7 +466,7 @@ Continuacion: acceso directo de Alojamientos (2026-12-18)
   listado. Faltan pruebas y revision de errores y concurrencia.
 - Ocupados tambien excluye reservas de alojamientos eliminados del menu
   principal, conservandolas en el historial. Pruebas SQLite de gestion,
-  reservas y estancias pasan; MySQL aislado sigue pendiente. Se agregaron
+  reservas y reservas pasan; MySQL aislado sigue pendiente. Se agregaron
   pruebas de filtros, cancelacion, confirmacion omitida, estados, traslado,
   destinos invalidos, unidad indivisible y datos concurrentes.
 - Prueba con servidor aislado, SQLite y datos ficticios: restauracion directa,
@@ -490,7 +490,7 @@ Continuacion: acceso directo de Alojamientos (2026-12-18)
   cambiar inmueble; pasaron. Contratos actualizados. La interfaz ficticia
   muestra por que no se puede trasladar un alojamiento con reservas y ofrece
   destino para uno sin reservas. Verificacion final: pruebas SQLite de
-  alojamientos, reservas y estancias, calendario JavaScript, sintaxis PHP y
+  alojamientos, reservas y reservas, calendario JavaScript, sintaxis PHP y
   git diff --check correctos. La prueba MySQL y el anfitrion real no se
   validaron por falta de un entorno aislado configurado. No se modifico SQL.
 
@@ -543,12 +543,12 @@ Continuacion: Mis huespedes (2026-12-18)
   SQL; no se validaron MySQL ni la interfaz del anfitrion por falta de un
   entorno aislado configurado.
 
-Continuacion: Mis estancias (2026-12-18)
+Continuacion: Mis reservas (2026-12-18)
 - El usuario solicita una gestion similar. Ya existe listado con acciones
   Confirmar, Anular y Cancelar segun estado y fecha. El submenu tambien da
   acceso a Modificar y Anteriores; se consulta donde conservar esos accesos
-  al convertir Mis estancias en acceso directo.
-- Decision: Mis estancias permanece como submenu con Listar y Anteriores.
+  al convertir Mis reservas en acceso directo.
+- Decision: Mis reservas permanece como submenu con Listar y Anteriores.
   En Listar, al seleccionar una fila el popup ofrece Modificar, Confirmar,
   Cancelar y Anular segun corresponda. Se revisan reglas y filtros actuales.
 - El submenu conserva solo Listar y Anteriores. La regla de acciones incorpora
@@ -557,13 +557,13 @@ Continuacion: Mis estancias (2026-12-18)
 - Listar permite seleccionar toda la fila, filtrar por nombre, alojamiento,
   estado e ingreso local y acceder a las acciones segun estado. Las paginas
   de acciones incluyen regreso al listado, conservando empresa y embed.
-- Pruebas PHP de reservas, menu y estancias SQLite y sintaxis correctas;
+- Pruebas PHP de reservas, menu y reservas SQLite y sintaxis correctas;
   MySQL aislado omitido. La prueba JavaScript no arranco: node no esta en
   PATH; se busca una alternativa local sin instalar dependencias.
 - La prueba JavaScript paso usando ELECTRON_RUN_AS_NODE con Code.exe; verifica
   busqueda sin acentos, estado, fechas y seleccion de fila. Actualizados los
   contratos del modulo y Configuracion y agregada prueba de fecha local.
-- Validacion final: pruebas PHP de reservas, menu y estancias SQLite y prueba
+- Validacion final: pruebas PHP de reservas, menu y reservas SQLite y prueba
   JavaScript correctas; git diff --check correcto. No se valido MySQL ni la
   interfaz en el anfitrion por falta de un entorno aislado configurado.
 
@@ -579,14 +579,14 @@ Continuacion: Disponibles para hoy (2026-12-18)
   o entradas el mismo dia y conservar la zona horaria del inmueble.
 - Aclaracion del usuario: para mostrar un alojamiento, ese dia no debe tener
   check-in previsto ni confirmado; el checkout no importa.
-- Investigacion: las estancias pendientes usan previstoCheckIn y las
+- Investigacion: las reservas pendientes usan previstoCheckIn y las
   confirmadas en curso usan checkIn; ambos se guardan en UTC y se muestran
   segun la zona del inmueble. Se conservara el filtro manual disponible=1.
 - Implementacion: Disponibles excluye ingresos previstos o confirmados hoy,
-  incluso de estancias finalizadas, sin usar la salida. Se consulta una sola
-  vez el listado de estancias y se informa el error si falla el calculo;
+  incluso de reservas finalizadas, sin usar la salida. Se consulta una sola
+  vez el listado de reservas y se informa el error si falla el calculo;
   agrupaciones y enlaces existentes se conservan. README actualizado.
-- Validacion: reservas SQLite, incluida la consulta de estancias por empresa,
+- Validacion: reservas SQLite, incluida la consulta de reservas por empresa,
   fechas limites, zonas, estados y errores, y pruebas de nombres/menu correctas.
   Sintaxis PHP y git diff --check correctos. Los fallos de Disponibles y
   Ocupados se manejan por separado para no ocultar una lista valida por fallo
@@ -644,7 +644,7 @@ Continuacion: retirar Exportar datos (2026-12-18)
 - Prueba del menu, sintaxis PHP y git diff --check correctos.
 
 Continuacion: nombre del menu principal (2026-12-18)
-- A peticion del usuario se cambia Mis propiedades por Estancias en el menu
+- A peticion del usuario se cambia Mis propiedades por Reservas en el menu
   principal. Configuracion > Mis propiedades conserva su nombre; no se
   modifican identificadores, enlaces ni comportamiento. README actualizado.
 - Validacion: prueba del menu, sintaxis PHP y git diff --check correctos.
@@ -656,9 +656,9 @@ Continuacion: accesos de Configuracion (2026-12-18)
 - Validacion: prueba del menu y rutas, sintaxis PHP y git diff --check
   correctos. Pendiente comprobar visualmente en el anfitrion.
 
-Continuacion: pestanas de Mis estancias (2026-12-18)
+Continuacion: pestanas de Mis reservas (2026-12-18)
 - El usuario solicita acceso directo con Todas, Actuales y Anteriores.
-  Todas incluye tambien las futuras; Actuales son estancias en curso en
+  Todas incluye tambien las futuras; Actuales son reservas en curso en
   este momento; Anteriores conserva el criterio de salida ya pasada.
 - Investigacion: ambos listados existentes comparten filtros y casi todas
   las acciones; las fechas se guardan en UTC. Debe conservarse el aislamiento
@@ -743,7 +743,7 @@ Continuacion: seleccion automatica de empresa (2026-12-18)
 - Pendiente: comprobacion visual con una cuenta multiempresa real o un
   entorno MySQL aislado; no se consulto ni modifico la base real.
 
-Continuacion: acceso al listado de Estancias (2026-12-18)
+Continuacion: acceso al listado de Reservas (2026-12-18)
 - El usuario solicita una recomendacion de nombre para Listar y que toda la
   fila del listado sea un acceso, sin decoracion de enlace en el nombre.
 - Investigacion: la pagina lista inmuebles y abre calendario o alojamientos

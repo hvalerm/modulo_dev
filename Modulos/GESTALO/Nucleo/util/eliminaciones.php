@@ -523,7 +523,7 @@ function gestaloValidarDatosCrearTareaPersonal(
     if (!in_array($prioridad, ['baja', 'normal', 'alta', 'urgente'], true)) {
         throw new InvalidArgumentException('Selecciona una prioridad válida.');
     }
-    if (!in_array($tipoDestino, ['estancia', 'alojamiento', 'inmueble'], true) || $idDestino === null || $idDestino < 1) {
+    if (!in_array($tipoDestino, ['reserva', 'alojamiento', 'inmueble'], true) || $idDestino === null || $idDestino < 1) {
         throw new InvalidArgumentException('Selecciona el vínculo de la tarea.');
     }
     $fecha = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fechaYHora);
@@ -555,7 +555,7 @@ function gestaloCrearTareaPersonal(
         if ($personal === null) {
             throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
         }
-        $idEstancia = $datos['tipoDestino'] === 'estancia' ? $datos['idDestino'] : null;
+        $idEstancia = $datos['tipoDestino'] === 'reserva' ? $datos['idDestino'] : null;
         $stmt = $pdo->prepare(
             'INSERT INTO vw_gestalo_personal_tarea
              (idEmpresa, idPersonal, idEstancia, tipoDestino, idDestino, fechaYHora,

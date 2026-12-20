@@ -119,7 +119,7 @@ session_write_close();
             <?= (string) $alojamiento['disponible'] === '1' ? 'Disponible' : 'Ocupado' ?></p>
         <h2>Calendario de reservas</h2>
         <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-        <p>Selecciona dos fechas en cualquier orden: la primera cronológicamente será la entrada prevista y la segunda, la salida prevista. La noche de salida no se cobra como noche de estancia.</p>
+        <p>Selecciona dos fechas en cualquier orden: la primera cronológicamente será la entrada prevista y la segunda, la salida prevista. La noche de salida no se cobra como noche de reserva.</p>
         <p>Las noches reservadas o en uso aparecen en negro y no se pueden seleccionar. Una fecha clara no garantiza por sí sola la disponibilidad: los horarios también pueden impedir la reserva y se comprueban al guardarla.</p>
         <div id="calendario" class="calendario"
              data-hoy="<?= $h($hoy) ?>"
@@ -194,7 +194,7 @@ session_write_close();
                         <div><dt>Noches y total estimado</dt><dd id="resumenTotal">Selecciona las fechas para calcular el total.</dd></div>
                         <div><dt>Aplicación del precio</dt><dd id="resumenAplicacion">Precio actual del alojamiento; no cambia reservas existentes.</dd></div>
                     </dl>
-                    <p class="nota">El total estimado se calcula con el precio por noche y las noches de estancia. No incluye impuestos ni cargos adicionales; GESTALO aún no calcula el IGV.</p>
+                    <p class="nota">El total estimado se calcula con el precio por noche y las noches de reserva. No incluye impuestos ni cargos adicionales; GESTALO aún no calcula el IGV.</p>
                     <p id="resumenAdvertencia" class="aviso error advertencia-vetado" role="alert" hidden>Este huésped está marcado como vetado. Revisa antes de continuar.</p>
                     <p>Al continuar, GESTALO volverá a comprobar disponibilidad y precio. Si las confirmaciones de la empresa están activadas, podrás revisar los datos verificados antes de guardar.</p>
                     <p id="anuncioResumen" class="solo-lectores" role="status" aria-live="polite" aria-atomic="true"></p>

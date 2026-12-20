@@ -13,31 +13,31 @@ $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES |
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['csrf'];
 $filtros = ['vista' => 'todas', 'buscar' => '', 'estado' => '', 'desde' => '', 'hasta' => '', 'pagina' => 1];
-$resultado = ['estancias' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'sinSalida' => 0];
+$resultado = ['reservas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'sinSalida' => 0];
 $error = '';
 $paginaSolicitada = 1;
 $ahora = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 try {
-    $filtros = gestaloValidarFiltrosListadoEstancias($_GET);
+    $filtros = gestaloValidarFiltrosListadoReservas($_GET);
     $paginaSolicitada = $filtros['pagina'];
-    $resultado = gestaloListarEstanciasPaginadas(getGestaloPDO(), $idEmpresa, $filtros, 25, $ahora);
+    $resultado = gestaloListarReservasPaginadas(getGestaloPDO(), $idEmpresa, $filtros, 25, $ahora);
 } catch (InvalidArgumentException $e) {
     http_response_code(400);
     $error = $e->getMessage();
 } catch (DomainException $e) {
-    error_log('GESTALO: no se pudieron clasificar las estancias: ' . $e->getMessage());
+    error_log('GESTALO: no se pudieron clasificar las reservas: ' . $e->getMessage());
     http_response_code(503);
     $error = $e->getMessage();
 } catch (PDOException | RuntimeException $e) {
-    error_log('GESTALO: no se pudieron listar las estancias: ' . $e->getMessage());
+    error_log('GESTALO: no se pudieron listar las reservas: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudieron cargar las estancias. Inténtalo más tarde.';
+    $error = 'No se pudieron cargar las reservas. Inténtalo más tarde.';
 }
 $vista = $filtros['vista'];
 $parametros = ['empresa' => $idEmpresa]
     + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : [])
     + $filtros;
-$estancias = $resultado['estancias'];
+$reservas = $resultado['reservas'];
 $total = $resultado['total'];
 $pagina = $resultado['pagina'];
 $paginas = $resultado['paginas'];
@@ -51,7 +51,7 @@ session_write_close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mis estancias | GESTALO</title>
+    <title>Mis reservas | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -88,11 +88,11 @@ session_write_close();
 </head>
 <body>
 <main>
-    <p>Configuración › Mis estancias</p>
-    <h1>Mis estancias</h1>
+    <p>Configuración › Mis reservas</p>
+    <h1>Mis reservas</h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <p>Consulta y filtra las estancias de la empresa. Las fechas se muestran según la zona horaria del inmueble; si no hay fechas reales, se usan las previstas.</p>
-    <nav class="pestanas" aria-label="Vistas de estancias">
+    <p>Consulta y filtra las reservas de la empresa. Las fechas se muestran según la zona horaria del inmueble; si no hay fechas reales, se usan las previstas.</p>
+    <nav class="pestanas" aria-label="Vistas de reservas">
         <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
             <?php $parametrosPestana = $parametros; $parametrosPestana['vista'] = $clave; $parametrosPestana['pagina'] = 1; ?>
             <a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosPestana)) ?>"<?= $vista === $clave ? ' aria-current="page"' : '' ?>><?= $h($etiqueta) ?></a>
@@ -101,7 +101,7 @@ session_write_close();
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>
-        <p>Los filtros buscan en todas las estancias de esta vista, no solo en la página actual. Cada página muestra hasta 25 resultados.</p>
+        <p>Los filtros buscan en todas las reservas de esta vista, no solo en la página actual. Cada página muestra hasta 25 resultados.</p>
         <form method="get" action="../Listar/listar.php" class="filtros">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -132,37 +132,37 @@ session_write_close();
             </div>
         </form>
         <?php if ($vista === 'anteriores' && $sinSalida > 0): ?>
-            <p><?= $sinSalida ?> estancia(s) sin fecha de salida no se pueden clasificar como anteriores.</p>
+            <p><?= $sinSalida ?> reserva(s) sin fecha de salida no se pueden clasificar como anteriores.</p>
         <?php endif; ?>
         <?php if ($pagina !== $paginaSolicitada): ?>
             <p role="status">Los resultados cambiaron; se muestra la última página disponible.</p>
         <?php endif; ?>
         <p role="status">
             <?php if ($total === 0): ?>
-                <?= $filtrosAplicados ? 'No hay estancias que coincidan con estos filtros.' : 'No hay estancias en esta vista.' ?>
+                <?= $filtrosAplicados ? 'No hay reservas que coincidan con estos filtros.' : 'No hay reservas en esta vista.' ?>
             <?php else: ?>
-                Mostrando <?= ($pagina - 1) * 25 + 1 ?>–<?= min($pagina * 25, $total) ?> de <?= $total ?> estancias.
+                Mostrando <?= ($pagina - 1) * 25 + 1 ?>–<?= min($pagina * 25, $total) ?> de <?= $total ?> reservas.
             <?php endif; ?>
         </p>
-        <?php if ($estancias !== []): ?>
+        <?php if ($reservas !== []): ?>
         <div class="tabla-contenedor">
             <table>
                 <thead><tr><th>Huésped</th><th>Alojamiento</th><th>Estado</th><th>Ingreso</th><th>Salida</th><th>Acciones</th></tr></thead>
                 <tbody>
-                <?php foreach ($estancias as $estancia):
-                    $id = (int) $estancia['idEstancia'];
-                    $nombre = trim($estancia['nombres'] . ' ' . $estancia['apellidos']) ?: 'Huésped no disponible';
-                    $ingreso = $estancia['checkIn'] ?? $estancia['previstoCheckIn'];
-                    $salida = $estancia['checkOut'] ?? $estancia['previstoCheckOut'];
-                    $acciones = gestaloAccionesListadoEstancia($estancia, $ahora);
+                <?php foreach ($reservas as $reserva):
+                    $id = (int) $reserva['idEstancia'];
+                    $nombre = trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible';
+                    $ingreso = $reserva['checkIn'] ?? $reserva['previstoCheckIn'];
+                    $salida = $reserva['checkOut'] ?? $reserva['previstoCheckOut'];
+                    $acciones = gestaloAccionesListadoReserva($reserva, $ahora);
                     $parametrosAccion = array_merge($parametros, ['idEstancia' => $id]);
                 ?>
                     <tr>
                         <td><?= $h($nombre) ?></td>
-                        <td><?= $h($estancia['nombreAlojamiento']) ?></td>
-                        <td><?= $h($estancia['estado']) ?></td>
-                        <td><?= $h(gestaloMostrarFechaEstancia($ingreso, $estancia['zonaHoraria'])) ?></td>
-                        <td><?= $h(gestaloMostrarFechaEstancia($salida, $estancia['zonaHoraria'])) ?></td>
+                        <td><?= $h($reserva['nombreAlojamiento']) ?></td>
+                        <td><?= $h($reserva['estado']) ?></td>
+                        <td><?= $h(gestaloMostrarFechaReserva($ingreso, $reserva['zonaHoraria'])) ?></td>
+                        <td><?= $h(gestaloMostrarFechaReserva($salida, $reserva['zonaHoraria'])) ?></td>
                         <td class="acciones">
                             <?php if (in_array(true, $acciones, true)): ?>
                                 <details>
@@ -170,7 +170,7 @@ session_write_close();
                                     <div class="acciones-contenido">
                                         <?php if ($acciones['confirmar']): ?><p>Confirmar registra las fechas previstas como entrada y salida y cambia el estado a «en curso».</p><?php endif; ?>
                                         <?php if ($acciones['cancelar']): ?><p>Revisar cancelación permite registrar un cargo; no realiza cobros ni devoluciones automáticos.</p><?php endif; ?>
-                                        <?php if ($acciones['anular']): ?><p>Anular conserva el registro y deja de contar la estancia como ocupación activa.</p><?php endif; ?>
+                                        <?php if ($acciones['anular']): ?><p>Anular conserva el registro y deja de contar la reserva como ocupación activa.</p><?php endif; ?>
                                         <?php if (in_array(true, $acciones, true)): ?><p>Según las preferencias de la empresa, algunas acciones pueden ejecutarse sin confirmación adicional.</p><?php endif; ?>
                                         <?php if ($acciones['modificar']): ?>
                                             <p><a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar</a></p>
@@ -208,7 +208,7 @@ session_write_close();
         </div>
         <?php endif; ?>
         <?php if ($paginas > 1): ?>
-            <nav class="paginacion" aria-label="Paginación de estancias">
+            <nav class="paginacion" aria-label="Paginación de reservas">
                 <?php if ($pagina > 1): ?>
                     <?php $parametrosAnterior = $parametros; $parametrosAnterior['pagina'] = $pagina - 1; ?>
                     <a rel="prev" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosAnterior)) ?>">Página anterior</a>

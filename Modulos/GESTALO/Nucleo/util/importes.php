@@ -31,14 +31,14 @@ function gestaloTotalReserva(string $precio, string $entrada, string $salida): a
     return ['noches' => $noches, 'precio' => gestaloImporte($centavos), 'total' => gestaloImporte($centavos * $noches)];
 }
 
-function gestaloCalcularCancelacion(array $estancia, array $entrada): array
+function gestaloCalcularCancelacion(array $reserva, array $entrada): array
 {
     $modalidad = $entrada['modalidadCancelacion'] ?? null;
     if (!in_array($modalidad, ['gratuita', 'total', 'monto', 'porcentaje'], true)) {
         throw new InvalidArgumentException('Selecciona cómo se cobrará la cancelación.');
     }
-    $total = $estancia['totalReserva'] ?? null;
-    $moneda = $estancia['monedaReserva'] ?? null;
+    $total = $reserva['totalReserva'] ?? null;
+    $moneda = $reserva['monedaReserva'] ?? null;
     if (!is_string($total) || !is_string($moneda) || $moneda === '') {
         throw new DomainException('La reserva no tiene total y moneda registrados. Contacta al administrador.');
     }
