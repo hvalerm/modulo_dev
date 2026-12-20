@@ -391,6 +391,10 @@ ocupado con tareas pendientes o en proceso, sin asignar cuando esta habilitado
 pero no tiene tareas activas e inhabilitado cuando no esta habilitado.
 Incluye filtros por nombre, documento y situacion, resumen por estado y una
 tabla responsive. Solo consulta vistas; no crea, actualiza ni elimina personal.
+Cada fila abre el popup compartido de Crear tarea con la persona seleccionada,
+mediante clic o Enter/Espacio. Cancelar vuelve a la consulta sin guardar.
+El formulario envia la tarea a Personal > Tareas, que confirma y valida el
+guardado existente conservando empresa y embed.
 
 Mi personal > Tareas es un acceso directo del menu principal. Lista tareas
 activas e historicas por filtros de descripcion, personal y estado. Dentro de

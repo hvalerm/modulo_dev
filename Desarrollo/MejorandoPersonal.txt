@@ -210,3 +210,16 @@ Actualizacion - etiqueta Mi Inventario - 2026-12-20
 - Configuracion cambia Inventario por Mi Inventario en menuLateral.php.
 - Se conservan rutas, submenus y el nombre Inventario del menu operativo.
 - README de GESTALO y Configuracion actualizados; php -l y diff --check correctos.
+
+Actualizacion - crear tarea desde Situacion actual - 2026-12-20
+---------------------------------------------------------------
+- Las filas del personal abren Crear tarea con clic o Enter/Espacio.
+- El popup, sus estilos y JavaScript se comparten en
+  Configuracion/util/tarea_personal.php con la pagina Tareas.
+- Situacion actual carga los mismos destinos; el formulario envia a Tareas
+  conservando empresa y embed, sin duplicar confirmacion ni guardado.
+- Validacion: php -l correcto en ambas paginas, helper y tests/personal.php;
+  tests/tarea-personal-popup.js verifica persona seleccionada, clic/teclado,
+  destinos, cancelacion y ruta de envio; tests/tareas_confirmacion.php pasa
+  con datos simulados. diff --check correcto. No se accedio a bases de datos.
+- Prueba visual en el anfitrion y despliegue pendientes.

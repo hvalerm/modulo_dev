@@ -488,20 +488,23 @@ comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal W
 echo "Personal: restauración y asignaciones correctas.\n";
 
 $vistaCrearTarea = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Personal/Tareas/tareas.php');
+$popupCrearTarea = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/util/tarea_personal.php');
 comprobarPersonal(
     is_string($vistaCrearTarea)
     && str_contains($vistaCrearTarea, '$crear = ($_GET')
     && str_contains($vistaCrearTarea, 'abrir-tarea-personal')
     && str_contains($vistaCrearTarea, 'tabindex="0"')
     && str_contains($vistaCrearTarea, 'class="acceso-personal')
-    && str_contains($vistaCrearTarea, 'crearNombrePersonal')
-    && str_contains($vistaCrearTarea, 'type="date" name="fecha"')
-    && !str_contains($vistaCrearTarea, 'name="tipoTarea"')
-    && !str_contains($vistaCrearTarea, 'name="prioridad"')
+    && str_contains($vistaCrearTarea, 'gestaloMostrarCrearTareaPersonal(')
+    && is_string($popupCrearTarea)
+    && str_contains($popupCrearTarea, 'crearNombrePersonal')
+    && str_contains($popupCrearTarea, 'type="date" name="fecha"')
+    && !str_contains($popupCrearTarea, 'name="tipoTarea"')
+    && !str_contains($popupCrearTarea, 'name="prioridad"')
     && str_contains($vistaCrearTarea, '<th>Prioridad</th>')
-    && str_contains($vistaCrearTarea, 'value="reserva" checked')
-    && str_contains($vistaCrearTarea, '¿Dónde se realizará?')
-    && str_contains($vistaCrearTarea, '¿Qué debe hacer exactamente?'),
+    && str_contains($popupCrearTarea, 'value="reserva" checked')
+    && str_contains($popupCrearTarea, '¿Dónde se realizará?')
+    && str_contains($popupCrearTarea, '¿Qué debe hacer exactamente?'),
     'Crear tarea no ofrece la vista por personal ni los valores predeterminados solicitados.'
 );
 

@@ -259,6 +259,9 @@ Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
 fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
 y fecha, empezando en 1 y aumentando con cada tarea creada para ese día.
 El listado muestra las tareas de cada fecha en orden de prioridad.
+Situacion actual permite abrir el mismo popup de Crear tarea desde cada fila
+del personal. Ambos accesos comparten el formulario y sus interacciones;
+la confirmacion y el guardado se procesan en Tareas.
 Las instalaciones existentes requieren la migracion preparada
 Nucleo/util/actualizar_tareas_personal.sql; no se ejecuta automaticamente.
 Menu principal > Mi personal > Vacaciones permite solicitar periodos,

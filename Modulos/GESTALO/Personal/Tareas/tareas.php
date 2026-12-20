@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../Nucleo/util/consultas.php';
 require_once __DIR__ . '/../../Nucleo/util/eliminaciones.php';
 require_once __DIR__ . '/../../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/../../Configuracion/util/tarea_personal.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -156,28 +157,6 @@ if ($error !== '') {
         .filtros { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
         .barra-tareas { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 12px; }
         .barra-tareas p { margin: 0; color: #587080; }
-        dialog { width: min(720px, calc(100vw - 28px)); max-height: calc(100vh - 28px); border: 1px solid #dfe7ec; border-radius: 12px; padding: 0; color: #1b2a35; box-shadow: 0 18px 50px rgba(21,48,65,.24); }
-        dialog::backdrop { background: rgba(27,42,53,.48); }
-        .dialogo { padding: 22px; }
-        .dialogo h2 { margin: 0 0 6px; }
-        fieldset { margin: 12px 0; padding: 10px 12px; border: 1px solid #dfe7ec; border-radius: 8px; }
-        fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
-        fieldset input[type="radio"] { width: auto; margin: 0; }
-        .personal-seleccionado { margin: 12px 0 16px; padding: 12px 14px; border-left: 5px solid #236d8e; border-radius: 8px; background: #edf7fb; }
-        .personal-seleccionado strong { display: block; margin-bottom: 3px; }
-        .ayuda-campo { display: block; margin-top: 6px; color: #587080; font-size: .88rem; font-weight: 400; }
-        .opciones-vinculo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-        .opciones-vinculo label { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: start; margin: 0; padding: 12px; border: 1px solid #b4c3cb; border-radius: 8px; background: #fff; cursor: pointer; }
-        .opciones-vinculo label:has(input:checked) { border: 2px solid #236d8e; background: #edf7fb; }
-        .opciones-vinculo strong { display: block; }
-        .tabla-personal { max-height: 220px; overflow: auto; border: 1px solid #dfe7ec; border-radius: 8px; }
-        .tabla-personal table { width: 100%; border-collapse: collapse; }
-        .tabla-personal th, .tabla-personal td { padding: 9px 10px; border-bottom: 1px solid #dfe7ec; text-align: left; }
-        .tabla-personal tr:last-child td { border-bottom: 0; }
-        .tabla-personal input { width: auto; margin: 0 7px 0 0; }
-        textarea { width: 100%; min-height: 92px; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; resize: vertical; }
-        .dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-        .secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         label { display: block; color: #405663; font-weight: 650; }
         input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
         input[type="search"] { border-style: dotted; }
@@ -209,9 +188,6 @@ if ($error !== '') {
             main { padding: 18px; }
             .filtros { grid-template-columns: 1fr; }
             .barra-tareas { align-items: stretch; flex-direction: column; }
-            .opciones-vinculo { grid-template-columns: 1fr; }
-            .dialogo-acciones { flex-direction: column-reverse; }
-            .dialogo-acciones button { width: 100%; }
             th, td { padding: 11px 10px; }
         }
     </style>
@@ -263,43 +239,7 @@ if ($error !== '') {
             </div>
         <?php endif; ?>
         <?php if ($crear): ?>
-            <dialog id="dialogoCrearTarea" aria-labelledby="tituloCrearTarea">
-                <form method="post" class="dialogo">
-                    <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
-                    <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                    <input type="hidden" name="accion" value="personal_tarea_crear">
-                    <input type="hidden" name="idPersonal" id="crearIdPersonal">
-                    <input type="hidden" name="tipoDestino" id="crearTipoDestino" value="reserva">
-                    <input type="hidden" name="idDestino" id="crearIdDestino">
-                    <h2 id="tituloCrearTarea">Crear tarea</h2>
-                    <p class="personal-seleccionado"><strong>Persona responsable</strong><span id="crearNombrePersonal"></span></p>
-                    <label>¿Cuándo debe hacerse?
-                        <input type="date" name="fecha" value="<?= $h(date('Y-m-d')) ?>" required>
-                        <span class="ayuda-campo">Se numera desde 1 entre las tareas de esta empresa para esa fecha.</span>
-                    </label>
-                    <fieldset>
-                        <legend>¿Dónde se realizará?</legend>
-                        <div class="opciones-vinculo">
-                            <label><input type="radio" name="tipoDestinoRadio" value="reserva" checked><span><strong>Reserva concreta</strong><span class="ayuda-campo">Una visita o reserva específica.</span></span></label>
-                            <label><input type="radio" name="tipoDestinoRadio" value="alojamiento"><span><strong>Habitación o unidad</strong><span class="ayuda-campo">Un alojamiento de la propiedad.</span></span></label>
-                            <label><input type="radio" name="tipoDestinoRadio" value="inmueble"><span><strong>Propiedad</strong><span class="ayuda-campo">El inmueble o edificio completo.</span></span></label>
-                        </div>
-                    </fieldset>
-                    <label>Selecciona una opción
-                        <select id="crearSeleccionDestino" required>
-                            <option value="">Primero elige Reserva, Alojamiento o Inmueble</option>
-                        </select>
-                    </label>
-                    <label>¿Qué debe hacer exactamente?
-                        <textarea name="descripcion" maxlength="500" required></textarea>
-                        <span class="ayuda-campo">Escribe una instrucción clara y breve.</span>
-                    </label>
-                    <div class="dialogo-acciones">
-                        <button type="button" class="secundario" id="cancelarCrearTarea">Cancelar</button>
-                        <button type="submit">Crear tarea</button>
-                    </div>
-                </form>
-            </dialog>
+            <?php gestaloMostrarCrearTareaPersonal($idEmpresa, $csrf, $reservas, $alojamientos, $inmuebles); ?>
         <?php endif; ?>
         <form method="get" class="filtros">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
@@ -368,76 +308,5 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
-<script>
-    const dialogoCrearTarea = document.getElementById('dialogoCrearTarea');
-    const cancelarCrearTarea = document.getElementById('cancelarCrearTarea');
-    const crearIdPersonal = document.getElementById('crearIdPersonal');
-    const crearNombrePersonal = document.getElementById('crearNombrePersonal');
-    const crearTipoDestino = document.getElementById('crearTipoDestino');
-    const crearIdDestino = document.getElementById('crearIdDestino');
-    const crearSeleccionDestino = document.getElementById('crearSeleccionDestino');
-    const opcionesDestino = {
-        reserva: <?= json_encode(array_map(static fn(array $e): array => [
-            'id' => (string) $e['idEstancia'],
-            'label' => 'Reserva ' . $e['idEstancia'] . ' — ' . trim(($e['nombreAlojamiento'] ?? '') . ' · ' . ($e['nombreInmueble'] ?? ''), ' ·'),
-        ], $reservas), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
-        alojamiento: <?= json_encode(array_map(static fn(array $a): array => [
-            'id' => (string) $a['idAlojamiento'],
-            'label' => 'Alojamiento: ' . ($a['nombreAlojamiento'] ?? '') . ' — ' . ($a['nombreInmueble'] ?? ''),
-        ], $alojamientos), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
-        inmueble: <?= json_encode(array_map(static fn(array $i): array => [
-            'id' => (string) $i['idInmueble'],
-            'label' => 'Inmueble: ' . ($i['nombreInmueble'] ?? ''),
-        ], $inmuebles), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
-    };
-
-    function cargarOpcionesDestino(tipo) {
-        if (!crearSeleccionDestino) return;
-        crearTipoDestino.value = tipo;
-        crearIdDestino.value = '';
-        crearSeleccionDestino.innerHTML = '<option value="">Selecciona una opción</option>';
-        (opcionesDestino[tipo] || []).forEach(opcion => {
-            const option = document.createElement('option');
-            option.value = opcion.id;
-            option.textContent = opcion.label;
-            crearSeleccionDestino.appendChild(option);
-        });
-    }
-
-    document.querySelectorAll('.abrir-tarea-personal').forEach(boton => {
-        boton.addEventListener('click', () => {
-            crearIdPersonal.value = boton.dataset.id || '';
-            crearNombrePersonal.textContent = boton.dataset.nombre || '';
-            cargarOpcionesDestino('reserva');
-            document.querySelectorAll('input[name="tipoDestinoRadio"]').forEach(radio => {
-                radio.checked = radio.value === 'reserva';
-            });
-            if (typeof dialogoCrearTarea.showModal === 'function') {
-                dialogoCrearTarea.showModal();
-            } else {
-                dialogoCrearTarea.setAttribute('open', 'open');
-            }
-        });
-        boton.addEventListener('keydown', evento => {
-            if (evento.key === 'Enter' || evento.key === ' ') {
-                evento.preventDefault();
-                boton.click();
-            }
-        });
-    });
-    if (cancelarCrearTarea && dialogoCrearTarea) {
-        cancelarCrearTarea.addEventListener('click', () => dialogoCrearTarea.close());
-    }
-    document.querySelectorAll('input[name="tipoDestinoRadio"]').forEach(radio => {
-        radio.addEventListener('change', () => {
-            if (radio.checked) cargarOpcionesDestino(radio.value);
-        });
-    });
-    if (crearSeleccionDestino) {
-        crearSeleccionDestino.addEventListener('change', () => {
-            crearIdDestino.value = crearSeleccionDestino.value;
-        });
-    }
-</script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../Nucleo/util/consultas.php';
+require_once __DIR__ . '/../../Configuracion/util/tarea_personal.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -13,6 +14,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+if (!is_string($_SESSION['csrf'] ?? null)) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+$csrf = $_SESSION['csrf'];
 $buscar = $_GET['buscar'] ?? '';
 $estado = $_GET['estado'] ?? '';
 $error = '';
@@ -29,6 +34,9 @@ if (($_GET['embed'] ?? null) === '1') {
     $parametros['embed'] = '1';
 }
 $situacion = [];
+$reservas = [];
+$alojamientos = [];
+$inmuebles = [];
 $conteos = ['ausente' => 0, 'en_turno' => 0, 'ocupado' => 0, 'sin_asignar' => 0, 'inhabilitado' => 0];
 if ($error === '') {
     try {
@@ -37,6 +45,11 @@ if ($error === '') {
         $todo = gestaloListarSituacionPersonal($pdo, $idEmpresa);
         foreach ($todo as $persona) {
             $conteos[$persona['situacion']]++;
+        }
+        if ($situacion) {
+            $reservas = gestaloListarReservas($pdo, $idEmpresa);
+            $alojamientos = gestaloListarAlojamientos($pdo, $idEmpresa);
+            $inmuebles = gestaloListarInmueblesNoEliminados($pdo, $idEmpresa, true);
         }
     } catch (InvalidArgumentException $e) {
         http_response_code(400);
@@ -85,6 +98,8 @@ $estadoLabels = [
         th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; overflow-wrap: anywhere; }
         th { background: #f1f5f7; color: #405663; }
         tbody tr:hover { background: #f7fafb; }
+        tbody tr.acceso-personal { cursor: pointer; }
+        tbody tr.acceso-personal:focus-visible { outline: 3px solid #77b8d5; outline-offset: -3px; }
         tbody tr:last-child td { border-bottom: 0; }
         .estado { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; font-size: .88rem; font-weight: 700; }
         .estado-ausente { background: #fde2df; color: #9a2d25; }
@@ -129,13 +144,17 @@ $estadoLabels = [
             <button type="submit">Aplicar filtros</button>
         </form>
         <?php if ($situacion): ?>
+            <p>Selecciona una persona para crear y asignarle una tarea.</p>
             <div class="tabla-contenedor">
                 <table>
                     <thead><tr><th>Personal</th><th>Documento</th><th>Situación</th><th>Tareas activas</th></tr></thead>
                     <tbody>
                     <?php foreach ($situacion as $persona): ?>
                         <?php $situacionPersona = (string) $persona['situacion']; ?>
-                        <tr>
+                        <tr class="acceso-personal abrir-tarea-personal" tabindex="0" role="button"
+                            data-id="<?= $h($persona['idPersonal']) ?>"
+                            data-nombre="<?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>"
+                            aria-label="Crear tarea para <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
                             <td><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
                             <td><?= $h($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento']) ?></td>
                             <td><span class="estado estado-<?= $h(str_replace('_', '-', $situacionPersona)) ?>"><?= $h($estadoLabels[$situacionPersona]) ?></span></td>
@@ -145,6 +164,15 @@ $estadoLabels = [
                     </tbody>
                 </table>
             </div>
+            <?php gestaloMostrarCrearTareaPersonal(
+                $idEmpresa,
+                $csrf,
+                $reservas,
+                $alojamientos,
+                $inmuebles,
+                '../Tareas/tareas.php?' . http_build_query(['empresa' => $idEmpresa, 'crear' => '1']
+                    + (isset($parametros['embed']) ? ['embed' => '1'] : []))
+            ); ?>
         <?php else: ?>
             <p class="vacio">No hay personal que coincida con los filtros seleccionados.</p>
         <?php endif; ?>
