@@ -274,7 +274,7 @@ $totalSolicitado = $compra === null ? 0
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Compras y recepción | GESTALO</title>
+    <title>Compras | GESTALO</title>
     <link rel="icon" type="image/png" href="../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -319,7 +319,7 @@ $totalSolicitado = $compra === null ? 0
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <p>GESTALO › Inventario</p>
-    <h1>Compras y recepción</h1>
+    <h1>Compras</h1>
     <p class="empresa">Gestionando compras para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <p class="nota">Prepara y revisa tus compras antes de ordenarlas. Después puedes registrar aquí las recepciones parciales. Ordenar una compra habilita su recepción; las existencias solo se crean al recibir unidades.</p>
     <?php if ($mensaje !== ''): ?><p role="status"><?= $h($mensaje) ?></p><?php endif; ?>

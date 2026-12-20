@@ -537,7 +537,7 @@ solicitudes pendientes o parciales. Las decisiones y movimientos se confirman
 con revalidacion bajo bloqueo; aprobar por si solo no modifica unidades.
 El estado parcial indica que ya hay decisiones, aunque queden detalles sin
 resolver.
-Inventario > Compras y recepcion permite a Administrador y Anfitrion preparar
+Inventario > Compras permite a Administrador y Anfitrion preparar
 compras editables, ordenarlas y recibir sus lineas de forma parcial. Una compra
 en preparacion no modifica existencias y solo se puede editar antes de ordenarla.
 Ordenar lo habilita para recepcion y protege sus datos; cada recepcion crea una
@@ -570,14 +570,15 @@ Inventario > Operaciones permite a Administrador y Anfitrion registrar
 traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
 una conserva su propio movimiento y el cambio completo se guarda en una
-transaccion. La recepcion de compras se realiza desde Compras y recepcion. El
-consumo solo aplica a articulos consumibles; el mantenimiento solo a articulos
-duraderos. Las marcas de tiempo de movimiento y confirmacion se registran en UTC.
-El formulario explica cada operacion: traslado cambia la ubicacion de una unidad,
+transaccion. La recepcion de compras se realiza desde Compras.
+Las marcas de tiempo de movimiento y confirmacion se registran en UTC. El
+formulario explica cada operacion: traslado cambia la ubicacion de una unidad,
 mientras que asignacion destina una unidad desde un almacen a un inmueble. Los
-botones indican si van a cargar unidades o buscar compras pendientes. Si no hay
-compras ordenadas, se informa que este acceso recibe compras existentes pero no
-las crea ni las ordena.
+tipos de operacion se cargan despues de elegir un articulo: traslado, asignacion,
+baja y perdida estan disponibles para ambos tipos; consumo solo para consumibles,
+y mantenimiento solo para duraderos. La ubicacion y el estado de cada unidad
+determinan cuales se pueden seleccionar. Si no hay compras ordenadas, se informa
+que este acceso recibe compras existentes pero no las crea ni las ordena.
 Las acciones usan vistas, confirmacion de cambios segun la preferencia de la
 empresa, token CSRF y revalidacion bajo bloqueo. No se usa el modelo anterior
 productos/kardex_movimientos.
@@ -596,7 +597,7 @@ habilitar/inhabilitar sin eliminar ni alterar compras, unidades o movimientos
 que ya los referencian.
 Configuracion > Mi Inventario > Proveedores mantiene los contactos de
 abastecimiento de la empresa, sin eliminar los que ya esten referenciados por
-compras. Las operaciones se realizan en Inventario > Compras y recepcion, no
+compras. Las operaciones se realizan en Inventario > Compras, no
 desde este catalogo.
 
 Instalacion

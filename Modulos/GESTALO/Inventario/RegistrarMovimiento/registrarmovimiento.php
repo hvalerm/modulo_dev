@@ -54,13 +54,13 @@ $ayudaTiposMovimiento = [
     'baja' => 'Retira definitivamente del inventario las unidades seleccionadas.',
     'perdida' => 'Registra unidades que ya no se encuentran disponibles.',
 ];
-$tipoMovimiento = $metodo === 'POST'
-    ? ($_POST['tipoMovimiento'] ?? 'traslado')
-    : ($_GET['tipoMovimiento'] ?? 'traslado');
-if (!is_string($tipoMovimiento) || !array_key_exists($tipoMovimiento, $tiposMovimiento)) {
+$tipoMovimientoEntrada = $metodo === 'POST'
+    ? ($_POST['tipoMovimiento'] ?? '')
+    : ($_GET['tipoMovimiento'] ?? '');
+$tipoMovimiento = is_string($tipoMovimientoEntrada) ? $tipoMovimientoEntrada : '';
+if (!is_string($tipoMovimientoEntrada)) {
     http_response_code(400);
-    $error = 'Selecciona un tipo de movimiento válido.';
-    $tipoMovimiento = 'traslado';
+    $error = 'Selecciona un tipo de operación válido.';
 }
 $idArticuloEntrada = $metodo === 'POST'
     ? ($_POST['idArticulo'] ?? '')
@@ -75,22 +75,49 @@ if ($metodo === 'GET' && $idArticuloEntrada !== '' && $idArticuloSeleccionado ==
 }
 $unidades = [];
 $articulos = [];
+$articuloSeleccionado = null;
+$tiposMovimientoDisponibles = [];
+$tiposMovimientoAplicables = [];
+$avisoOperacion = '';
 $destinos = ['almacenes' => [], 'inmuebles' => []];
 
 try {
     $pdo = getGestaloPDO();
     $articulos = gestaloListarArticulosConUnidades($pdo, $idEmpresa);
-    if ($metodo === 'GET' && $idArticuloSeleccionado !== null
-        && !in_array($idArticuloSeleccionado, array_map(
-            static fn(array $articulo): int => (int) $articulo['idArticulo'],
-            $articulos
-        ), true)) {
-        http_response_code(400);
-        $error = 'El artículo seleccionado no pertenece a esta empresa o no tiene unidades registradas.';
-        $idArticuloSeleccionado = null;
+    if ($idArticuloSeleccionado !== null) {
+        foreach ($articulos as $articulo) {
+            if ((int) $articulo['idArticulo'] === $idArticuloSeleccionado) {
+                $articuloSeleccionado = $articulo;
+                break;
+            }
+        }
+        if ($articuloSeleccionado === null) {
+            http_response_code(400);
+            $error = 'El artículo seleccionado no pertenece a esta empresa o no tiene unidades registradas.';
+            $idArticuloSeleccionado = null;
+        } else {
+            $tiposMovimientoDisponibles = gestaloTiposOperacionDisponiblesPorTipoArticulo(
+                (string) $articuloSeleccionado['tipoArticulo']
+            );
+            $tiposMovimientoAplicables = array_intersect_key(
+                $tiposMovimiento,
+                array_fill_keys($tiposMovimientoDisponibles, true)
+            );
+        }
+    }
+    if ($error === '' && $tipoMovimiento !== '' && !array_key_exists($tipoMovimiento, $tiposMovimientoAplicables)) {
+        if ($metodo === 'GET' && $articuloSeleccionado !== null) {
+            $avisoOperacion = 'La operación anterior no corresponde a este tipo de artículo. Selecciona una de las opciones disponibles.';
+        } else {
+            http_response_code(400);
+            $error = $articuloSeleccionado === null
+                ? 'Selecciona un artículo antes de elegir una operación.'
+                : 'Esta operación no está disponible para el tipo de artículo seleccionado.';
+        }
+        $tipoMovimiento = '';
     }
     $destinos = gestaloListarDestinosMovimiento($pdo, $idEmpresa);
-    if ($idArticuloSeleccionado !== null) {
+    if ($idArticuloSeleccionado !== null && $tipoMovimiento !== '' && $error === '') {
         $unidades = gestaloListarUnidadesParaMovimiento(
             $pdo,
             $idEmpresa,
@@ -193,7 +220,7 @@ if (($_GET['embed'] ?? null) === '1') {
     <p>GESTALO › Inventario</p>
     <h1>Operaciones</h1>
     <p class="empresa">Gestionando unidades de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras y recepción</a>.</p>
+    <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras</a>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
     <p><a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Consultar situación del inventario</a></p>
@@ -201,13 +228,6 @@ if (($_GET['embed'] ?? null) === '1') {
     <form method="get" class="selector">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
-        <label for="tipoMovimiento">Tipo de operación
-            <select id="tipoMovimiento" name="tipoMovimiento">
-                <?php foreach ($tiposMovimiento as $valor => $etiqueta): ?>
-                    <option value="<?= $h($valor) ?>"<?= $tipoMovimiento === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label>
         <label for="idArticulo">Artículo
             <select id="idArticulo" name="idArticulo">
                 <option value="">Selecciona un artículo</option>
@@ -220,14 +240,37 @@ if (($_GET['embed'] ?? null) === '1') {
                 <?php endforeach; ?>
             </select>
         </label>
-        <button type="submit">Cargar unidades disponibles</button>
+        <label for="tipoMovimiento">Tipo de operación
+            <select id="tipoMovimiento" name="tipoMovimiento"
+                <?= $idArticuloSeleccionado === null ? ' disabled' : ' required' ?>>
+                <option value=""><?= $idArticuloSeleccionado === null
+                    ? 'Primero selecciona un artículo'
+                    : 'Selecciona una operación' ?></option>
+                <?php foreach ($tiposMovimientoAplicables as $valor => $etiqueta): ?>
+                    <option value="<?= $h($valor) ?>"<?= $tipoMovimiento === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button type="submit"><?= $idArticuloSeleccionado === null
+            ? 'Cargar operaciones disponibles'
+            : 'Cargar unidades disponibles' ?></button>
     </form>
-    <p class="nota"><?= $h($ayudaTiposMovimiento[$tipoMovimiento]) ?></p>
+    <?php if ($tipoMovimiento !== ''): ?>
+        <p class="nota"><?= $h($ayudaTiposMovimiento[$tipoMovimiento]) ?></p>
+    <?php elseif ($avisoOperacion !== ''): ?>
+        <p class="nota" role="status"><?= $h($avisoOperacion) ?></p>
+    <?php elseif ($articuloSeleccionado !== null): ?>
+        <p class="nota">Operaciones disponibles para artículos <?= $h(strtolower(gestaloEtiquetaTipoArticulo((string) $articuloSeleccionado['tipoArticulo']))) ?>. Elige una para consultar las unidades compatibles.</p>
+    <?php else: ?>
+        <p class="nota">Selecciona un artículo y carga sus operaciones disponibles.</p>
+    <?php endif; ?>
 
     <?php if (!$articulos): ?>
-        <p class="vacio">No hay artículos con unidades registradas para esta operación. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>. Para obtener unidades, primero debe existir una compra ordenada y registrarse su recepción.</p>
+        <p class="vacio">No hay artículos con unidades registradas para realizar operaciones. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>. Para obtener unidades, primero debe existir una compra ordenada y registrarse su recepción.</p>
     <?php elseif ($idArticuloSeleccionado === null): ?>
-        <p class="vacio">Elige una operación y un artículo. La lista mostrará solo las unidades que cumplen las condiciones de esa operación.</p>
+        <p class="vacio">Elige un artículo para cargar las operaciones que corresponden a su tipo.</p>
+    <?php elseif ($tipoMovimiento === ''): ?>
+        <p class="vacio">Elige una operación para consultar las unidades compatibles con su estado y ubicación.</p>
     <?php elseif (!$unidades): ?>
         <p class="vacio">No hay unidades de este artículo disponibles para esta operación. Puede deberse a su ubicación, estado o tipo. <a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Revisar la situación del inventario</a>.</p>
     <?php else: ?>

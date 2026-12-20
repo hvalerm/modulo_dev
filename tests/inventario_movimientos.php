@@ -33,6 +33,21 @@ comprobarMovimiento($formulario === [
     'destino' => 'almacen:3',
 ], 'No normaliza una operación válida con varias unidades.');
 
+$operacionesConsumible = gestaloTiposOperacionDisponiblesPorTipoArticulo('consumible');
+$operacionesDuradero = gestaloTiposOperacionDisponiblesPorTipoArticulo('duradero');
+comprobarMovimiento(
+    $operacionesConsumible === ['traslado', 'asignacion_inmueble', 'baja', 'perdida', 'consumo']
+        && $operacionesDuradero === [
+            'traslado', 'asignacion_inmueble', 'baja', 'perdida',
+            'inicio_mantenimiento', 'fin_mantenimiento',
+        ],
+    'No filtra las operaciones por tipo de artículo o no conserva las operaciones comunes.'
+);
+esperarMovimientoInvalido(
+    static fn() => gestaloTiposOperacionDisponiblesPorTipoArticulo('otro'),
+    'Acepta un tipo de artículo desconocido para cargar operaciones.'
+);
+
 $recepcion = gestaloValidarFormularioMovimiento([
     'tipoMovimiento' => 'recepcion',
     'idDetalleCompra' => '20',

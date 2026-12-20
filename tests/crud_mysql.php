@@ -315,7 +315,7 @@ $resultadoRecepcion = gestaloProcesarCompra(
 );
 verificarCrudMysql($resultadoRecepcion['operacion'] === 'recibir'
     && empty($resultadoRecepcion['compraCompleta']),
-    'No admite una recepción parcial desde Compras y recepción.');
+    'No admite una recepción parcial desde Compras.');
 try {
     gestaloPrepararDatosCompra($pdo, 1, 'Empresa de prueba', [
         'operacion' => 'cancelar',

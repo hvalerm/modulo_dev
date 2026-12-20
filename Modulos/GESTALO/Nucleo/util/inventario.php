@@ -1196,6 +1196,16 @@ function gestaloEtiquetaTipoMovimientoInventario(string $tipo): string
     };
 }
 
+function gestaloTiposOperacionDisponiblesPorTipoArticulo(string $tipoArticulo): array
+{
+    $comunes = ['traslado', 'asignacion_inmueble', 'baja', 'perdida'];
+    return match ($tipoArticulo) {
+        'consumible' => [...$comunes, 'consumo'],
+        'duradero' => [...$comunes, 'inicio_mantenimiento', 'fin_mantenimiento'],
+        default => throw new InvalidArgumentException('El tipo de artículo no es válido.'),
+    };
+}
+
 function gestaloUnidadAdmiteMovimiento(array $unidad, string $tipo): bool
 {
     $estado = (string) ($unidad['estado'] ?? '');

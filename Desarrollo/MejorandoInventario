@@ -63,3 +63,28 @@ Accion completada - Nombre de acceso - 2026-12-20
 - Validacion: php -l paso en menuLateral.php, registrarmovimiento.php y
   comprasrecepcion.php; tests/inventario_movimientos.php,
   tests/inventario_compras.php y git diff --check pasaron.
+
+Accion completada - Operaciones por tipo de articulo - 2026-12-20
+-----------------------------------------------------------------
+- El usuario indico cargar las operaciones compatibles segun si el articulo es
+  consumible o duradero.
+- Se definio conservar traslado, asignacion, baja y perdida para ambos tipos;
+  consumo solo para consumibles; inicio/fin de mantenimiento solo para
+  duraderos. La unidad tambien debe cumplir las reglas existentes de estado y
+  ubicacion.
+- El selector ahora pide el articulo antes de mostrar los tipos compatibles;
+  al cambiarlo, descarta una operacion previa que ya no aplique. La validacion
+  del servidor mantiene las reglas por unidad, ubicacion y estado.
+- README actualizado. No se modifico el esquema ni se requiere migracion.
+- Validacion: php -l paso en inventario.php y registrarmovimiento.php;
+  tests/inventario_movimientos.php y git diff --check pasaron.
+
+Accion completada - Nombre de acceso Compras - 2026-12-20
+---------------------------------------------------------
+- El usuario indico que el acceso se llame solo "Compras".
+- Se actualizo el menu, titulo, enlaces, README de GESTALO y Configuracion, y
+  texto de prueba. Se conserva ComprasRecepcion como ruta interna y la recepcion
+  como parte de su funcionalidad.
+- Validacion: php -l paso en menuLateral.php, comprasrecepcion.php,
+  registrarmovimiento.php y crud_mysql.php; tests/inventario_compras.php y
+  git diff --check pasaron. No se ejecuto la prueba de integracion MySQL.

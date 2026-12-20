@@ -759,4 +759,4 @@ vw_gestalo_proveedores, filtran por empresa y bloquean la empresa en las
 escrituras. La instalacion requiere reflejar la vista en interfaces.sql y en
 el SQL oficial, con permisos SELECT, INSERT y UPDATE para la cuenta de
 aplicacion. Este acceso solo administra el catalogo; las compras se registran
-en Inventario > Compras y recepcion.
+en Inventario > Compras.

@@ -122,7 +122,7 @@ return static function (array $modulo, string $nombreWeb): array {
             ], null, 'personal-limpieza', $iconoPersonal],
             ['Inventario', [
                 ['Operaciones', null, '../Modulos/GESTALO/Inventario/RegistrarMovimiento/registrarmovimiento.php', 'movimiento', $iconoInventario],
-                ['Compras y recepción', null, '../Modulos/GESTALO/Inventario/ComprasRecepcion/comprasrecepcion.php', 'compras', $iconoInventario],
+                ['Compras', null, '../Modulos/GESTALO/Inventario/ComprasRecepcion/comprasrecepcion.php', 'compras', $iconoInventario],
                 ['Solicitudes', null, '../Modulos/GESTALO/Inventario/Solicitudes/solicitudes.php', 'solicitudes', $iconoLista],
                 ['Situación', null, '../Modulos/GESTALO/Inventario/Situacion/situacion.php', 'actual', $iconoLista],
                 ['Historial', null, '../Modulos/GESTALO/Inventario/Historial/historial.php', 'historial', $iconoLista],
