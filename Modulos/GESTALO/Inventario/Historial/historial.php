@@ -32,7 +32,9 @@ try {
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudo consultar el historial del inventario: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudo cargar el historial del inventario. Inténtalo más tarde.';
+    $error = $e instanceof PDOException
+        ? gestaloMensajeErrorInterfazHistorial($e)
+        : 'No se pudo cargar el historial del inventario. Inténtalo más tarde.';
 }
 $tiposMovimiento = [
     '' => 'Todos los movimientos',

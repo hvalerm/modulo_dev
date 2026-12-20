@@ -1,0 +1,52 @@
+Sesion: 2026-12-20
+Submenu u objetivo: Mejorando Personal - parte de Tareas.
+
+Analisis realizado:
+- Se revisaron los contratos de GESTALO y Configuracion, el menu lateral,
+  tareas.php, las funciones de consulta/escritura y las pruebas de Personal.
+- Tareas es un acceso directo dentro de Mi personal. Permite buscar por
+  descripcion o personal, filtrar estado y rango de fechas, reasignar tareas
+  pendientes/en proceso y anularlas logicamente. Las completadas y anuladas
+  quedan sin acciones operativas.
+- El listado obtiene datos mediante vw_gestalo_personal_tarea y
+  vw_gestalo_personal. Las escrituras pasan por procedimientos PHP que usan
+  esas vistas y ejecutan transacciones con bloqueo/revalidacion.
+- La pagina usa confirmacion antes de asignar o anular y aplica CSRF,
+  validacion de filtros, registro de mensajes en sesion y respuestas 400/403/409/503.
+- Las pruebas cubren filtros, asignacion, anulación, confirmacion, aislamiento
+  y cambios concurrentes basicos. La prueba SQLite/PHP pasa.
+
+Mejoras recomendadas antes del siguiente cambio:
+1. Presentar resumenes superiores de Pendientes, En proceso, Completadas y
+   Anuladas, como ya ocurre en otros accesos mejorados de Personal.
+2. Convertir el listado en una experiencia por tarjetas o filas con acciones
+   visibles, evitando que el combo y los botones ocupen demasiado ancho.
+3. Mostrar fecha y hora en formato didactico y separar descripcion, asignacion
+   y estado con etiquetas claras.
+4. Evitar permitir que el boton Anular reutilice por sintaxis un valor de
+   accion ambiguo; definir cada accion con un boton y nombre claros.
+5. Agregar el documento y el estado de habilitacion del personal asignado
+   fuera del mismo texto del combo, para distinguir personas con nombres iguales.
+6. Dar un estado vacio orientado a la accion y conservar los filtros aplicados
+   al confirmar o cancelar.
+7. Separar visualmente tareas activas e historial o anadirse una pestaña
+   Historial, si el usuario decide que este listado no debe concentrar ambas.
+
+Validaciones:
+- php -l correcto en tareas.php, eliminaciones.php y confirmaciones.php.
+- php tests/personal.php correcto.
+- La prueba MySQL no se ejecuto por falta de GESTALO_TEST_DB_*.
+
+Cambios realizados: ninguno en codigo ni en base de datos.
+Estado actual: analisis de Tareas completado; pendiente la siguiente indicacion
+concreta del usuario para aplicar una mejora especifica.
+
+Actualizacion - 2026-12-20
+--------------------------
+- El submenu operativo ubicado debajo de Estancias paso a llamarse Personal
+  en MenuPrincipal/menuLateral.php. Antes se mostraba como "Mi personal".
+- No se cambiaron los accesos Situacion actual, Tareas, Vacaciones, Turnos,
+  Historial, ni las rutas que contienen.
+- Validacion: php -l de menuLateral.php correcto. Confirmado que el menu
+  principal usa "Personal" y que no conserva la etiqueta anterior.
+- Pendiente comprobar la visualizacion final en el anfitrion.

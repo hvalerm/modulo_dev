@@ -170,5 +170,26 @@ comprobarHistorialInventario(
     'No calcula correctamente el conteo o la paginación del historial.'
 );
 
+$errorMysql = new PDOException('Unknown column');
+$errorMysql->errorInfo = ['42S22', 1054, 'Unknown column'];
+comprobarHistorialInventario(
+    str_contains(gestaloMensajeErrorInterfazHistorial($errorMysql), 'interfaces requeridas'),
+    'No informa cuando falta una columna requerida por el historial.'
+);
+
+$errorVista = new PDOException('View invalid');
+$errorVista->errorInfo = ['HY000', 1356, 'View invalid'];
+comprobarHistorialInventario(
+    str_contains(gestaloMensajeErrorInterfazHistorial($errorVista), 'vista requerida'),
+    'No identifica una vista del historial inválida.'
+);
+
+$errorPermiso = new PDOException('Access denied');
+$errorPermiso->errorInfo = ['42000', 1142, 'Access denied'];
+comprobarHistorialInventario(
+    str_contains(gestaloMensajeErrorInterfazHistorial($errorPermiso), 'permisos'),
+    'No identifica permisos insuficientes en el historial.'
+);
+
 echo "Validación de filtros del historial de inventario: correcta.\n";
 echo "Consulta y paginación del historial de inventario: correctas.\n";

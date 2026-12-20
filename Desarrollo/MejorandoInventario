@@ -1,0 +1,42 @@
+Resumen de sesion - Mejorando Inventario - 2026-12-20
+=====================================================
+
+- Submenu objetivo: aun por indicar; el usuario desarrollara Inventario paso a paso.
+- Archivo elegido: Desarrollo/MejorandoInventario.
+- Contrato modificado: ninguno.
+- Lecturas iniciales: AGENTS.md, Desarrollo/README.txt,
+  Modulos/GESTALO/README.txt y Desarrollo/Inventario.txt.
+- Estado: contexto preparado. Sin cambios de codigo ni acciones sobre bases de datos.
+- Siguiente paso: esperar la primera indicacion funcional del usuario.
+
+Accion completada - Solicitudes - 2026-12-20
+---------------------------------------------
+- Objetivo: mejorar el diagnostico del error visible dentro de Inventario >
+  Solicitudes.
+- Cambios: se agrego gestaloMensajeErrorInterfazSolicitudes() en
+  Nucleo/util/solicitudes.php y la pagina distingue columnas faltantes, vistas
+  invalidas, tablas/vistas ausentes y permisos insuficientes sin mostrar el
+  detalle interno al usuario. Se agregaron pruebas y se actualizo el README.
+- Estado de la base: no se consulto ni modifico ninguna base de datos.
+- Validacion: php -l paso en inventario.php y historial.php; 
+  tests/inventario_historial.php paso y git diff --check paso.
+- Validacion: php -l paso en solicitudes.php y solicitudes.php del acceso;
+  tests/inventario_solicitudes.php paso y git diff --check paso.
+
+Accion completada - Historial - 2026-12-20
+------------------------------------------
+- Objetivo: mejorar el diagnostico del error visible dentro de Inventario >
+  Historial.
+- Cambios: se agrego gestaloMensajeErrorInterfazHistorial() en
+  Nucleo/util/inventario.php y la pagina distingue columnas faltantes, vistas
+  invalidas, tablas/vistas ausentes y permisos insuficientes sin mostrar el
+  detalle interno al usuario. Se agregaron pruebas y se actualizo el README.
+- Estado de la base: no se consulto ni modifico ninguna base de datos.
+
+Consulta sobre migracion - 2026-12-20
+-------------------------------------
+- Comparada actualizar_solicitudes_personal.sql con el SQL de referencia
+  gestalo_prod.sql: incluye las columnas, restricciones, clave foranea y tres
+  vistas previstas por la migracion.
+- No se verifico la base instalada ni se ejecuto SQL. Una instalacion anterior
+  podria requerir la migracion; comprobar su estado antes de cualquier cambio.

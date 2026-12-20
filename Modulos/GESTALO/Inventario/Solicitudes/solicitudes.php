@@ -94,7 +94,9 @@ try {
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudieron gestionar las solicitudes: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudieron cargar o procesar las solicitudes. Inténtalo más tarde.';
+    $error = $e instanceof PDOException
+        ? gestaloMensajeErrorInterfazSolicitudes($e)
+        : 'No se pudieron cargar o procesar las solicitudes. Inténtalo más tarde.';
 }
 if ($error !== '') {
     $confirmacion['pendiente'] = null;

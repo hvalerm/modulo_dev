@@ -91,6 +91,27 @@ esperarSolicitudInventarioInvalida(
     'Acepta una solicitud de baja sin descripción.'
 );
 
+$errorMysql = new PDOException('Unknown column');
+$errorMysql->errorInfo = ['42S22', 1054, 'Unknown column'];
+comprobarSolicitudInventario(
+    str_contains(gestaloMensajeErrorInterfazSolicitudes($errorMysql), 'interfaces requeridas'),
+    'No informa cuando falta una columna requerida por la interfaz de solicitudes.'
+);
+
+$errorVista = new PDOException('View invalid');
+$errorVista->errorInfo = ['HY000', 1356, 'View invalid'];
+comprobarSolicitudInventario(
+    str_contains(gestaloMensajeErrorInterfazSolicitudes($errorVista), 'vista requerida'),
+    'No identifica una vista de solicitudes inválida.'
+);
+
+$errorPermiso = new PDOException('Access denied');
+$errorPermiso->errorInfo = ['42000', 1142, 'Access denied'];
+comprobarSolicitudInventario(
+    str_contains(gestaloMensajeErrorInterfazSolicitudes($errorPermiso), 'permisos'),
+    'No identifica permisos insuficientes en solicitudes.'
+);
+
 $hash = gestaloValidarClaveNueva('Clave temporal 2026!', 'Clave temporal 2026!');
 comprobarSolicitudInventario(
     password_verify('Clave temporal 2026!', $hash),

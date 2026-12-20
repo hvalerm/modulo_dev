@@ -480,11 +480,17 @@ cuenta confirmadora y referencias a compra o solicitud cuando existen. Los
 nombres de ubicaciones proceden del catalogo actual; los identificadores quedan
 registrados en cada movimiento. Si la fecha de confirmacion UTC difiere de la
 fecha del movimiento, tambien muestra la confirmacion. No muestra aprobaciones
+Si una consulta falla por una interfaz SQL, columna, vista o permiso ausente,
+la pagina muestra una indicacion segura y conserva el detalle tecnico en el
+registro de errores del servidor. No muestra aprobaciones
 sin ejecucion ni borradores de compra, y consultar no modifica datos. En los
 movimientos solicitados muestra quien pidio la accion y quien la ejecuto; en
 los movimientos directos identifica a quien los registro.
 Inventario > Solicitudes permite a Administrador y Anfitrion revisar las
 propuestas que presenta el personal autenticado desde Personal > Solicitudes.
+Si una consulta falla por una interfaz SQL, columna, vista o permiso ausente,
+la pagina muestra una indicacion segura y conserva el detalle tecnico en el
+registro de errores del servidor.
 Cada detalle se puede aceptar o rechazar por separado; en solicitudes de
 movimiento se puede aceptar todo lo pendiente y decidir si los movimientos
 aprobados se registran ahora o despues. La respuesta escrita es opcional; el

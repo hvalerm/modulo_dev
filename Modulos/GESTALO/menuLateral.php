@@ -106,7 +106,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Reservas y estancias en curso', $reservasMenu, null, 'ocupados', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM7 11v2h10v-2z', $mensajeOcupados, 'gestalo-ocupados'],
                 '-',
             ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
-            ['Mi personal', [
+            ['Personal', [
                 ['Situación actual', null, '../Modulos/GESTALO/Personal/Situacion/situacion.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'situacion', $iconoEstado],
                 ['Tareas', null, '../Modulos/GESTALO/Personal/Tareas/tareas.php'

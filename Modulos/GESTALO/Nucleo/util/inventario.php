@@ -909,6 +909,24 @@ function gestaloListarSituacionInventario(
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+function gestaloMensajeErrorInterfazHistorial(PDOException $error): string
+{
+    $codigoMysql = isset($error->errorInfo[1]) ? (int) $error->errorInfo[1] : 0;
+    if ($codigoMysql === 1054) {
+        return 'No se pudo completar la consulta del historial. Revisa el registro de errores y confirma que las interfaces requeridas están desplegadas.';
+    }
+    if ($codigoMysql === 1356) {
+        return 'Una vista requerida para el historial no es válida o su DEFINER no tiene los permisos necesarios.';
+    }
+    if ($codigoMysql === 1146) {
+        return 'Falta una tabla o vista requerida para el historial.';
+    }
+    if (in_array($codigoMysql, [1142, 1143], true)) {
+        return 'La cuenta de GESTALO no tiene los permisos necesarios para cargar el historial.';
+    }
+    return 'No se pudo cargar el historial del inventario. Inténtalo más tarde.';
+}
+
 function gestaloValidarFiltrosHistorialInventario(int $idEmpresa, array $entrada): array
 {
     $buscar = $entrada['buscar'] ?? '';

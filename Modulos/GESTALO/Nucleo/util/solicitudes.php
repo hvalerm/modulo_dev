@@ -2,6 +2,24 @@
 require_once __DIR__ . '/inventario.php';
 require_once __DIR__ . '/personal_acceso.php';
 
+function gestaloMensajeErrorInterfazSolicitudes(PDOException $error): string
+{
+    $codigoMysql = isset($error->errorInfo[1]) ? (int) $error->errorInfo[1] : 0;
+    if ($codigoMysql === 1054) {
+        return 'No se pudo completar la consulta de solicitudes. Revisa el registro de errores y confirma que las interfaces requeridas están desplegadas.';
+    }
+    if ($codigoMysql === 1356) {
+        return 'Una vista requerida para solicitudes no es válida o su DEFINER no tiene los permisos necesarios.';
+    }
+    if ($codigoMysql === 1146) {
+        return 'Falta una tabla o vista requerida para solicitudes.';
+    }
+    if (in_array($codigoMysql, [1142, 1143], true)) {
+        return 'La cuenta de GESTALO no tiene los permisos necesarios para cargar o procesar solicitudes.';
+    }
+    return 'No se pudieron cargar o procesar las solicitudes. Inténtalo más tarde.';
+}
+
 function gestaloValidarPropuestaSolicitudInventario(array $entrada): array
 {
     $tipo = $entrada['tipoAccion'] ?? null;
