@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../../Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../../../Nucleo/util/personal_acceso.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
@@ -32,6 +33,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 $csrf = $_SESSION['csrf'];
 $error = '';
 $configuracionDisponible = true;
+$vigenciaEnlacePersonal = 48;
 $mensaje = $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa]);
 $parametros = ['empresa' => $idEmpresa];
@@ -42,8 +44,9 @@ if (($_GET['embed'] ?? null) === '1') {
 try {
     $pdo = getGestaloPDO();
     $confirmarAcciones = gestaloConfirmacionesHabilitadas($pdo, $idEmpresa);
+    $vigenciaEnlacePersonal = gestaloVigenciaEnlacePersonal($idEmpresa);
     if ($metodo === 'POST') {
-        if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'confirmarAcciones'])) {
+        if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'confirmarAcciones', 'vigenciaEnlacePersonal'])) {
             http_response_code(400);
             throw new InvalidArgumentException('La solicitud contiene datos no válidos.');
         }
@@ -56,7 +59,13 @@ try {
             http_response_code(400);
             throw new InvalidArgumentException('Selecciona si deseas mostrar las confirmaciones.');
         }
+        $horas = filter_var($_POST['vigenciaEnlacePersonal'] ?? null, FILTER_VALIDATE_INT);
+        if ($horas === false || !in_array((int) $horas, [24, 48, 72, 168], true)) {
+            http_response_code(400);
+            throw new InvalidArgumentException('Selecciona una vigencia válida para los enlaces temporales.');
+        }
         gestaloGuardarPreferenciaConfirmaciones($pdo, $idEmpresa, $valor === '1');
+        gestaloGuardarVigenciaEnlacePersonal($idEmpresa, (int) $horas);
         $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] = 'La preferencia de confirmaciones se guardó.';
         header('Location: confirmaciones.php?' . http_build_query($parametros), true, 303);
         exit;
@@ -112,6 +121,16 @@ try {
             <legend>Mostrar popup de confirmación antes de las acciones</legend>
             <label><input type="radio" name="confirmarAcciones" value="1" <?= $confirmarAcciones ? 'checked' : '' ?> <?= !$configuracionDisponible ? 'disabled' : '' ?>>Activado</label>
             <label><input type="radio" name="confirmarAcciones" value="0" <?= !$confirmarAcciones ? 'checked' : '' ?> <?= !$configuracionDisponible ? 'disabled' : '' ?>>Desactivado</label>
+        </fieldset>
+        <fieldset>
+            <legend>Vigencia de los enlaces temporales del personal</legend>
+            <label for="vigenciaEnlacePersonal">Tiempo válido del enlace para cambiar la contraseña temporal</label>
+            <select id="vigenciaEnlacePersonal" name="vigenciaEnlacePersonal" <?= !$configuracionDisponible ? 'disabled' : '' ?>>
+                <?php foreach ([24 => '24 horas', 48 => '48 horas', 72 => '72 horas', 168 => '7 días'] as $horas => $etiqueta): ?>
+                    <option value="<?= $horas ?>" <?= $vigenciaEnlacePersonal === $horas ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p>El enlace queda inválido al cambiar la contraseña temporal.</p>
         </fieldset>
         <button type="submit" <?= !$configuracionDisponible ? 'disabled' : '' ?>>Guardar preferencia</button>
     </form>

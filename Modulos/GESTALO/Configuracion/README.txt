@@ -136,9 +136,25 @@ Los campos de busqueda de filtros del modulo tienen borde punteado, incluidos
 los filtros de listas, selectores y dialogos. Los demas campos conservan su
 estilo.
 
+Configuracion > Mi Personal > Acceso puede generar una contraseña temporal
+aleatoria y mostrar un enlace seguro para abrir directamente el cambio de
+contraseña. El enlace no incluye la contraseña y queda invalidado al cambiarla.
+Al crear personal con correo valido, la creación genera automaticamente una
+contraseña temporal de 18 caracteres y prepara el enlace de primer acceso.
+La contraseña y el enlace se muestran una vez tras la creación y pueden
+copiarse juntos. Sin correo valido no se activa el acceso automático.
+Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
+o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
+Nucleo/util/personal_acceso_preferencias.json.
+
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre
 el registro correcto; las tablas informativas no agregan campos ocultos.
+
+Configuracion > Mi Personal > Acceso permite generar una contraseña temporal
+aleatoria con Web Crypto. La boton genera 18 caracteres con mayusculas,
+minusculas, numeros y simbolos, copia el valor a ambos campos y permite
+mostrarlo u ocultarlo antes de definirlo.
 
 Crear, habilitar/deshabilitar, guardar datos y eliminar muestran confirmacion
 previa cuando la preferencia de la empresa esta activada.

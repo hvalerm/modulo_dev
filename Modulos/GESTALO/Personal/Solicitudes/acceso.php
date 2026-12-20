@@ -24,6 +24,27 @@ $csrf = $_SESSION['csrf'];
 
 try {
     $pdo = getGestaloPDO();
+    $tokenEnlace = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+    $idPersonalEnlace = filter_var($_GET['idPersonal'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $expiraEnlace = filter_var($_GET['expira'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($tokenEnlace !== '' || $idPersonalEnlace !== false || $expiraEnlace !== false) {
+        $personaEnlace = $idPersonalEnlace !== false && $expiraEnlace !== false
+            ? gestaloValidarEnlaceTemporalPersonal(
+                $pdo,
+                (int) $idEmpresa,
+                (int) $idPersonalEnlace,
+                (int) $expiraEnlace,
+                $tokenEnlace
+            )
+            : null;
+        if ($personaEnlace !== null) {
+            gestaloIniciarSesionAutenticadaPersonal($personaEnlace);
+            header('Location: clave.php?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+            exit;
+        }
+        http_response_code(410);
+        $error = 'El enlace de acceso no es válido, expiró o ya no corresponde a una contraseña temporal vigente.';
+    }
     if ($idEmpresa !== false && $idEmpresa !== null) {
         $actual = gestaloSesionPersonalActual($pdo);
         if ($actual !== null && (int) $actual['idEmpresa'] === (int) $idEmpresa) {

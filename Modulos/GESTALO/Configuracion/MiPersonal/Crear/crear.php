@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../../Nucleo/util/consultas.php';
+require_once __DIR__ . '/../../../Nucleo/util/personal_acceso.php';
 require_once __DIR__ . '/../../util/interacciones.php';
 require_once __DIR__ . '/../../util/documento.php';
 require_once __DIR__ . '/../../util/nacionalidad.php';
@@ -24,6 +25,8 @@ $confirmacion = gestaloLeerDecision('personal_crear', $idEmpresa, $_SESSION['csr
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_personal_creado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_personal_creado'][$idEmpresa]);
+$accesoCreado = $_SESSION['gestalo_personal_acceso_creado'][$idEmpresa] ?? null;
+unset($_SESSION['gestalo_personal_acceso_creado'][$idEmpresa]);
 $parametrosNavegacion = ['empresa' => $idEmpresa];
 if (($_GET['embed'] ?? null) === '1') {
     $parametrosNavegacion['embed'] = '1';
@@ -50,7 +53,16 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                         $datos['nacionalidad'], $datos['telefono'], $datos['correo'], $datos['direccion'],
                         null, null, 'personal'
                     );
-                    gestaloCrearPersonal($pdo, $idEmpresa, $datosValidados);
+                    $accesoTemporal = null;
+                    $idPersonalCreado = gestaloCrearPersonal($pdo, $idEmpresa, $datosValidados, $accesoTemporal);
+                    if ($accesoTemporal !== null) {
+                        $enlace = gestaloCrearEnlaceTemporalPersonal($pdo, $idEmpresa, $idPersonalCreado);
+                        $_SESSION['gestalo_personal_acceso_creado'][$idEmpresa] = [
+                            'clave' => $accesoTemporal['clave'],
+                            'ruta' => $enlace['ruta'] ?? null,
+                            'expira' => $enlace['expira'] ?? null,
+                        ];
+                    }
                 }
                 $_SESSION['gestalo_personal_creado'][$idEmpresa] = 'El personal se creó correctamente.';
                 header('Location: crear.php?' . http_build_query($parametrosNavegacion), true, 303);
@@ -102,6 +114,9 @@ if ($error !== '') {
         .boton-secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
+        .acceso-temporal { margin-top: 18px; padding: 16px; border: 1px solid #b7d8e8; border-radius: 9px; background: #edf7fb; }
+        .acceso-temporal code { display: block; margin: 8px 0; padding: 10px; overflow-wrap: anywhere; border-radius: 6px; background: #fff; }
+        .acceso-temporal .acciones { margin-top: 10px; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .cuadricula { grid-template-columns: 1fr; } fieldset { padding: 14px; } .acciones { align-items: stretch; flex-direction: column; } .acciones .boton, .acciones button { text-align: center; } }
     </style>
 </head>
@@ -111,6 +126,28 @@ if ($error !== '') {
     <h1>Crear personal</h1>
     <p class="contexto-empresa">Creando personal para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if (is_array($accesoCreado) && isset($accesoCreado['clave'])): ?>
+        <section class="acceso-temporal" aria-label="Acceso temporal del personal creado">
+            <strong>Acceso temporal generado</strong>
+            <p>Envía estos datos de forma segura al nuevo personal. Deberá cambiar la contraseña al entrar.</p>
+            <label>Contraseña temporal
+                <code id="claveTemporalCreada"><?= $h($accesoCreado['clave']) ?></code>
+            </label>
+            <?php if (is_string($accesoCreado['ruta'] ?? null)): ?>
+                <label>Enlace de acceso
+                    <code id="enlaceTemporalCreado"><?= $h($accesoCreado['ruta']) ?></code>
+                </label>
+            <?php endif; ?>
+            <div class="acciones">
+                <?php if (is_string($accesoCreado['ruta'] ?? null)): ?>
+                    <button type="button" id="copiarAccesoCreado">Copiar contraseña y enlace</button>
+                <?php endif; ?>
+                <span id="estadoAccesoCreado" role="status" aria-live="polite"></span>
+            </div>
+        </section>
+    <?php elseif ($mensaje !== '' && $datos['correo'] !== ''): ?>
+        <p class="aviso error">El personal se creó, pero no se pudo mostrar el acceso temporal. Configúralo desde Acceso a solicitudes.</p>
+    <?php endif; ?>
     <form method="post">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
@@ -141,5 +178,22 @@ if ($error !== '') {
     </form>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<script>
+    const copiarAccesoCreado = document.getElementById('copiarAccesoCreado');
+    const estadoAccesoCreado = document.getElementById('estadoAccesoCreado');
+    if (copiarAccesoCreado) {
+        copiarAccesoCreado.addEventListener('click', async () => {
+            const clave = document.getElementById('claveTemporalCreada').textContent;
+            const ruta = document.getElementById('enlaceTemporalCreado').textContent;
+            const enlace = new URL(ruta, window.location.origin).href;
+            try {
+                await navigator.clipboard.writeText('Contraseña temporal: ' + clave + '\nEnlace: ' + enlace);
+                estadoAccesoCreado.textContent = 'Contraseña y enlace copiados.';
+            } catch (error) {
+                estadoAccesoCreado.textContent = 'Selecciona la contraseña y el enlace para copiarlos.';
+            }
+        });
+    }
+</script>
 </body>
 </html>

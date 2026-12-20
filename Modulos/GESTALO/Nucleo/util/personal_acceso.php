@@ -16,6 +16,129 @@ function gestaloValidarClaveNueva(string $clave, string $confirmacion): string
     return $hash;
 }
 
+function gestaloArchivoPreferenciasAccesoPersonal(): string
+{
+    return __DIR__ . '/personal_acceso_preferencias.json';
+}
+
+function gestaloVigenciaEnlacePersonal(int $idEmpresa): int
+{
+    if ($idEmpresa < 1) {
+        throw new InvalidArgumentException('La empresa del enlace no es válida.');
+    }
+    $archivo = gestaloArchivoPreferenciasAccesoPersonal();
+    if (!is_file($archivo)) {
+        return 48;
+    }
+    $contenido = file_get_contents($archivo);
+    if (!is_string($contenido) || $contenido === '') {
+        return 48;
+    }
+    $preferencias = json_decode($contenido, true);
+    if (!is_array($preferencias)) {
+        return 48;
+    }
+    $horas = $preferencias[(string) $idEmpresa] ?? 48;
+    return in_array((int) $horas, [24, 48, 72, 168], true) ? (int) $horas : 48;
+}
+
+function gestaloGuardarVigenciaEnlacePersonal(int $idEmpresa, int $horas): void
+{
+    if ($idEmpresa < 1 || !in_array($horas, [24, 48, 72, 168], true)) {
+        throw new InvalidArgumentException('La vigencia del enlace no es válida.');
+    }
+    $archivo = gestaloArchivoPreferenciasAccesoPersonal();
+    $preferencias = [];
+    if (is_file($archivo)) {
+        $contenido = file_get_contents($archivo);
+        if (is_string($contenido) && $contenido !== '') {
+            $leidas = json_decode($contenido, true);
+            if (is_array($leidas)) {
+                $preferencias = $leidas;
+            }
+        }
+    }
+    $preferencias[(string) $idEmpresa] = $horas;
+    ksort($preferencias, SORT_NUMERIC);
+    $temporal = $archivo . '.tmp';
+    if (file_put_contents($temporal, json_encode($preferencias, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL, LOCK_EX) === false) {
+        throw new RuntimeException('No se pudo guardar la vigencia del enlace.');
+    }
+    if (is_file($archivo)) {
+        @unlink($archivo);
+    }
+    if (!rename($temporal, $archivo)) {
+        @unlink($temporal);
+        throw new RuntimeException('No se pudo actualizar la vigencia del enlace.');
+    }
+}
+
+function gestaloFirmaEnlacePersonal(int $idEmpresa, int $idPersonal, int $expira, string $pwdHash): string
+{
+    $datos = $idEmpresa . ':' . $idPersonal . ':' . $expira;
+    return hash_hmac('sha256', $datos, $pwdHash);
+}
+
+function gestaloCrearEnlaceTemporalPersonal(PDO $pdo, int $idEmpresa, int $idPersonal): ?array
+{
+    $stmt = $pdo->prepare(
+        'SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd, habilitado, eliminado
+         FROM vw_gestalo_personal_acceso
+         WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0'
+    );
+    $stmt->execute([$idEmpresa, $idPersonal]);
+    $persona = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($persona === false
+        || (int) $persona['habilitado'] !== 1
+        || (int) $persona['debeCambiarPwd'] !== 1
+        || !is_string($persona['pwd'])
+        || !is_string($persona['correo'])
+        || filter_var($persona['correo'], FILTER_VALIDATE_EMAIL) === false) {
+        return null;
+    }
+    $expira = time() + gestaloVigenciaEnlacePersonal($idEmpresa) * 3600;
+    $token = gestaloFirmaEnlacePersonal($idEmpresa, $idPersonal, $expira, $persona['pwd']);
+    $ruta = '/Modulos/GESTALO/Personal/Solicitudes/acceso.php?' . http_build_query([
+        'empresa' => $idEmpresa,
+        'idPersonal' => $idPersonal,
+        'expira' => $expira,
+        'token' => $token,
+    ]);
+    return ['ruta' => $ruta, 'expira' => $expira];
+}
+
+function gestaloValidarEnlaceTemporalPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    int $expira,
+    string $token
+): ?array
+{
+    if ($idEmpresa < 1 || $idPersonal < 1 || $expira < time()
+        || !preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+        return null;
+    }
+    $stmt = $pdo->prepare(
+        'SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd,
+                habilitado, eliminado, nombres, apellidos
+         FROM vw_gestalo_personal_acceso a
+         INNER JOIN vw_gestalo_personal p
+           ON p.idEmpresa = a.idEmpresa AND p.idPersonal = a.idPersonal
+         WHERE a.idEmpresa = ? AND a.idPersonal = ?
+           AND a.habilitado = 1 AND a.eliminado = 0
+           AND a.debeCambiarPwd = 1 AND a.pwd IS NOT NULL
+           AND p.eliminado = 0'
+    );
+    $stmt->execute([$idEmpresa, $idPersonal]);
+    $persona = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($persona === false || !is_string($persona['pwd'])) {
+        return null;
+    }
+    $esperado = gestaloFirmaEnlacePersonal($idEmpresa, $idPersonal, $expira, $persona['pwd']);
+    return hash_equals($esperado, $token) ? $persona : null;
+}
+
 function gestaloIniciarSesionPersonal(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {

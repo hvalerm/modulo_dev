@@ -50,3 +50,38 @@ Actualizacion - 2026-12-20
 - Validacion: php -l de menuLateral.php correcto. Confirmado que el menu
   principal usa "Personal" y que no conserva la etiqueta anterior.
 - Pendiente comprobar la visualizacion final en el anfitrion.
+
+Actualizacion - contraseña temporal aleatoria - 2026-12-20
+----------------------------------------------------------
+- Se agrego el boton Generar contraseña aleatoria en Configuracion >
+  Mi Personal > Acceso.
+- La pagina genera 18 caracteres con mayusculas, minusculas, numeros y
+  simbolos usando window.crypto.getRandomValues cuando esta disponible.
+- El resultado rellena ambos campos y queda visible; Mostrar/Ocultar permite
+  proteger la visualizacion antes de compartirla.
+- Se mantiene la validacion existente de 12 a 72 bytes y el hash del servidor.
+- Se agrego una comprobacion estatica en tests/inventario_solicitudes.php
+  y se actualizo el README de Configuracion.
+- Validaciones ejecutadas:
+  - php -l de acceso.php correcto.
+  - php tests/inventario_solicitudes.php correcto.
+  - Se agrego la generación de enlaces firmados sin datos sensibles en la URL.
+  - Se agrego Preferencias con vigencia configurable y predeterminada de 48 horas.
+  - Validacion final PHP: cuatro paginas principales y util personal_acceso
+    sin errores de sintaxis; php tests/inventario_solicitudes.php correcto.
+  - Estado de base de datos: no se ejecuto migracion ni escritura.
+
+Actualizacion - acceso automatico al crear personal - 2026-12-20
+----------------------------------------------------------------
+- Al crear personal con correo valido, se genera una contraseña temporal
+  aleatoria de 18 caracteres y se guarda su hash con debeCambiarPwd=1.
+- La operacion se realiza dentro de la transaccion de creación.
+- Tras guardar, la pagina muestra la contraseña temporal y el enlace seguro
+  del primer acceso, con una accion para copiar ambos.
+- Sin correo valido no se genera acceso automático.
+- Se actualizaron la prueba personal y el README de Configuracion.
+- Validacion pendiente: php -l y php tests/personal.php.
+
+- Validacion final: php -l correcto en consultas.php y crear.php.
+- php tests/personal.php correcto, incluyendo la prueba del hash temporal
+  y debeCambiarPwd=1 generados al crear personal.

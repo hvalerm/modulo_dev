@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/solicitudes.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
 
 function comprobarSolicitudInventario(bool $condicion, string $mensaje): void
 {
@@ -120,6 +121,50 @@ comprobarSolicitudInventario(
 esperarSolicitudInventarioInvalida(
     static fn() => gestaloValidarClaveNueva('corta', 'corta'),
     'Acepta una contraseña menor al mínimo establecido.'
+);
+
+$vistaAccesoPersonal = file_get_contents(
+    __DIR__ . '/../Modulos/GESTALO/Configuracion/MiPersonal/Acceso/acceso.php'
+);
+comprobarSolicitudInventario(
+    is_string($vistaAccesoPersonal)
+    && str_contains($vistaAccesoPersonal, 'Generar contraseña aleatoria')
+    && str_contains($vistaAccesoPersonal, 'window.crypto.getRandomValues')
+    && str_contains($vistaAccesoPersonal, 'confirmarClave.value = clave'),
+    'El acceso del personal no ofrece generación aleatoria y confirmado de la contraseña temporal.'
+);
+
+$expira = time() + 172800;
+$firma = gestaloFirmaEnlacePersonal(1, 7, $expira, '$2y$test-password-hash');
+comprobarSolicitudInventario(
+    preg_match('/\A[a-f0-9]{64}\z/', $firma) === 1
+    && hash_equals($firma, gestaloFirmaEnlacePersonal(1, 7, $expira, '$2y$test-password-hash'))
+    && !hash_equals($firma, gestaloFirmaEnlacePersonal(1, 8, $expira, '$2y$test-password-hash')),
+    'La firma de enlaces temporales no identifica empresa, personal y expiración.'
+);
+comprobarSolicitudInventario(
+    gestaloVigenciaEnlacePersonal(999999) === 48,
+    'La vigencia predeterminada de enlaces temporales debe ser 48 horas.'
+);
+
+$vistaAcceso = file_get_contents(
+    __DIR__ . '/../Modulos/GESTALO/Personal/Solicitudes/acceso.php'
+);
+comprobarSolicitudInventario(
+    is_string($vistaAcceso)
+    && str_contains($vistaAcceso, 'gestaloValidarEnlaceTemporalPersonal')
+    && str_contains($vistaAcceso, 'clave.php'),
+    'El portal no reconoce enlaces temporales ni redirige al cambio de contraseña.'
+);
+
+$preferenciasPersonal = file_get_contents(
+    __DIR__ . '/../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php'
+);
+comprobarSolicitudInventario(
+    is_string($preferenciasPersonal)
+    && str_contains($preferenciasPersonal, 'vigenciaEnlacePersonal')
+    && str_contains($preferenciasPersonal, '48'),
+    'Preferencias no configura la vigencia de los enlaces temporales.'
 );
 
 echo "Validación de solicitudes de inventario y acceso del personal: correcta.\n";

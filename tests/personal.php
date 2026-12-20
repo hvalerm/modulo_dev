@@ -453,6 +453,7 @@ $pdo->exec('CREATE TABLE personal (idPersonal INT AUTO_INCREMENT PRIMARY KEY, id
     nombres VARCHAR(100) NOT NULL, apellidos VARCHAR(100) NOT NULL, tipoDocumento VARCHAR(60) NOT NULL,
     numeroDocumento VARCHAR(30) NOT NULL, fechaNacimiento DATE NULL, nacionalidad VARCHAR(50) NULL,
     telefono VARCHAR(30) NULL, correo VARCHAR(254) NULL, direccion VARCHAR(255) NULL,
+    pwd VARCHAR(255) NULL, debeCambiarPwd BOOLEAN NOT NULL DEFAULT 0,
     habilitado BOOLEAN NOT NULL DEFAULT 1, eliminado BOOLEAN NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL,
     FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa))');
 $sql = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/interfaces.sql');
@@ -460,10 +461,26 @@ if ($sql === false || !preg_match('/CREATE ALGORITHM = MERGE SQL SECURITY DEFINE
     throw new RuntimeException('No se encontró la vista de personal.');
 }
 $pdo->exec($vista[0]);
+$ifVistaAcceso = $sql;
+if (!preg_match('/CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_acceso AS\s+.*?FROM personal;/s', $ifVistaAcceso, $vistaAcceso)) {
+    throw new RuntimeException('No se encontró la vista de acceso del personal.');
+}
+$pdo->exec($vistaAcceso[0]);
 $validados = gestaloValidarDatosHuesped(1, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
     $datos['numeroDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
     $datos['telefono'], $datos['correo'], $datos['direccion'], null, null, 'personal');
-$id = gestaloCrearPersonal($pdo, 1, $validados);
+$accesoCreado = null;
+$id = gestaloCrearPersonal($pdo, 1, $validados, $accesoCreado);
+$accesoFila = $pdo->query('SELECT pwd, debeCambiarPwd FROM vw_gestalo_personal_acceso WHERE idPersonal = ' . $id)->fetch(PDO::FETCH_ASSOC);
+comprobarPersonal(
+    is_array($accesoCreado)
+    && strlen($accesoCreado['clave']) >= 12
+    && is_array($accesoFila)
+    && (int) $accesoFila['debeCambiarPwd'] === 1
+    && is_string($accesoFila['pwd'])
+    && password_verify($accesoCreado['clave'], $accesoFila['pwd']),
+    'Crear personal no generó una contraseña temporal automática.'
+);
 $fila = $pdo->query('SELECT * FROM vw_gestalo_personal WHERE idPersonal = ' . $id)->fetch(PDO::FETCH_ASSOC);
 comprobarPersonal($fila !== false && (int) $fila['idEmpresa'] === 1 && $fila['tipoDocumento'] === $datos['tipoDocumento']
     && $fila['nacionalidad'] === $datos['nacionalidad'] && $fila['telefono'] === null

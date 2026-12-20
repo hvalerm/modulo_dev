@@ -82,6 +82,14 @@ try {
     $error = 'No se pudo configurar el acceso. Inténtalo más tarde.';
 }
 $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['empresa' => $idEmpresa]);
+$urlEnlaceTemporal = null;
+if ($persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
+    try {
+        $urlEnlaceTemporal = gestaloCrearEnlaceTemporalPersonal($pdo, $idEmpresa, (int) $idPersonal);
+    } catch (PDOException | RuntimeException $e) {
+        error_log('GESTALO: no se pudo generar el enlace temporal del personal: ' . $e->getMessage());
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -103,6 +111,12 @@ $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['em
         .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
         button, .boton { display: inline-block; min-height: 42px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
         .secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
+        .generador-clave { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .generador-clave button { background: #fff; border: 1px solid #236d8e; color: #236d8e; }
+        #estadoClave { min-height: 22px; color: #405663; font-size: .9rem; }
+        .enlace-temporal { margin-top: 18px; padding: 14px; border: 1px solid #b7d8e8; border-radius: 8px; background: #edf7fb; }
+        .enlace-temporal code { display: block; margin: 10px 0; padding: 10px; border-radius: 6px; background: #fff; }
+        .enlace-temporal .acciones { margin-top: 10px; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; background: #e7f4e9; color: #245c32; }
         .error { background: #fff0ef; color: #8c241d; }
         code { overflow-wrap: anywhere; }
@@ -144,8 +158,24 @@ $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['em
                 <label for="confirmarClave">Repite la contraseña temporal
                     <input id="confirmarClave" name="confirmarClave" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
                 </label>
+                <div class="generador-clave">
+                    <button type="button" id="generarClave">Generar contraseña aleatoria</button>
+                    <button type="button" id="alternarClave" aria-pressed="false">Mostrar</button>
+                </div>
+                <p id="estadoClave" role="status" aria-live="polite"></p>
                 <div class="acciones"><button type="submit">Definir contraseña temporal</button></div>
             </form>
+            <?php if ($urlEnlaceTemporal !== null): ?>
+                <section class="enlace-temporal" aria-label="Enlace temporal de acceso">
+                    <strong>Enlace de acceso temporal</strong>
+                    <p class="ayuda">El enlace abre el cambio de contraseña directamente. Caduca en <?= $h(gestaloVigenciaEnlacePersonal($idEmpresa)) ?> horas y deja de funcionar al cambiar la contraseña.</p>
+                    <code id="enlaceTemporal"><?= $h($urlEnlaceTemporal['ruta']) ?></code>
+                    <div class="acciones">
+                        <button type="button" id="copiarEnlaceTemporal">Copiar enlace</button>
+                        <span id="estadoEnlace" role="status" aria-live="polite"></span>
+                    </div>
+                </section>
+            <?php endif; ?>
         <?php else: ?>
             <p class="aviso error">Registra primero un correo único en los datos de esta persona.</p>
         <?php endif; ?>
@@ -157,6 +187,79 @@ $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['em
     document.getElementById('idPersonal').addEventListener('change', event => {
         if (event.target.value) document.getElementById('seleccionar').requestSubmit();
     });
+    const claveTemporal = document.getElementById('claveTemporal');
+    const confirmarClave = document.getElementById('confirmarClave');
+    const generarClave = document.getElementById('generarClave');
+    const alternarClave = document.getElementById('alternarClave');
+    const estadoClave = document.getElementById('estadoClave');
+
+    if (claveTemporal && confirmarClave && generarClave && alternarClave) {
+        const grupos = [
+            'abcdefghijkmnpqrstuvwxyz',
+            'ABCDEFGHJKLMNPQRSTUVWXYZ',
+            '23456789',
+            '!@$%&*-_',
+        ];
+        const todos = grupos.join('');
+
+        function enteroSeguro(maximo) {
+            if (!window.crypto || !window.crypto.getRandomValues) {
+                return Math.floor(Math.random() * maximo);
+            }
+            const limite = Math.floor(0x100000000 / maximo) * maximo;
+            const dato = new Uint32Array(1);
+            do {
+                window.crypto.getRandomValues(dato);
+            } while (dato[0] >= limite);
+            return dato[0] % maximo;
+        }
+
+        function generarAleatoria(longitud = 18) {
+            const caracteres = grupos.map(grupo => grupo[enteroSeguro(grupo.length)]);
+            while (caracteres.length < longitud) {
+                caracteres.push(todos[enteroSeguro(todos.length)]);
+            }
+            for (let i = caracteres.length - 1; i > 0; i--) {
+                const j = enteroSeguro(i + 1);
+                [caracteres[i], caracteres[j]] = [caracteres[j], caracteres[i]];
+            }
+            return caracteres.join('');
+        }
+
+        generarClave.addEventListener('click', () => {
+            const clave = generarAleatoria();
+            claveTemporal.value = clave;
+            confirmarClave.value = clave;
+            claveTemporal.type = 'text';
+            confirmarClave.type = 'text';
+            alternarClave.textContent = 'Ocultar';
+            alternarClave.setAttribute('aria-pressed', 'true');
+            estadoClave.textContent = 'Contraseña aleatoria creada. Compártela de forma segura con el empleado.';
+        });
+
+        alternarClave.addEventListener('click', () => {
+            const visible = claveTemporal.type === 'text';
+            claveTemporal.type = visible ? 'password' : 'text';
+            confirmarClave.type = visible ? 'password' : 'text';
+            alternarClave.textContent = visible ? 'Mostrar' : 'Ocultar';
+            alternarClave.setAttribute('aria-pressed', visible ? 'false' : 'true');
+        });
+    }
+
+    const copiarEnlaceTemporal = document.getElementById('copiarEnlaceTemporal');
+    const enlaceTemporal = document.getElementById('enlaceTemporal');
+    const estadoEnlace = document.getElementById('estadoEnlace');
+    if (copiarEnlaceTemporal && enlaceTemporal) {
+        copiarEnlaceTemporal.addEventListener('click', async () => {
+            try {
+                const enlaceCompleto = new URL(enlaceTemporal.textContent, window.location.origin).href;
+                await navigator.clipboard.writeText(enlaceCompleto);
+                estadoEnlace.textContent = 'Enlace copiado.';
+            } catch (error) {
+                estadoEnlace.textContent = 'Selecciona el enlace y cópialo manualmente.';
+            }
+        });
+    }
 </script>
 </body>
 </html>
