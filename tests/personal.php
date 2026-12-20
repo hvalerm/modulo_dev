@@ -471,9 +471,13 @@ comprobarPersonal(
     is_string($vistaCrearTarea)
     && str_contains($vistaCrearTarea, '$crear = ($_GET')
     && str_contains($vistaCrearTarea, 'abrir-tarea-personal')
+    && str_contains($vistaCrearTarea, 'tabindex="0"')
+    && str_contains($vistaCrearTarea, 'class="acceso-personal')
     && str_contains($vistaCrearTarea, 'crearNombrePersonal')
     && str_contains($vistaCrearTarea, "'normal' => 'Normal'")
-    && str_contains($vistaCrearTarea, 'value="estancia" checked'),
+    && str_contains($vistaCrearTarea, 'value="estancia" checked')
+    && str_contains($vistaCrearTarea, '¿Dónde se realizará?')
+    && str_contains($vistaCrearTarea, '¿Qué debe hacer exactamente?'),
     'Crear tarea no ofrece la vista por personal ni los valores predeterminados solicitados.'
 );
 

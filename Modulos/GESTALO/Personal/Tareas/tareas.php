@@ -164,6 +164,13 @@ if ($error !== '') {
         fieldset { margin: 12px 0; padding: 10px 12px; border: 1px solid #dfe7ec; border-radius: 8px; }
         fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
         fieldset input[type="radio"] { width: auto; margin: 0; }
+        .personal-seleccionado { margin: 12px 0 16px; padding: 12px 14px; border-left: 5px solid #236d8e; border-radius: 8px; background: #edf7fb; }
+        .personal-seleccionado strong { display: block; margin-bottom: 3px; }
+        .ayuda-campo { display: block; margin-top: 6px; color: #587080; font-size: .88rem; font-weight: 400; }
+        .opciones-vinculo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+        .opciones-vinculo label { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: start; margin: 0; padding: 12px; border: 1px solid #b4c3cb; border-radius: 8px; background: #fff; cursor: pointer; }
+        .opciones-vinculo label:has(input:checked) { border: 2px solid #236d8e; background: #edf7fb; }
+        .opciones-vinculo strong { display: block; }
         .tabla-personal { max-height: 220px; overflow: auto; border: 1px solid #dfe7ec; border-radius: 8px; }
         .tabla-personal table { width: 100%; border-collapse: collapse; }
         .tabla-personal th, .tabla-personal td { padding: 9px 10px; border-bottom: 1px solid #dfe7ec; text-align: left; }
@@ -184,6 +191,9 @@ if ($error !== '') {
         th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
         th { background: #f1f5f7; color: #405663; }
         tbody tr:hover { background: #f7fafb; }
+        tbody tr.acceso-personal { cursor: pointer; }
+        tbody tr.acceso-personal:focus-within { outline: 3px solid #77b8d5; outline-offset: -3px; }
+        tbody tr.acceso-personal:focus-visible { outline: 3px solid #77b8d5; outline-offset: -3px; }
         tbody tr:last-child td { border-bottom: 0; }
         .estado { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; font-size: .88rem; font-weight: 700; }
         .estado-pendiente { background: #fdeed2; color: #7a5616; }
@@ -201,6 +211,7 @@ if ($error !== '') {
             .filtros { grid-template-columns: 1fr; }
             .barra-tareas { align-items: stretch; flex-direction: column; }
             .dialogo-grid { grid-template-columns: 1fr; }
+            .opciones-vinculo { grid-template-columns: 1fr; }
             .dialogo-acciones { flex-direction: column-reverse; }
             .dialogo-acciones button { width: 100%; }
             th, td { padding: 11px 10px; }
@@ -231,14 +242,16 @@ if ($error !== '') {
             </form>
             <div class="tabla-contenedor">
                 <table>
-                    <thead><tr><th>Personal</th><th>Documento</th><th>Estado</th><th>Acceso</th></tr></thead>
+                    <thead><tr><th>Personal</th><th>Documento</th><th>Estado</th></tr></thead>
                     <tbody>
                     <?php foreach ($personal as $persona): ?>
-                        <tr>
+                        <tr class="acceso-personal abrir-tarea-personal" tabindex="0" role="button"
+                            data-id="<?= $h($persona['idPersonal']) ?>"
+                            data-nombre="<?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>"
+                            aria-label="Crear tarea para <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
                             <td><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
                             <td><?= $h(trim($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'])) ?></td>
                             <td><?= (int) $persona['habilitado'] === 1 ? 'HABILITADO' : 'INHABILITADO' ?></td>
-                            <td><button type="button" class="abrir-tarea-personal" data-id="<?= $h($persona['idPersonal']) ?>" data-nombre="<?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">Crear tarea</button></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -261,9 +274,9 @@ if ($error !== '') {
                     <input type="hidden" name="tipoDestino" id="crearTipoDestino" value="estancia">
                     <input type="hidden" name="idDestino" id="crearIdDestino">
                     <h2 id="tituloCrearTarea">Crear tarea</h2>
-                    <p><strong>Personal seleccionado:</strong> <span id="crearNombrePersonal"></span></p>
+                    <p class="personal-seleccionado"><strong>Persona responsable</strong><span id="crearNombrePersonal"></span></p>
                     <div class="dialogo-grid">
-                        <label>Tipo
+                        <label>¿Qué tipo de trabajo es?
                             <select name="tipoTarea" required>
                                 <?php foreach ([
                                     'operativas' => 'Operativas',
@@ -277,31 +290,37 @@ if ($error !== '') {
                                     <option value="<?= $h($valor) ?>"><?= $h($etiqueta) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <span class="ayuda-campo">Elige la actividad que mejor describe el trabajo.</span>
                         </label>
-                        <label>Prioridad
+                        <label>¿Qué tan urgente es?
                             <select name="prioridad" required>
                                 <?php foreach (['baja' => 'Baja', 'normal' => 'Normal', 'alta' => 'Alta', 'urgente' => 'Urgente'] as $valor => $etiqueta): ?>
                                     <option value="<?= $h($valor) ?>"<?= $valor === 'normal' ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <span class="ayuda-campo">Normal permite realizarlo en el horario habitual.</span>
                         </label>
                     </div>
                     <fieldset>
-                        <legend>Vínculo</legend>
-                        <label><input type="radio" name="tipoDestinoRadio" value="estancia" checked> Estancia</label>
-                        <label><input type="radio" name="tipoDestinoRadio" value="alojamiento"> Alojamiento</label>
-                        <label><input type="radio" name="tipoDestinoRadio" value="inmueble"> Inmueble</label>
+                        <legend>¿Dónde se realizará?</legend>
+                        <div class="opciones-vinculo">
+                            <label><input type="radio" name="tipoDestinoRadio" value="estancia" checked><span><strong>Estancia</strong><span class="ayuda-campo">Una reserva o visita concreta.</span></span></label>
+                            <label><input type="radio" name="tipoDestinoRadio" value="alojamiento"><span><strong>Alojamiento</strong><span class="ayuda-campo">Una habitación o unidad.</span></span></label>
+                            <label><input type="radio" name="tipoDestinoRadio" value="inmueble"><span><strong>Inmueble</strong><span class="ayuda-campo">Una propiedad o edificio.</span></span></label>
+                        </div>
                     </fieldset>
-                    <label>Seleccionar vínculo
+                    <label>Selecciona una opción
                         <select id="crearSeleccionDestino" required>
-                            <option value="">Selecciona una opción</option>
+                            <option value="">Primero elige Estancia, Alojamiento o Inmueble</option>
                         </select>
                     </label>
-                    <label>Fecha y hora
+                    <label>¿Cuándo debe hacerse?
                         <input type="datetime-local" name="fechaYHora" value="<?= $h(date('Y-m-d\TH:i')) ?>" required>
+                        <span class="ayuda-campo">Puedes cambiar el día y la hora. Por defecto aparece ahora.</span>
                     </label>
-                    <label>Descripción
+                    <label>¿Qué debe hacer exactamente?
                         <textarea name="descripcion" maxlength="500" required></textarea>
+                        <span class="ayuda-campo">Escribe una instrucción clara y breve.</span>
                     </label>
                     <div class="dialogo-acciones">
                         <button type="button" class="secundario" id="cancelarCrearTarea">Cancelar</button>
@@ -424,6 +443,12 @@ if ($error !== '') {
                 dialogoCrearTarea.showModal();
             } else {
                 dialogoCrearTarea.setAttribute('open', 'open');
+            }
+        });
+        boton.addEventListener('keydown', evento => {
+            if (evento.key === 'Enter' || evento.key === ' ') {
+                evento.preventDefault();
+                boton.click();
             }
         });
     });

@@ -109,6 +109,14 @@ Actualizacion - flujo Crear tarea por personal - 2026-12-20
 - Prioridad usa Normal como opcion predeterminada.
 - Vinculo empieza en Estancia y los radios cargan el combo dinamicamente.
 - Validacion: sintaxis PHP correcta y php tests/personal.php pasa.
+-
+Actualizacion - opciones didácticas del popup Crear tarea - 2026-12-20
+--------------------------------------------------------------------
+- Las preguntas y ayudas del popup usan lenguaje cotidiano.
+- Las opciones de vínculo se presentan como tarjetas con una explicación breve.
+- Se aclaran la prioridad, el lugar, la fecha/hora y la descripción.
+- Cada fila de la tabla de seleccion de personal es el acceso Crear tarea:
+  no incluye columna ni boton en la fila; clic o Enter/Espacio abre el popup.
 
 Actualizacion - enlace visible tras definir contraseña temporal - 2026-12-20
 ----------------------------------------------------------------------------
