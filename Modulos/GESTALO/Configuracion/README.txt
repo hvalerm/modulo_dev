@@ -475,6 +475,8 @@ Desde el listado, Configurar acceso permite a Administrador/Anfitrion definir
 una contraseña temporal para personal no eliminado con correo valido y unico
 dentro de la empresa. Se muestra el enlace al Portal de solicitudes para
 compartirlo por un canal confiable; nunca se incluye la contraseña en el enlace.
+Tras definir la contraseña, la pagina conserva y muestra el enlace temporal
+de primer acceso y ofrece Copiar enlace y Compartir por WhatsApp.
 Las claves se almacenan como hash. El personal debe cambiar la clave temporal
 al primer acceso, y solo el personal habilitado puede iniciar sesion. La
 configuracion usa vw_gestalo_personal_acceso y requiere instalar la migracion

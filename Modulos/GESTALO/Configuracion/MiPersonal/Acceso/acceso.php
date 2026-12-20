@@ -93,7 +93,9 @@ try {
 }
 $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['empresa' => $idEmpresa]);
 $urlEnlaceTemporal = null;
-if ($persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
+if (is_array($enlaceTemporalSesion)) {
+    $urlEnlaceTemporal = $enlaceTemporalSesion;
+} elseif ($persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
     try {
         $urlEnlaceTemporal = gestaloCrearEnlaceTemporalPersonal($pdo, $idEmpresa, (int) $idPersonal);
     } catch (PDOException | RuntimeException $e) {
@@ -182,6 +184,7 @@ if ($persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
                     <code id="enlaceTemporal"><?= $h($urlEnlaceTemporal['ruta']) ?></code>
                     <div class="acciones">
                         <button type="button" id="copiarEnlaceTemporal">Copiar enlace</button>
+                        <button type="button" id="compartirEnlaceWhatsapp">Compartir por WhatsApp</button>
                         <span id="estadoEnlace" role="status" aria-live="polite"></span>
                     </div>
                 </section>
@@ -257,17 +260,28 @@ if ($persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
     }
 
     const copiarEnlaceTemporal = document.getElementById('copiarEnlaceTemporal');
+    const compartirEnlaceWhatsapp = document.getElementById('compartirEnlaceWhatsapp');
     const enlaceTemporal = document.getElementById('enlaceTemporal');
     const estadoEnlace = document.getElementById('estadoEnlace');
+    if (enlaceTemporal) {
+        const enlaceCompleto = new URL(enlaceTemporal.textContent, window.location.origin).href;
+        enlaceTemporal.textContent = enlaceCompleto;
+    }
     if (copiarEnlaceTemporal && enlaceTemporal) {
         copiarEnlaceTemporal.addEventListener('click', async () => {
             try {
-                const enlaceCompleto = new URL(enlaceTemporal.textContent, window.location.origin).href;
-                await navigator.clipboard.writeText(enlaceCompleto);
+                await navigator.clipboard.writeText(enlaceTemporal.textContent);
                 estadoEnlace.textContent = 'Enlace copiado.';
             } catch (error) {
                 estadoEnlace.textContent = 'Selecciona el enlace y cópialo manualmente.';
             }
+        });
+    }
+    if (compartirEnlaceWhatsapp && enlaceTemporal) {
+        compartirEnlaceWhatsapp.addEventListener('click', () => {
+            const mensaje = 'Acceso temporal a GESTALO: ' + enlaceTemporal.textContent
+                + '\nAl ingresar, cambia la contraseña temporal antes de continuar.';
+            window.open('https://wa.me/?text=' + encodeURIComponent(mensaje), '_blank', 'noopener,noreferrer');
         });
     }
 </script>

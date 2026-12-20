@@ -98,3 +98,12 @@ Actualizacion - crear tareas desde la tabla - 2026-12-20
   confirmaciones.php. php tests/personal.php correcto.
 - Queda pendiente ejecutar la migracion SQL y validar MySQL aislado antes
   de usar Crear tarea en una base real.
+
+Actualizacion - enlace visible tras definir contraseña temporal - 2026-12-20
+----------------------------------------------------------------------------
+- El enlace generado se conserva en la sesion inmediatamente despues de
+  guardar la contraseña, para que siga visible tras la redireccion.
+- Se agregaron Copiar enlace y Compartir por WhatsApp.
+- WhatsApp abre wa.me/?text= con el enlace prellenado.
+- Validacion: php -l correcto en acceso.php.
+- php tests/inventario_solicitudes.php correcto.

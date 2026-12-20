@@ -167,4 +167,16 @@ comprobarSolicitudInventario(
     'Preferencias no configura la vigencia de los enlaces temporales.'
 );
 
+$vistaConfiguracionAcceso = file_get_contents(
+    __DIR__ . '/../Modulos/GESTALO/Configuracion/MiPersonal/Acceso/acceso.php'
+);
+comprobarSolicitudInventario(
+    is_string($vistaConfiguracionAcceso)
+    && str_contains($vistaConfiguracionAcceso, 'gestalo_personal_acceso_enlace')
+    && str_contains($vistaConfiguracionAcceso, 'copiarEnlaceTemporal')
+    && str_contains($vistaConfiguracionAcceso, 'compartirEnlaceWhatsapp')
+    && str_contains($vistaConfiguracionAcceso, 'https://wa.me/?text='),
+    'Definir la contraseña temporal no conserva ni muestra el enlace con copiar y WhatsApp.'
+);
+
 echo "Validación de solicitudes de inventario y acceso del personal: correcta.\n";
