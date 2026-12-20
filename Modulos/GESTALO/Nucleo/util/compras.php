@@ -4,8 +4,8 @@ require_once __DIR__ . '/inventario.php';
 function gestaloEtiquetaEventoCompra(string $tipoEvento): string
 {
     return match ($tipoEvento) {
-        'creada' => 'Borrador creado',
-        'editada' => 'Borrador editado',
+        'creada' => 'Compra en preparación creada',
+        'editada' => 'Compra en preparación editada',
         'ordenada' => 'Compra ordenada',
         'recepcion' => 'Recepción registrada',
         'cancelada' => 'Compra cancelada',
@@ -433,7 +433,7 @@ function gestaloPrepararDatosCompra(
         $datos = gestaloValidarFormularioCompra($entrada);
         $datos['operacion'] = $operacion;
         $antes = null;
-        $tipo = 'Crear borrador de compra';
+        $tipo = 'Preparar compra';
         $sinCambios = false;
         if ($operacion === 'editar') {
             $idCompra = filter_var($entrada['idCompra'] ?? null, FILTER_VALIDATE_INT, [
@@ -444,7 +444,7 @@ function gestaloPrepararDatosCompra(
             }
             $antes = gestaloBuscarCompra($pdo, $idEmpresa, $idCompra);
             if ($antes === null || $antes['estado'] !== 'borrador') {
-                throw new DomainException('Solo se pueden modificar compras que sigan en borrador.');
+                throw new DomainException('Solo se pueden modificar compras que sigan en preparación.');
             }
             $idsPresentados = [];
             foreach ($datos['lineas'] as $linea) {
@@ -457,7 +457,7 @@ function gestaloPrepararDatosCompra(
             sort($idsPresentados);
             sort($idsActuales);
             if ($idsPresentados !== $idsActuales) {
-                throw new DomainException('Las líneas cambiaron. Recarga el borrador antes de editarlo.');
+                throw new DomainException('Los artículos de la compra cambiaron. Recarga la compra antes de editarla.');
             }
             foreach ($datos['eliminarDetalleCompra'] as $idDetalle) {
                 if (!in_array($idDetalle, $idsActuales, true)) {
@@ -465,7 +465,7 @@ function gestaloPrepararDatosCompra(
                 }
             }
             $datos['idCompra'] = (string) $idCompra;
-            $tipo = 'Actualizar borrador de compra';
+            $tipo = 'Actualizar compra en preparación';
             $actualizado = gestaloCompraDatosFormulario($antes);
             $actualizado['operacion'] = 'editar';
             $actualizado['idCompra'] = (string) $idCompra;
@@ -529,7 +529,7 @@ function gestaloPrepararDatosCompra(
     $pregunta = null;
     if ($operacion === 'ordenar') {
         if ($compra['estado'] !== 'borrador') {
-            throw new DomainException('Solo se pueden ordenar compras que sigan en borrador.');
+            throw new DomainException('Solo se pueden ordenar compras que sigan en preparación.');
         }
         $formulario = gestaloCompraDatosFormulario($compra);
         gestaloValidarReferenciasCompra($pdo, $idEmpresa, $formulario, true);
@@ -545,7 +545,7 @@ function gestaloPrepararDatosCompra(
         $titulo = 'Ordenar compra';
     } else {
         if (!in_array($compra['estado'], ['borrador', 'ordenada', 'recibida'], true)) {
-            throw new DomainException('Solo se pueden cancelar borradores, órdenes o compras recibidas.');
+            throw new DomainException('Solo se pueden cancelar compras en preparación, ordenadas o recibidas.');
         }
         $cantidadRecibida = array_sum(array_column($compra['lineas'], 'cantidadRecibida'));
         if ($cantidadRecibida > 0 && !array_key_exists('manejoRecibido', $entrada)) {
@@ -1010,7 +1010,7 @@ function gestaloProcesarCompra(
             }
             foreach ($datos['eliminarDetalleCompra'] as $idDetalle) {
                 if (!isset($actuales[$idDetalle])) {
-                    throw new DomainException('Una línea que intentas quitar ya no pertenece al borrador.');
+                    throw new DomainException('Un artículo que intentas quitar ya no pertenece a la compra.');
                 }
                 $stmt = $pdo->prepare(
                     'DELETE FROM vw_gestalo_compras_detalle
@@ -1018,7 +1018,7 @@ function gestaloProcesarCompra(
                 );
                 $stmt->execute([$idEmpresa, $idCompra, $idDetalle]);
                 if ($stmt->rowCount() !== 1) {
-                    throw new DomainException('No se pudo quitar una línea del borrador.');
+                    throw new DomainException('No se pudo quitar un artículo de la compra.');
                 }
                 unset($actuales[$idDetalle]);
             }

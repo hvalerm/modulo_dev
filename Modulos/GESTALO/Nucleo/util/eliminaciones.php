@@ -805,9 +805,10 @@ function gestaloCrearVacacionPersonal(
         gestaloBloquearEmpresa($pdo, $idEmpresa);
         gestaloValidarIntervaloVacaciones($pdo, $idEmpresa, $idPersonal, $fechaInicio, $fechaFin);
         $stmt = $pdo->prepare('INSERT INTO vw_gestalo_personal_vacaciones
-            (idEmpresa, idPersonal, fechaInicio, fechaFin, motivo)
-            VALUES (?, ?, ?, ?, ?)');
-        $stmt->execute([$idEmpresa, $idPersonal, $fechaInicio, $fechaFin, $motivo !== '' ? $motivo : null]);
+            (idEmpresa, idPersonal, fechaInicio, fechaFin, motivo, estado, fechaRevision)
+            VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$idEmpresa, $idPersonal, $fechaInicio, $fechaFin, $motivo !== '' ? $motivo : null,
+            'aprobada', gmdate('Y-m-d H:i:s') . '.000000']);
         $idVacacion = (int) $pdo->lastInsertId();
         $pdo->commit();
         return $idVacacion;

@@ -286,8 +286,11 @@ del personal. Ambos accesos comparten el formulario y sus interacciones;
 la confirmacion y el guardado se procesan en Tareas.
 Las instalaciones existentes requieren la migracion preparada
 Nucleo/util/actualizar_tareas_personal.sql; no se ejecuta automaticamente.
-Menu principal > Mi personal > Vacaciones permite solicitar periodos,
-aprobar, rechazar o anular solicitudes y consultar su historial. Usa
+Menu principal > Personal > Vacaciones permite al administrador registrar
+periodos ya autorizados, anularlos y consultar su historial. Los registros
+nuevos se guardan como aprobada, con fechaRevision UTC, sin aprobacion posterior.
+La pantalla muestra Registrada y conserva la revision de pendientes anteriores;
+no convierte automaticamente solicitudes existentes. Usa
 personal_vacaciones, vw_gestalo_personal_vacaciones y eliminacion logica.
 Las vacaciones permiten filtrar por periodos que intersectan el rango indicado.
 Menu principal > Mi personal > Historial presenta tres pestañas: Personal,
@@ -301,7 +304,8 @@ Crear turno se separa con una linea del titulo Turnos registrados, seguido
 de los filtros y la tabla.
 La situacion actual incluye En turno cuando el intervalo confirmado contiene
 la hora actual; Ausente por vacaciones aprobadas tiene prioridad.
-No permite solapar solicitudes pendientes o aprobadas del mismo personal.
+No permite solapar vacaciones registradas o solicitudes pendientes anteriores
+del mismo personal. No requiere cambiar el esquema ni ejecutar una migracion.
 
 Configuracion > Mi personal es un acceso directo al listado de la empresa,
 con filtros por nombre, documento y estado, incluidos los eliminados. Permite
@@ -514,12 +518,11 @@ cuenta confirmadora y referencias a compra o solicitud cuando existen. Los
 nombres de ubicaciones proceden del catalogo actual; los identificadores quedan
 registrados en cada movimiento. Si la fecha de confirmacion UTC difiere de la
 fecha del movimiento, tambien muestra la confirmacion. No muestra aprobaciones
-Si una consulta falla por una interfaz SQL, columna, vista o permiso ausente,
-la pagina muestra una indicacion segura y conserva el detalle tecnico en el
-registro de errores del servidor. No muestra aprobaciones
-sin ejecucion ni borradores de compra, y consultar no modifica datos. En los
+sin ejecucion ni compras en preparacion, y consultar no modifica datos. En los
 movimientos solicitados muestra quien pidio la accion y quien la ejecuto; en
-los movimientos directos identifica a quien los registro.
+los movimientos directos identifica a quien los registro. Si una consulta falla
+por una interfaz SQL, columna, vista o permiso ausente, la pagina muestra una
+indicacion segura y conserva el detalle tecnico en el registro de errores.
 Inventario > Solicitudes permite a Administrador y Anfitrion revisar las
 propuestas que presenta el personal autenticado desde Personal > Solicitudes.
 Si una consulta falla por una interfaz SQL, columna, vista o permiso ausente,
@@ -535,16 +538,17 @@ con revalidacion bajo bloqueo; aprobar por si solo no modifica unidades.
 El estado parcial indica que ya hay decisiones, aunque queden detalles sin
 resolver.
 Inventario > Compras y recepcion permite a Administrador y Anfitrion preparar
-borradores editables, ordenarlos y recibir sus lineas de forma parcial. Un
-borrador no modifica existencias y solo se puede editar antes de ordenarlo.
+compras editables, ordenarlas y recibir sus lineas de forma parcial. Una compra
+en preparacion no modifica existencias y solo se puede editar antes de ordenarla.
 Ordenar lo habilita para recepcion y protege sus datos; cada recepcion crea una
 unidad por pieza en el almacen de destino. La compra pasa a recibida al completar
 todas sus lineas. La moneda usa el catalogo compartido, cada linea registra
 cantidad y costo unitario, y se exige vencimiento para articulos que lo
 requieren. No hay un maximo funcional de lineas por compra; aplican los limites
 tecnicos del servidor. El listado filtra en el servidor y pagina los resultados.
-Se puede cancelar un borrador, una orden pendiente o una compra recibida. Si hay
-unidades recibidas, la pantalla exige elegir si se conservan o se devuelven.
+Se puede cancelar una compra en preparacion, una orden pendiente o una compra
+recibida. Si hay unidades recibidas, la pantalla exige elegir si se conservan
+o se devuelven.
 La devolucion usa primero las unidades de esa compra que sigan en almacen. Si
 faltan, puede completarse con unidades disponibles del mismo articulo en
 cualquier almacen de la empresa, sin importar si el articulo es consumible o
@@ -556,13 +560,13 @@ empresa desactivo las confirmaciones. Si no alcanza el inventario del mismo
 articulo, se bloquea la devolucion y se explica el faltante; aun puede
 cancelarse conservando las unidades. Sin sustituciones, la confirmacion sigue
 la preferencia de la empresa. No se eliminan compras ni lineas ordenadas.
-La compra conserva una actividad inmutable con quien creo o edito el borrador,
+La compra conserva una actividad inmutable con quien preparo o edito la compra,
 la ordeno, registro cada recepcion o la cancelo, y la fecha UTC de cada evento.
 Las unidades recibidas conservan ademas el responsable en su historial de
 movimientos. Las operaciones usan vistas, transacciones, bloqueo de empresa y
 CSRF.
 
-Inventario > Registrar movimiento permite a Administrador y Anfitrion registrar
+Inventario > Operaciones permite a Administrador y Anfitrion registrar
 traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
 una conserva su propio movimiento y el cambio completo se guarda en una

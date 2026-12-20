@@ -121,7 +121,7 @@ return static function (array $modulo, string $nombreWeb): array {
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
             ], null, 'personal-limpieza', $iconoPersonal],
             ['Inventario', [
-                ['Registrar movimiento', null, '../Modulos/GESTALO/Inventario/RegistrarMovimiento/registrarmovimiento.php', 'movimiento', $iconoInventario],
+                ['Operaciones', null, '../Modulos/GESTALO/Inventario/RegistrarMovimiento/registrarmovimiento.php', 'movimiento', $iconoInventario],
                 ['Compras y recepción', null, '../Modulos/GESTALO/Inventario/ComprasRecepcion/comprasrecepcion.php', 'compras', $iconoInventario],
                 ['Solicitudes', null, '../Modulos/GESTALO/Inventario/Solicitudes/solicitudes.php', 'solicitudes', $iconoLista],
                 ['Situación', null, '../Modulos/GESTALO/Inventario/Situacion/situacion.php', 'actual', $iconoLista],

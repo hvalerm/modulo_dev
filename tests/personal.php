@@ -265,11 +265,14 @@ comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal_t
     'No se anuló lógicamente el turno.');
 $idVacacion = gestaloCrearVacacionPersonal($pdo, 1, 2, '2026-12-20', '2026-12-25', 'Descanso');
 comprobarPersonal((int) $idVacacion >= 1
-    && count(gestaloListarVacacionesPersonal($pdo, 1, '', 'pendiente')) === 1,
-    'No se crea o lista la solicitud de vacaciones.');
+    && count(gestaloListarVacacionesPersonal($pdo, 1, '', 'aprobada')) === 1,
+    'No se crean o listan las vacaciones registradas.');
 $vacacion = gestaloBuscarVacacionPersonal($pdo, 1, $idVacacion);
-comprobarPersonal($vacacion['estado'] === 'pendiente',
-    'La solicitud de vacaciones no inicia pendiente.');
+comprobarPersonal($vacacion['estado'] === 'aprobada' && $vacacion['fechaRevision'] !== null,
+    'Las vacaciones registradas no quedan autorizadas con fecha de revisión.');
+$pdo->exec('UPDATE vw_gestalo_personal_vacaciones SET estado = \'pendiente\', fechaRevision = NULL
+    WHERE idVacacion = ' . (int) $idVacacion);
+$vacacion = gestaloBuscarVacacionPersonal($pdo, 1, $idVacacion);
 gestaloRevisarVacacionPersonal($pdo, 1, $idVacacion, 'aprobada', 'Periodo autorizado', $vacacion);
 $vacacionAprobada = gestaloBuscarVacacionPersonal($pdo, 1, $idVacacion);
 comprobarPersonal($vacacionAprobada['estado'] === 'aprobada',

@@ -67,7 +67,7 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
                         $confirmacion['datos']['fechaFin'],
                         $confirmacion['datos']['motivo']
                     );
-                    $_SESSION['gestalo_personal_vacaciones'][$idEmpresa] = 'La solicitud de vacaciones quedó pendiente de aprobación.';
+                    $_SESSION['gestalo_personal_vacaciones'][$idEmpresa] = 'Las vacaciones quedaron registradas y autorizadas.';
                 } elseif ($accion === 'personal_vacaciones_revisar') {
                     gestaloRevisarVacacionPersonal(
                         $pdo,
@@ -77,7 +77,7 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
                         $confirmacion['datos']['comentarioRevision'],
                         $confirmacion['antes']
                     );
-                    $_SESSION['gestalo_personal_vacaciones'][$idEmpresa] = 'La solicitud de vacaciones fue revisada.';
+                    $_SESSION['gestalo_personal_vacaciones'][$idEmpresa] = 'La solicitud anterior de vacaciones fue revisada.';
                 } else {
                     gestaloAnularVacacionPersonal(
                         $pdo,
@@ -85,7 +85,7 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
                         (int) $confirmacion['datos']['idVacacion'],
                         $confirmacion['antes']
                     );
-                    $_SESSION['gestalo_personal_vacaciones'][$idEmpresa] = 'La solicitud de vacaciones se anuló.';
+                    $_SESSION['gestalo_personal_vacaciones'][$idEmpresa] = 'Las vacaciones se anularon.';
                 }
                 header('Location: vacaciones.php?' . http_build_query($parametros), true, 303);
                 exit;
@@ -179,13 +179,14 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p class="migas">GESTALO › Mi personal</p>
+    <p class="migas">GESTALO › Personal</p>
     <h1>Vacaciones</h1>
-    <p class="empresa">Solicitudes y disponibilidad de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
+    <p class="empresa">Registro de vacaciones y disponibilidad del personal de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($error === ''): ?>
         <fieldset>
-            <legend>Solicitar vacaciones</legend>
+            <legend>Registrar vacaciones</legend>
+            <p>Registra un periodo ya autorizado. Las vacaciones quedarán vigentes para esas fechas, sin una aprobación posterior.</p>
             <form method="post" class="cuadricula">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -206,7 +207,7 @@ if ($error !== '') {
                 <label>Desde<input name="fechaInicio" type="date" required></label>
                 <label>Hasta<input name="fechaFin" type="date" required></label>
                 <label style="grid-column: 1 / -1;">Motivo<textarea name="motivo" maxlength="500"></textarea></label>
-                <button type="submit">Solicitar</button>
+                <button type="submit">Registrar vacaciones</button>
             </form>
         </fieldset>
         <hr>
@@ -216,7 +217,7 @@ if ($error !== '') {
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
             <label>Personal o motivo<input name="buscar" type="search" maxlength="100" value="<?= $h($buscar) ?>"></label>
             <label>Estado<select name="estado">
-                <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes', 'aprobada' => 'Aprobadas', 'rechazada' => 'Rechazadas', 'anulada' => 'Anuladas', 'finalizada' => 'Finalizadas', 'eliminada' => 'Eliminadas'] as $clave => $etiqueta): ?>
+                <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes anteriores', 'aprobada' => 'Registradas', 'rechazada' => 'Rechazadas', 'anulada' => 'Anuladas', 'finalizada' => 'Finalizadas', 'eliminada' => 'Eliminadas'] as $clave => $etiqueta): ?>
                     <option value="<?= $h($clave) ?>"<?= $estado === $clave ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
                 <?php endforeach; ?>
             </select></label>
@@ -227,7 +228,7 @@ if ($error !== '') {
         <?php if ($vacaciones): ?>
             <div class="tabla-contenedor">
                 <table>
-                    <thead><tr><th>Personal</th><th>Periodo</th><th>Motivo</th><th>Estado</th><th>Revisión</th></tr></thead>
+                    <thead><tr><th>Personal</th><th>Periodo</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr></thead>
                     <tbody>
                     <?php foreach ($vacaciones as $vacacion):
                         $estadoVacacion = (int) $vacacion['eliminado'] === 1 ? 'eliminada' : $vacacion['estado'];
@@ -238,9 +239,10 @@ if ($error !== '') {
                             <td><?= $h(trim(($vacacion['nombres'] ?? '') . ' ' . ($vacacion['apellidos'] ?? ''))) ?></td>
                             <td><?= $h($vacacion['fechaInicio'] . ' al ' . $vacacion['fechaFin']) ?></td>
                             <td><?= $h($vacacion['motivo'] ?: 'Sin motivo') ?></td>
-                            <td><span class="estado estado-<?= $h($estadoVacacion) ?>"><?= $h(ucfirst($estadoVacacion)) ?></span></td>
+                            <td><span class="estado estado-<?= $h($estadoVacacion) ?>"><?= $h($estadoVacacion === 'aprobada' ? 'Registrada' : ucfirst($estadoVacacion)) ?></span></td>
                             <td>
                                 <?php if ($pendiente): ?>
+                                    <p>Solicitud anterior pendiente de revisión.</p>
                                     <form method="post" class="acciones-vacacion">
                                         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                                         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -270,7 +272,7 @@ if ($error !== '') {
                 </table>
             </div>
         <?php else: ?>
-            <p class="vacio">No hay solicitudes de vacaciones que coincidan con los filtros.</p>
+            <p class="vacio">No hay vacaciones que coincidan con los filtros.</p>
         <?php endif; ?>
     <?php endif; ?>
 </main>

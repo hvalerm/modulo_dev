@@ -256,3 +256,20 @@ Actualizacion - Faltas: reglas y flujo preparados
   oficial y migracion; vista identica en interfaces.sql. SQL NO ejecutado.
 - Pendiente: autorizar aplicacion de migracion, desplegar y validar visualmente
   en anfitrion y con MySQL real. No se crearon commits ni se hizo push.
+
+Actualizacion - Registrar vacaciones para el administrador
+---------------------------------------------------------
+- El usuario aclara que esta pantalla es del administrador: registra periodos
+  ya autorizados, sin pasar por solicitud/aprobacion.
+- Formulario, boton, ayuda, confirmacion y avisos adaptados a Registrar vacaciones.
+  Registro nuevo con estado aprobada y fechaRevision UTC mediante la vista.
+- Listado muestra Registrada; conserva filtros y revision de pendientes anteriores
+  sin modificar registros existentes. Validaciones de fechas y solapamientos iguales.
+- README actualizados. No se cambia SQL ni se ejecuta ninguna accion en BD.
+  Pruebas sin BD y ajuste de fixtures pendientes.
+- Validacion completada: vacaciones_registro.php con PDO simulado verifica
+  confirmacion/aceptacion, registro autorizado con fechaRevision, listado,
+  solapamiento inclusivo y aislamiento. Filtro JS de Personal sigue pasando.
+- PHP lint de pagina, helpers y pruebas y diff --check correctos.
+  tests/personal.php ajustado para registro autorizado y solicitudes antiguas;
+  NO ejecutado porque escribe BD. Despliegue y prueba visual pendientes.

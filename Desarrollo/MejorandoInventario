@@ -3,11 +3,11 @@ Resumen de sesion - Mejorando Inventario - 2026-12-20
 
 - Submenu objetivo: aun por indicar; el usuario desarrollara Inventario paso a paso.
 - Archivo elegido: Desarrollo/MejorandoInventario.
-- Contrato modificado: ninguno.
+- Contrato de Inventario actualizado con los cambios descritos en cada accion.
 - Lecturas iniciales: AGENTS.md, Desarrollo/README.txt,
   Modulos/GESTALO/README.txt y Desarrollo/Inventario.txt.
-- Estado: contexto preparado. Sin cambios de codigo ni acciones sobre bases de datos.
-- Siguiente paso: esperar la primera indicacion funcional del usuario.
+- Estado: se han completado mejoras de diagnostico y claridad en Inventario.
+  No se han ejecutado acciones sobre bases de datos.
 
 Accion completada - Solicitudes - 2026-12-20
 ---------------------------------------------
@@ -18,8 +18,6 @@ Accion completada - Solicitudes - 2026-12-20
   invalidas, tablas/vistas ausentes y permisos insuficientes sin mostrar el
   detalle interno al usuario. Se agregaron pruebas y se actualizo el README.
 - Estado de la base: no se consulto ni modifico ninguna base de datos.
-- Validacion: php -l paso en inventario.php y historial.php; 
-  tests/inventario_historial.php paso y git diff --check paso.
 - Validacion: php -l paso en solicitudes.php y solicitudes.php del acceso;
   tests/inventario_solicitudes.php paso y git diff --check paso.
 
@@ -32,6 +30,8 @@ Accion completada - Historial - 2026-12-20
   invalidas, tablas/vistas ausentes y permisos insuficientes sin mostrar el
   detalle interno al usuario. Se agregaron pruebas y se actualizo el README.
 - Estado de la base: no se consulto ni modifico ninguna base de datos.
+- Validacion: php -l paso en inventario.php e historial.php;
+  tests/inventario_historial.php paso y git diff --check paso.
 
 Consulta sobre migracion - 2026-12-20
 -------------------------------------
@@ -40,3 +40,26 @@ Consulta sobre migracion - 2026-12-20
   vistas previstas por la migracion.
 - No se verifico la base instalada ni se ejecuto SQL. Una instalacion anterior
   podria requerir la migracion; comprobar su estado antes de cualquier cambio.
+
+Accion completada - Etiquetas de compras - 2026-12-20
+----------------------------------------------------
+- El usuario pidio reemplazar el termino visible "borrador"; se eligio
+  "En preparación" para el estado y "compra en preparación" en textos.
+- Se actualizaron mensajes, botones, filtros visibles, confirmaciones, eventos
+  de auditoria y el README de GESTALO.
+- Se conserva el valor interno `borrador` usado por la logica y la base de
+  datos; no requiere migracion.
+- Validacion: php -l paso en comprasrecepcion.php y compras.php;
+  tests/inventario_compras.php paso (incluida auditoria) y git diff --check paso.
+
+Accion completada - Nombre de acceso - 2026-12-20
+-------------------------------------------------
+- El usuario eligio llamar "Operaciones" al acceso antes llamado "Registrar
+  movimiento".
+- Se actualizo el nombre del menu, titulo de pagina, mensaje de permisos,
+  enlace desde Compras y recepcion y README.
+- Se conserva la ruta interna RegistrarMovimiento para no romper enlaces; no
+  cambia el comportamiento de las operaciones ni requiere migracion.
+- Validacion: php -l paso en menuLateral.php, registrarmovimiento.php y
+  comprasrecepcion.php; tests/inventario_movimientos.php,
+  tests/inventario_compras.php y git diff --check pasaron.

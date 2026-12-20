@@ -176,6 +176,8 @@ comprobarCompra(count($eventos) === 4
     && $eventos[2]['tipoEvento'] === 'recepcion'
     && $eventos[3]['tipoEvento'] === 'cancelada'
     && $eventos[3]['nombreCuenta'] === 'María Admin'
+    && gestaloEtiquetaEventoCompra('creada') === 'Compra en preparación creada'
+    && gestaloEtiquetaEventoCompra('editada') === 'Compra en preparación editada'
     && gestaloEtiquetaEventoCompra('cancelada') === 'Compra cancelada',
     'No conserva y presenta quién creó, ordenó o canceló la compra.');
 esperarCompraInvalida(

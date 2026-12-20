@@ -580,7 +580,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'datos' => $datos,
                 'antes' => null,
                 'accion' => 'personal_vacaciones_crear',
-                'titulo' => 'Solicitar vacaciones',
+                'titulo' => 'Registrar vacaciones',
                 'sinCambios' => false,
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
@@ -588,7 +588,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                         . ' — ' . $personal['tipoDocumento'] . ' ' . $personal['numeroDocumento']],
                     ['etiqueta' => 'Periodo', 'nuevo' => $fechaInicio . ' al ' . $fechaFin],
                     ['etiqueta' => 'Motivo', 'nuevo' => $motivo !== '' ? $motivo : 'Sin motivo'],
-                    ['etiqueta' => 'Estado', 'nuevo' => 'Pendiente de aprobación'],
+                    ['etiqueta' => 'Estado', 'nuevo' => 'Registradas y autorizadas; no requieren aprobación posterior.'],
                 ],
             ];
         case 'personal_vacaciones_revisar':

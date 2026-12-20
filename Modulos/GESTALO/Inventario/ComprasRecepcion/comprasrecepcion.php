@@ -111,8 +111,8 @@ try {
             $operacion = (string) ($resultado['operacion'] ?? '');
             $idCompraProcesada = (int) ($resultado['idCompra'] ?? 0);
             $mensaje = match ($operacion) {
-                'crear' => 'El borrador de compra se guardó correctamente.',
-                'editar' => 'Los cambios del borrador se guardaron correctamente.',
+                'crear' => 'La compra en preparación se guardó correctamente.',
+                'editar' => 'Los cambios de la compra en preparación se guardaron correctamente.',
                 'ordenar' => 'La compra quedó ordenada y ya puede recibirse.',
                 'cancelar' => ($confirmacion['datos']['manejoRecibido'] ?? 'conservar') === 'devolver'
                     ? 'La compra se canceló y se registró la devolución de las unidades recibidas.'
@@ -172,7 +172,7 @@ if ($pdo instanceof PDO && in_array($modo, ['detalle', 'editar'], true) && $idCo
             $error = 'La compra solicitada no existe o no pertenece a esta empresa.';
         } elseif ($modo === 'editar') {
             if ($compra['estado'] !== 'borrador') {
-                throw new DomainException('Solo se pueden editar compras que sigan en borrador.');
+                throw new DomainException('Solo se pueden editar compras que sigan en preparación.');
             }
             if (!($metodo === 'POST' && $error !== '' && ($_POST['operacion'] ?? null) === 'editar')) {
                 $datosFormulario = gestaloCompraDatosFormulario($compra);
@@ -321,23 +321,23 @@ $totalSolicitado = $compra === null ? 0
     <p>GESTALO › Inventario</p>
     <h1>Compras y recepción</h1>
     <p class="empresa">Gestionando compras para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p class="nota">Prepara compras como borradores, revísalas antes de ordenarlas y registra aquí las recepciones parciales. Ordenar una compra habilita su recepción; las existencias solo se crean al recibir unidades.</p>
+    <p class="nota">Prepara y revisa tus compras antes de ordenarlas. Después puedes registrar aquí las recepciones parciales. Ordenar una compra habilita su recepción; las existencias solo se crean al recibir unidades.</p>
     <?php if ($mensaje !== ''): ?><p role="status"><?= $h($mensaje) ?></p><?php endif; ?>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
     <p class="acciones">
         <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosListar)) ?>">Ver compras</a>
-        <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosCrear)) ?>">Crear borrador</a>
+        <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosCrear)) ?>">Preparar compra</a>
         <a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosBase)) ?>">Consultar situación del inventario</a>
-        <a href="../RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosBase)) ?>">Registrar otros movimientos</a>
+        <a href="../RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosBase)) ?>">Registrar otras operaciones</a>
     </p>
 
     <?php if ($modo === 'crear' || $modo === 'editar'): ?>
         <section class="bloque">
-            <h2><?= $modo === 'crear' ? 'Nuevo borrador' : 'Editar borrador' ?></h2>
-            <p class="nota">El borrador no afecta existencias. Podrás corregir sus datos y líneas hasta ordenarlo. Los artículos que requieren vencimiento deben incluirlo antes de guardar.</p>
+            <h2><?= $modo === 'crear' ? 'Nueva compra en preparación' : 'Editar compra en preparación' ?></h2>
+            <p class="nota">La compra en preparación no afecta las existencias. Puedes corregir sus datos y artículos hasta ordenarla. Los artículos que requieren vencimiento deben incluirlo antes de guardar.</p>
             <?php if ($modo === 'editar' && $compra !== null): ?>
-                <p>Compra <?= $h($compra['idCompra']) ?> · Estado: <span class="estado">Borrador</span></p>
+                <p>Compra <?= $h($compra['idCompra']) ?> · Estado: <span class="estado">En preparación</span></p>
             <?php endif; ?>
             <form method="post" action="?<?= $h(http_build_query($modo === 'editar' ? $parametrosEditar : $parametrosCrear)) ?>" class="formulario">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
@@ -427,7 +427,7 @@ $totalSolicitado = $compra === null ? 0
                                 </label>
                                 <?php if ($idDetalle !== ''): ?>
                                     <label class="quitar"><input type="checkbox" name="lineas[<?= $h($indice) ?>][eliminar]" value="1"<?= $quitarLinea ? ' checked' : '' ?>>
-                                        Quitar esta línea del borrador</label>
+                                        Quitar esta línea de la compra</label>
                                 <?php endif; ?>
                             </fieldset>
                         <?php endforeach; ?>
@@ -438,7 +438,7 @@ $totalSolicitado = $compra === null ? 0
                     <textarea id="observaciones" name="observaciones" maxlength="1000"><?= $h($datosFormulario['observaciones']) ?></textarea>
                 </label>
                 <div class="acciones">
-                    <button type="submit"><?= $modo === 'crear' ? 'Guardar borrador' : 'Guardar cambios del borrador' ?></button>
+                    <button type="submit"><?= $modo === 'crear' ? 'Guardar compra en preparación' : 'Guardar cambios' ?></button>
                     <a class="boton secundario" href="comprasrecepcion.php?<?= $h(http_build_query($modo === 'editar' ? $parametrosDetalle : $parametrosListar)) ?>">Cancelar</a>
                 </div>
             </form>
@@ -481,7 +481,7 @@ $totalSolicitado = $compra === null ? 0
         <section class="bloque">
             <h2>Compra <?= $h($compra['idCompra']) ?></h2>
             <p>Estado: <span class="estado"><?= $h(match ($compra['estado']) {
-                'borrador' => 'Borrador',
+                'borrador' => 'En preparación',
                 'ordenada' => 'Ordenada',
                 'recibida' => 'Recibida',
                 'cancelada' => 'Cancelada',
@@ -491,7 +491,7 @@ $totalSolicitado = $compra === null ? 0
             <p><strong>Fecha:</strong> <?= $h($compra['fechaCompra']) ?> · <strong>Moneda:</strong> <?= $h($compra['moneda']) ?></p>
             <?php if ($compra['observaciones'] !== ''): ?><p><strong>Observaciones:</strong> <?= $h($compra['observaciones']) ?></p><?php endif; ?>
             <?php if ($compra['lineas'] === []): ?>
-                <p class="vacio">Este borrador no tiene artículos. Añade al menos una línea antes de ordenarlo.</p>
+                <p class="vacio">Esta compra aún no tiene artículos. Añade al menos una línea antes de ordenarla.</p>
             <?php else: ?>
                 <div class="tabla-contenedor">
                     <table>
@@ -539,7 +539,7 @@ $totalSolicitado = $compra === null ? 0
 
             <?php if ($compra['estado'] === 'borrador'): ?>
                 <div class="acciones">
-                    <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosEditar)) ?>">Editar borrador</a>
+                    <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosEditar)) ?>">Editar compra</a>
                     <?php if ($compra['lineas'] !== []): ?>
                         <form method="post" action="?<?= $h(http_build_query($parametrosDetalle)) ?>">
                             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
@@ -554,7 +554,7 @@ $totalSolicitado = $compra === null ? 0
                         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                         <input type="hidden" name="operacion" value="cancelar">
                         <input type="hidden" name="idCompra" value="<?= $h($compra['idCompra']) ?>">
-                        <button class="peligro" type="submit">Cancelar borrador</button>
+                        <button class="peligro" type="submit">Cancelar compra</button>
                     </form>
                 </div>
 
@@ -676,7 +676,7 @@ $totalSolicitado = $compra === null ? 0
                     <select id="estado" name="estado">
                         <?php foreach ([
                             '' => 'Todos los estados',
-                            'borrador' => 'Borrador',
+                            'borrador' => 'En preparación',
                             'ordenada' => 'Ordenada',
                             'recibida' => 'Recibida',
                             'cancelada' => 'Cancelada',
@@ -687,9 +687,9 @@ $totalSolicitado = $compra === null ? 0
                 </label>
                 <button type="submit">Aplicar filtros</button>
             </form>
-            <p class="nota"><?= $h($listado['total']) ?> compras. Los borradores se pueden editar; al ordenar una compra, sus datos quedan protegidos para conservar el registro de lo solicitado.</p>
+            <p class="nota"><?= $h($listado['total']) ?> compras. Las compras en preparación se pueden editar; al ordenarlas, sus datos quedan protegidos para conservar el registro de lo solicitado.</p>
             <?php if ($listado['compras'] === []): ?>
-                <p class="vacio">No hay compras que coincidan con estos filtros. Puedes crear un borrador para preparar tu primera compra; todavía no se generarán existencias.</p>
+                <p class="vacio">No hay compras que coincidan con estos filtros. Puedes preparar una compra; todavía no se generarán existencias.</p>
             <?php else: ?>
                 <div class="tabla-contenedor">
                     <table>
@@ -702,7 +702,7 @@ $totalSolicitado = $compra === null ? 0
                                 <td><?= $h($fila['nombreProveedor']) ?></td>
                                 <td><?= $h($fila['nombreAlmacen']) ?></td>
                                 <td class="estado"><?= $h(match ($fila['estado']) {
-                                    'borrador' => 'Borrador',
+                                    'borrador' => 'En preparación',
                                     'ordenada' => 'Ordenada',
                                     'recibida' => 'Recibida',
                                     'cancelada' => 'Cancelada',

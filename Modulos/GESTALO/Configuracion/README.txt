@@ -404,12 +404,16 @@ mediante vw_gestalo_personal_tarea con revalidacion transaccional.
 Los filtros incluyen descripcion, personal, estado y un rango de fechas
 inclusive sobre fechaYHora.
 
-Mi personal > Vacaciones es un acceso directo del menu principal para solicitar,
-aprobar, rechazar, anular y consultar periodos. Valida fechas, solapamientos,
+Personal > Vacaciones es un acceso directo del menu principal para registrar
+periodos ya autorizados por el administrador, anularlos y consultarlos.
+Los nuevos registros se guardan en estado aprobada con fechaRevision UTC;
+la pantalla muestra Registrada y no pide aprobacion posterior. Conserva
+la revision de solicitudes pendientes anteriores, sin convertirlas.
+Valida fechas, solapamientos,
 empresa y personal mediante vw_gestalo_personal_vacaciones.
-Solicitar vacaciones incluye un filtro encima del selector Personal para buscar
+Registrar vacaciones incluye un filtro encima del selector Personal para buscar
 por nombre, apellidos o documento sin recargar ni perder la persona seleccionada.
-Una linea divisora separa Solicitar vacaciones del titulo Vacaciones registradas,
+Una linea divisora separa Registrar vacaciones del titulo Vacaciones registradas,
 que encabeza los filtros y el listado.
 Los filtros incluyen personal/motivo, estado y un rango que muestra periodos
 que intersectan las fechas indicadas.
