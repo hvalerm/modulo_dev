@@ -34,7 +34,7 @@ return static function (array $modulo, string $nombreWeb): array {
     $alojamientos = null;
     $idEmpresa = 0;
     $mensajeDisponibles = 'No hay alojamientos disponibles sin ingreso hoy.';
-    $mensajeOcupados = 'No hay reservas pendientes o estancias en curso.';
+    $mensajeOcupados = '';
     try {
         $idEmpresa = filter_var($modulo['idEmpresa'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($idEmpresa === false) {

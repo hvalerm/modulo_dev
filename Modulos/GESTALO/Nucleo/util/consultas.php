@@ -665,16 +665,20 @@ function gestaloMenuReservas(array $estancias, ?int $idEmpresa = null, ?DateTime
             foreach ($grupos[$tipo][$periodo] ?? [] as $idAlojamiento => $grupo) {
                 $alojamientos[] = [
                     $grupo['nombre'], $grupo['reservas'], null, 'alojamiento-' . $idAlojamiento,
-                    GESTALO_ICONO_INMUEBLE, 'No hay reservas.', 'gestalo-reservas-' . $tipo . '-' . $periodo . '-' . $idAlojamiento,
+                    GESTALO_ICONO_INMUEBLE, '', 'gestalo-reservas-' . $tipo . '-' . $periodo . '-' . $idAlojamiento,
                 ];
             }
-            $listaPeriodos[] = [
-                $etiqueta, $alojamientos, null, $periodo, GESTALO_ICONO_CALENDARIO,
-                'No hay reservas.', 'gestalo-periodo-' . $tipo . '-' . $periodo,
-            ];
+            if ($alojamientos !== []) {
+                $listaPeriodos[] = [
+                    $etiqueta, $alojamientos, null, $periodo, GESTALO_ICONO_CALENDARIO,
+                    '', 'gestalo-periodo-' . $tipo . '-' . $periodo,
+                ];
+            }
         }
-        $resultado[] = [$titulo, $listaPeriodos, null, $tipo, GESTALO_ICONO_CALENDARIO,
-            'No hay reservas.', 'gestalo-estado-reserva-' . $tipo];
+        if ($listaPeriodos !== []) {
+            $resultado[] = [$titulo, $listaPeriodos, null, $tipo, GESTALO_ICONO_CALENDARIO,
+                '', 'gestalo-estado-reserva-' . $tipo];
+        }
     }
     return $resultado;
 }

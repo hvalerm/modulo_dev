@@ -358,7 +358,9 @@ Hoy, En 7 dias, En 1 mes, En 1 año y Mas adelante; Confirmados incluye Futuras,
 Hoy, Hace 7 dias, Hace 1 mes, Hace 1 año y Mas atras. Los limites son
 inclusivos, con meses y años calendario ajustados al fin del mes. Cada reserva
 pendiente aparece en rojo con (Por confirmar) y abre Confirmar; cada confirmada
-aparece en verde con (Confirmada) y abre Modificar.
+aparece en verde con (Confirmada) y abre Modificar. Solo se muestran los grupos
+de estado y fecha que contienen reservas; cuando no hay registros no se muestra
+un mensaje de «No hay reservas».
 Solo se consultan datos de la empresa del registro recibido del anfitrion.
 Para multiempresa el anfitrion agrega empresa a los enlaces; para una sola
 empresa el modulo la incluye. El calendario requiere sesion y llama a

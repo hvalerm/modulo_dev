@@ -780,3 +780,12 @@ Continuacion: identificar empresa unica en GESTALO (2026-12-18)
 Continuacion: instrucciones para futuros agentes (2026-12-18)
 - A peticion del usuario se agregaron a AGENTS.md los criterios de experiencia
   didactica y marketing social para atraer y mantener clientes.
+
+Continuacion: ocultar grupos de reservas vacios (2026-12-20)
+- `gestaloMenuReservas()` solo devuelve estados y periodos con reservas
+  activas; las agrupaciones vacias y sus mensajes «No hay reservas» se omiten.
+- El mensaje predeterminado del menu tambien queda vacio. Se mantienen los
+  mensajes explicitos de error de carga.
+- Se actualizaron `tests/reservas.php` y `Modulos/GESTALO/README.txt`.
+- Validacion: pruebas de reservas y nombres de inmuebles/alojamientos, lint de
+  los PHP modificados y `git diff --check` correctos.
