@@ -23,3 +23,17 @@
   - No se ejecuto ninguna accion sobre la base real.
 - Estado actual: terminada la sustitucion funcional de Estancia por Reserva en el modulo.
 - Pendiente: migrar los nombres fisicos de base solo si se aprueba una accion sobre la base y se ejecuta el cambio correspondiente en vistas, procedimientos y SQL de referencia.
+
+## Rediseno de disponibilidad y reservas
+
+- Solicitud: convertir Disponibles sin ingreso hoy en una pagina con inmuebles,
+  alojamientos, precios y proximo ingreso; reemplazar el submenu Reservas en
+  curso por los accesos Por confirmar y Confirmados, con grupos desplegables.
+- Revision inicial: el filtro actual excluye ingresos de hoy, pero puede
+  incluir alojamientos ocupados; Por confirmar corresponde a estado reservada
+  y Confirmados a estado en curso. Confirmar registra el ingreso.
+- Decisiones del usuario: conservar el filtro actual de disponibilidad;
+  organizar las filas desplegables por periodos; permitir consultar, modificar
+  y anular confirmados; confirmar registra el ingreso y solo se permite para
+  ingresos de hoy.
+- Pendiente: implementar y validar los tres accesos sin modificar la base real.

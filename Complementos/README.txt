@@ -55,6 +55,9 @@ Configurar en el proceso PHP (en Render: Environment):
   DB_PASS           Contrasena MySQL; no guardarla en el repositorio.
   DB_NAME_EMPRESAS  empresas (o el nombre real de la base general).
   DB_NAME_GESTALO   gestalo (o el nombre real de la base del modulo).
+  GESTALO_ENC_KEY   Clave secreta literal de exactamente 32 bytes para cifrar
+                   enlaces de acceso del personal (AES-256-GCM, OpenSSL).
+                   Obligatoria, sin valor de respaldo; estable entre despliegues.
 
 No se leen archivos .env automaticamente. DB_SSL_CA ya no se utiliza.
 En PowerShell se asignan con $env:NOMBRE_VARIABLE = 'valor' antes de iniciar

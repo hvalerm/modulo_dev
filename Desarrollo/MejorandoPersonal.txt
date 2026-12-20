@@ -307,3 +307,26 @@ Actualizacion - error al abrir enlace de personal
 - PHP lint y diff --check correctos. Correccion de dos lineas en PHP, sin SQL
   ni cambios del token. No requiere regenerar enlaces aun vigentes.
   Pendiente despliegue y comprobacion del enlace real.
+
+Actualizacion - cifrado de identificadores del enlace
+----------------------------------------------------
+- Acuerdo: AES-256-GCM con GESTALO_ENC_KEY obligatoria, texto literal de
+  exactamente 32 bytes. Nunca generar ni usar una clave de respaldo.
+- empresa y personal cifrados; idPersonal se reemplaza por personal en URL.
+  Nonces independientes, tags de 16 bytes y contexto autenticado de campo,
+  empresa y vencimiento. Mantiene firma ligada a la clave temporal.
+- Validacion descifra antes de consultar; no acepta enlaces antiguos sin cifrar.
+  Primer acceso redirige a clave.php sin exponer IDs y usa la sesion existente.
+- Prevalidacion de clave antes de crear personal con correo o cambiar clave
+  temporal, para no dejar escrituras parciales por configuracion faltante.
+- README actualizados. No se consulta ni modifica BD ni entorno real.
+  Regresion con clave ficticia y datos simulados pendiente.
+- Regresion personal_enlace.php correcta: round-trip de IDs y rango maximo,
+  nonces nuevos, campos alterados/intercambiados, vencimiento alterado, cambio
+  de clave, rechazo de IDs antiguos y claves ausentes/de 31/33 bytes/Base64.
+  Verifica que la clave literal no se recorta y falla antes de consultar.
+- PHP lint y diff --check correctos; pruebas de Edad y Registrar vacaciones
+  siguen pasando. Solo variables ficticias del proceso de prueba; no se
+  configura GESTALO_ENC_KEY real ni se accede a BD.
+- Pendiente: configurar la clave literal en el servidor, desplegar, regenerar
+  enlaces antiguos y comprobar el primer acceso real. Sin commit ni push.

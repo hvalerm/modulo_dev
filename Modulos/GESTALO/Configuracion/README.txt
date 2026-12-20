@@ -147,6 +147,17 @@ La validacion del enlace lee credenciales de la vista de acceso y nombres
 de la vista de personal, calificando sus columnas para evitar ambiguedad.
 Conserva firma, vencimiento, aislamiento por empresa y rechazo de accesos
 inhabilitados o eliminados. La correccion no requiere migracion.
+Los enlaces cifran empresa y personal con AES-256-GCM; el parametro idPersonal
+se reemplaza por personal. GESTALO_ENC_KEY es obligatoria: texto literal de
+exactamente 32 bytes, leido del entorno sin recortar, transformar ni generar
+una clave de respaldo. No se guarda en codigo, JSON ni URL. OpenSSL requerido.
+Cada valor usa un nonce aleatorio distinto y un tag de 16 bytes. El cifrado
+autentica campo, empresa y vencimiento; se conserva la firma ligada a la clave
+temporal del personal. Al validar se abre clave.php usando la sesion.
+No se aceptan enlaces antiguos con identificadores sin cifrar: regenerarlos.
+Mantener GESTALO_ENC_KEY entre despliegues; cambiarla invalida los enlaces.
+Si falta o tiene longitud incorrecta, se informa error y no se crea el personal
+con acceso automatico ni se cambia su clave temporal desde Acceso.
 
 Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
 El popup exige seleccionar personal, descripcion, una fecha sin hora y un

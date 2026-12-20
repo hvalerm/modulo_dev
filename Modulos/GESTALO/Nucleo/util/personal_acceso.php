@@ -79,8 +79,54 @@ function gestaloFirmaEnlacePersonal(int $idEmpresa, int $idPersonal, int $expira
     return hash_hmac('sha256', $datos, $pwdHash);
 }
 
+function gestaloClaveCifradoPersonal(): string
+{
+    $clave = getenv('GESTALO_ENC_KEY');
+    if ($clave === false || $clave === '') {
+        throw new RuntimeException('Falta configurar GESTALO_ENC_KEY.');
+    }
+    if (strlen($clave) !== 32) {
+        throw new RuntimeException('GESTALO_ENC_KEY debe contener exactamente 32 bytes de texto literal.');
+    }
+    if (!function_exists('openssl_encrypt') || !function_exists('openssl_decrypt')) {
+        throw new RuntimeException('El cifrado de enlaces del personal requiere OpenSSL.');
+    }
+    return $clave;
+}
+
+function gestaloCifrarIdEnlacePersonal(int $id, string $clave, string $contexto): string
+{
+    $nonce = random_bytes(12);
+    $tag = '';
+    $cifrado = openssl_encrypt((string) $id, 'aes-256-gcm', $clave, OPENSSL_RAW_DATA, $nonce, $tag, $contexto, 16);
+    if ($cifrado === false) {
+        throw new RuntimeException('No se pudo cifrar el enlace del personal.');
+    }
+    return rtrim(strtr(base64_encode($nonce . $tag . $cifrado), '+/', '-_'), '=');
+}
+
+function gestaloDescifrarIdEnlacePersonal(string $valor, string $clave, string $contexto): ?int
+{
+    if (!preg_match('/\A[A-Za-z0-9_-]{39,63}\z/', $valor)) {
+        return null;
+    }
+    $contenido = base64_decode(strtr($valor, '-_', '+/'), true);
+    if ($contenido === false || strlen($contenido) < 29
+        || rtrim(strtr(base64_encode($contenido), '+/', '-_'), '=') !== $valor) {
+        return null;
+    }
+    $id = openssl_decrypt(substr($contenido, 28), 'aes-256-gcm', $clave, OPENSSL_RAW_DATA,
+        substr($contenido, 0, 12), substr($contenido, 12, 16), $contexto);
+    if ($id === false || !preg_match('/\A[1-9][0-9]*\z/', $id)) {
+        return null;
+    }
+    $entero = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    return $entero === false ? null : $entero;
+}
+
 function gestaloCrearEnlaceTemporalPersonal(PDO $pdo, int $idEmpresa, int $idPersonal): ?array
 {
+    $clave = gestaloClaveCifradoPersonal();
     $stmt = $pdo->prepare(
         'SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd, habilitado, eliminado
          FROM vw_gestalo_personal_acceso
@@ -99,8 +145,8 @@ function gestaloCrearEnlaceTemporalPersonal(PDO $pdo, int $idEmpresa, int $idPer
     $expira = time() + gestaloVigenciaEnlacePersonal($idEmpresa) * 3600;
     $token = gestaloFirmaEnlacePersonal($idEmpresa, $idPersonal, $expira, $persona['pwd']);
     $ruta = '/Modulos/GESTALO/Personal/Solicitudes/acceso.php?' . http_build_query([
-        'empresa' => $idEmpresa,
-        'idPersonal' => $idPersonal,
+        'empresa' => gestaloCifrarIdEnlacePersonal($idEmpresa, $clave, 'gestalo:empresa:' . $expira),
+        'personal' => gestaloCifrarIdEnlacePersonal($idPersonal, $clave, 'gestalo:personal:' . $idEmpresa . ':' . $expira),
         'expira' => $expira,
         'token' => $token,
     ]);
@@ -109,14 +155,23 @@ function gestaloCrearEnlaceTemporalPersonal(PDO $pdo, int $idEmpresa, int $idPer
 
 function gestaloValidarEnlaceTemporalPersonal(
     PDO $pdo,
-    int $idEmpresa,
-    int $idPersonal,
+    string $empresa,
+    string $personal,
     int $expira,
     string $token
 ): ?array
 {
-    if ($idEmpresa < 1 || $idPersonal < 1 || $expira < time()
+    $clave = gestaloClaveCifradoPersonal();
+    if ($expira < time()
         || !preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+        return null;
+    }
+    $idEmpresa = gestaloDescifrarIdEnlacePersonal($empresa, $clave, 'gestalo:empresa:' . $expira);
+    if ($idEmpresa === null) {
+        return null;
+    }
+    $idPersonal = gestaloDescifrarIdEnlacePersonal($personal, $clave, 'gestalo:personal:' . $idEmpresa . ':' . $expira);
+    if ($idPersonal === null) {
         return null;
     }
     $stmt = $pdo->prepare(

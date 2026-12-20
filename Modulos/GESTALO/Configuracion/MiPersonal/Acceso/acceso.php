@@ -59,6 +59,7 @@ try {
             http_response_code(400);
             $error = 'Las contraseñas indicadas no son válidas.';
         } else {
+            gestaloClaveCifradoPersonal();
             gestaloEstablecerClaveTemporalPersonal(
                 $pdo,
                 $idEmpresa,
@@ -95,11 +96,13 @@ $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['em
 $urlEnlaceTemporal = null;
 if (is_array($enlaceTemporalSesion)) {
     $urlEnlaceTemporal = $enlaceTemporalSesion;
-} elseif ($persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
+} elseif ($error === '' && $persona !== null && (int) ($persona['habilitado'] ?? 0) === 1) {
     try {
         $urlEnlaceTemporal = gestaloCrearEnlaceTemporalPersonal($pdo, $idEmpresa, (int) $idPersonal);
     } catch (PDOException | RuntimeException $e) {
         error_log('GESTALO: no se pudo generar el enlace temporal del personal: ' . $e->getMessage());
+        http_response_code(503);
+        $error = 'No se pudo generar el enlace de acceso. Comunícate con el administrador del sistema.';
     }
 }
 ?>

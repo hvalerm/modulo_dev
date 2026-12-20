@@ -54,6 +54,9 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                         null, null, 'personal'
                     );
                     $accesoTemporal = null;
+                    if (is_string($datosValidados['correo']) && filter_var($datosValidados['correo'], FILTER_VALIDATE_EMAIL) !== false) {
+                        gestaloClaveCifradoPersonal();
+                    }
                     $idPersonalCreado = gestaloCrearPersonal($pdo, $idEmpresa, $datosValidados, $accesoTemporal);
                     if ($accesoTemporal !== null) {
                         $enlace = gestaloCrearEnlaceTemporalPersonal($pdo, $idEmpresa, $idPersonalCreado);

@@ -634,6 +634,11 @@ Instalacion
    conexion central DB_NAME_EMPRESAS y requiere SELECT en sus vistas
    v_emp_empresas_cuentas y v_emp_cargos. Revisar la configuracion y
    verificacion TLS del anfitrion.
+   Configurar tambien GESTALO_ENC_KEY: texto literal de exactamente 32 bytes,
+   obligatorio para enlaces de acceso del personal con AES-256-GCM (OpenSSL).
+   No hay clave aleatoria de respaldo ni valores predeterminados. No incluirla
+   en codigo ni documentacion y mantenerla estable entre despliegues.
+   Los enlaces ahora usan empresa y personal cifrados; regenerar los antiguos.
 5. Con autorizacion, preparar el esquema MySQL 8.4 y permisos necesarios.
    La estructura oficial se mantiene en gestalo_prod.sql fuera del modulo.
    Nucleo/util/esquema.sql es una copia inicial que puede estar desactualizada:

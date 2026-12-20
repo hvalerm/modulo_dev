@@ -21,31 +21,31 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
+$esEnlace = isset($_GET['personal']) || isset($_GET['token']) || isset($_GET['expira']) || isset($_GET['idPersonal']);
 
 try {
+    if ($esEnlace) gestaloClaveCifradoPersonal();
     $pdo = getGestaloPDO();
     $tokenEnlace = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
-    $idPersonalEnlace = filter_var($_GET['idPersonal'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $personalEnlace = is_string($_GET['personal'] ?? null) ? $_GET['personal'] : '';
     $expiraEnlace = filter_var($_GET['expira'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if ($tokenEnlace !== '' || $idPersonalEnlace !== false || $expiraEnlace !== false) {
-        $personaEnlace = $idPersonalEnlace !== false && $expiraEnlace !== false
-            ? gestaloValidarEnlaceTemporalPersonal(
-                $pdo,
-                (int) $idEmpresa,
-                (int) $idPersonalEnlace,
-                (int) $expiraEnlace,
-                $tokenEnlace
-            )
-            : null;
+    if ($esEnlace) {
+        $personaEnlace = gestaloValidarEnlaceTemporalPersonal(
+            $pdo,
+            is_string($_GET['empresa'] ?? null) ? $_GET['empresa'] : '',
+            $personalEnlace,
+            $expiraEnlace === false ? 0 : (int) $expiraEnlace,
+            $tokenEnlace
+        );
         if ($personaEnlace !== null) {
             gestaloIniciarSesionAutenticadaPersonal($personaEnlace);
-            header('Location: clave.php?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+            header('Location: clave.php', true, 303);
             exit;
         }
         http_response_code(410);
         $error = 'El enlace de acceso no es válido, expiró o ya no corresponde a una contraseña temporal vigente.';
     }
-    if ($idEmpresa !== false && $idEmpresa !== null) {
+    if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null) {
         $actual = gestaloSesionPersonalActual($pdo);
         if ($actual !== null && (int) $actual['idEmpresa'] === (int) $idEmpresa) {
             $destino = (int) $actual['debeCambiarPwd'] === 1 ? 'clave.php' : 'solicitudes.php';
@@ -53,7 +53,7 @@ try {
             exit;
         }
     }
-    if ($metodo === 'POST') {
+    if ($metodo === 'POST' && !$esEnlace) {
         if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
             http_response_code(403);
             $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
@@ -129,7 +129,7 @@ try {
     <h1>Portal de solicitudes</h1>
     <p>Ingresa con el código de empresa y el correo registrado en tu ficha de personal. Si tienes una contraseña temporal, el sistema te pedirá cambiarla antes de continuar.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <form method="post">
+    <form method="post" action="acceso.php">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
         <label for="empresa">Código de empresa
             <input id="empresa" name="empresa" inputmode="numeric" pattern="[1-9][0-9]*" required value="<?= $idEmpresa === false || $idEmpresa === null ? '' : $h($idEmpresa) ?>">
