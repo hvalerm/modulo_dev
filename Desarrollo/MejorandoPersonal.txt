@@ -117,6 +117,14 @@ Actualizacion - opciones didácticas del popup Crear tarea - 2026-12-20
 - Se aclaran la prioridad, el lugar, la fecha/hora y la descripción.
 - Cada fila de la tabla de seleccion de personal es el acceso Crear tarea:
   no incluye columna ni boton en la fila; clic o Enter/Espacio abre el popup.
+-
+Actualizacion - nombres comunes y urgencias explicativas - 2026-12-20
+----------------------------------------------------------------------
+- Trabajo diario, Revision y arreglos, Limpieza, Atencion a huespedes,
+  Revision de materiales, Administracion y Otro tipo de trabajo sustituyen
+  etiquetas técnicas visibles.
+- Reserva concreta, Habitacion o unidad y Propiedad usan nombres cotidianos.
+- Las cuatro urgencias son tarjetas con una explicacion concreta.
 
 Actualizacion - enlace visible tras definir contraseña temporal - 2026-12-20
 ----------------------------------------------------------------------------

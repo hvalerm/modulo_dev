@@ -474,7 +474,9 @@ comprobarPersonal(
     && str_contains($vistaCrearTarea, 'tabindex="0"')
     && str_contains($vistaCrearTarea, 'class="acceso-personal')
     && str_contains($vistaCrearTarea, 'crearNombrePersonal')
-    && str_contains($vistaCrearTarea, "'normal' => 'Normal'")
+    && str_contains($vistaCrearTarea, 'value="normal" checked')
+    && str_contains($vistaCrearTarea, 'Puede hacerse otro día')
+    && str_contains($vistaCrearTarea, 'Debe hacerse de inmediato')
     && str_contains($vistaCrearTarea, 'value="estancia" checked')
     && str_contains($vistaCrearTarea, '¿Dónde se realizará?')
     && str_contains($vistaCrearTarea, '¿Qué debe hacer exactamente?'),

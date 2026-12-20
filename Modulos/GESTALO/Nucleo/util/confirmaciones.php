@@ -444,13 +444,13 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 throw new DomainException('El vínculo seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
             }
             $tipoEtiquetas = [
-                'operativas' => 'Operativas',
-                'mantenimiento' => 'Mantenimiento',
+                'operativas' => 'Trabajo diario',
+                'mantenimiento' => 'Revisión y arreglos',
                 'limpieza' => 'Limpieza',
-                'recepcion' => 'Recepción',
-                'inventario' => 'Inventario',
-                'administrativas' => 'Administrativas',
-                'personalizadas' => 'Personalizadas',
+                'recepcion' => 'Atención a huéspedes',
+                'inventario' => 'Revisión de materiales',
+                'administrativas' => 'Administración',
+                'personalizadas' => 'Otro tipo de trabajo',
             ];
             $prioridadEtiquetas = ['baja' => 'Baja', 'normal' => 'Normal', 'alta' => 'Alta', 'urgente' => 'Urgente'];
             return [
