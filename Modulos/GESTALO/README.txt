@@ -254,9 +254,12 @@ el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
 completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
 vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
 Las tareas permiten ademas filtrar por rango de fechas inclusivo.
-Al crear una tarea, la urgencia se elige en un combo con Normal por defecto;
-la descripcion explica la opcion seleccionada y cambia al elegir otra.
-El combo del tipo de trabajo tambien muestra una descripcion de cada opcion.
+Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
+fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
+y fecha, empezando en 1 y aumentando con cada tarea creada para ese día.
+El listado muestra las tareas de cada fecha en orden de prioridad.
+Las instalaciones existentes requieren la migracion preparada
+Nucleo/util/actualizar_tareas_personal.sql; no se ejecuta automaticamente.
 Menu principal > Mi personal > Vacaciones permite solicitar periodos,
 aprobar, rechazar o anular solicitudes y consultar su historial. Usa
 personal_vacaciones, vw_gestalo_personal_vacaciones y eliminacion logica.

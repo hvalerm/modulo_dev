@@ -153,3 +153,18 @@ Actualizacion - enlace visible tras definir contraseña temporal - 2026-12-20
 - WhatsApp abre wa.me/?text= con el enlace prellenado.
 - Validacion: php -l correcto en acceso.php.
 - php tests/inventario_solicitudes.php correcto.
+
+Actualizacion - prioridad y fecha de tareas - 2026-12-20
+--------------------------------------------------------
+- Crear tarea ya no solicita urgencia ni tipo de trabajo. Usa una fecha sin
+  hora y calcula una prioridad entera por empresa y fecha, comenzando en 1.
+- El calculo ocurre dentro de la transaccion y despues de bloquear la empresa;
+  considera todas las tareas del dia, incluidas las anuladas, para no reutilizar
+  numeros. El listado presenta prioridad y ordena por fecha y prioridad.
+- La referencia SQL incorpora prioridad INT y los campos de vinculo usados por
+  tareas, y registra prioridad y vinculo en auditoria; la migracion preparada
+  rellena prioridades historicas por fecha. tests/personal.php cubre reinicio
+  por fecha, incremento, anuladas y rechazo de fecha con hora.
+- php -l correcto en pagina, utilidades y prueba; la validacion PHP acepta
+  fechas completas y rechaza fecha con hora. No se ejecuto ninguna prueba con
+  base de datos ni se consulto o modifico la base real.

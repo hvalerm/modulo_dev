@@ -462,7 +462,7 @@ function gestaloListarTareasPersonal(
         throw new InvalidArgumentException('Los filtros de tareas no son válidos.');
     }
     $sql = 'SELECT t.idTarea, t.idEmpresa, t.idPersonal, t.idEstancia, t.fechaYHora,
-                   t.descripcion, t.estado, t.eliminado,
+                   t.descripcion, t.prioridad, t.estado, t.eliminado,
                    p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento, p.habilitado
             FROM vw_gestalo_personal_tarea t
             LEFT JOIN vw_gestalo_personal p
@@ -489,12 +489,13 @@ function gestaloListarTareasPersonal(
         $sql .= ' AND DATE(t.fechaYHora) <= ?';
         $parametros[] = $hasta;
     }
-    $stmt = $pdo->prepare($sql . ' ORDER BY t.fechaYHora DESC, t.idTarea DESC');
+    $stmt = $pdo->prepare($sql . ' ORDER BY DATE(t.fechaYHora) DESC, t.prioridad ASC, t.idTarea ASC');
     $stmt->execute($parametros);
     $tareas = $stmt->fetchAll(PDO::FETCH_ASSOC);
     foreach ($tareas as &$tarea) {
         $tarea['idTarea'] = (string) $tarea['idTarea'];
         $tarea['idPersonal'] = $tarea['idPersonal'] === null ? null : (string) $tarea['idPersonal'];
+        $tarea['prioridad'] = (int) $tarea['prioridad'];
         $tarea['eliminado'] = (string) $tarea['eliminado'];
     }
     unset($tarea);
@@ -502,42 +503,31 @@ function gestaloListarTareasPersonal(
 }
 
 function gestaloValidarDatosCrearTareaPersonal(
-    string $tipoTarea,
     string $descripcion,
-    string $prioridad,
     string $tipoDestino,
     ?int $idDestino,
-    string $fechaYHora
+    string $fecha
 ): array
 {
-    $tipoTarea = trim($tipoTarea);
     $descripcion = trim($descripcion);
-    $prioridad = trim($prioridad);
     $tipoDestino = trim($tipoDestino);
-    if (!in_array($tipoTarea, ['operativas', 'mantenimiento', 'limpieza', 'recepcion', 'inventario', 'administrativas', 'personalizadas'], true)) {
-        throw new InvalidArgumentException('Selecciona un tipo de tarea válido.');
-    }
     if ($descripcion === '' || mb_strlen($descripcion, 'UTF-8') > 500) {
         throw new InvalidArgumentException('Describe la tarea con un máximo de 500 caracteres.');
-    }
-    if (!in_array($prioridad, ['baja', 'normal', 'alta', 'urgente'], true)) {
-        throw new InvalidArgumentException('Selecciona una prioridad válida.');
     }
     if (!in_array($tipoDestino, ['reserva', 'alojamiento', 'inmueble'], true) || $idDestino === null || $idDestino < 1) {
         throw new InvalidArgumentException('Selecciona el vínculo de la tarea.');
     }
-    $fecha = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fechaYHora);
+    $fechaValida = DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
     $errores = DateTimeImmutable::getLastErrors();
-    if (!$fecha || ($errores !== false && ($errores['warning_count'] > 0 || $errores['error_count'] > 0))) {
-        throw new InvalidArgumentException('Indica una fecha y hora válidas.');
+    if (!$fechaValida || $fechaValida->format('Y-m-d') !== $fecha
+        || ($errores !== false && ($errores['warning_count'] > 0 || $errores['error_count'] > 0))) {
+        throw new InvalidArgumentException('Indica una fecha válida.');
     }
     return [
-        'tipoTarea' => $tipoTarea,
         'descripcion' => $descripcion,
-        'prioridad' => $prioridad,
         'tipoDestino' => $tipoDestino,
         'idDestino' => $idDestino,
-        'fechaYHora' => $fecha->format('Y-m-d H:i:s'),
+        'fecha' => $fechaValida->format('Y-m-d'),
     ];
 }
 
@@ -555,23 +545,32 @@ function gestaloCrearTareaPersonal(
         if ($personal === null) {
             throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
         }
+        $stmt = $pdo->prepare(
+            'SELECT COALESCE(MAX(prioridad), 0) + 1
+             FROM vw_gestalo_personal_tarea
+             WHERE idEmpresa = ? AND DATE(fechaYHora) = ?'
+        );
+        $stmt->execute([$idEmpresa, $datos['fecha']]);
+        $prioridad = (int) $stmt->fetchColumn();
+        if ($prioridad < 1 || $prioridad > 2147483647) {
+            throw new DomainException('No se pudo asignar el siguiente número de prioridad para esa fecha.');
+        }
         $idEstancia = $datos['tipoDestino'] === 'reserva' ? $datos['idDestino'] : null;
         $stmt = $pdo->prepare(
             'INSERT INTO vw_gestalo_personal_tarea
-             (idEmpresa, idPersonal, idEstancia, tipoDestino, idDestino, fechaYHora,
-              tipoTarea, descripcion, prioridad, estado, eliminado)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'pendiente\', 0)'
+             (idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, prioridad,
+              tipoDestino, idDestino, estado, eliminado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'pendiente\', 0)'
         );
         $stmt->execute([
             $idEmpresa,
             $idPersonal,
             $idEstancia,
+            $datos['fecha'] . ' 00:00:00',
+            $datos['descripcion'],
+            $prioridad,
             $datos['tipoDestino'],
             $datos['idDestino'],
-            $datos['fechaYHora'],
-            $datos['tipoTarea'],
-            $datos['descripcion'],
-            $datos['prioridad'],
         ]);
         $idTarea = (int) $pdo->lastInsertId();
         $pdo->commit();

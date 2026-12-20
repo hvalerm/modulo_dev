@@ -160,7 +160,6 @@ if ($error !== '') {
         dialog::backdrop { background: rgba(27,42,53,.48); }
         .dialogo { padding: 22px; }
         .dialogo h2 { margin: 0 0 6px; }
-        .dialogo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         fieldset { margin: 12px 0; padding: 10px 12px; border: 1px solid #dfe7ec; border-radius: 8px; }
         fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
         fieldset input[type="radio"] { width: auto; margin: 0; }
@@ -210,7 +209,6 @@ if ($error !== '') {
             main { padding: 18px; }
             .filtros { grid-template-columns: 1fr; }
             .barra-tareas { align-items: stretch; flex-direction: column; }
-            .dialogo-grid { grid-template-columns: 1fr; }
             .opciones-vinculo { grid-template-columns: 1fr; }
             .dialogo-acciones { flex-direction: column-reverse; }
             .dialogo-acciones button { width: 100%; }
@@ -275,29 +273,10 @@ if ($error !== '') {
                     <input type="hidden" name="idDestino" id="crearIdDestino">
                     <h2 id="tituloCrearTarea">Crear tarea</h2>
                     <p class="personal-seleccionado"><strong>Persona responsable</strong><span id="crearNombrePersonal"></span></p>
-                    <div class="dialogo-grid">
-                        <label>¿Qué tipo de trabajo es?
-                            <select name="tipoTarea" id="crearTipoTarea" aria-describedby="descripcionTipoTarea" required>
-                                <option value="operativas" data-descripcion="Actividades habituales para que todo funcione bien.">Trabajo diario</option>
-                                <option value="mantenimiento" data-descripcion="Revisar o reparar instalaciones, equipos y muebles.">Revisión y arreglos</option>
-                                <option value="limpieza" data-descripcion="Limpiar y ordenar espacios.">Limpieza</option>
-                                <option value="recepcion" data-descripcion="Recibir, orientar o ayudar a los huéspedes.">Atención a huéspedes</option>
-                                <option value="inventario" data-descripcion="Revisar o contar materiales y suministros.">Revisión de materiales</option>
-                                <option value="administrativas" data-descripcion="Organizar documentos, pagos u otras gestiones.">Administración</option>
-                                <option value="personalizadas" data-descripcion="Una tarea que no encaja en las otras opciones.">Otro tipo de trabajo</option>
-                            </select>
-                            <span class="ayuda-campo" id="descripcionTipoTarea" aria-live="polite">Actividades habituales para que todo funcione bien.</span>
-                        </label>
-                        <label>¿Qué tan urgente es?
-                            <select name="prioridad" id="crearPrioridad" aria-describedby="descripcionPrioridad" required>
-                                <option value="baja" data-descripcion="Puede hacerse otro día.">Baja</option>
-                                <option value="normal" data-descripcion="Dentro del horario habitual." selected>Normal</option>
-                                <option value="alta" data-descripcion="Necesita atención hoy.">Alta</option>
-                                <option value="urgente" data-descripcion="Debe hacerse de inmediato.">Urgente</option>
-                            </select>
-                            <span class="ayuda-campo" id="descripcionPrioridad" aria-live="polite">Dentro del horario habitual.</span>
-                        </label>
-                    </div>
+                    <label>¿Cuándo debe hacerse?
+                        <input type="date" name="fecha" value="<?= $h(date('Y-m-d')) ?>" required>
+                        <span class="ayuda-campo">Se numera desde 1 entre las tareas de esta empresa para esa fecha.</span>
+                    </label>
                     <fieldset>
                         <legend>¿Dónde se realizará?</legend>
                         <div class="opciones-vinculo">
@@ -310,10 +289,6 @@ if ($error !== '') {
                         <select id="crearSeleccionDestino" required>
                             <option value="">Primero elige Reserva, Alojamiento o Inmueble</option>
                         </select>
-                    </label>
-                    <label>¿Cuándo debe hacerse?
-                        <input type="datetime-local" name="fechaYHora" value="<?= $h(date('Y-m-d\TH:i')) ?>" required>
-                        <span class="ayuda-campo">Puedes cambiar el día y la hora. Por defecto aparece ahora.</span>
                     </label>
                     <label>¿Qué debe hacer exactamente?
                         <textarea name="descripcion" maxlength="500" required></textarea>
@@ -342,7 +317,7 @@ if ($error !== '') {
         <?php if ($tareas): ?>
             <div class="tabla-contenedor">
                 <table>
-                    <thead><tr><th>Tarea</th><th>Fecha y hora</th><th>Asignación</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <thead><tr><th>Tarea</th><th>Prioridad</th><th>Fecha</th><th>Asignación</th><th>Estado</th><th>Acciones</th></tr></thead>
                     <tbody>
                     <?php foreach ($tareas as $tarea):
                         $activo = (int) $tarea['eliminado'] === 0;
@@ -352,7 +327,8 @@ if ($error !== '') {
                     ?>
                         <tr>
                             <td><?= $h($tarea['descripcion']) ?></td>
-                            <td><?= $h($tarea['fechaYHora']) ?></td>
+                            <td><?= $h($tarea['prioridad']) ?></td>
+                            <td><?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?></td>
                             <td><?= $h($nombrePersonal !== '' ? $nombrePersonal : 'Sin asignar') ?></td>
                             <td><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoEtiqueta)) ?>"><?= $h(ucfirst($estadoEtiqueta)) ?></span></td>
                             <td>
@@ -400,18 +376,6 @@ if ($error !== '') {
     const crearTipoDestino = document.getElementById('crearTipoDestino');
     const crearIdDestino = document.getElementById('crearIdDestino');
     const crearSeleccionDestino = document.getElementById('crearSeleccionDestino');
-    function vincularDescripcion(selectorId, descripcionId) {
-        const selector = document.getElementById(selectorId);
-        const descripcion = document.getElementById(descripcionId);
-        if (!selector || !descripcion) return;
-        const actualizar = () => {
-            descripcion.textContent = selector.selectedOptions[0].dataset.descripcion;
-        };
-        selector.addEventListener('change', actualizar);
-        actualizar();
-    }
-    vincularDescripcion('crearTipoTarea', 'descripcionTipoTarea');
-    vincularDescripcion('crearPrioridad', 'descripcionPrioridad');
     const opcionesDestino = {
         reserva: <?= json_encode(array_map(static fn(array $e): array => [
             'id' => (string) $e['idEstancia'],

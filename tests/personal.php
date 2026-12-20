@@ -199,14 +199,15 @@ try {
 }
 echo "Personal: confirmación y aislamiento de actualización correctos.\n";
 
-$pdo->exec('CREATE TABLE vw_gestalo_personal_tarea (idTarea INTEGER PRIMARY KEY, idEmpresa INTEGER,
-    idPersonal INTEGER, idEstancia INTEGER, tipoTarea TEXT, prioridad TEXT,
-    tipoDestino TEXT, idDestino INTEGER, fechaYHora TEXT, descripcion TEXT, estado TEXT, eliminado INTEGER)');
-$pdo->exec("INSERT INTO vw_gestalo_personal_tarea VALUES
-    (1, 1, 1, 10, 'limpieza', 'normal', 'reserva', 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
-    (2, 1, 1, 11, 'mantenimiento', 'alta', 'reserva', 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
-    (3, 1, 1, 12, 'administrativas', 'baja', 'reserva', 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
-    (4, 1, 1, 13, 'personalizadas', 'urgente', 'reserva', 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
+$pdo->exec('CREATE TABLE vw_gestalo_personal_tarea (idTarea INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER,
+    idPersonal INTEGER, idEstancia INTEGER, fechaYHora TEXT, descripcion TEXT, prioridad INTEGER,
+    tipoDestino TEXT, idDestino INTEGER, estado TEXT, eliminado INTEGER)');
+$pdo->exec("INSERT INTO vw_gestalo_personal_tarea
+    (idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, prioridad, tipoDestino, idDestino, estado, eliminado) VALUES
+    (1, 1, 1, 10, '2026-12-10 10:00:00', 'Limpiar', 1, 'reserva', 10, 'pendiente', 0),
+    (2, 1, 1, 11, '2026-12-11 10:00:00', 'Revisar', 1, 'reserva', 11, 'en proceso', 0),
+    (3, 1, 1, 12, '2026-12-12 10:00:00', 'Terminada', 1, 'reserva', 12, 'completada', 0),
+    (4, 1, 1, 13, '2026-12-13 10:00:00', 'Eliminada', 1, 'reserva', 13, 'pendiente', 1)");
 $pdo->exec('CREATE TABLE vw_gestalo_personal_vacaciones (
     idVacacion INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
     fechaInicio TEXT, fechaFin TEXT, motivo TEXT, estado TEXT DEFAULT \'pendiente\',
@@ -285,29 +286,49 @@ comprobarPersonal(count($tareasListado) === 1 && $tareasListado[0]['idTarea'] ==
 comprobarPersonal(count(gestaloListarTareasPersonal($pdo, 1, '', '', '2026-12-11', '2026-12-11')) === 1,
     'El listado de tareas no filtra correctamente por fechas.');
 $datosNuevaTarea = gestaloValidarDatosCrearTareaPersonal(
-    'mantenimiento',
     'Revisar ventilación',
-    'alta',
     'reserva',
     10,
-    '2026-12-21T09:30'
+    '2026-12-10'
 );
 comprobarPersonal(
-    $datosNuevaTarea['tipoTarea'] === 'mantenimiento'
-    && $datosNuevaTarea['prioridad'] === 'alta'
+    $datosNuevaTarea['fecha'] === '2026-12-10'
     && $datosNuevaTarea['tipoDestino'] === 'reserva',
-    'No se validan correctamente tipo, prioridad y vínculo de tareas.'
+    'No se validan correctamente la fecha y el vínculo de la tarea.'
 );
 $idNuevaTarea = gestaloCrearTareaPersonal($pdo, 1, 1, $datosNuevaTarea);
 $filaNuevaTarea = $pdo->query('SELECT * FROM vw_gestalo_personal_tarea WHERE idTarea = ' . $idNuevaTarea)->fetch(PDO::FETCH_ASSOC);
 comprobarPersonal(
     is_array($filaNuevaTarea)
-    && $filaNuevaTarea['tipoTarea'] === 'mantenimiento'
-    && $filaNuevaTarea['prioridad'] === 'alta'
+    && (int) $filaNuevaTarea['prioridad'] === 2
+    && $filaNuevaTarea['fechaYHora'] === '2026-12-10 00:00:00'
     && $filaNuevaTarea['tipoDestino'] === 'reserva',
-    'Crear tarea no guarda clasificación, prioridad y vínculo.'
+    'Crear tarea no guarda la fecha, prioridad secuencial y vínculo.'
 );
 $pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 1 WHERE idTarea = ' . $idNuevaTarea);
+$idSiguienteTarea = gestaloCrearTareaPersonal($pdo, 1, 1, $datosNuevaTarea);
+$filaSiguienteTarea = $pdo->query('SELECT prioridad FROM vw_gestalo_personal_tarea WHERE idTarea = ' . $idSiguienteTarea)->fetchColumn();
+comprobarPersonal((int) $filaSiguienteTarea === 3,
+    'La prioridad debe continuar aumentando aunque una tarea anterior haya sido anulada.');
+$pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 1 WHERE idTarea = ' . $idSiguienteTarea);
+$datosOtraFecha = gestaloValidarDatosCrearTareaPersonal('Otra tarea', 'reserva', 10, '2026-12-11');
+$idOtraFecha = gestaloCrearTareaPersonal($pdo, 1, 1, $datosOtraFecha);
+$prioridadOtraFecha = $pdo->query('SELECT prioridad FROM vw_gestalo_personal_tarea WHERE idTarea = ' . $idOtraFecha)->fetchColumn();
+comprobarPersonal((int) $prioridadOtraFecha === 2,
+    'La prioridad debe iniciar en 1 y aumentar por separado para cada fecha.');
+$pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 1 WHERE idTarea = ' . $idOtraFecha);
+$datosFechaNueva = gestaloValidarDatosCrearTareaPersonal('Tarea de nueva fecha', 'reserva', 10, '2026-12-20');
+$idFechaNueva = gestaloCrearTareaPersonal($pdo, 1, 1, $datosFechaNueva);
+$prioridadInicial = $pdo->query('SELECT prioridad FROM vw_gestalo_personal_tarea WHERE idTarea = ' . $idFechaNueva)->fetchColumn();
+comprobarPersonal((int) $prioridadInicial === 1,
+    'La primera tarea de una fecha debe comenzar con prioridad 1.');
+$pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 1 WHERE idTarea = ' . $idFechaNueva);
+try {
+    gestaloValidarDatosCrearTareaPersonal('Otra tarea', 'reserva', 10, '2026-12-21T09:30');
+    throw new RuntimeException('Se aceptó una hora en la fecha de la tarea.');
+} catch (InvalidArgumentException $e) {
+    comprobarPersonal($e->getMessage() !== '', 'No se informó que la fecha debe ser válida y sin hora.');
+}
 comprobarPersonal(count(gestaloListarVacacionesPersonal($pdo, 1, '', '', '2026-12-22', '2026-12-30')) === 1,
     'El listado de vacaciones no filtra correctamente por solapamiento de fechas.');
 $_POST = ['idTarea' => '1', 'idPersonal' => '2', 'csrf' => $csrf, 'empresa' => '1'];
@@ -474,10 +495,10 @@ comprobarPersonal(
     && str_contains($vistaCrearTarea, 'tabindex="0"')
     && str_contains($vistaCrearTarea, 'class="acceso-personal')
     && str_contains($vistaCrearTarea, 'crearNombrePersonal')
-    && preg_match('/<option value="normal"[^>]* selected>Normal<\/option>/', $vistaCrearTarea)
-    && str_contains($vistaCrearTarea, 'id="descripcionPrioridad"')
-    && str_contains($vistaCrearTarea, 'Puede hacerse otro día')
-    && str_contains($vistaCrearTarea, 'Debe hacerse de inmediato')
+    && str_contains($vistaCrearTarea, 'type="date" name="fecha"')
+    && !str_contains($vistaCrearTarea, 'name="tipoTarea"')
+    && !str_contains($vistaCrearTarea, 'name="prioridad"')
+    && str_contains($vistaCrearTarea, '<th>Prioridad</th>')
     && str_contains($vistaCrearTarea, 'value="reserva" checked')
     && str_contains($vistaCrearTarea, '¿Dónde se realizará?')
     && str_contains($vistaCrearTarea, '¿Qué debe hacer exactamente?'),
@@ -584,18 +605,21 @@ try {
 $idDestino = gestaloCrearPersonal($pdo, 1, $validados);
 $pdo->exec('UPDATE vw_gestalo_personal SET habilitado = 0 WHERE idPersonal = ' . $idDestino);
 $pdo->exec('CREATE TABLE personal_tarea (idTarea INT PRIMARY KEY, idEmpresa INT NOT NULL, idPersonal INT NULL,
-    idEstancia INT NOT NULL, fechaYHora DATETIME NOT NULL, descripcion VARCHAR(255) NOT NULL,
+    idEstancia INT NULL, fechaYHora DATETIME NOT NULL, descripcion VARCHAR(255) NOT NULL,
+    prioridad INT NOT NULL, tipoDestino VARCHAR(20) NOT NULL, idDestino INT NOT NULL,
     estado VARCHAR(20) NOT NULL, eliminado BOOLEAN NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL,
     FOREIGN KEY (idPersonal) REFERENCES personal (idPersonal))');
 if (!preg_match('/CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS\\s+.*?FROM personal_tarea;/s', $sql, $vista)) {
     throw new RuntimeException('No se encontró la vista de tareas.');
 }
 $pdo->exec($vista[0]);
-$pdo->exec("INSERT INTO personal_tarea VALUES
-    (1, 1, $id, 1, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0, NULL),
-    (2, 1, $id, 2, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0, NULL),
-    (3, 1, $id, 3, '2026-12-12 10:00:00', 'Terminada', 'completada', 0, NULL),
-    (4, 1, $id, 4, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1, NULL)");
+$pdo->exec("INSERT INTO personal_tarea
+    (idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, prioridad,
+     tipoDestino, idDestino, estado, eliminado, fechaEliminacion) VALUES
+    (1, 1, $id, 1, '2026-12-10 10:00:00', 'Limpiar', 1, 'reserva', 1, 'pendiente', 0, NULL),
+    (2, 1, $id, 2, '2026-12-11 10:00:00', 'Revisar', 1, 'reserva', 2, 'en proceso', 0, NULL),
+    (3, 1, $id, 3, '2026-12-12 10:00:00', 'Terminada', 1, 'reserva', 3, 'completada', 0, NULL),
+    (4, 1, $id, 4, '2026-12-13 10:00:00', 'Eliminada', 1, 'reserva', 4, 'pendiente', 1, NULL)");
 $asignaciones = ['1' => (string) $idDestino, '2' => ''];
 $confirmados = gestaloPrepararEliminacionPersonal($pdo, 1, $id, $asignaciones);
 $pdo->exec("UPDATE personal_tarea SET descripcion = 'Cambio' WHERE idTarea = 1");

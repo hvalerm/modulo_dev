@@ -401,7 +401,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     . ' ' . $preparacion['destinos'][$destino]['apellidos']) . ' — '
                     . $preparacion['destinos'][$destino]['tipoDocumento'] . ' ' . $preparacion['destinos'][$destino]['numeroDocumento'];
                 $detalles[] = ['etiqueta' => 'Tarea: ' . $tarea['descripcion'],
-                    'nuevo' => $tarea['fechaYHora'] . ' — ' . $tarea['estado'] . ' — destino: ' . $nombre];
+                    'nuevo' => substr((string) $tarea['fechaYHora'], 0, 10)
+                        . ' — ' . $tarea['estado'] . ' — destino: ' . $nombre];
             }
             return ['datos' => ['idPersonal' => (string) $id, 'asignaciones' => $preparacion['asignaciones']],
                 'antes' => $preparacion, 'titulo' => 'Eliminar personal',
@@ -412,23 +413,18 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($personal === null) {
                 throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
             }
-            $tipoTarea = $_POST['tipoTarea'] ?? null;
             $descripcion = $_POST['descripcion'] ?? null;
-            $prioridad = $_POST['prioridad'] ?? null;
             $tipoDestino = $_POST['tipoDestino'] ?? null;
             $idDestino = $entero('idDestino');
-            $fechaYHora = $_POST['fechaYHora'] ?? null;
-            if (!is_string($tipoTarea) || !is_string($descripcion) || !is_string($prioridad)
-                || !is_string($tipoDestino) || !is_string($fechaYHora)) {
+            $fecha = $_POST['fecha'] ?? null;
+            if (!is_string($descripcion) || !is_string($tipoDestino) || !is_string($fecha)) {
                 throw new InvalidArgumentException('Los datos de la tarea no son válidos.');
             }
             $datos = gestaloValidarDatosCrearTareaPersonal(
-                $tipoTarea,
                 $descripcion,
-                $prioridad,
                 $tipoDestino,
                 $idDestino,
-                $fechaYHora
+                $fecha
             );
             if ($tipoDestino === 'reserva') {
                 $destino = gestaloBuscarReserva($pdo, $idEmpresa, $idDestino);
@@ -443,16 +439,6 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($destino === null) {
                 throw new DomainException('El vínculo seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
             }
-            $tipoEtiquetas = [
-                'operativas' => 'Trabajo diario',
-                'mantenimiento' => 'Revisión y arreglos',
-                'limpieza' => 'Limpieza',
-                'recepcion' => 'Atención a huéspedes',
-                'inventario' => 'Revisión de materiales',
-                'administrativas' => 'Administración',
-                'personalizadas' => 'Otro tipo de trabajo',
-            ];
-            $prioridadEtiquetas = ['baja' => 'Baja', 'normal' => 'Normal', 'alta' => 'Alta', 'urgente' => 'Urgente'];
             return [
                 'datos' => ['idPersonal' => (string) $idPersonal] + $datos,
                 'antes' => null,
@@ -460,11 +446,10 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'sinCambios' => false,
                 'detalles' => [
                     ['etiqueta' => 'Personal', 'nuevo' => trim($personal['nombres'] . ' ' . $personal['apellidos'])],
-                    ['etiqueta' => 'Tipo', 'nuevo' => $tipoEtiquetas[$datos['tipoTarea']]],
                     ['etiqueta' => 'Descripción', 'nuevo' => $datos['descripcion']],
-                    ['etiqueta' => 'Prioridad', 'nuevo' => $prioridadEtiquetas[$datos['prioridad']]],
+                    ['etiqueta' => 'Prioridad', 'nuevo' => 'Se numerará desde 1 entre las tareas de la empresa para esa fecha.'],
                     ['etiqueta' => 'Vínculo', 'nuevo' => ucfirst($datos['tipoDestino']) . ': ' . $nombreDestino],
-                    ['etiqueta' => 'Fecha y hora', 'nuevo' => $datos['fechaYHora']],
+                    ['etiqueta' => 'Fecha', 'nuevo' => $datos['fecha']],
                 ],
             ];
         case 'personal_tarea_asignar':
@@ -501,7 +486,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
                     ['etiqueta' => 'Tarea', 'nuevo' => $tarea['descripcion']],
-                    ['etiqueta' => 'Fecha y hora', 'nuevo' => $tarea['fechaYHora']],
+                    ['etiqueta' => 'Fecha', 'nuevo' => substr((string) $tarea['fechaYHora'], 0, 10)],
                     ['etiqueta' => 'Asignación', 'anterior' => $anterior, 'nuevo' => $nombrePersonal],
                 ],
             ];
@@ -519,7 +504,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
                     ['etiqueta' => 'Tarea', 'nuevo' => $tarea['descripcion']],
-                    ['etiqueta' => 'Fecha y hora', 'nuevo' => $tarea['fechaYHora']],
+                    ['etiqueta' => 'Fecha', 'nuevo' => substr((string) $tarea['fechaYHora'], 0, 10)],
                     ['etiqueta' => 'Estado', 'nuevo' => 'Anulada; se conserva el registro y deja de aparecer como activa.'],
                 ],
             ];

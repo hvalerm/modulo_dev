@@ -145,13 +145,12 @@ La contraseña y el enlace se muestran una vez tras la creación y pueden
 copiarse juntos. Sin correo valido no se activa el acceso automático.
 
 Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
-El popup exige seleccionar personal, tipo, prioridad, descripcion, fecha/hora
-y vinculo con una reserva, alojamiento o inmueble. Los tipos admitidos son
-Operativas, Mantenimiento, Limpieza, Recepcion, Inventario, Administrativas y
-Personalizadas. Al elegir un tipo, se muestra una breve descripcion de su uso.
-La prioridad se elige en un combo, con Normal por defecto;
-la descripcion cambia segun la opcion: puede hacerse otro dia, dentro del
-horario habitual, atencion hoy o de inmediato.
+El popup exige seleccionar personal, descripcion, una fecha sin hora y un
+vinculo con una reserva, alojamiento o inmueble. La prioridad es un numero
+asignado automaticamente por empresa y fecha: inicia en 1 y aumenta cada vez
+que se crea una tarea para ese dia. El listado las ordena por fecha y prioridad.
+En instalaciones existentes, el administrador debe aplicar la migracion
+Nucleo/util/actualizar_tareas_personal.sql con autorizacion y respaldo.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
 Nucleo/util/personal_acceso_preferencias.json.
@@ -469,7 +468,7 @@ los destinos necesarios, reasignan las tareas activas y marca eliminado al
 personal en una transaccion. Tareas completadas o ya eliminadas no se cambian.
 El evento existente puede purgar despues el personal sin dependencias.
 La base debe admitir NULL en personal_tarea.idPersonal y disponer de la vista
-vw_gestalo_personal_tarea; el modulo no modifica tablas.
+vw_gestalo_personal_tarea; la aplicacion no modifica el esquema automaticamente.
 El responsable del esquema debe corregir los triggers de auditoria de personal
 del SQL oficial: aun refieren paisEmisorDocumento, columna ya retirada. Verificar
 tambien la base instalada antes de habilitar el acceso.

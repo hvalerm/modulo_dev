@@ -98,7 +98,8 @@ SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd, habilitado, eliminado
 FROM personal;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS
-SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, estado, eliminado, fechaEliminacion
+SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, prioridad,
+       tipoDestino, idDestino, estado, eliminado, fechaEliminacion
 FROM personal_tarea;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_vacaciones AS

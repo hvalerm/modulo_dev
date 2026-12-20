@@ -171,7 +171,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
                         <div class="gestalo-lista-tareas">
                             <?php foreach ($seleccionPersonal['tareas'] as $tarea): ?>
                                 <div class="gestalo-tarea-personal">
-                                    <label for="gestalo-tarea-<?= $h($tarea['idTarea']) ?>"><strong><?= $h($tarea['descripcion']) ?></strong><br><span><?= $h($tarea['fechaYHora'] . ' — ' . $tarea['estado']) ?></span></label>
+                                    <label for="gestalo-tarea-<?= $h($tarea['idTarea']) ?>"><strong><?= $h($tarea['descripcion']) ?></strong><br><span><?= $h(substr((string) $tarea['fechaYHora'], 0, 10) . ' — ' . $tarea['estado']) ?></span></label>
                                     <select class="gestalo-destino-tarea" id="gestalo-tarea-<?= $h($tarea['idTarea']) ?>" name="asignaciones[<?= $h($tarea['idTarea']) ?>]" aria-label="<?= $h('Destino de ' . $tarea['descripcion']) ?>">
                                         <option value="">Sin asignar</option>
                                         <?php foreach ($seleccionPersonal['destinos'] as $destino): ?>
