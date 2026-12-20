@@ -200,12 +200,13 @@ try {
 echo "Personal: confirmación y aislamiento de actualización correctos.\n";
 
 $pdo->exec('CREATE TABLE vw_gestalo_personal_tarea (idTarea INTEGER PRIMARY KEY, idEmpresa INTEGER,
-    idPersonal INTEGER, idEstancia INTEGER, fechaYHora TEXT, descripcion TEXT, estado TEXT, eliminado INTEGER)');
+    idPersonal INTEGER, idEstancia INTEGER, tipoTarea TEXT, prioridad TEXT,
+    tipoDestino TEXT, idDestino INTEGER, fechaYHora TEXT, descripcion TEXT, estado TEXT, eliminado INTEGER)');
 $pdo->exec("INSERT INTO vw_gestalo_personal_tarea VALUES
-    (1, 1, 1, 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
-    (2, 1, 1, 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
-    (3, 1, 1, 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
-    (4, 1, 1, 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
+    (1, 1, 1, 10, 'limpieza', 'media', 'estancia', 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
+    (2, 1, 1, 11, 'mantenimiento', 'alta', 'estancia', 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
+    (3, 1, 1, 12, 'administrativas', 'baja', 'estancia', 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
+    (4, 1, 1, 13, 'personalizadas', 'urgente', 'estancia', 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
 $pdo->exec('CREATE TABLE vw_gestalo_personal_vacaciones (
     idVacacion INTEGER PRIMARY KEY, idEmpresa INTEGER, idPersonal INTEGER,
     fechaInicio TEXT, fechaFin TEXT, motivo TEXT, estado TEXT DEFAULT \'pendiente\',
@@ -283,6 +284,30 @@ comprobarPersonal(count($tareasListado) === 1 && $tareasListado[0]['idTarea'] ==
     'El listado de tareas no filtra correctamente.');
 comprobarPersonal(count(gestaloListarTareasPersonal($pdo, 1, '', '', '2026-12-11', '2026-12-11')) === 1,
     'El listado de tareas no filtra correctamente por fechas.');
+$datosNuevaTarea = gestaloValidarDatosCrearTareaPersonal(
+    'mantenimiento',
+    'Revisar ventilación',
+    'alta',
+    'estancia',
+    10,
+    '2026-12-21T09:30'
+);
+comprobarPersonal(
+    $datosNuevaTarea['tipoTarea'] === 'mantenimiento'
+    && $datosNuevaTarea['prioridad'] === 'alta'
+    && $datosNuevaTarea['tipoDestino'] === 'estancia',
+    'No se validan correctamente tipo, prioridad y vínculo de tareas.'
+);
+$idNuevaTarea = gestaloCrearTareaPersonal($pdo, 1, 1, $datosNuevaTarea);
+$filaNuevaTarea = $pdo->query('SELECT * FROM vw_gestalo_personal_tarea WHERE idTarea = ' . $idNuevaTarea)->fetch(PDO::FETCH_ASSOC);
+comprobarPersonal(
+    is_array($filaNuevaTarea)
+    && $filaNuevaTarea['tipoTarea'] === 'mantenimiento'
+    && $filaNuevaTarea['prioridad'] === 'alta'
+    && $filaNuevaTarea['tipoDestino'] === 'estancia',
+    'Crear tarea no guarda clasificación, prioridad y vínculo.'
+);
+$pdo->exec('UPDATE vw_gestalo_personal_tarea SET eliminado = 1 WHERE idTarea = ' . $idNuevaTarea);
 comprobarPersonal(count(gestaloListarVacacionesPersonal($pdo, 1, '', '', '2026-12-22', '2026-12-30')) === 1,
     'El listado de vacaciones no filtra correctamente por solapamiento de fechas.');
 $_POST = ['idTarea' => '1', 'idPersonal' => '2', 'csrf' => $csrf, 'empresa' => '1'];

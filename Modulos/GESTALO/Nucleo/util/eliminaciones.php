@@ -501,6 +501,89 @@ function gestaloListarTareasPersonal(
     return $tareas;
 }
 
+function gestaloValidarDatosCrearTareaPersonal(
+    string $tipoTarea,
+    string $descripcion,
+    string $prioridad,
+    string $tipoDestino,
+    ?int $idDestino,
+    string $fechaYHora
+): array
+{
+    $tipoTarea = trim($tipoTarea);
+    $descripcion = trim($descripcion);
+    $prioridad = trim($prioridad);
+    $tipoDestino = trim($tipoDestino);
+    if (!in_array($tipoTarea, ['operativas', 'mantenimiento', 'limpieza', 'recepcion', 'inventario', 'administrativas', 'personalizadas'], true)) {
+        throw new InvalidArgumentException('Selecciona un tipo de tarea válido.');
+    }
+    if ($descripcion === '' || mb_strlen($descripcion, 'UTF-8') > 500) {
+        throw new InvalidArgumentException('Describe la tarea con un máximo de 500 caracteres.');
+    }
+    if (!in_array($prioridad, ['baja', 'media', 'alta', 'urgente'], true)) {
+        throw new InvalidArgumentException('Selecciona una prioridad válida.');
+    }
+    if (!in_array($tipoDestino, ['estancia', 'alojamiento', 'inmueble'], true) || $idDestino === null || $idDestino < 1) {
+        throw new InvalidArgumentException('Selecciona el vínculo de la tarea.');
+    }
+    $fecha = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fechaYHora);
+    $errores = DateTimeImmutable::getLastErrors();
+    if (!$fecha || ($errores !== false && ($errores['warning_count'] > 0 || $errores['error_count'] > 0))) {
+        throw new InvalidArgumentException('Indica una fecha y hora válidas.');
+    }
+    return [
+        'tipoTarea' => $tipoTarea,
+        'descripcion' => $descripcion,
+        'prioridad' => $prioridad,
+        'tipoDestino' => $tipoDestino,
+        'idDestino' => $idDestino,
+        'fechaYHora' => $fecha->format('Y-m-d H:i:s'),
+    ];
+}
+
+function gestaloCrearTareaPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    array $datos
+): int
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal, true);
+        if ($personal === null) {
+            throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
+        }
+        $idEstancia = $datos['tipoDestino'] === 'estancia' ? $datos['idDestino'] : null;
+        $stmt = $pdo->prepare(
+            'INSERT INTO vw_gestalo_personal_tarea
+             (idEmpresa, idPersonal, idEstancia, tipoDestino, idDestino, fechaYHora,
+              tipoTarea, descripcion, prioridad, estado, eliminado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'pendiente\', 0)'
+        );
+        $stmt->execute([
+            $idEmpresa,
+            $idPersonal,
+            $idEstancia,
+            $datos['tipoDestino'],
+            $datos['idDestino'],
+            $datos['fechaYHora'],
+            $datos['tipoTarea'],
+            $datos['descripcion'],
+            $datos['prioridad'],
+        ]);
+        $idTarea = (int) $pdo->lastInsertId();
+        $pdo->commit();
+        return $idTarea;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
 function gestaloBuscarTareaPersonal(PDO $pdo, int $idEmpresa, int $idTarea, bool $bloquear = false): ?array
 {
     $sql = 'SELECT idTarea, idPersonal, fechaYHora, descripcion, estado, eliminado

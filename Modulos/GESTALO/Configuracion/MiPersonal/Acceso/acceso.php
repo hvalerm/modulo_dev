@@ -28,6 +28,8 @@ $idPersonal = $idEntrada === null ? null
 $error = '';
 $mensaje = $_SESSION['gestalo_personal_acceso_mensaje'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_personal_acceso_mensaje'][$idEmpresa]);
+$enlaceTemporalSesion = $_SESSION['gestalo_personal_acceso_enlace'][$idEmpresa] ?? null;
+unset($_SESSION['gestalo_personal_acceso_enlace'][$idEmpresa]);
 $persona = null;
 $opciones = [];
 
@@ -64,8 +66,16 @@ try {
                 $_POST['claveTemporal'],
                 $_POST['confirmarClave']
             );
+            $enlaceTemporalCreado = gestaloCrearEnlaceTemporalPersonal(
+                $pdo,
+                $idEmpresa,
+                (int) $idPersonal
+            );
             $_SESSION['gestalo_personal_acceso_mensaje'][$idEmpresa] =
                 'Se configuró una contraseña temporal. La persona deberá cambiarla al primer acceso.';
+            if ($enlaceTemporalCreado !== null) {
+                $_SESSION['gestalo_personal_acceso_enlace'][$idEmpresa] = $enlaceTemporalCreado;
+            }
             header('Location: acceso.php?' . http_build_query($parametros + ['idPersonal' => $idPersonal]), true, 303);
             exit;
         }

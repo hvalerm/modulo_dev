@@ -406,6 +406,67 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return ['datos' => ['idPersonal' => (string) $id, 'asignaciones' => $preparacion['asignaciones']],
                 'antes' => $preparacion, 'titulo' => 'Eliminar personal',
                 'detalles' => $detalles, 'sinCambios' => false];
+        case 'personal_tarea_crear':
+            $idPersonal = $entero('idPersonal');
+            $personal = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal);
+            if ($personal === null) {
+                throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
+            }
+            $tipoTarea = $_POST['tipoTarea'] ?? null;
+            $descripcion = $_POST['descripcion'] ?? null;
+            $prioridad = $_POST['prioridad'] ?? null;
+            $tipoDestino = $_POST['tipoDestino'] ?? null;
+            $idDestino = $entero('idDestino');
+            $fechaYHora = $_POST['fechaYHora'] ?? null;
+            if (!is_string($tipoTarea) || !is_string($descripcion) || !is_string($prioridad)
+                || !is_string($tipoDestino) || !is_string($fechaYHora)) {
+                throw new InvalidArgumentException('Los datos de la tarea no son válidos.');
+            }
+            $datos = gestaloValidarDatosCrearTareaPersonal(
+                $tipoTarea,
+                $descripcion,
+                $prioridad,
+                $tipoDestino,
+                $idDestino,
+                $fechaYHora
+            );
+            if ($tipoDestino === 'estancia') {
+                $destino = gestaloBuscarEstancia($pdo, $idEmpresa, $idDestino);
+                $nombreDestino = $destino === null ? '' : 'Estancia ' . $idDestino;
+            } elseif ($tipoDestino === 'alojamiento') {
+                $destino = gestaloBuscarAlojamiento($pdo, $idEmpresa, $idDestino);
+                $nombreDestino = $destino === null ? '' : trim((string) ($destino['nombreAlojamiento'] ?? ''));
+            } else {
+                $destino = gestaloBuscarInmueble($pdo, $idEmpresa, $idDestino);
+                $nombreDestino = $destino === null ? '' : trim((string) ($destino['nombreInmueble'] ?? ''));
+            }
+            if ($destino === null) {
+                throw new DomainException('El vínculo seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
+            }
+            $tipoEtiquetas = [
+                'operativas' => 'Operativas',
+                'mantenimiento' => 'Mantenimiento',
+                'limpieza' => 'Limpieza',
+                'recepcion' => 'Recepción',
+                'inventario' => 'Inventario',
+                'administrativas' => 'Administrativas',
+                'personalizadas' => 'Personalizadas',
+            ];
+            $prioridadEtiquetas = ['baja' => 'Baja', 'media' => 'Media', 'alta' => 'Alta', 'urgente' => 'Urgente'];
+            return [
+                'datos' => ['idPersonal' => (string) $idPersonal] + $datos,
+                'antes' => null,
+                'titulo' => 'Crear tarea',
+                'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Personal', 'nuevo' => trim($personal['nombres'] . ' ' . $personal['apellidos'])],
+                    ['etiqueta' => 'Tipo', 'nuevo' => $tipoEtiquetas[$datos['tipoTarea']]],
+                    ['etiqueta' => 'Descripción', 'nuevo' => $datos['descripcion']],
+                    ['etiqueta' => 'Prioridad', 'nuevo' => $prioridadEtiquetas[$datos['prioridad']]],
+                    ['etiqueta' => 'Vínculo', 'nuevo' => ucfirst($datos['tipoDestino']) . ': ' . $nombreDestino],
+                    ['etiqueta' => 'Fecha y hora', 'nuevo' => $datos['fechaYHora']],
+                ],
+            ];
         case 'personal_tarea_asignar':
             $idTarea = $entero('idTarea');
             $tarea = gestaloBuscarTareaPersonal($pdo, $idEmpresa, $idTarea);

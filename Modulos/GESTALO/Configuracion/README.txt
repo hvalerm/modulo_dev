@@ -143,6 +143,12 @@ Al crear personal con correo valido, la creación genera automaticamente una
 contraseña temporal de 18 caracteres y prepara el enlace de primer acceso.
 La contraseña y el enlace se muestran una vez tras la creación y pueden
 copiarse juntos. Sin correo valido no se activa el acceso automático.
+
+Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
+El popup exige seleccionar personal, tipo, prioridad, descripcion, fecha/hora
+y vinculo con una estancia, alojamiento o inmueble. Los tipos admitidos son
+Operativas, Mantenimiento, Limpieza, Recepcion, Inventario, Administrativas y
+Personalizadas. Las prioridades son Baja, Media, Alta y Urgente.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
 Nucleo/util/personal_acceso_preferencias.json.

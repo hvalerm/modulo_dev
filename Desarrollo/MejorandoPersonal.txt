@@ -85,3 +85,16 @@ Actualizacion - acceso automatico al crear personal - 2026-12-20
 - Validacion final: php -l correcto en consultas.php y crear.php.
 - php tests/personal.php correcto, incluyendo la prueba del hash temporal
   y debeCambiarPwd=1 generados al crear personal.
+
+Actualizacion - crear tareas desde la tabla - 2026-12-20
+-------------------------------------------------------
+- Se agrego el boton Crear tarea dentro de la pagina Personal > Tareas.
+- Se agrego popup para seleccionar personal, tipo, descripcion, prioridad,
+  fecha/hora y vinculo con estancia, alojamiento o inmueble.
+- Se prepararon confirmacion y guardado mediante vw_gestalo_personal_tarea.
+- Se creo una migracion pendiente actualizar_tareas_personal.sql.
+- No se ejecuto la migracion ni se escribieron datos en la base real.
+- Validacion: sintaxis PHP correcta en tareas.php, eliminaciones.php y
+  confirmaciones.php. php tests/personal.php correcto.
+- Queda pendiente ejecutar la migracion SQL y validar MySQL aislado antes
+  de usar Crear tarea en una base real.

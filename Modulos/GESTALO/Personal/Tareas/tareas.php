@@ -20,7 +20,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
-$accion = in_array($_POST['accion'] ?? null, ['personal_tarea_asignar', 'personal_tarea_anular'], true)
+$accion = in_array($_POST['accion'] ?? null, ['personal_tarea_crear', 'personal_tarea_asignar', 'personal_tarea_anular'], true)
     ? $_POST['accion'] : '';
 $confirmacion = gestaloLeerDecision($accion !== '' ? $accion : 'personal_tarea_asignar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
@@ -56,7 +56,16 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
         try {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, $accion, $idEmpresa, $empresa['nombre_empresa'])) {
-                if ($accion === 'personal_tarea_asignar') {
+                if ($accion === 'personal_tarea_crear') {
+                    $datos = $confirmacion['datos'];
+                    gestaloCrearTareaPersonal(
+                        $pdo,
+                        $idEmpresa,
+                        (int) $datos['idPersonal'],
+                        $datos
+                    );
+                    $_SESSION['gestalo_personal_tareas'][$idEmpresa] = 'La tarea se creó y asignó al personal seleccionado.';
+                } elseif ($accion === 'personal_tarea_asignar') {
                     $idPersonal = $confirmacion['datos']['idPersonal'] === ''
                         ? null : (int) $confirmacion['datos']['idPersonal'];
                     gestaloCambiarAsignacionTareaPersonal(
@@ -96,11 +105,17 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
 
 $tareas = [];
 $personal = [];
+$estancias = [];
+$alojamientos = [];
+$inmuebles = [];
 if ($error === '') {
     try {
         $pdo = getGestaloPDO();
         $tareas = gestaloListarTareasPersonal($pdo, $idEmpresa, $buscar, $estado, $desde, $hasta);
         $personal = gestaloListarPersonal($pdo, $idEmpresa);
+        $estancias = gestaloListarEstancias($pdo, $idEmpresa);
+        $alojamientos = gestaloListarAlojamientos($pdo, $idEmpresa);
+        $inmuebles = gestaloListarInmueblesNoEliminados($pdo, $idEmpresa, true);
     } catch (InvalidArgumentException $e) {
         http_response_code(400);
         $error = $e->getMessage();
@@ -130,6 +145,21 @@ if ($error !== '') {
         .empresa { margin: 12px 0 20px; color: #587080; }
         .empresa strong { color: #1b2a35; }
         .filtros { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
+        .barra-tareas { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 12px; }
+        .barra-tareas p { margin: 0; color: #587080; }
+        dialog { width: min(720px, calc(100vw - 28px)); max-height: calc(100vh - 28px); border: 1px solid #dfe7ec; border-radius: 12px; padding: 0; color: #1b2a35; box-shadow: 0 18px 50px rgba(21,48,65,.24); }
+        dialog::backdrop { background: rgba(27,42,53,.48); }
+        .dialogo { padding: 22px; }
+        .dialogo h2 { margin: 0 0 6px; }
+        .dialogo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .tabla-personal { max-height: 220px; overflow: auto; border: 1px solid #dfe7ec; border-radius: 8px; }
+        .tabla-personal table { width: 100%; border-collapse: collapse; }
+        .tabla-personal th, .tabla-personal td { padding: 9px 10px; border-bottom: 1px solid #dfe7ec; text-align: left; }
+        .tabla-personal tr:last-child td { border-bottom: 0; }
+        .tabla-personal input { width: auto; margin: 0 7px 0 0; }
+        textarea { width: 100%; min-height: 92px; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; resize: vertical; }
+        .dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         label { display: block; color: #405663; font-weight: 650; }
         input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
         input[type="search"] { border-style: dotted; }
@@ -155,6 +185,10 @@ if ($error !== '') {
             body { padding: 12px; }
             main { padding: 18px; }
             .filtros { grid-template-columns: 1fr; }
+            .barra-tareas { align-items: stretch; flex-direction: column; }
+            .dialogo-grid { grid-template-columns: 1fr; }
+            .dialogo-acciones { flex-direction: column-reverse; }
+            .dialogo-acciones button { width: 100%; }
             th, td { padding: 11px 10px; }
         }
     </style>
@@ -166,6 +200,99 @@ if ($error !== '') {
     <p class="empresa">Operación diaria de tareas de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($error === ''): ?>
+        <div class="barra-tareas">
+            <p><?= count($tareas) ?> tarea<?= count($tareas) === 1 ? '' : 's' ?> en esta consulta.</p>
+            <button type="button" id="abrirCrearTarea">Crear tarea</button>
+        </div>
+        <dialog id="dialogoCrearTarea" aria-labelledby="tituloCrearTarea">
+            <form method="post" class="dialogo">
+                <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="accion" value="personal_tarea_crear">
+                <input type="hidden" name="idPersonal" id="crearIdPersonal">
+                <input type="hidden" name="tipoDestino" id="crearTipoDestino">
+                <input type="hidden" name="idDestino" id="crearIdDestino">
+                <h2 id="tituloCrearTarea">Crear tarea</h2>
+                <p>Primero selecciona el personal y después indica qué debe realizar.</p>
+                <label>Personal
+                    <div class="tabla-personal">
+                        <table>
+                            <thead><tr><th>Seleccionar</th><th>Personal</th><th>Documento</th><th>Estado</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($personal as $persona): ?>
+                                <tr>
+                                    <td><input type="radio" name="seleccionPersonal" value="<?= $h($persona['idPersonal']) ?>" required aria-label="Seleccionar <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>"></td>
+                                    <td><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
+                                    <td><?= $h(trim($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'])) ?></td>
+                                    <td><?= (int) $persona['habilitado'] === 1 ? 'HABILITADO' : 'INHABILITADO' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </label>
+                <div class="dialogo-grid">
+                    <label>Tipo
+                        <select name="tipoTarea" required>
+                            <?php foreach ([
+                                'operativas' => 'Operativas',
+                                'mantenimiento' => 'Mantenimiento',
+                                'limpieza' => 'Limpieza',
+                                'recepcion' => 'Recepción',
+                                'inventario' => 'Inventario',
+                                'administrativas' => 'Administrativas',
+                                'personalizadas' => 'Personalizadas',
+                            ] as $valor => $etiqueta): ?>
+                                <option value="<?= $h($valor) ?>"><?= $h($etiqueta) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Prioridad
+                        <select name="prioridad" required>
+                            <?php foreach (['baja' => 'Baja', 'media' => 'Media', 'alta' => 'Alta', 'urgente' => 'Urgente'] as $valor => $etiqueta): ?>
+                                <option value="<?= $h($valor) ?>"<?= $valor === 'media' ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Vínculo
+                        <select id="crearSeleccionDestino" required>
+                            <option value="">Selecciona una estancia, alojamiento o inmueble</option>
+                            <?php if ($estancias): ?>
+                                <optgroup label="Estancias">
+                                <?php foreach ($estancias as $estancia): ?>
+                                    <option value="estancia:<?= $h($estancia['idEstancia']) ?>">Estancia <?= $h($estancia['idEstancia']) ?> — <?= $h(trim($estancia['nombreAlojamiento'] . ' · ' . $estancia['nombreInmueble'])) ?></option>
+                                <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                            <?php if ($alojamientos): ?>
+                                <optgroup label="Alojamientos">
+                                <?php foreach ($alojamientos as $alojamiento): ?>
+                                    <option value="alojamiento:<?= $h($alojamiento['idAlojamiento']) ?>">Alojamiento: <?= $h($alojamiento['nombreAlojamiento']) ?> — <?= $h($alojamiento['nombreInmueble']) ?></option>
+                                <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                            <?php if ($inmuebles): ?>
+                                <optgroup label="Inmuebles">
+                                <?php foreach ($inmuebles as $inmueble): ?>
+                                    <option value="inmueble:<?= $h($inmueble['idInmueble']) ?>">Inmueble: <?= $h($inmueble['nombreInmueble']) ?></option>
+                                <?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                        </select>
+                    </label>
+                    <label>Fecha y hora
+                        <input type="datetime-local" name="fechaYHora" required>
+                    </label>
+                </div>
+                <label>Descripción
+                    <textarea name="descripcion" maxlength="500" required></textarea>
+                </label>
+                <div class="dialogo-acciones">
+                    <button type="button" class="secundario" id="cancelarCrearTarea">Cancelar</button>
+                    <button type="submit">Crear tarea</button>
+                </div>
+            </form>
+        </dialog>
         <form method="get" class="filtros">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -232,5 +359,45 @@ if ($error !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<script>
+    const abrirCrearTarea = document.getElementById('abrirCrearTarea');
+    const dialogoCrearTarea = document.getElementById('dialogoCrearTarea');
+    const cancelarCrearTarea = document.getElementById('cancelarCrearTarea');
+    const crearIdPersonal = document.getElementById('crearIdPersonal');
+    const crearTipoDestino = document.getElementById('crearTipoDestino');
+    const crearIdDestino = document.getElementById('crearIdDestino');
+    const crearSeleccionDestino = document.getElementById('crearSeleccionDestino');
+
+    if (abrirCrearTarea && dialogoCrearTarea) {
+        abrirCrearTarea.addEventListener('click', () => {
+            if (typeof dialogoCrearTarea.showModal === 'function') {
+                dialogoCrearTarea.showModal();
+            } else {
+                dialogoCrearTarea.setAttribute('open', 'open');
+            }
+        });
+    }
+    if (cancelarCrearTarea && dialogoCrearTarea) {
+        cancelarCrearTarea.addEventListener('click', () => dialogoCrearTarea.close());
+    }
+    document.querySelectorAll('input[name="seleccionPersonal"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            crearIdPersonal.value = radio.value;
+        });
+    });
+    if (crearSeleccionDestino) {
+        crearSeleccionDestino.addEventListener('change', () => {
+            const valor = crearSeleccionDestino.value;
+            const separador = valor.indexOf(':');
+            if (separador > -1) {
+                crearTipoDestino.value = valor.slice(0, separador);
+                crearIdDestino.value = valor.slice(separador + 1);
+            } else {
+                crearTipoDestino.value = '';
+                crearIdDestino.value = '';
+            }
+        });
+    }
+</script>
 </body>
 </html>
