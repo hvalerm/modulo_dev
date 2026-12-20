@@ -98,6 +98,17 @@ Actualizacion - crear tareas desde la tabla - 2026-12-20
   confirmaciones.php. php tests/personal.php correcto.
 - Queda pendiente ejecutar la migracion SQL y validar MySQL aislado antes
   de usar Crear tarea en una base real.
+-
+Actualizacion - flujo Crear tarea por personal - 2026-12-20
+-----------------------------------------------------------
+- Crear tarea redirige a una vista con filtros y tabla de personal.
+- Cada fila contiene el acceso Crear tarea y abre el popup del personal.
+- El popup muestra el personal seleccionado, tipo, prioridad, vinculo,
+  descripcion y fecha/hora.
+- La fecha/hora se precarga con la hora actual.
+- Prioridad usa Normal como opcion predeterminada.
+- Vinculo empieza en Estancia y los radios cargan el combo dinamicamente.
+- Validacion: sintaxis PHP correcta y php tests/personal.php pasa.
 
 Actualizacion - enlace visible tras definir contraseña temporal - 2026-12-20
 ----------------------------------------------------------------------------

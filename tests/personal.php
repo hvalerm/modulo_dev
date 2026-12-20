@@ -203,7 +203,7 @@ $pdo->exec('CREATE TABLE vw_gestalo_personal_tarea (idTarea INTEGER PRIMARY KEY,
     idPersonal INTEGER, idEstancia INTEGER, tipoTarea TEXT, prioridad TEXT,
     tipoDestino TEXT, idDestino INTEGER, fechaYHora TEXT, descripcion TEXT, estado TEXT, eliminado INTEGER)');
 $pdo->exec("INSERT INTO vw_gestalo_personal_tarea VALUES
-    (1, 1, 1, 10, 'limpieza', 'media', 'estancia', 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
+    (1, 1, 1, 10, 'limpieza', 'normal', 'estancia', 10, '2026-12-10 10:00:00', 'Limpiar', 'pendiente', 0),
     (2, 1, 1, 11, 'mantenimiento', 'alta', 'estancia', 11, '2026-12-11 10:00:00', 'Revisar', 'en proceso', 0),
     (3, 1, 1, 12, 'administrativas', 'baja', 'estancia', 12, '2026-12-12 10:00:00', 'Terminada', 'completada', 0),
     (4, 1, 1, 13, 'personalizadas', 'urgente', 'estancia', 13, '2026-12-13 10:00:00', 'Eliminada', 'pendiente', 1)");
@@ -465,6 +465,17 @@ comprobarPersonal((int) $pdo->query('SELECT eliminado FROM vw_gestalo_personal W
     && $pdo->query('SELECT * FROM vw_gestalo_personal_tarea ORDER BY idTarea')->fetchAll(PDO::FETCH_ASSOC) === $tareasAntes,
     'La restauración debe conservar la habilitación y las asignaciones actuales.');
 echo "Personal: restauración y asignaciones correctas.\n";
+
+$vistaCrearTarea = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Personal/Tareas/tareas.php');
+comprobarPersonal(
+    is_string($vistaCrearTarea)
+    && str_contains($vistaCrearTarea, '$crear = ($_GET')
+    && str_contains($vistaCrearTarea, 'abrir-tarea-personal')
+    && str_contains($vistaCrearTarea, 'crearNombrePersonal')
+    && str_contains($vistaCrearTarea, "'normal' => 'Normal'")
+    && str_contains($vistaCrearTarea, 'value="estancia" checked'),
+    'Crear tarea no ofrece la vista por personal ni los valores predeterminados solicitados.'
+);
 
 if (getenv('GESTALO_TEST_DB_PORT') === false && getenv('GESTALO_TEST_DB_USER') === false
     && getenv('GESTALO_TEST_DB_PASS') === false) {

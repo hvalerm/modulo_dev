@@ -148,7 +148,7 @@ Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
 El popup exige seleccionar personal, tipo, prioridad, descripcion, fecha/hora
 y vinculo con una estancia, alojamiento o inmueble. Los tipos admitidos son
 Operativas, Mantenimiento, Limpieza, Recepcion, Inventario, Administrativas y
-Personalizadas. Las prioridades son Baja, Media, Alta y Urgente.
+Personalizadas. Las prioridades son Baja, Normal, Alta y Urgente.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
 Nucleo/util/personal_acceso_preferencias.json.

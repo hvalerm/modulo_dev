@@ -6,7 +6,7 @@ ALTER TABLE personal_tarea
     MODIFY idEstancia INT NULL,
     ADD COLUMN tipoTarea VARCHAR(30) NOT NULL DEFAULT 'personalizadas'
         AFTER fechaYHora,
-    ADD COLUMN prioridad VARCHAR(20) NOT NULL DEFAULT 'media'
+    ADD COLUMN prioridad VARCHAR(20) NOT NULL DEFAULT 'normal'
         AFTER descripcion,
     ADD COLUMN tipoDestino VARCHAR(20) NULL
         AFTER prioridad,
@@ -16,7 +16,7 @@ ALTER TABLE personal_tarea
         CHECK (tipoTarea IN ('operativas', 'mantenimiento', 'limpieza',
                             'recepcion', 'inventario', 'administrativas', 'personalizadas')),
     ADD CONSTRAINT chk_personal_tarea_prioridad
-        CHECK (prioridad IN ('baja', 'media', 'alta', 'urgente')),
+        CHECK (prioridad IN ('baja', 'normal', 'alta', 'urgente')),
     ADD CONSTRAINT chk_personal_tarea_destino
         CHECK (
             (tipoDestino = 'estancia' AND idEstancia IS NOT NULL AND idDestino IS NOT NULL)

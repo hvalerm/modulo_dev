@@ -520,7 +520,7 @@ function gestaloValidarDatosCrearTareaPersonal(
     if ($descripcion === '' || mb_strlen($descripcion, 'UTF-8') > 500) {
         throw new InvalidArgumentException('Describe la tarea con un máximo de 500 caracteres.');
     }
-    if (!in_array($prioridad, ['baja', 'media', 'alta', 'urgente'], true)) {
+    if (!in_array($prioridad, ['baja', 'normal', 'alta', 'urgente'], true)) {
         throw new InvalidArgumentException('Selecciona una prioridad válida.');
     }
     if (!in_array($tipoDestino, ['estancia', 'alojamiento', 'inmueble'], true) || $idDestino === null || $idDestino < 1) {

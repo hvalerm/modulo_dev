@@ -452,7 +452,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'administrativas' => 'Administrativas',
                 'personalizadas' => 'Personalizadas',
             ];
-            $prioridadEtiquetas = ['baja' => 'Baja', 'media' => 'Media', 'alta' => 'Alta', 'urgente' => 'Urgente'];
+            $prioridadEtiquetas = ['baja' => 'Baja', 'normal' => 'Normal', 'alta' => 'Alta', 'urgente' => 'Urgente'];
             return [
                 'datos' => ['idPersonal' => (string) $idPersonal] + $datos,
                 'antes' => null,
