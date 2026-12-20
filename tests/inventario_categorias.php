@@ -22,6 +22,32 @@ comprobarCategoria(
         && gestaloEtiquetaTipoArticulo('duradero') === 'Duradero',
     'No muestra las etiquetas de tipo de artículo.'
 );
+$sugerencias = gestaloCatalogoCategoriasSugeridas();
+$sugerenciasConsumibles = array_filter(
+    $sugerencias,
+    static fn(array $categoria): bool => $categoria['tipoArticulo'] === 'consumible'
+);
+$sugerenciasDuraderas = array_filter(
+    $sugerencias,
+    static fn(array $categoria): bool => $categoria['tipoArticulo'] === 'duradero'
+);
+comprobarCategoria(
+    count($sugerenciasConsumibles) === 3 && count($sugerenciasDuraderas) === 4,
+    'Las categorías sugeridas no están agrupadas por tipo de artículo.'
+);
+
+$pdoSinUso = new class extends PDO {
+    public function __construct()
+    {
+    }
+};
+foreach ([null, [], ['desconocida'], ['limpieza', 'limpieza'], ['limpieza' => true]] as $seleccion) {
+    try {
+        gestaloPrepararCategoriasSugeridas($pdoSinUso, 1, $seleccion);
+        throw new RuntimeException('Acepta una selección sugerida no válida.');
+    } catch (InvalidArgumentException $e) {
+    }
+}
 
 foreach ([
     [0, 'Limpieza', 'consumible'],

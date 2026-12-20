@@ -273,3 +273,37 @@ Actualizacion - Registrar vacaciones para el administrador
 - PHP lint de pagina, helpers y pruebas y diff --check correctos.
   tests/personal.php ajustado para registro autorizado y solicitudes antiguas;
   NO ejecutado porque escribe BD. Despliegue y prueba visual pendientes.
+
+Actualizacion - edad al crear personal
+-------------------------------------
+- Acuerdo: al editar edad conservar dia/mes de una fecha existente; si no hay
+  fecha, usar los de hoy. Advertir que dia/mes deben verificarse.
+- Crear personal incluye edad opcional junto a nacimiento, con sincronizacion
+  bidireccional. El helper compartido la habilita solo para este formulario.
+- Edad en anios completos, calculada segun cumpleanios; se ajusta febrero
+  en anios no bisiestos. Limpiar cualquiera limpia ambos; edad invalida no
+  sobrescribe la fecha. Solo fechaNacimiento se envia y se guarda.
+- README actualizado. No se modifica ni ejecuta BD. Validacion pendiente.
+- Validacion sin BD completada: tests/personal-edad.js prueba sincronizacion,
+  cumpleanios antes/en/despues, dia/mes conservados o de hoy, advertencias,
+  bisiestos, vacios y edades invalidas. tests/nacionalidades.php sigue pasando
+  y confirma que otros formularios conservan el helper sin edad.
+- PHP lint y diff --check correctos. Advertencia visible en bloque amarillo;
+  datos adicionales conservan la distribucion responsive.
+  Despliegue y comprobacion visual en el anfitrion pendientes.
+
+Actualizacion - error al abrir enlace de personal
+------------------------------------------------
+- Mensaje reportado: No se pudo validar el acceso. Intentarlo mas tarde.
+- Encontrada consulta ambigua en gestaloValidarEnlaceTemporalPersonal: el SELECT
+  leia sin alias idPersonal, idEmpresa, correo, habilitado y eliminado, presentes
+  en ambas vistas del JOIN. Esto provoca error SQL y el aviso generico 503.
+- Corregidas columnas: credenciales de alias a y nombres/apellidos de alias p.
+  Firma, vencimiento y filtros de empresa y estado conservados.
+- No se modifica ni consulta BD. README actualizado; regresion sin BD pendiente.
+- Regresion tests/personal_enlace.php superada con PDO simulado: valida el
+  enlace generado y rechaza otra empresa/persona, firma alterada, vencimiento,
+  cambio de clave y personal inhabilitado/eliminado.
+- PHP lint y diff --check correctos. Correccion de dos lineas en PHP, sin SQL
+  ni cambios del token. No requiere regenerar enlaces aun vigentes.
+  Pendiente despliegue y comprobacion del enlace real.

@@ -108,6 +108,12 @@ if ($error !== '') {
         input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         textarea { min-height: 90px; resize: vertical; }
         .ayuda { display: block; margin-top: 6px; color: #587080; font-size: .88rem; font-weight: 400; }
+        .gestalo-combo-pareja.gestalo-con-edad { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .5fr); }
+        .gestalo-con-edad > .etiqueta-edad { grid-column: 3; grid-row: 3; }
+        .gestalo-con-edad > .campo-edad { grid-column: 3; grid-row: 4; }
+        .gestalo-con-edad > .ayuda-edad { grid-column: 2 / -1; }
+        .advertencia-nacimiento { padding: 10px; border-left: 3px solid #b78416; border-radius: 6px; background: #fff5db; color: #785215; }
+        .gestalo-con-edad > [hidden] { display: none; }
         .obligatorio { color: #9a2d25; }
         .acciones { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
         button, .boton { display: inline-block; min-height: 42px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
@@ -118,6 +124,11 @@ if ($error !== '') {
         .acceso-temporal code { display: block; margin: 8px 0; padding: 10px; overflow-wrap: anywhere; border-radius: 6px; background: #fff; }
         .acceso-temporal .acciones { margin-top: 10px; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .cuadricula { grid-template-columns: 1fr; } fieldset { padding: 14px; } .acciones { align-items: stretch; flex-direction: column; } .acciones .boton, .acciones button { text-align: center; } }
+        @media (max-width: 650px) {
+            .gestalo-combo-pareja.gestalo-con-edad { grid-template-columns: 1fr; }
+            .gestalo-con-edad > .etiqueta-edad, .gestalo-con-edad > .campo-edad,
+            .gestalo-con-edad > .ayuda-edad { grid-column: 1; grid-row: auto; }
+        }
     </style>
 </head>
 <body>
@@ -165,7 +176,7 @@ if ($error !== '') {
         <fieldset>
             <legend>Datos adicionales <span class="ayuda">Todos son opcionales</span></legend>
             <div class="cuadricula">
-                <?php gestaloCamposNacionalidadNacimiento($datos['nacionalidad'], $datos['fechaNacimiento']); ?>
+                <?php gestaloCamposNacionalidadNacimiento($datos['nacionalidad'], $datos['fechaNacimiento'], null, true); ?>
                 <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"><span class="ayuda">Incluye la información necesaria para contactar a la persona.</span></label>
                 <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
             </div>
@@ -179,6 +190,72 @@ if ($error !== '') {
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
 <script>
+    (() => {
+        const nacimiento = document.getElementById('fechaNacimiento');
+        const edad = document.getElementById('edadPersonal');
+        const advertencia = document.getElementById('advertenciaNacimiento');
+        const diasDelMes = (anio, mes) => [31, anio % 4 === 0 && (anio % 100 !== 0 || anio % 400 === 0) ? 29 : 28,
+            31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+        const leerFecha = valor => {
+            const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+            if (!partes) return null;
+            const [anio, mes, dia] = partes.slice(1).map(Number);
+            return anio >= 1 && mes >= 1 && mes <= 12 && dia >= 1 && dia <= diasDelMes(anio, mes)
+                ? { anio, mes, dia } : null;
+        };
+        const fechaHoy = () => {
+            const hoy = new Date();
+            return { anio: hoy.getFullYear(), mes: hoy.getMonth() + 1, dia: hoy.getDate() };
+        };
+        const calcularEdad = (fecha, hoy) => hoy.anio - fecha.anio
+            - (hoy.mes < fecha.mes || (hoy.mes === fecha.mes && hoy.dia < fecha.dia) ? 1 : 0);
+        const actualizarEdad = () => {
+            edad.setCustomValidity('');
+            nacimiento.setCustomValidity('');
+            advertencia.hidden = true;
+            const fecha = leerFecha(nacimiento.value);
+            const valor = fecha === null ? null : calcularEdad(fecha, fechaHoy());
+            edad.value = valor === null || valor < 0 ? '' : String(valor);
+            if (valor !== null && valor < 0) nacimiento.setCustomValidity('La fecha de nacimiento no puede ser futura.');
+        };
+        const actualizarNacimiento = () => {
+            edad.setCustomValidity('');
+            advertencia.hidden = true;
+            if (edad.value === '') {
+                if (edad.validity.badInput) return;
+                nacimiento.value = '';
+                nacimiento.setCustomValidity('');
+                advertencia.hidden = true;
+                return;
+            }
+            const valor = Number(edad.value);
+            const hoy = fechaHoy();
+            if (!Number.isSafeInteger(valor) || valor < 0 || valor >= hoy.anio) {
+                edad.setCustomValidity('Indica una edad válida en años completos, igual o mayor que cero.');
+                return;
+            }
+            const anterior = leerFecha(nacimiento.value);
+            const base = anterior ?? hoy;
+            const crearFecha = anio => ({ anio, mes: base.mes, dia: Math.min(base.dia, diasDelMes(anio, base.mes)) });
+            let fecha = crearFecha(hoy.anio - valor);
+            if (calcularEdad(fecha, hoy) < valor) fecha = crearFecha(fecha.anio - 1);
+            if (fecha.anio < 1) {
+                edad.setCustomValidity('La edad indicada produce una fecha de nacimiento fuera del rango válido.');
+                return;
+            }
+            nacimiento.value = `${String(fecha.anio).padStart(4, '0')}-${String(fecha.mes).padStart(2, '0')}-${String(fecha.dia).padStart(2, '0')}`;
+            nacimiento.setCustomValidity('');
+            advertencia.textContent = anterior
+                ? 'Para calcular se usaron el día y mes de la fecha anterior. La edad no permite conocerlos: verifica que sean correctos.'
+                : 'Se usaron el día y mes de hoy. La edad no permite conocerlos: verifica y corrige la fecha real de nacimiento.';
+            if (fecha.dia !== base.dia) advertencia.textContent += ' El día se ajustó al último válido de ese mes.';
+            advertencia.hidden = false;
+        };
+        nacimiento.addEventListener('input', actualizarEdad);
+        nacimiento.addEventListener('change', actualizarEdad);
+        edad.addEventListener('input', actualizarNacimiento);
+        actualizarEdad();
+    })();
     const copiarAccesoCreado = document.getElementById('copiarAccesoCreado');
     const estadoAccesoCreado = document.getElementById('estadoAccesoCreado');
     if (copiarAccesoCreado) {

@@ -143,6 +143,10 @@ Al crear personal con correo valido, la creación genera automaticamente una
 contraseña temporal de 18 caracteres y prepara el enlace de primer acceso.
 La contraseña y el enlace se muestran una vez tras la creación y pueden
 copiarse juntos. Sin correo valido no se activa el acceso automático.
+La validacion del enlace lee credenciales de la vista de acceso y nombres
+de la vista de personal, calificando sus columnas para evitar ambiguedad.
+Conserva firma, vencimiento, aislamiento por empresa y rechazo de accesos
+inhabilitados o eliminados. La correccion no requiere migracion.
 
 Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
 El popup exige seleccionar personal, descripcion, una fecha sin hora y un
@@ -210,8 +214,10 @@ existente puede ejecutarse despues de seis meses.
 
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria, horas de entrada y salida y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
-guardados y permite ir a crear un alojamiento para ese inmueble. El formulario
-tambien lista los inmuebles de la empresa con filtros por nombre, direccion y
+guardados y permite ir a crear un alojamiento para ese inmueble.
+La ficha tambien ofrece Nuevo inmueble para volver al formulario de creacion,
+incluidos los inmuebles completos, conservando empresa y modo integrado.
+El formulario tambien lista los inmuebles de la empresa con filtros por nombre, direccion y
 zona horaria. El titulo inferior muestra «Inmuebles registrados de» seguido del
 nombre de la empresa actual. Cuando el inmueble tambien es alojamiento, el
 alojamiento unico toma su nombre automaticamente; al cambiar el nombre del
@@ -465,6 +471,14 @@ adicionales, marca los campos obligatorios y ofrece cancelar con regreso al
 listado.
 Solicita confirmacion previa y escribe mediante vw_gestalo_personal en una
 transaccion, previa validacion de la empresa y CSRF. Cancelar no guarda.
+Crear personal muestra Edad (anios completos) junto a Fecha de nacimiento.
+Ambos campos se sincronizan: editar edad conserva dia/mes de la fecha existente
+o usa los de hoy si estaba vacia, ajustando el anio a la edad indicada.
+Advierte que dia/mes no se deducen de la edad y deben verificarse; ajusta
+29 de febrero al ultimo dia valido del mes cuando corresponda.
+Editar la fecha recalcula edad; limpiar cualquiera limpia el otro.
+Edad es opcional, no se almacena ni cambia el esquema. Sin JavaScript se
+utiliza la fecha de nacimiento existente. En movil los controles se apilan.
 Habilitar/Inhabilitar lista el personal no eliminado de la empresa, incluidos
 los inhabilitados, con filtros por nombre y numero de documento. Cada accion
 requiere confirmacion y cambia solo habilitado mediante la vista, con CSRF,
@@ -694,6 +708,14 @@ articulos de la empresa. El listado filtra por nombre y estado, muestra el
 tipo (consumible o duradero), la cantidad de articulos asociados y permite
 crear, editar o habilitar/inhabilitar cada categoria. Crear exige un nombre
 de hasta 100 caracteres, unico dentro de la empresa, y el tipo de articulo.
+Cuando falten recomendaciones, el listado ofrece el boton verde "Crear
+categorias sugeridas", junto a "Crear categoria". Abre un panel accesible con
+opciones para consumibles y duraderos; la persona elige cuales crear y confirma
+la seleccion. Solo se crean las categorias marcadas; no se generan articulos
+ni existencias. El panel funciona sin JavaScript y desaparece cuando todas las
+categorias sugeridas ya existen, incluso si alguna esta inhabilitada. La
+disponibilidad se calcula sobre el catalogo completo, no sobre las filas que
+queden visibles por los filtros.
 Actualizar permite cambiar el nombre; el tipo tambien puede cambiar mientras
 no haya articulos asociados. Cuando existen articulos, el tipo queda bloqueado
 para conservar su clasificacion. Inhabilitar no elimina la categoria ni sus
@@ -702,8 +724,10 @@ categorias inhabilitadas.
 Nucleo/util/inventario.php contiene la logica del acceso. Las consultas y
 escrituras usan las vistas; las escrituras bloquean la empresa en transaccion,
 revalidan los valores confirmados, validan CSRF y muestran confirmacion segun
-la preferencia de la empresa. vw_gestalo_categoria_articulos solo se usa para
-consultar el conteo por categoria. Las futuras operaciones que asocien
+la preferencia de la empresa. La creacion multiple revalida las categorias
+faltantes bajo el mismo bloqueo y revierte toda la seleccion si una insercion
+falla. vw_gestalo_categoria_articulos solo se usa para consultar el conteo por
+categoria. Las futuras operaciones que asocien
 articulos tambien deben bloquear la empresa para serializarse con el cambio
 de tipo de categoria. No hay eliminacion fisica ni logica porque
 el esquema oficial no define esa columna y los articulos la referencian.

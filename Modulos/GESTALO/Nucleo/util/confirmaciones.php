@@ -760,6 +760,30 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     ['etiqueta' => 'Tipo de artículo', 'nuevo' => gestaloEtiquetaTipoArticulo($datosCategoria['tipoArticulo'])],
                 ],
             ];
+        case 'categoria_crear_sugeridas':
+            $seleccionCategorias = gestaloPrepararCategoriasSugeridas(
+                $pdo,
+                $idEmpresa,
+                $_POST['categoriasSugeridas'] ?? null
+            );
+            $detallesCategorias = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+            ];
+            foreach ($seleccionCategorias['categorias'] as $categoria) {
+                $detallesCategorias[] = [
+                    'etiqueta' => 'Categoría sugerida',
+                    'nuevo' => $categoria['nombreCategoria'] . ' — '
+                        . gestaloEtiquetaTipoArticulo($categoria['tipoArticulo']),
+                ];
+            }
+            return [
+                'datos' => ['categoriasSugeridas' => $seleccionCategorias['claves']],
+                'antes' => null,
+                'titulo' => 'Crear categorías sugeridas',
+                'pregunta' => 'Se crearán solo las categorías seleccionadas para esta empresa. No se crearán artículos ni existencias. ¿Deseas continuar?',
+                'sinCambios' => false,
+                'detalles' => $detallesCategorias,
+            ];
         case 'categoria_actualizar':
             $id = $entero('idCategoria');
             $datosCategoria = gestaloValidarDatosCategoria(

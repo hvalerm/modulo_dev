@@ -134,6 +134,8 @@ se muestra el listado de inmuebles de esa empresa; se puede filtrar por
 nombre, direccion y zona horaria y recargarlo con Actualizar inmuebles.
 La casilla Habilitado controla el estado guardado. Tras crear el inmueble se
 abre su ficha con los datos y el acceso Crear alojamiento para este inmueble.
+La ficha ofrece Nuevo inmueble para abrir un formulario de creacion nuevo,
+tambien cuando el inmueble es un alojamiento, conservando empresa y modo integrado.
 El check Es tambien un alojamiento empieza desmarcado. Al marcarlo aparecen
 descripcion (hasta 2500 caracteres), Disponible y Habilitado del alojamiento.
 El alojamiento unico toma el nombre del inmueble y lo actualiza junto con el;
@@ -322,6 +324,10 @@ correo y direccion son opcionales. Usa los catalogos y controles de
 documento y nacionalidad de huespedes, confirmacion previa y guardado
 transaccional por empresa mediante vw_gestalo_personal. La base instalada
 requiere personal.tipoDocumento VARCHAR(60) y nacionalidad VARCHAR(50).
+Crear personal incluye Edad (anios completos) al lado de Fecha de nacimiento,
+con sincronizacion bidireccional. Al escribir edad conserva dia/mes existentes
+o usa los de hoy si no habia fecha, y advierte que deben verificarse.
+Edad es opcional y no se guarda por separado; no requiere cambios en BD.
 El formulario agrupa datos basicos, documento y datos adicionales, identifica
 los obligatorios y permite cancelar el alta con regreso al listado.
 Habilitar/Inhabilitar filtra el personal no eliminado por nombre o documento
@@ -586,7 +592,10 @@ productos/kardex_movimientos.
 La configuracion de categorias de inventario se inicia usando el modelo
 oficial de Produccion: categorias_articulo clasifica articulos como
 consumibles o duraderos. Las categorias se administran desde Configuracion;
-no se usa el modelo anterior productos/kardex_movimientos para las paginas
+el listado permite elegir categorias sugeridas faltantes, agrupadas por tipo,
+sin crear automaticamente articulos ni existencias. La creacion se realiza
+mediante las vistas autorizadas, en una transaccion con bloqueo de empresa.
+No se usa el modelo anterior productos/kardex_movimientos para las paginas
 nuevas.
 Configuracion > Mi Inventario > Articulos mantiene el catalogo de articulos
 oficial, incluidas descripcion, categoria, requisito de vencimiento y estado.

@@ -88,3 +88,19 @@ Accion completada - Nombre de acceso Compras - 2026-12-20
 - Validacion: php -l paso en menuLateral.php, comprasrecepcion.php,
   registrarmovimiento.php y crud_mysql.php; tests/inventario_compras.php y
   git diff --check pasaron. No se ejecuto la prueba de integracion MySQL.
+
+Accion completada - Categorias sugeridas - 2026-12-20
+------------------------------------------------------
+- Objetivo: ofrecer recomendaciones opcionales desde el listado de Categorias,
+  solo cuando falten en la empresa.
+- Cambios: se agrego un panel accesible basado en details (sin JavaScript), con
+  checklist por tipo de articulo, descripciones y seleccion optativa. El boton
+  verde solo aparece si faltan recomendaciones, calculado sobre el catalogo
+  completo e incluyendo categorias inhabilitadas.
+- La confirmacion revalida la seleccion; la creacion es atomica, usa la vista
+  vw_gestalo_categorias y bloquea la empresa para evitar duplicados concurrentes.
+  No se crean articulos ni existencias.
+- Se actualizaron README de Configuracion y GESTALO y la prueba de categorias.
+- No se modifico el esquema ni se accedio a una base activa.
+- Validacion: php -l en los cuatro archivos PHP afectados, tests/
+  inventario_categorias.php y git diff --check pasaron.

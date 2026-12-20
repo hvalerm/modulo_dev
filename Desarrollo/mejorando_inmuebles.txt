@@ -1,0 +1,15 @@
+Resumen de sesion - mejora de inmuebles - 2026-12-20
+----------------------------------------------------------
+- Submenu u objetivo: Mis propiedades > Inmuebles > Crear.
+- Solicitud: ofrecer Nuevo inmueble en la ficha tras crear un inmueble que tambien es alojamiento.
+- Cambios realizados: detalle.php incorpora Nuevo inmueble para volver a crear.php
+  con la misma empresa y embed cuando corresponde. Disponible en ambos tipos de inmueble.
+  README del modulo y de Configuracion actualizados.
+- Prueba incorporada: tests/inmueble_detalle.php renderiza la ficha sin conectarse
+  a una BD; cubre inmuebles normales/completos y navegacion integrada/directa.
+- Contexto: la vista previa fue retirada segun su README; solo existe la pagina del modulo real.
+- Lecturas realizadas: README del modulo y README de Configuracion, especialmente las reglas de inmuebles y alojamientos.
+- Estado actual: cambio implementado y validado localmente; pendiente de nuevas indicaciones.
+- Validaciones ejecutadas: php -l de detalle.php y del test sin errores;
+  php tests/inmueble_detalle.php correcto en sus cuatro casos; git diff --check correcto.
+  No se realizaron acciones sobre la base de datos. No se valido en el navegador desplegado.

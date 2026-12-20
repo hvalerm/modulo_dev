@@ -120,8 +120,8 @@ function gestaloValidarEnlaceTemporalPersonal(
         return null;
     }
     $stmt = $pdo->prepare(
-        'SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd,
-                habilitado, eliminado, nombres, apellidos
+        'SELECT a.idPersonal, a.idEmpresa, a.correo, a.pwd, a.debeCambiarPwd,
+                a.habilitado, a.eliminado, p.nombres, p.apellidos
          FROM vw_gestalo_personal_acceso a
          INNER JOIN vw_gestalo_personal p
            ON p.idEmpresa = a.idEmpresa AND p.idPersonal = a.idPersonal

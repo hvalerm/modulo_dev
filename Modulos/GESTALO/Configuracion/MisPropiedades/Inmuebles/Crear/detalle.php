@@ -44,6 +44,9 @@ $creado = (int) ($_SESSION['gestalo_inmueble_creado_id'] ?? 0) === (int) $idInmu
 if ($creado) {
     unset($_SESSION['gestalo_inmueble_creado_id']);
 }
+$urlNuevoInmueble = 'crear.php?' . http_build_query([
+    'empresa' => $idEmpresa,
+] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
 $urlAlojamiento = '../../Alojamientos/Crear/crear.php?' . http_build_query([
     'empresa' => $idEmpresa,
     'idInmueble' => (int) $idInmueble,
@@ -104,6 +107,7 @@ $urlAlojamiento = '../../Alojamientos/Crear/crear.php?' . http_build_query([
         <?php elseif ((int) $inmueble['eliminado'] === 0): ?>
             <a class="boton" href="<?= $h($urlAlojamiento) ?>">Crear alojamiento para este inmueble</a>
         <?php endif; ?>
+        <a class="boton" href="<?= $h($urlNuevoInmueble) ?>">Nuevo inmueble</a>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones(null, $creado && $error === '' ? 'El inmueble se creó correctamente.' : ''); ?>
