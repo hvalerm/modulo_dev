@@ -207,9 +207,10 @@ Solo Administrador y Anfitrion pueden cambiarla; el servidor comprueba el cargo
 activo vinculado a la empresa mediante las vistas centrales v_emp_cargos y
 v_emp_empresas_cuentas. Desactivarla no evita validaciones ni permisos.
 Los dialogos que recogen datos necesarios para completar una accion, como la
-reasignacion de tareas o el inmueble destino, siguen apareciendo. Cargar la
-seleccion guardada de plataformas tampoco pide confirmacion cuando la opcion
-esta desactivada.
+reasignacion de tareas o el inmueble destino, siguen apareciendo. La revision
+de ingreso desde Reservas > Por confirmar tambien muestra siempre un popup,
+incluso con la preferencia desactivada. Cargar la seleccion guardada de
+plataformas tampoco pide confirmacion cuando la opcion esta desactivada.
 
 MisPropiedades/Inmuebles/Listar/listar.php es el acceso directo Mis inmuebles.
 Muestra los inmuebles de la empresa habilitados, deshabilitados y eliminados,
@@ -651,7 +652,9 @@ finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
 Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
 lo que funcionan sin JavaScript; conservan empresa y embed.
 El acceso anterior Anteriores abre la misma pagina en esa pestana.
-Confirmar tambien se puede abrir desde Reservas, debajo de Listar.
+Confirmar tambien se puede abrir desde Reservas. Solo se admite el ingreso
+previsto para hoy en la zona horaria del inmueble; el servidor lo revalida
+al guardar incluso si la confirmacion se solicito antes de medianoche.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y
 convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.

@@ -438,13 +438,28 @@ function gestaloReservaAnulable(array $reserva): bool
     return in_array($reserva['estado'] ?? null, ['en curso', 'finalizada'], true);
 }
 
+function gestaloReservaConfirmableHoy(array $reserva, ?DateTimeImmutable $ahora = null): bool
+{
+    if (($reserva['estado'] ?? null) !== 'reservada'
+        || !is_string($reserva['previstoCheckIn'] ?? null)
+        || !is_string($reserva['previstoCheckOut'] ?? null)) {
+        return false;
+    }
+    $fecha = gestaloFechaReservaLocal($reserva['previstoCheckIn'], $reserva['zonaHoraria'] ?? null, 'Y-m-d');
+    $salida = gestaloFechaSqlReserva($reserva['previstoCheckOut']);
+    $entrada = gestaloFechaSqlReserva($reserva['previstoCheckIn']);
+    if ($fecha === null || $entrada === null || $salida === null || $salida <= $entrada) {
+        return false;
+    }
+    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    return $fecha === $ahora->setTimezone(new DateTimeZone($reserva['zonaHoraria']))->format('Y-m-d');
+}
+
 function gestaloAccionesListadoReserva(array $reserva, ?DateTimeImmutable $ahora = null): array
 {
     return [
         'modificar' => in_array($reserva['estado'] ?? null, ['reservada', 'en curso', 'finalizada'], true),
-        'confirmar' => ($reserva['estado'] ?? null) === 'reservada'
-            && ($reserva['previstoCheckIn'] ?? null) !== null
-            && ($reserva['previstoCheckOut'] ?? null) !== null,
+        'confirmar' => gestaloReservaConfirmableHoy($reserva, $ahora),
         'anular' => gestaloReservaAnulable($reserva),
         'cancelar' => gestaloReservaCancelable($reserva, $ahora),
     ];
@@ -652,7 +667,7 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
     }
 }
 
-function gestaloConfirmarReserva(PDO $pdo, int $idEmpresa, int $idEstancia): void
+function gestaloConfirmarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, ?array $confirmados = null): void
 {
     $pdo->beginTransaction();
     try {
@@ -661,12 +676,24 @@ function gestaloConfirmarReserva(PDO $pdo, int $idEmpresa, int $idEstancia): voi
         if ($actual === null) {
             throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
         }
+        if ($confirmados !== null) {
+            $antes = [];
+            foreach (['estado', 'idAlojamiento', 'idHuespedTitular', 'previstoCheckIn', 'previstoCheckOut', 'zonaHoraria'] as $campo) {
+                $antes[$campo] = $actual[$campo];
+            }
+            if ($antes !== $confirmados) {
+                throw new DomainException('La reserva cambió desde la confirmación. Revisa nuevamente sus datos.');
+            }
+        }
         if ($actual['estado'] !== 'reservada'
             || $actual['previstoCheckIn'] === null || $actual['previstoCheckOut'] === null) {
             throw new DomainException('Solo se puede confirmar una reserva con ambos previstos completos.');
         }
         if ($actual['previstoCheckOut'] <= $actual['previstoCheckIn']) {
             throw new DomainException('El previsto check-out debe ser posterior al previsto check-in.');
+        }
+        if (!gestaloReservaConfirmableHoy($actual)) {
+            throw new DomainException('Solo se pueden confirmar reservas con ingreso previsto para hoy en la zona horaria del inmueble.');
         }
         gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'],
             $actual['previstoCheckIn'], $actual['previstoCheckOut'], $idEstancia);

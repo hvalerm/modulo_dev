@@ -40,9 +40,7 @@ try {
     $pdo = getGestaloPDO();
     $reservas = array_values(array_filter(
         gestaloListarReservas($pdo, $idEmpresa),
-        static fn(array $reserva): bool => $reserva['estado'] === 'reservada'
-            && $reserva['previstoCheckIn'] !== null
-            && $reserva['previstoCheckOut'] !== null
+        static fn(array $reserva): bool => gestaloReservaConfirmableHoy($reserva)
     ));
 
     if ($metodo === 'POST') {
@@ -70,12 +68,16 @@ try {
             http_response_code(422);
             $error = 'La reserva debe tener previsto check-in y previsto check-out.';
             $seleccionada = null;
+        } elseif (!gestaloReservaConfirmableHoy($seleccionada)) {
+            http_response_code(409);
+            $error = 'Solo se pueden confirmar reservas con ingreso previsto para hoy en la zona horaria del inmueble.';
+            $seleccionada = null;
         }
     }
 
     if ($metodo === 'POST' && $seleccionada !== null && !$confirmacion['cancelada'] && $error === '') {
         if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'reservas_confirmar', $idEmpresa, $nombreEmpresa)) {
-            gestaloConfirmarReserva($pdo, $idEmpresa, $idEstancia);
+            gestaloConfirmarReserva($pdo, $idEmpresa, $idEstancia, $confirmacion['antes']);
             $_SESSION['gestalo_reserva_confirmada'][$idEmpresa] = 'La reserva se confirmó correctamente.';
             header('Location: confirmar.php?' . http_build_query($parametrosRegreso), true, 303);
             exit;
@@ -136,10 +138,10 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     <h1>Confirmar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p>Selecciona una reserva pendiente y revisa sus datos. Al confirmarla, sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».</p>
+    <p>Selecciona una reserva con ingreso previsto para hoy, según la zona horaria del inmueble. Al confirmarla, sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».</p>
 
     <?php if (count($reservas) === 0): ?>
-        <p>No hay reservas pendientes con fechas previstas completas.</p>
+        <p>No hay reservas pendientes con ingreso previsto para hoy.</p>
     <?php else: ?>
         <form method="get" action="confirmar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">

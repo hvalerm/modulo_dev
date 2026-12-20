@@ -61,9 +61,14 @@ comprobarNombreUnidad($menuPropiedades[0][0] === 'Explorar'
     && $menuPropiedades[0][3] === 'listar',
     'Explorar debe conservar el acceso y la clave del listado.');
 comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
-    && $menuPropiedades[3][0] === 'Disponibles sin ingreso hoy' && $menuPropiedades[4][0] === 'Reservas y reservas en curso'
-    && $menuPropiedades[5] === '-',
-    'Reservas debe separar Confirmar y Ocupados de los elementos siguientes.');
+    && $menuPropiedades[3][0] === 'Disponibles sin ingreso hoy'
+    && $menuPropiedades[3][1] === null && str_contains($menuPropiedades[3][2], 'Nucleo/disponibles.php')
+    && $menuPropiedades[4][0] === 'Por confirmar' && $menuPropiedades[4][1] === null
+    && str_contains($menuPropiedades[4][2], 'Nucleo/reservas.php?estado=pendiente')
+    && $menuPropiedades[5][0] === 'Confirmados' && $menuPropiedades[5][1] === null
+    && str_contains($menuPropiedades[5][2], 'Nucleo/reservas.php?estado=confirmada')
+    && $menuPropiedades[6] === '-',
+    'Reservas debe ofrecer accesos directos a disponibilidad, pendientes y confirmados.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);

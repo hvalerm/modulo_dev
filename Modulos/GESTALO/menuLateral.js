@@ -3,16 +3,9 @@ gestaloEstilosMenu.textContent = `
     :where(li.group:has(> .sub > ul > li.group > .sub > ul[data-lista-id^="gestalo-propiedades-"])) > .sub > ul > li:not(:last-child) > :is(.item-btn, a) > :is(.ico, .label),
     :where(li.group:has(> .sub > ul > li.group > .sub > ul[data-lista-id^="gestalo-propiedades-"])) > .sub > ul > li:last-child > .sub > ul > li > :is(.item-btn, a) > :is(.ico, .label) { color: #93c5fd; }
     :where(li.group:has(> .sub > ul > li.group > .sub > ul[data-lista-id^="gestalo-propiedades-"])) > .sub > ul > li:last-child > .item-btn > :is(.ico, .label) { color: #fcd34d; }
-    ul[data-lista-id^="gestalo-propiedades-"] > li.group:has(> .sub > ul[data-lista-id^="gestalo-inmueble-"]) > .item-btn > :is(.ico, .label, .arrow),
-    ul[data-lista-id="gestalo-disponibles"] > li.group > .item-btn > :is(.ico, .label, .arrow),
-    ul[data-lista-id="gestalo-ocupados"] > li.group > .item-btn > :is(.ico, .label, .arrow) { color: #93c5fd; }
-    ul[data-lista-id^="gestalo-propiedades-"] > li > a[href*="/inmueble-"] > :is(.ico, .label),
-    ul[data-lista-id="gestalo-disponibles"] > li > a[href*="/inmueble-"] > :is(.ico, .label),
-    ul[data-lista-id="gestalo-ocupados"] > li > a[href*="/inmueble-"] > :is(.ico, .label) { color: #86efac; }
-    ul[data-lista-id="gestalo-ocupados"] a[href*="/reserva-pendiente-"] > :is(.ico, .label) { color: #fca5a5; }
-    ul[data-lista-id="gestalo-ocupados"] a[href*="/reserva-confirmada-"] > :is(.ico, .label) { color: #86efac; }
-    li.group:has(> .sub > ul[data-lista-id="gestalo-disponibles"]) > .item-btn > .label,
-    li.group:has(> .sub > ul[data-lista-id="gestalo-ocupados"]) > .item-btn > .label {
+    ul[data-lista-id^="gestalo-propiedades-"] > li.group:has(> .sub > ul[data-lista-id^="gestalo-inmueble-"]) > .item-btn > :is(.ico, .label, .arrow) { color: #93c5fd; }
+    ul[data-lista-id^="gestalo-propiedades-"] > li > a[href*="/inmueble-"] > :is(.ico, .label) { color: #86efac; }
+    ul[data-lista-id^="gestalo-propiedades-"] > li > a[href$="/disponibles"] > .label {
         min-width: 0; white-space: normal; overflow-wrap: anywhere;
     }
     ul[data-lista-id^="gestalo-propiedades-"] > .gestalo-titulo-seccion {

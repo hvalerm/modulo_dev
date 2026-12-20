@@ -196,6 +196,9 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($accion === 'reservas_anular' && !gestaloReservaAnulable($actual)) {
                 throw new DomainException('Solo se pueden anular reservas en curso o finalizadas.');
             }
+            if ($accion === 'reservas_confirmar' && !gestaloReservaConfirmableHoy($actual)) {
+                throw new DomainException('Solo se pueden confirmar reservas con ingreso previsto para hoy en la zona horaria del inmueble.');
+            }
             if ($accion === 'reservas_modificar') {
                 $datos = [
                     'idEstancia' => (string) $idEstancia,
@@ -261,13 +264,24 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             $datos = ['idEstancia' => (string) $idEstancia];
             return [
                 'datos' => $datos,
-                'antes' => ['estado' => $actual['estado']],
+                'antes' => $accion === 'reservas_confirmar' ? [
+                    'estado' => $actual['estado'],
+                    'idAlojamiento' => $actual['idAlojamiento'],
+                    'idHuespedTitular' => $actual['idHuespedTitular'],
+                    'previstoCheckIn' => $actual['previstoCheckIn'],
+                    'previstoCheckOut' => $actual['previstoCheckOut'],
+                    'zonaHoraria' => $actual['zonaHoraria'],
+                ] : ['estado' => $actual['estado']],
                 'titulo' => $configuracion['titulo'],
                 'sinCambios' => $actual['estado'] === $configuracion['estado'],
                 'detalles' => [
                     ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
                     ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
                     ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ...($accion === 'reservas_confirmar' ? [
+                        ['etiqueta' => 'Ingreso previsto', 'nuevo' => gestaloMostrarFechaReserva($actual['previstoCheckIn'], $actual['zonaHoraria'])],
+                        ['etiqueta' => 'Salida prevista', 'nuevo' => gestaloMostrarFechaReserva($actual['previstoCheckOut'], $actual['zonaHoraria'])],
+                    ] : []),
                     ...($accion === 'reservas_anular' ? [
                         ['etiqueta' => 'Check-in real', 'nuevo' => gestaloMostrarFechaReserva($actual['checkIn'], $actual['zonaHoraria'], 'No registrado')],
                         ['etiqueta' => 'Check-out real', 'nuevo' => gestaloMostrarFechaReserva($actual['checkOut'], $actual['zonaHoraria'], 'Aún no registrado')],
@@ -1490,7 +1504,7 @@ function gestaloDatosConfirmacionEliminacion(PDO $pdo, int $idEmpresa, string $n
     ];
 }
 
-function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa, ?array $plataformaActual = null): bool
+function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa, ?array $plataformaActual = null, bool $confirmacionObligatoria = false): bool
 {
     if ($estado['cancelada'] || $estado['error'] !== '') {
         throw new InvalidArgumentException('No se puede procesar una decisión cancelada o inválida.');
@@ -1504,7 +1518,7 @@ function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion,
         $estado['sinCambios'] = $preparada['sinCambios'];
         return true;
     }
-    if (empty($preparada['confirmacionObligatoria'])
+    if (!$confirmacionObligatoria && empty($preparada['confirmacionObligatoria'])
         && !gestaloConfirmacionesHabilitadas($pdo, $idEmpresa)) {
         $estado['datos'] = $preparada['datos'];
         $estado['antes'] = $preparada['antes'];

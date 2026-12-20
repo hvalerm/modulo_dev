@@ -52,7 +52,7 @@ Configuracion > Preferencias abre directamente la pagina que guarda por empresa 
 mostrar confirmaciones; esta activada por defecto. Solo Administrador y
 Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
 acciones, sin omitir autorizacion ni validaciones; se conservan los dialogos
-que solicitan datos necesarios para completar la accion.
+que solicitan datos necesarios y la revision de ingreso desde Por confirmar.
 
 Personal > Faltas aparece debajo de Turnos. Permite registrar Por hoy
 (fecha UTC del sistema) o Por intervalo, con fechas inclusivas y motivo opcional.
@@ -387,28 +387,27 @@ permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
-El menu principal Reservas incluye «Disponibles sin ingreso hoy» y
-«Reservas y reservas en curso». El primer acceso agrupa
-por inmueble habilitado y no eliminado los alojamientos
-habilitados, no eliminados y con disponible=1. Cuando el inmueble es el
-alojamiento, su nombre abre directamente el calendario, sin submenu. No incluye
-alojamientos con check-in previsto en una reserva pendiente o check-in
-confirmado de una reserva en curso o finalizada en el dia actual, segun la
-zona horaria del inmueble. El check-out no afecta este filtro; un ingreso de
-otro dia no excluye el alojamiento aunque la reserva siga en curso.
-«Reservas y reservas en curso» muestra reservas de inmuebles y alojamientos no eliminados en estado reservada o en curso, agrupadas por
-estado, fecha local de ingreso y alojamiento. Por confirmar incluye Anteriores,
-Hoy, En 7 dias, En 1 mes, En 1 año y Mas adelante; Confirmados incluye Futuras,
-Hoy, Hace 7 dias, Hace 1 mes, Hace 1 año y Mas atras. Los limites son
-inclusivos, con meses y años calendario ajustados al fin del mes. Cada reserva
-pendiente aparece en rojo con (Por confirmar) y abre Confirmar; cada confirmada
-aparece en verde con (Confirmada) y abre Modificar. Solo se muestran los grupos
-de estado y fecha que contienen reservas; cuando no hay registros no se muestra
-un mensaje de «No hay reservas».
-Solo se consultan datos de la empresa del registro recibido del anfitrion.
-Para multiempresa el anfitrion agrega empresa a los enlaces; para una sola
-empresa el modulo la incluye. El calendario requiere sesion y llama a
-empresaModulo('GESTALO') antes de consultar. Los errores se muestran en el menu.
+El menu principal Reservas incluye los accesos «Disponibles sin ingreso hoy»,
+«Por confirmar» y «Confirmados». Disponibles muestra una tabla por inmueble
+y tarjetas para inmuebles-alojamientos, con precio por noche, dias desde hoy
+hasta el proximo ingreso activo y fecha de ese ingreso. Si no existe un ingreso
+futuro se indica expresamente. Cada alojamiento abre su calendario.
+Se incluyen alojamientos habilitados, no eliminados, de inmuebles habilitados y
+no eliminados, con disponible=1 y sin ingreso local hoy en reservas pendientes,
+en curso o finalizadas. El check-out no afecta este filtro: un alojamiento puede
+seguir ocupado. La pagina lo advierte y pide consultar el calendario.
+Por confirmar y Confirmados muestran respectivamente reservas en estado
+reservada y en curso de inmuebles y alojamientos no eliminados, por inmueble
+y periodo de ingreso local. Las reservas de inmuebles-alojamientos aparecen
+en tarjetas. Por confirmar incluye Anteriores, Hoy, En 7 dias, En 1 mes,
+En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Hace 7 dias,
+Hace 1 mes, Hace 1 año y Mas atras. Los limites son inclusivos, con meses y
+años calendario ajustados al fin del mes. Solo se puede confirmar el ingreso
+previsto para hoy segun la zona del inmueble; se revalida bajo bloqueo.
+Confirmados permite consultar y modificar la reserva o anularla. Confirmar
+desde Por confirmar siempre presenta un popup de revision; las demas acciones
+respetan la preferencia de confirmaciones de la empresa.
+Las paginas requieren sesion, validan empresa y conservan el modo embebido.
 
 Reservas tambien muestra directamente los inmuebles habilitados y no
 eliminados, incluso sin alojamientos. Un inmueble que es alojamiento abre su
@@ -416,7 +415,7 @@ calendario directamente; los demas son submenus que despliegan sus alojamientos
 habilitados como accesos al calendario, tanto disponibles como ocupados.
 Los inmuebles sin alojamientos habilitados muestran un aviso en el submenu.
 Los nombres e iconos de esos submenus son celestes; los de los inmuebles que
-son alojamientos se muestran en verde, tambien en «Disponibles sin ingreso hoy».
+son alojamientos se muestran en verde.
 El menu de GESTALO sigue la distribucion del anfitrion: opciones principales
 en celeste, Configuracion en amarillo y sus opciones inmediatas en celeste.
 Los colores especificos de inmuebles y reservas tienen prioridad.
@@ -430,8 +429,8 @@ empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Debajo de Explorar, Confirmar abre el acceso existente de Mis reservas para
-confirmar reservas pendientes de la empresa.
-El menu incluye lineas divisoras despues de Confirmar y despues de «Reservas y reservas en curso»,
+confirmar las reservas con ingreso de hoy.
+El menu incluye lineas divisoras despues de Confirmar y despues de Confirmados,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
 Los titulos se conservan al actualizar el menu de propiedades. Explorar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y

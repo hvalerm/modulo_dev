@@ -1,0 +1,188 @@
+<?php
+require_once __DIR__ . '/util/db.php';
+require_once __DIR__ . '/util/consultas.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
+require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
+require_once __DIR__ . '/../Configuracion/util/interacciones.php';
+
+requerirSesion();
+$empresa = empresaModulo('GESTALO');
+$idEmpresa = (int) $empresa['id_empresa'];
+$nombreEmpresa = (string) $empresa['nombre_empresa'];
+$estado = $_GET['estado'] ?? '';
+if (!in_array($estado, ['pendiente', 'confirmada'], true)) {
+    http_response_code(400);
+    exit('Selecciona un estado de reserva válido.');
+}
+$metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($metodo, ['GET', 'POST'], true)) {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    exit('Método no permitido.');
+}
+$h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+$csrf = $_SESSION['csrf'];
+$accion = $estado === 'pendiente' ? 'reservas_confirmar' : 'reservas_anular';
+$confirmacion = gestaloLeerDecision($accion, $idEmpresa, $csrf);
+$error = $confirmacion['error'];
+$mensaje = $_SESSION['gestalo_panel_reservas'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_panel_reservas'][$idEmpresa]);
+$parametros = ['estado' => $estado, 'empresa' => $idEmpresa]
+    + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
+$grupos = [];
+$periodos = $estado === 'pendiente'
+    ? ['anteriores' => 'Anteriores', 'hoy' => 'Hoy', 'semana' => 'En 7 días', 'mes' => 'En 1 mes', 'anio' => 'En 1 año', 'futuro' => 'Más adelante']
+    : ['futuras' => 'Futuras', 'hoy' => 'Hoy', 'semana' => 'Hace 7 días', 'mes' => 'Hace 1 mes', 'anio' => 'Hace 1 año', 'pasado' => 'Más atrás'];
+try {
+    $pdo = getGestaloPDO();
+    if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
+        $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
+        if (!hash_equals($csrf, $token)) {
+            http_response_code(403);
+            throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
+        }
+        if (gestaloConfirmarProcesamiento($confirmacion, $pdo, $accion, $idEmpresa, $nombreEmpresa, null, $estado === 'pendiente')) {
+            $id = (int) $confirmacion['datos']['idEstancia'];
+            if ($estado === 'pendiente') {
+                gestaloConfirmarReserva($pdo, $idEmpresa, $id, $confirmacion['antes']);
+            } else {
+                gestaloCambiarEstadoReserva($pdo, $idEmpresa, $id, 'anulada');
+            }
+            $_SESSION['gestalo_panel_reservas'][$idEmpresa] = $estado === 'pendiente'
+                ? 'La reserva se confirmó correctamente.' : 'La reserva se anuló correctamente.';
+            header('Location: reservas.php?' . http_build_query($parametros), true, 303);
+            exit;
+        }
+    }
+    $inmuebles = [];
+    foreach (gestaloListarInmueblesNoEliminados($pdo, $idEmpresa) as $inmueble) {
+        $inmuebles[(int) $inmueble['idInmueble']] = $inmueble;
+    }
+    foreach (gestaloListarReservas($pdo, $idEmpresa) as $reserva) {
+        if ($reserva['estado'] !== ($estado === 'pendiente' ? 'reservada' : 'en curso')
+            || (int) ($reserva['inmuebleEliminado'] ?? 0) === 1
+            || (int) ($reserva['alojamientoEliminado'] ?? 0) === 1) continue;
+        [$periodo, $fechaLocal] = gestaloPeriodoReserva($reserva);
+        $idInmueble = (int) $reserva['idInmueble'];
+        if (!isset($inmuebles[$idInmueble])) {
+            throw new DomainException('Una reserva activa no tiene inmueble válido.');
+        }
+        $reserva['fechaLocal'] = $fechaLocal;
+        $grupos[$idInmueble]['inmueble'] = $inmuebles[$idInmueble];
+        $grupos[$idInmueble]['periodos'][$periodo][] = $reserva;
+    }
+} catch (InvalidArgumentException | DomainException $e) {
+    if (http_response_code() !== 403) http_response_code(409);
+    $error = $e->getMessage();
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudo consultar o actualizar las reservas: ' . $e->getMessage());
+    http_response_code(503);
+    $error = 'No se pudieron consultar o actualizar las reservas. Inténtalo más tarde.';
+}
+if ($error !== '') $confirmacion['pendiente'] = null;
+$titulo = $estado === 'pendiente' ? 'Por confirmar' : 'Confirmados';
+$renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csrf, $h): void {
+    $huesped = trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible';
+    $etiqueta = $reserva['nombreAlojamiento'] . ' - ' . $huesped;
+    $modificar = '../Configuracion/Reservas/Modificar/modificar.php?' . http_build_query([
+        'empresa' => $idEmpresa, 'idEstancia' => (int) $reserva['idEstancia'],
+    ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
+    ?>
+    <div class="reserva">
+        <?php if ($estado === 'confirmada'): ?><strong><?= $h($etiqueta) ?></strong><?php endif; ?>
+        <span>Ingreso: <?= $h($reserva['fechaLocal']) ?> (<?= $h($reserva['zonaHoraria']) ?>)</span>
+        <?php if ($estado === 'confirmada'): ?>
+            <a href="<?= $h($modificar) ?>">Ver datos y modificar</a>
+        <?php endif; ?>
+        <?php if ($estado === 'confirmada' || gestaloReservaConfirmableHoy($reserva)): ?>
+            <form method="post">
+                <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="idEstancia" value="<?= (int) $reserva['idEstancia'] ?>">
+                <button type="submit"><?= $estado === 'pendiente' ? $h($etiqueta) : 'Anular reserva' ?></button>
+            </form>
+        <?php else: ?>
+            <strong><?= $h($etiqueta) ?></strong>
+            <span>Se puede confirmar únicamente el día del ingreso previsto.</span>
+        <?php endif; ?>
+    </div>
+    <?php
+};
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $h($titulo) ?> | GESTALO</title>
+    <link rel="icon" type="image/png" href="../img/SIM.png">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', sans-serif; }
+        main { max-width: 1000px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
+        .empresa { padding: 14px; background: #e8f3fa; border-left: 4px solid #236d8e; }
+        .tabla { overflow-x: auto; } table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; }
+        th { background: #f3f6f8; } summary { cursor: pointer; font-weight: 600; }
+        .reserva { display: grid; gap: 7px; padding: 14px; margin: 10px 0; background: #f2f7fa; border-radius: 8px; }
+        .reserva form { margin: 0; } .reserva a { color: #155878; }
+        button { padding: 10px 15px; border: 0; border-radius: 7px; background: #236d8e; color: white; font: inherit; cursor: pointer; }
+        .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 250px)); gap: 12px; }
+        .tarjeta { min-height: 200px; padding: 16px; border: 1px solid #aebdc6; border-radius: 9px; }
+        .error { color: #8c241d; }
+        @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .tarjetas { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
+    <p class="empresa">Empresa <strong><?= $h($nombreEmpresa) ?></strong></p>
+    <h1><?= $h($titulo) ?></h1>
+    <p><?= $estado === 'pendiente'
+        ? 'Confirma únicamente los ingresos previstos para hoy en la zona horaria del inmueble. Confirmar registra el ingreso.'
+        : 'Consulta o modifica las reservas en curso, o anúlalas conservando su historial.' ?></p>
+    <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if ($grupos === [] && $error === ''): ?><p>No hay reservas en esta vista.</p><?php endif; ?>
+    <?php foreach ($grupos as $grupo): ?>
+        <section>
+            <h2><?= $h($grupo['inmueble']['nombreInmueble']) ?></h2>
+            <?php if ((int) $grupo['inmueble']['esAlojamiento'] === 1): ?>
+                <div class="tarjetas">
+                    <?php foreach ($periodos as $periodo => $etiqueta): ?>
+                        <?php foreach ($grupo['periodos'][$periodo] ?? [] as $reserva): ?>
+                            <?php if ($estado === 'pendiente'): ?>
+                            <div class="tarjeta">
+                                <p><?= $h($etiqueta) ?></p>
+                                <?php $renderReserva($reserva); ?>
+                            </div>
+                            <?php else: ?>
+                            <details class="tarjeta">
+                                <summary><?= $h($reserva['nombreAlojamiento'] . ' - ' . (trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible')) ?></summary>
+                                <p><?= $h($etiqueta) ?></p>
+                                <?php $renderReserva($reserva); ?>
+                            </details>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="tabla"><table>
+                    <thead><tr><th>Período y reservas</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($periodos as $periodo => $etiqueta): ?>
+                        <?php if (empty($grupo['periodos'][$periodo])) continue; ?>
+                        <tr><td><details><summary><?= $h($etiqueta) ?> (<?= count($grupo['periodos'][$periodo]) ?>)</summary>
+                            <?php foreach ($grupo['periodos'][$periodo] as $reserva) $renderReserva($reserva); ?>
+                        </details></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table></div>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+</main>
+<?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
+</body>
+</html>

@@ -36,4 +36,15 @@
   organizar las filas desplegables por periodos; permitir consultar, modificar
   y anular confirmados; confirmar registra el ingreso y solo se permite para
   ingresos de hoy.
-- Pendiente: implementar y validar los tres accesos sin modificar la base real.
+- Avance: creadas las pantallas de disponibilidad y estados agrupados por
+  inmueble y periodo; el menu las enlaza directamente. La confirmacion se
+  limita al dia local del ingreso tambien en el servidor.
+- Se agrego revision obligatoria mediante popup al confirmar desde Por
+  confirmar, incluso con la preferencia de confirmaciones desactivada.
+  La confirmacion revalida fechas, alojamiento y huesped bajo bloqueo.
+- Documentacion actualizada en los README del modulo y de Configuracion.
+- Validaciones: php -l en los PHP modificados, php tests/reservas.php y
+  php tests/nombre_inmueble_alojamiento.php, correctas; git diff --check
+  sin errores. Las pruebas usaron SQLite en memoria, autorizado por el usuario.
+- Pendiente: comprobacion visual autenticada de las pantallas; no hay Node.js
+  disponible para ejecutar tests/menu-propiedades.js. No se modifico la base real.

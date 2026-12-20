@@ -577,6 +577,18 @@ comprobarReserva(count($disponiblesHoy) === 1 && $disponiblesHoy[0][0] === 'Edif
     'Disponibles no conserva la agrupación o incluye ingresos de hoy y alojamientos no disponibles.');
 comprobarReserva(gestaloListasMenu([$alojamientosDisponibles[0]], 1, [])['disponibles'][0][1] === null,
     'El inmueble-alojamiento disponible no conserva el acceso directo.');
+$paraPanel = array_map(static fn(array $a): array => $a + [
+    'zonaHoraria' => 'America/Lima', 'precio' => '10.00', 'tipoMoneda' => 'PEN',
+], $alojamientosDisponibles);
+$panel = gestaloDisponibilidadPorAlojamiento($paraPanel, $ingresos, $ahoraDisponibles);
+comprobarReserva(array_column($panel[2], 'idAlojamiento') === [4, 5, 6, 7]
+    && $panel[2][3]['proximoIngreso'] === '2024-02-01'
+    && $panel[2][3]['diasHastaIngreso'] === 1
+    && $panel[2][0]['proximoIngreso'] === null,
+    'La disponibilidad no conserva el filtro de ingresos o calcula incorrectamente el próximo ingreso.');
+$panelSinIngreso = gestaloDisponibilidadPorAlojamiento([$paraPanel[0]], [], $ahoraDisponibles);
+comprobarReserva($panelSinIngreso[1][0]['diasHastaIngreso'] === null,
+    'Una unidad sin próximo ingreso debe informar que no hay fecha registrada.');
 foreach ([
     array_replace($baseIngreso, ['previstoCheckIn' => null]),
     array_replace($baseIngreso, ['zonaHoraria' => 'Zona/Invalida']),
@@ -649,19 +661,26 @@ foreach ([
     }
 }
 $reservaListado = ['estado' => 'reservada', 'previstoCheckIn' => '2024-01-30 12:00:00',
-    'previstoCheckOut' => '2024-02-01 12:00:00', 'checkIn' => null];
+    'previstoCheckOut' => '2024-02-01 12:00:00', 'checkIn' => null, 'zonaHoraria' => 'UTC'];
 comprobarReserva(gestaloFechaReservaLocal('2024-01-31 01:00:00', 'America/Lima', 'Y-m-d') === '2024-01-30'
     && gestaloFechaReservaLocal('2024-01-31 23:00:00', 'Asia/Tokyo', 'Y-m-d') === '2024-02-01',
     'El ingreso para filtrar no corresponde al día local del inmueble.');
 comprobarReserva(gestaloAccionesListadoReserva($reservaListado, $ahoraMenu)
-    === ['modificar' => true, 'confirmar' => true, 'anular' => false, 'cancelar' => true],
-    'El listado no ofrece confirmar y revisar la cancelación de una reserva vigente.');
+    === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => true],
+    'El listado permite confirmar una reserva anterior a hoy o no ofrece cancelar.');
 comprobarReserva(gestaloAccionesListadoReserva(array_replace($reservaListado, ['previstoCheckOut' => '2024-01-31 12:00:00']), $ahoraMenu)
-    === ['modificar' => true, 'confirmar' => true, 'anular' => false, 'cancelar' => false],
+    === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => false],
     'El listado permite cancelar una reserva cuya salida ya pasó.');
 comprobarReserva(gestaloAccionesListadoReserva(array_replace($reservaListado, ['previstoCheckIn' => null]), $ahoraMenu)
     === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => false],
     'El listado no permite corregir fechas incompletas o ofrece acciones indebidas.');
+comprobarReserva(gestaloReservaConfirmableHoy(array_replace($reservaListado, [
+    'previstoCheckIn' => '2024-01-31 06:00:00', 'zonaHoraria' => 'America/Lima',
+]), $ahoraMenu), 'No permite confirmar el ingreso de hoy en la zona local.');
+comprobarReserva(!gestaloReservaConfirmableHoy(array_replace($reservaListado, [
+    'previstoCheckIn' => '2024-02-01 06:00:00', 'previstoCheckOut' => '2024-02-02 06:00:00',
+    'zonaHoraria' => 'America/Lima',
+]), $ahoraMenu), 'Permite confirmar un ingreso futuro.');
 foreach (['en curso', 'finalizada', 'cancelada', 'anulada'] as $estadoListado) {
     $acciones = gestaloAccionesListadoReserva(array_replace($reservaListado, ['estado' => $estadoListado]), $ahoraMenu);
     comprobarReserva($acciones === ['modificar' => in_array($estadoListado, ['en curso', 'finalizada'], true),
@@ -767,5 +786,45 @@ foreach ([
         comprobarReserva($e->getMessage() !== '', 'No informa el error de tarifa.');
     }
 }
+
+$pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES (2000,1,1,'Prueba confirmación',1,1,'','PEN','10.00',0)");
+$zonaPrueba = new DateTimeZone('America/Lima');
+$hoyPrueba = new DateTimeImmutable('today', $zonaPrueba);
+$utcPrueba = new DateTimeZone('UTC');
+$inicioHoy = $hoyPrueba->setTime(15, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
+$finHoy = $hoyPrueba->modify('+1 day')->setTime(11, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
+$inicioManana = $hoyPrueba->modify('+2 days')->setTime(15, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
+$finManana = $hoyPrueba->modify('+3 days')->setTime(11, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
+$insertarPrueba = $pdo->prepare("INSERT INTO vw_gestalo_estancias
+    (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,estado,previstoCheckIn,previstoCheckOut)
+    VALUES (?,1,2000,1,'reservada',?,?)");
+$insertarPrueba->execute([2000, $inicioHoy, $finHoy]);
+$insertarPrueba->execute([2001, $inicioManana, $finManana]);
+try {
+    gestaloConfirmarReserva($pdo, 1, 2001);
+    throw new RuntimeException('Permite confirmar un ingreso futuro.');
+} catch (DomainException $e) {
+    comprobarReserva(!$pdo->inTransaction()
+        && gestaloBuscarReserva($pdo, 1, 2001)['estado'] === 'reservada',
+        'La confirmación futura no se rechazó sin modificar la reserva.');
+}
+$_POST = ['idEstancia' => '2000'];
+$revisionIngreso = gestaloDatosConfirmacion($pdo, 'reservas_confirmar', 1, 'Empresa');
+$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=0 WHERE idEmpresa=1');
+$decisionIngreso = gestaloLeerDecision('reservas_confirmar', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($decisionIngreso, $pdo, 'reservas_confirmar', 1, 'Empresa', null, true)
+    && $decisionIngreso['pendiente'] !== null,
+    'La revisión obligatoria del ingreso debe abrirse aunque la preferencia esté desactivada.');
+$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=1 WHERE idEmpresa=1');
+try {
+    gestaloConfirmarReserva($pdo, 1, 2000, array_replace($revisionIngreso['antes'], ['zonaHoraria' => 'UTC']));
+    throw new RuntimeException('Acepta datos de ingreso cambiados.');
+} catch (DomainException $e) {
+    comprobarReserva(!$pdo->inTransaction() && gestaloBuscarReserva($pdo, 1, 2000)['estado'] === 'reservada',
+        'No rechaza el cambio posterior a la revisión.');
+}
+gestaloConfirmarReserva($pdo, 1, 2000, $revisionIngreso['antes']);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, 2000)['estado'] === 'en curso',
+    'No confirma un ingreso de hoy.');
 
 echo "Reservas SQLite: OK\n";
