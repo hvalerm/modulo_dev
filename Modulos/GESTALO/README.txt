@@ -551,6 +551,13 @@ por una interfaz SQL, columna, vista o permiso ausente, la pagina muestra una
 indicacion segura y conserva el detalle tecnico en el registro de errores.
 Inventario > Solicitudes permite a Administrador y Anfitrion revisar las
 propuestas que presenta el personal autenticado desde Personal > Solicitudes.
+El formulario del personal solicita titulo y descripcion obligatorios; el
+desplegable opcional de inventario conserva las acciones estructuradas. Al
+cargar sus opciones conserva el texto escrito y no crea solicitudes. Sin datos
+de inventario se registra una propuesta de tipo otra para la revision existente.
+El titulo usa motivo y la descripcion datosPropuestos de las vistas existentes;
+los registros anteriores se siguen mostrando como titulo o motivo. No requiere
+cambios de esquema ni altera solicitudes historicas.
 Si una consulta falla por una interfaz SQL, columna, vista o permiso ausente,
 la pagina muestra una indicacion segura y conserva el detalle tecnico en el
 registro de errores del servidor.

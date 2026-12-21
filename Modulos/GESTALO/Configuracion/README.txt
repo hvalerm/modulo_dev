@@ -178,6 +178,9 @@ Nucleo/util/actualizar_tareas_personal.sql con autorizacion y respaldo.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
 Nucleo/util/personal_acceso_preferencias.json.
+La vigencia se escribe mediante un archivo temporal y reemplazo para evitar
+archivos JSON parciales. Si falla el guardado, las confirmaciones conservan su
+valor anterior y el usuario recibe un aviso que identifica el dato afectado.
 
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre

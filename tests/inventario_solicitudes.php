@@ -37,6 +37,7 @@ comprobarSolicitudInventario(
 $movimiento = gestaloValidarPropuestaSolicitudInventario([
     'tipoAccion' => 'movimiento',
     'motivo' => '  Reubicar artículos  ',
+    'descripcionPropuesta' => 'Mover los artículos al almacén.',
     'idArticulo' => '8',
     'idUnidades' => ['14', '15'],
     'tipoMovimiento' => 'traslado',
@@ -63,14 +64,14 @@ comprobarSolicitudInventario(
 
 esperarSolicitudInventarioInvalida(
     static fn() => gestaloValidarPropuestaSolicitudInventario([
-        'tipoAccion' => 'alta', 'motivo' => 'Solicitud', 'idArticulo' => '8',
+        'tipoAccion' => 'alta', 'motivo' => 'Solicitud', 'descripcionPropuesta' => 'Detalle', 'idArticulo' => '8',
         'cantidadSolicitada' => '0',
     ]),
     'Acepta una cantidad solicitada no positiva.'
 );
 esperarSolicitudInventarioInvalida(
     static fn() => gestaloValidarPropuestaSolicitudInventario([
-        'tipoAccion' => 'movimiento', 'motivo' => 'Traslado', 'idArticulo' => '8',
+        'tipoAccion' => 'movimiento', 'motivo' => 'Traslado', 'descripcionPropuesta' => 'Detalle', 'idArticulo' => '8',
         'idUnidades' => ['14', '14'], 'tipoMovimiento' => 'traslado',
         'destino' => 'almacen:3',
     ]),
@@ -78,7 +79,7 @@ esperarSolicitudInventarioInvalida(
 );
 esperarSolicitudInventarioInvalida(
     static fn() => gestaloValidarPropuestaSolicitudInventario([
-        'tipoAccion' => 'movimiento', 'motivo' => 'Asignación', 'idArticulo' => '8',
+        'tipoAccion' => 'movimiento', 'motivo' => 'Asignación', 'descripcionPropuesta' => 'Detalle', 'idArticulo' => '8',
         'idUnidades' => ['14'], 'tipoMovimiento' => 'asignacion_inmueble',
         'destino' => 'almacen:3',
     ]),
@@ -91,6 +92,32 @@ esperarSolicitudInventarioInvalida(
     ]),
     'Acepta una solicitud de baja sin descripción.'
 );
+
+$simple = gestaloValidarPropuestaSolicitudInventario([
+    'tipoAccion' => 'sin_inventario', 'motivo' => '  Reponer material  ',
+    'descripcionPropuesta' => '  Faltan artículos de limpieza.  ', 'idArticulo' => '8',
+]);
+comprobarSolicitudInventario($simple['tipoAccion'] === 'otra' && $simple['idArticulo'] === null
+    && $simple['motivo'] === 'Reponer material' && $simple['descripcionPropuesta'] === 'Faltan artículos de limpieza.',
+    'No conserva título y descripción de una solicitud sin inventario.');
+$limite = gestaloValidarPropuestaSolicitudInventario([
+    'tipoAccion' => 'sin_inventario', 'motivo' => str_repeat('ñ', 500),
+    'descripcionPropuesta' => str_repeat('ñ', 500),
+]);
+comprobarSolicitudInventario(mb_strlen($limite['motivo'], 'UTF-8') === 500
+    && mb_strlen($limite['descripcionPropuesta'], 'UTF-8') === 500,
+    'Debe aceptar título y descripción de hasta 500 caracteres.');
+foreach ([
+    ['motivo' => ' ', 'descripcionPropuesta' => 'Detalle'],
+    ['motivo' => 'Título', 'descripcionPropuesta' => ' '],
+    ['motivo' => str_repeat('a', 501), 'descripcionPropuesta' => 'Detalle'],
+    ['motivo' => 'Título', 'descripcionPropuesta' => str_repeat('a', 501)],
+] as $campos) {
+    esperarSolicitudInventarioInvalida(
+        static fn() => gestaloValidarPropuestaSolicitudInventario(['tipoAccion' => 'sin_inventario'] + $campos),
+        'Acepta una solicitud sin título o descripción válidos.'
+    );
+}
 
 $errorMysql = new PDOException('Unknown column');
 $errorMysql->errorInfo = ['42S22', 1054, 'Unknown column'];

@@ -1,0 +1,31 @@
+Submenu: Configuracion > Preferencias
+Fecha: 2026-12-20
+Objetivo: mejorar el acceso de preferencias de GESTALO.
+
+Estado inicial
+--------------
+- Revisados Desarrollo/README.txt y los README del modulo y Configuracion.
+- El acceso actual es Configuracion/Preferencias/Confirmaciones/confirmaciones.php.
+- Permite activar o desactivar confirmaciones y configurar la vigencia de enlaces temporales del personal.
+- El formulario usa el patron basico de pagina de configuracion y tiene mensajes de error/exito.
+- Detectado un problema de persistencia combinado: el guardado trataba ambas preferencias como una sola operacion generica.
+
+Cambios realizados
+------------------
+- personal_acceso.php valida que el directorio permita escritura y escribe primero un archivo temporal antes de reemplazar el JSON.
+- confirmaciones.php distingue errores al guardar confirmaciones y al guardar la vigencia.
+- Si falla la vigencia, revierte el valor de confirmaciones cargado antes del envio.
+- Actualizado Configuracion/README.txt con el flujo seguro de persistencia.
+
+Validaciones
+------------
+- php -l superado en confirmaciones.php y personal_acceso.php.
+- git diff --check superado en los archivos modificados.
+- Prueba aislada con PHP: gestaloGuardarVigenciaEnlacePersonal guardo y leyó 24 horas; el archivo original fue restaurado despues de la prueba.
+- No se consulto ni modifico ninguna base de datos.
+
+Estado actual
+-------------
+- Corregido el flujo de guardado y los mensajes de error diferenciados.
+- Pendiente comprobar el guardado en una sesion autenticada con los datos de la empresa real.
+

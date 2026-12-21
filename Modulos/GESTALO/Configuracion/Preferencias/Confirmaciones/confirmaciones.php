@@ -64,8 +64,24 @@ try {
             http_response_code(400);
             throw new InvalidArgumentException('Selecciona una vigencia válida para los enlaces temporales.');
         }
-        gestaloGuardarPreferenciaConfirmaciones($pdo, $idEmpresa, $valor === '1');
-        gestaloGuardarVigenciaEnlacePersonal($idEmpresa, (int) $horas);
+        $confirmarAccionesAnterior = $confirmarAcciones;
+        try {
+            gestaloGuardarPreferenciaConfirmaciones($pdo, $idEmpresa, $valor === '1');
+        } catch (PDOException | RuntimeException $e) {
+            error_log('GESTALO: no se pudo guardar la preferencia de confirmaciones: ' . $e->getMessage());
+            http_response_code(503);
+            throw new RuntimeException('No se pudo guardar la preferencia de confirmaciones. Inténtalo más tarde.');
+        }
+        try {
+            gestaloGuardarVigenciaEnlacePersonal($idEmpresa, (int) $horas);
+        } catch (InvalidArgumentException $e) {
+            throw $e;
+        } catch (RuntimeException $e) {
+            gestaloGuardarPreferenciaConfirmaciones($pdo, $idEmpresa, $confirmarAccionesAnterior);
+            error_log('GESTALO: no se pudo guardar la vigencia del enlace personal: ' . $e->getMessage());
+            http_response_code(503);
+            throw new RuntimeException('No se pudo guardar la vigencia de los enlaces temporales. Inténtalo más tarde.');
+        }
         $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] = 'La preferencia de confirmaciones se guardó.';
         header('Location: confirmaciones.php?' . http_build_query($parametros), true, 303);
         exit;
@@ -75,7 +91,9 @@ try {
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudo cargar o guardar la preferencia de confirmaciones: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudo cargar o guardar la preferencia. Inténtalo más tarde.';
+    $error = $metodo === 'POST'
+        ? 'No se pudo guardar la preferencia. Inténtalo más tarde.'
+        : 'No se pudo cargar la preferencia. Inténtalo más tarde.';
     $confirmarAcciones = true;
     $configuracionDisponible = false;
 }

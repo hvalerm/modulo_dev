@@ -205,7 +205,7 @@ $etiquetasMovimiento = [
                 </div>
                 <p><strong>Solicitante:</strong> <?= $h($solicitud['solicitante']) ?>
                     <span class="ayuda">· <?= $h($solicitud['fechaSolicitud']) ?></span></p>
-                <p><strong>Motivo:</strong> <?= $h($solicitud['motivo']) ?></p>
+                <p><strong>Título o motivo:</strong> <?= $h($solicitud['motivo']) ?></p>
                 <?php if (is_string($solicitud['respuestaAnfitrion'] ?? null) && trim($solicitud['respuestaAnfitrion']) !== ''): ?>
                     <p><strong>Respuesta anterior:</strong> <?= $h($solicitud['respuestaAnfitrion']) ?></p>
                 <?php endif; ?>
@@ -229,7 +229,7 @@ $etiquetasMovimiento = [
                             <?php endif; ?>
                             <?php if (isset($propuesta['cantidadSolicitada'])): ?> · Cantidad solicitada: <?= (int) $propuesta['cantidadSolicitada'] ?><?php endif; ?>
                             <?php if ($detalle['idUnidad'] !== null): ?> · Unidad #<?= (int) $detalle['idUnidad'] ?> · <?= $h($detalle['estadoUnidad'] ?? 'sin estado actual') ?><?php endif; ?>
-                            <?php if ($descripcion !== ''): ?><br><?= nl2br($h($descripcion)) ?><?php endif; ?>
+                            <?php if ($descripcion !== ''): ?><br><strong>Descripción:</strong> <?= nl2br($h($descripcion)) ?><?php endif; ?>
                             <?php if (isset($propuesta['destino']) && is_string($propuesta['destino'])): ?> · Destino propuesto: <?= $h($propuesta['destino']) ?><?php endif; ?>
                             <?php if ($decisionActual !== null): ?>
                                 <span class="estado">Decisión: <?= $h($decisionActual) ?></span>

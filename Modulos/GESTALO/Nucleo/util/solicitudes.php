@@ -23,16 +23,20 @@ function gestaloMensajeErrorInterfazSolicitudes(PDOException $error): string
 function gestaloValidarPropuestaSolicitudInventario(array $entrada): array
 {
     $tipo = $entrada['tipoAccion'] ?? null;
+    if ($tipo === 'sin_inventario') {
+        $tipo = 'otra';
+        $entrada['idArticulo'] = '';
+    }
     if (!is_string($tipo) || !in_array($tipo, ['alta', 'edicion', 'movimiento', 'ajuste', 'baja', 'perdida', 'otra'], true)) {
         throw new InvalidArgumentException('Selecciona un tipo de solicitud válido.');
     }
     $motivo = $entrada['motivo'] ?? null;
     if (!is_string($motivo) || trim($motivo) === '' || mb_strlen(trim($motivo), 'UTF-8') > 500) {
-        throw new InvalidArgumentException('Explica el motivo de la solicitud en un máximo de 500 caracteres.');
+        throw new InvalidArgumentException('Escribe un título para la solicitud de hasta 500 caracteres.');
     }
     $descripcion = $entrada['descripcionPropuesta'] ?? '';
-    if (!is_string($descripcion) || mb_strlen(trim($descripcion), 'UTF-8') > 500) {
-        throw new InvalidArgumentException('El detalle propuesto no puede superar los 500 caracteres.');
+    if (!is_string($descripcion) || trim($descripcion) === '' || mb_strlen(trim($descripcion), 'UTF-8') > 500) {
+        throw new InvalidArgumentException('Escribe una descripción de la solicitud de hasta 500 caracteres.');
     }
     $descripcion = trim($descripcion);
     $idArticuloEntrada = $entrada['idArticulo'] ?? '';
@@ -99,8 +103,6 @@ function gestaloValidarPropuestaSolicitudInventario(array $entrada): array
             ]);
             $base['tipoMovimiento'] = $datosMovimiento['tipoMovimiento'];
             $base['destino'] = $datosMovimiento['destino'] ?? null;
-        } elseif ($descripcion === '') {
-            throw new InvalidArgumentException('Describe por qué solicitas la baja o la pérdida.');
         }
         return $base;
     }
@@ -116,9 +118,6 @@ function gestaloValidarPropuestaSolicitudInventario(array $entrada): array
         $base['idUnidades'] = [(string) $idUnidad];
     } else {
         $base['idUnidades'] = [];
-    }
-    if ($descripcion === '') {
-        throw new InvalidArgumentException('Describe el cambio que propones.');
     }
     return $base;
 }
@@ -241,6 +240,7 @@ function gestaloCrearSolicitudInventario(PDO $pdo, int $idEmpresa, string $corre
         if ($datos['tipoAccion'] === 'movimiento') {
             foreach ($unidades as $indice => $unidad) {
                 $propuesta = [
+                    'descripcion' => $datos['descripcionPropuesta'],
                     'tipoMovimiento' => $datos['tipoMovimiento'],
                     'destino' => $datos['destino'],
                     'origen' => [

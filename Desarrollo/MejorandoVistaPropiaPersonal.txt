@@ -316,3 +316,30 @@ Titulo y descripcion de solicitudes
   permanecen como opciones avanzadas o se retiran del formulario.
 - No se ha modificado codigo ni se ha actuado sobre ninguna base para esta
   solicitud. Los cambios previos del arbol de trabajo se conservan.
+- El usuario eligio titulo y descripcion como campos principales y datos de
+  inventario opcionales dentro de un desplegable. Las solicitudes continuaran
+  revisandose en Inventario > Solicitudes; se conservaran el estado, la fecha
+  y el historial previo, sin modificar estructura de tablas ni consultar BD.
+- Se adapto el formulario a titulo y descripcion obligatorios y un desplegable
+  opcional para inventario. Cargar opciones usa POST sin crear una solicitud y
+  conserva los textos; las solicitudes simples se registran como tipo otra.
+- Se muestra titulo o motivo en ambos historiales y se guarda tambien la
+  descripcion en solicitudes de movimiento. Se actualizo el README del modulo.
+  La primera prueba preexistente fallo porque su caso valido de movimiento no
+  incluia descripcion; se ajustaron los casos a la nueva regla. Pendiente probar.
+- La validacion actualizada pasa sin BD. Se agrego una prueba con PDO simulado
+  para comprobar el guardado de solicitud simple y movimiento; el primer
+  intento de render fallo por los finales de linea y se ajusto el fixture.
+- La prueba simulada ya pasa y verifica escritura y render sin base de datos.
+  Se agrego una prueba JS para la seleccion opcional y la recarga sin envio.
+- El desplegable muestra la accion seleccionada incluso cerrado y explica que
+  cerrarlo no borra los datos. La primera accion de envio es Crear; la carga
+  de opciones es un boton separado que no crea solicitudes.
+- Se comprobo con controlador y datos simulados que Cargar opciones conserva
+  ambos campos, presenta las unidades y no llama a la creacion. Se verifican
+  tambien el limite de 500 caracteres y el desplegable cerrado por defecto.
+- Validacion final: sintaxis PHP, pruebas de formulario y escrituras simuladas,
+  validacion de inventario, acceso y enlaces, y pruebas JavaScript correctas.
+  git diff --check paso. No se consulto ni modifico ninguna base y no se
+  desplegaron los cambios; resta validar la interfaz y el flujo real tras
+  desplegar, con autorizacion para las acciones que involucren la base.

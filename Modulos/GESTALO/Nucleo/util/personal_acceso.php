@@ -48,6 +48,10 @@ function gestaloGuardarVigenciaEnlacePersonal(int $idEmpresa, int $horas): void
         throw new InvalidArgumentException('La vigencia del enlace no es válida.');
     }
     $archivo = gestaloArchivoPreferenciasAccesoPersonal();
+    $directorio = dirname($archivo);
+    if (!is_dir($directorio) || !is_writable($directorio)) {
+        throw new RuntimeException('El directorio de preferencias no permite guardar la vigencia.');
+    }
     $preferencias = [];
     if (is_file($archivo)) {
         $contenido = file_get_contents($archivo);
@@ -61,11 +65,29 @@ function gestaloGuardarVigenciaEnlacePersonal(int $idEmpresa, int $horas): void
     $preferencias[(string) $idEmpresa] = $horas;
     ksort($preferencias, SORT_NUMERIC);
     $temporal = $archivo . '.tmp';
-    if (file_put_contents($temporal, json_encode($preferencias, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL, LOCK_EX) === false) {
+    $json = json_encode($preferencias, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    if (!is_string($json) || file_put_contents($temporal, $json . PHP_EOL, LOCK_EX) === false) {
+        @unlink($temporal);
         throw new RuntimeException('No se pudo guardar la vigencia del enlace.');
     }
-    if (is_file($archivo)) {
-        @unlink($archivo);
+    if (DIRECTORY_SEPARATOR === '\\' && is_file($archivo)) {
+        $backup = $archivo . '.bak';
+        if (!copy($archivo, $backup)) {
+            @unlink($temporal);
+            throw new RuntimeException('No se pudo preparar la vigencia del enlace.');
+        }
+        if (!@unlink($archivo)) {
+            @unlink($backup);
+            @unlink($temporal);
+            throw new RuntimeException('No se pudo actualizar la vigencia del enlace.');
+        }
+        if (!rename($temporal, $archivo)) {
+            @unlink($temporal);
+            @rename($backup, $archivo);
+            throw new RuntimeException('No se pudo actualizar la vigencia del enlace.');
+        }
+        @unlink($backup);
+        return;
     }
     if (!rename($temporal, $archivo)) {
         @unlink($temporal);
