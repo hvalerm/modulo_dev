@@ -344,3 +344,6 @@ Actualizacion - copiar solo enlace al crear personal
   personal-edad.js sigue pasando; PHP lint y diff --check correctos.
 - Despliegue y comprobacion en el navegador real pendientes. Se conservaron
   cambios ajenos de Listar, AGENTS.md, reservas y tests/personal.php.
+- Actualizacion: el boton Vista de personal en Mi personal > Listar se renombra
+  a Copiar enlace de vista de personal. Solo cambia la etiqueta y los README;
+  conserva la copia de URL completa, cifrado y validaciones.

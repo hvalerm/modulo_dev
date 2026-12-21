@@ -38,7 +38,7 @@ SELECT idEmpresa
 FROM empresas;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_configuracion_empresa AS
-SELECT idEmpresa, confirmarAcciones
+SELECT idEmpresa, confirmarAcciones, vigenciaEnlacePersonal
 FROM configuracion_empresa;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cuentas AS
@@ -242,17 +242,30 @@ END$$
 
 CREATE PROCEDURE sp_gestalo_guardar_confirmaciones_empresa(
     IN p_idEmpresa INT,
-    IN p_confirmarAcciones BOOLEAN
+    IN p_confirmarAcciones BOOLEAN,
+    IN p_vigenciaEnlacePersonal SMALLINT UNSIGNED
 )
 SQL SECURITY DEFINER
 BEGIN
     IF p_idEmpresa IS NULL OR p_idEmpresa < 1
-        OR p_confirmarAcciones IS NULL OR p_confirmarAcciones NOT IN (0, 1) THEN
+        OR p_confirmarAcciones IS NULL OR p_confirmarAcciones NOT IN (0, 1)
+        OR p_vigenciaEnlacePersonal IS NULL
+        OR p_vigenciaEnlacePersonal NOT IN (24, 48, 72, 168) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La configuracion de confirmaciones no es valida.';
     END IF;
 
-    INSERT INTO configuracion_empresa (idEmpresa, confirmarAcciones)
-    VALUES (p_idEmpresa, p_confirmarAcciones)
-    ON DUPLICATE KEY UPDATE confirmarAcciones = p_confirmarAcciones;
+    INSERT INTO configuracion_empresa (
+        idEmpresa,
+        confirmarAcciones,
+        vigenciaEnlacePersonal
+    )
+    VALUES (
+        p_idEmpresa,
+        p_confirmarAcciones,
+        p_vigenciaEnlacePersonal
+    )
+    ON DUPLICATE KEY UPDATE
+        confirmarAcciones = p_confirmarAcciones,
+        vigenciaEnlacePersonal = p_vigenciaEnlacePersonal;
 END$$
 DELIMITER ;

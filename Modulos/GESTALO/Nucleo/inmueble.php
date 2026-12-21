@@ -71,7 +71,7 @@ session_write_close();
 </head>
 <body>
 <main>
-    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a explorar alojamientos</a></p>
+    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a Reservar</a></p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>

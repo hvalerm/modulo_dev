@@ -343,3 +343,38 @@ Titulo y descripcion de solicitudes
   git diff --check paso. No se consulto ni modifico ninguna base y no se
   desplegaron los cambios; resta validar la interfaz y el flujo real tras
   desplegar, con autorizacion para las acciones que involucren la base.
+
+Revision del acceso administrativo a solicitudes
+------------------------------------------------
+- El usuario pregunta si el menu principal Personal recibe y permite decidir
+  las solicitudes. El menu Personal no tiene ese acceso; la gestion existente
+  esta en Inventario > Solicitudes, para Administrador y Anfitrion.
+- La pantalla lista solicitudes de la empresa y permite decidir sus detalles,
+  responder y cancelar pendientes o parciales. La revision fue solo de codigo;
+  no se consulto la base ni se verifico el despliegue activo.
+
+Acceso Personal > Solicitudes y detalle administrativo
+------------------------------------------------------
+- El usuario solicita un acceso Personal > Solicitudes hacia la gestion de
+  Inventario y un listado de titulos que abra cada solicitud para procesarla.
+- Se revisaron el menu, la pantalla, las consultas por empresa y el flujo de
+  confirmacion. La vista previa fue retirada; solo se modificara el modulo real.
+- Se conservaran el filtro, la empresa, embed, los permisos y las acciones
+  existentes. La comprobacion sera con datos simulados, sin acceso a bases.
+- Se agrego el acceso del menu y se separo el listado por titulo de la vista
+  de detalle; las consultas de detalle se limitan a la empresa y solicitud
+  seleccionadas. Se actualizo el contrato del modulo; faltan las pruebas.
+- La sintaxis de los tres PHP modificados y git diff --check pasan. Se corrigio
+  el caso de confirmacion pendiente antes de continuar con pruebas simuladas.
+- Se agregaron pruebas CGI con PDO simulado para menu, titulos, detalle,
+  aislamiento por empresa, filtros, confirmacion, cancelacion y redireccion.
+  Las primeras pruebas pasan; tambien pasan inventario_solicitudes.php,
+  solicitudes_personal_formulario.php y personal_acceso_formulario.php.
+- Se ampliaron los casos a permiso denegado, filtro invalido y confirmacion
+  manipulada; pasan. Se muestra un aviso cuando se cancela la confirmacion.
+- Validacion final: sintaxis de los PHP modificados, pruebas administrativas
+  con PDO simulado (incluyen la logica de confirmacion con datos simulados,
+  cambio concurrente y opcion sin popup), tres pruebas relacionadas y git
+  diff --check correctos.
+  Sin consultas ni escrituras en bases; falta desplegar y verificar el flujo
+  real y la interfaz con las autorizaciones correspondientes.

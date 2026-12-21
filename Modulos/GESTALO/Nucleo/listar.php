@@ -25,7 +25,7 @@ session_write_close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Explorar alojamientos | GESTALO</title>
+    <title>Reservar alojamiento | GESTALO</title>
     <link rel="icon" type="image/png" href="../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -48,7 +48,7 @@ session_write_close();
 <body>
 <main>
     <p>Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <h1>Explorar alojamientos</h1>
+    <h1>Reservar alojamiento</h1>
     <p>Elige un inmueble y después un alojamiento para consultar su calendario y registrar una reserva.</p>
     <p>En el menú, «Disponibles sin ingreso hoy» puede incluir alojamientos con una reserva en curso. Consulta el calendario para comprobar las fechas. «Por confirmar» incluye también reservas futuras.</p>
     <?php if ($error !== ''): ?>

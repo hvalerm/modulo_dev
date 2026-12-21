@@ -408,9 +408,14 @@ seguir ocupado. La pagina lo advierte y pide consultar el calendario.
 Por confirmar y Confirmados muestran respectivamente reservas en estado
 reservada y en curso de inmuebles y alojamientos no eliminados, por inmueble
 y periodo de ingreso local. Las reservas de inmuebles-alojamientos aparecen
-en tarjetas. En Disponibles, Por confirmar y Confirmados, cada tabla de inmueble
+en tarjetas visibles sin desplegarlas en ambas vistas; Confirmados conserva las
+acciones de consultar, modificar y anular. En Disponibles, Por confirmar y
+Confirmados, cada tabla de inmueble
 se presenta separada dentro de un recuadro de bordes redondeados, conservando
 el desplazamiento horizontal en pantallas estrechas.
+Disponibles y Por confirmar permiten filtrar por nombre los inmuebles
+mostrados, incluyendo los inmuebles-alojamientos, sin distinguir acentos ni
+mayusculas. Sin JavaScript se muestran todos los inmuebles de cada vista.
 Por confirmar incluye Anteriores, Hoy, En 7 dias, En 1 mes,
 En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Hace 7 dias,
 Hace 1 mes, Hace 1 año y Mas atras. Los limites son inclusivos, con meses y
@@ -436,18 +441,18 @@ inmueble o alojamiento, o al crear, modificar, confirmar, cancelar o anular
 una reserva en el panel embebido, se actualiza la barra de la empresa sin
 recargar el formulario. Si falla la actualizacion, se indica
 que se debe recargar la pagina.
-Antes de Disponibles, Explorar abre una tabla con esos mismos inmuebles de la
+Antes de Disponibles, Reservar abre una tabla con esos mismos inmuebles de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
-Debajo de Explorar, Confirmar abre el acceso existente de Mis reservas para
+Debajo de Reservar, Confirmar abre el acceso existente de Mis reservas para
 confirmar las reservas con ingreso de hoy.
 El menu incluye lineas divisoras despues de Confirmar y despues de Confirmados,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
-Los titulos se conservan al actualizar el menu de propiedades. Explorar
+Los titulos se conservan al actualizar el menu de propiedades. Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble
-y calendario permiten volver a Explorar conservando empresa y modo embebido.
+y calendario permiten volver a Reservar conservando empresa y modo embebido.
 Las etiquetas de disponibilidad y reservas pueden ocupar varias lineas para
 que el menu no las recorte.
 
@@ -504,7 +509,13 @@ cargos se exige confirmacion aunque la preferencia general este desactivada;
 las noches nuevas no reciben cargos automaticamente.
 El titular es obligatorio. Se pueden agregar acompanantes existentes de la
 empresa o nuevos, sin repetir titular, acompanantes ni documentos; los vetados
-se advierten. Cada cargo extra tiene importe por noche en la moneda de la
+se advierten. El titular existente se filtra por nombre o documento; el combo
+muestra solo coincidencias y selecciona automaticamente la unica alternativa.
+Cada acompanante tiene filtros independientes para buscar un huesped existente
+por nombre o documento, y para seleccionar el tipo de documento y la nacionalidad
+de un huesped nuevo. Cada filtro permite limpiar la busqueda y selecciona
+automaticamente una unica coincidencia.
+Cada cargo extra tiene importe por noche en la moneda de la
 reserva, descripcion opcional y una o mas noches seleccionadas. Se permiten
 varios cargos por noche; el resumen y la confirmacion muestran el total.
 La creacion de acompanantes, reserva, noches y cargos es transaccional.
@@ -549,8 +560,12 @@ movimientos solicitados muestra quien pidio la accion y quien la ejecuto; en
 los movimientos directos identifica a quien los registro. Si una consulta falla
 por una interfaz SQL, columna, vista o permiso ausente, la pagina muestra una
 indicacion segura y conserva el detalle tecnico en el registro de errores.
-Inventario > Solicitudes permite a Administrador y Anfitrion revisar las
-propuestas que presenta el personal autenticado desde Personal > Solicitudes.
+Personal > Solicitudes e Inventario > Solicitudes abren la misma gestion para
+Administrador y Anfitrion. El listado permite filtrar por estado y seleccionar
+el titulo de cada solicitud para revisar su contenido y procesarla; el regreso
+conserva la empresa, el filtro y el modo embebido. Los titulos vacios muestran
+el numero de solicitud. El acceso es distinto del portal del personal.
+Las propuestas proceden del portal autenticado del personal.
 El formulario del personal solicita titulo y descripcion obligatorios; el
 desplegable opcional de inventario conserva las acciones estructuradas. Al
 cargar sus opciones conserva el texto escrito y no crea solicitudes. Sin datos
@@ -766,7 +781,7 @@ Instalacion
    clave al primer acceso. El acceso normal recibe el identificador de empresa
    en el parametro empresa de la URL y lo envia en un campo oculto; si falta o
    es invalido, solicita un enlace valido. Al cerrar sesion conserva la empresa
-   en la redireccion. Vista de personal genera un enlace cuyo parametro vista
+   en la redireccion. Copiar enlace de vista de personal genera un enlace cuyo parametro vista
    cifra conjuntamente empresa y correo con GESTALO_ENC_KEY; el formulario lo
    conserva y precarga el correo. No contiene contrasena ni inicia sesion y debe
    compartirse con su titular. Cambiar la clave invalida el enlace. Los enlaces
@@ -830,6 +845,10 @@ base MySQL temporal aislada.
 php tests\inventario_solicitudes.php verifica la validacion de solicitudes de
 articulos, cantidades y movimientos, la prohibicion de unidades repetidas y
 el hash/longitud de contrasenas temporales. No requiere una base de datos.
+
+php tests\solicitudes_administracion.php comprueba el menu, listado, detalle,
+aislamiento por empresa y navegacion de confirmacion con PDO simulado. Requiere
+php-cgi junto al interprete y no usa una base de datos.
 
 php tests\confirmaciones.php verifica los flujos de confirmacion,
 cancelacion, integridad, expiracion, revalidacion y ausencia de escrituras

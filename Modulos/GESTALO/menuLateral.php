@@ -56,7 +56,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Inventario', null, null, 'inventario', $iconoInventario],
             ], null, 'dashboard', 'M3 3h8v8H3zm10 0h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
             ['Reservas', array_merge([
-                ['Explorar', null, '../Modulos/GESTALO/Nucleo/listar.php'
+                ['Reservar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
                 ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Reservas/Confirmar/confirmar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'confirmar', $iconoConfirmar],
@@ -74,6 +74,8 @@ return static function (array $modulo, string $nombreWeb): array {
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'situacion', $iconoEstado],
                 ['Tareas', null, '../Modulos/GESTALO/Personal/Tareas/tareas.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'tareas', 'M5 3h14v18H5zm3 4v2h2V7zm4 0v2h4V7zm-4 4v2h2v-2zm4 0v2h4v-2zm-4 4v2h2v-2zm4 0v2h4v-2z'],
+                ['Solicitudes', null, '../Modulos/GESTALO/Inventario/Solicitudes/solicitudes.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'solicitudes', $iconoLista],
                 ['Vacaciones', null, '../Modulos/GESTALO/Personal/Vacaciones/vacaciones.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'vacaciones', $iconoVacaciones],
                 ['Turnos', null, '../Modulos/GESTALO/Personal/Turnos/turnos.php'

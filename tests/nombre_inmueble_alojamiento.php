@@ -56,10 +56,10 @@ $menuPrincipalReservas = $menuConfiguracion['principal'][2][1];
 comprobarNombreUnidad($menuPrincipalReservas[0] === 'Reservas',
     'El menú principal debe llamarse Reservas.');
 $menuPropiedades = $menuConfiguracion['principal'][2][1][1];
-comprobarNombreUnidad($menuPropiedades[0][0] === 'Explorar'
+comprobarNombreUnidad($menuPropiedades[0][0] === 'Reservar'
     && str_starts_with($menuPropiedades[0][2], '../Modulos/GESTALO/Nucleo/listar.php?empresa=')
     && $menuPropiedades[0][3] === 'listar',
-    'Explorar debe conservar el acceso y la clave del listado.');
+    'Reservar debe conservar el acceso y la clave del listado.');
 comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades[2] === '-'
     && $menuPropiedades[3][0] === 'Disponibles sin ingreso hoy'
     && $menuPropiedades[3][1] === null && str_contains($menuPropiedades[3][2], 'Nucleo/disponibles.php')

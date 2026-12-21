@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+$fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/reservas.php');
+if ($fuente === false
+    || !preg_match('/\$renderReserva = static function[\s\S]*?\n};/', $fuente, $render)
+    || !preg_match('/<!DOCTYPE html>[\s\S]*$/', $fuente, $plantilla)) {
+    throw new RuntimeException('No se pudo leer la presentación de reservas.');
+}
+
+function gestaloReservaConfirmableHoy(array $reserva): bool { return true; }
+function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje): void {}
+function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}
+
+function comprobarTarjeta(bool $condicion, string $mensaje): void
+{
+    if (!$condicion) throw new RuntimeException($mensaje);
+}
+
+function renderizarVista(string $estado, array $render, array $plantilla): DOMXPath
+{
+    $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $idEmpresa = 7;
+    $csrf = 'token-prueba';
+    $nombreEmpresa = 'Empresa de prueba';
+    $titulo = $estado === 'pendiente' ? 'Por confirmar' : 'Confirmados';
+    $confirmacion = ['pendiente' => null];
+    $error = '';
+    $mensaje = '';
+    $periodos = ['hoy' => 'Hoy'];
+    $reserva = [
+        'nombreAlojamiento' => 'Casa Azul', 'nombres' => 'Ana', 'apellidos' => 'Pérez',
+        'idEstancia' => 12, 'fechaLocal' => '2026-12-20 15:00', 'zonaHoraria' => 'America/Lima',
+    ];
+    $grupos = [
+        ['inmueble' => ['esAlojamiento' => 1, 'nombreInmueble' => 'Casa Azul'], 'periodos' => ['hoy' => [$reserva]]],
+        ['inmueble' => ['esAlojamiento' => 0, 'nombreInmueble' => 'Edificio'], 'periodos' => ['hoy' => [$reserva]]],
+    ];
+    $_GET = ['embed' => '1'];
+    eval($render[0]);
+    ob_start();
+    eval('?>' . $plantilla[0]);
+    $html = ob_get_clean();
+
+    $documento = new DOMDocument();
+    $anterior = libxml_use_internal_errors(true);
+    $cargado = $documento->loadHTML('<?xml encoding="UTF-8">' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($anterior);
+    comprobarTarjeta($cargado, 'No se pudo analizar la vista.');
+    return new DOMXPath($documento);
+}
+
+foreach (['pendiente', 'confirmada'] as $estado) {
+    $vista = renderizarVista($estado, $render, $plantilla);
+    $tarjeta = '//div[@class="tarjetas"]/div[@class="tarjeta"]';
+    comprobarTarjeta($vista->query($tarjeta)->length === 1, 'Debe aparecer una tarjeta visible por reserva.');
+    comprobarTarjeta($vista->query('//details[@class="tarjeta"]')->length === 0, 'La tarjeta no debe estar desplegable.');
+    comprobarTarjeta($vista->query($tarjeta . '/p[normalize-space(.)="Hoy"]')->length === 1, 'Falta el período de la tarjeta.');
+    comprobarTarjeta($vista->query('//section[@class="grupo-tabla"]//details')->length === 1, 'El inmueble con alojamientos debe conservar sus períodos desplegables.');
+    comprobarTarjeta($vista->query($tarjeta . '//input[@name="csrf" and @value="token-prueba"]')->length === 1, 'Falta la protección del formulario.');
+
+    if ($estado === 'pendiente') {
+        comprobarTarjeta($vista->query($tarjeta . '//button[normalize-space(.)="Casa Azul - Ana Pérez"]')->length === 1, 'Falta la acción de confirmar.');
+    } else {
+        comprobarTarjeta($vista->query($tarjeta . '//strong[normalize-space(.)="Casa Azul - Ana Pérez"]')->length === 1, 'Falta identificar la reserva confirmada.');
+        comprobarTarjeta($vista->query($tarjeta . '//button[normalize-space(.)="Anular reserva"]')->length === 1, 'Falta la acción de anular.');
+        $enlaces = $vista->query($tarjeta . '//a[normalize-space(.)="Ver datos y modificar"]');
+        comprobarTarjeta($enlaces->length === 1, 'Falta el acceso a la reserva.');
+        parse_str((string) parse_url($enlaces->item(0)->getAttribute('href'), PHP_URL_QUERY), $parametros);
+        comprobarTarjeta($parametros === ['empresa' => '7', 'idEstancia' => '12', 'embed' => '1'], 'El enlace no conserva el contexto.');
+    }
+}
+
+echo "Tarjetas de reservas: presentacion y acciones correctas.\n";

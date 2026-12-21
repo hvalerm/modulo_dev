@@ -14,7 +14,9 @@ function elemento(extra = {}) {
         },
         querySelector() { return null; },
         querySelectorAll() { return []; },
-        focus() {},
+        setAttribute(nombre, valor) { this[nombre] = valor; },
+        dispatchEvent(evento) { this.listeners[evento.type]?.(evento); },
+        focus() { this.enfocado = true; },
         ...extra,
     };
 }
@@ -37,6 +39,76 @@ const huesped = elemento({
     selectedOptions: [{ dataset: { nombre: 'Ana Ejemplo', vetado: '0' }, textContent: 'Ana Ejemplo — DNI 1' }],
 });
 const cargosSimulados = [];
+const acompanantesSimulados = [];
+
+function opcion(value, textContent, dataset = {}) {
+    return {
+        value, textContent, dataset, disabled: false,
+        cloneNode() { return opcion(this.value, this.textContent, { ...this.dataset }); },
+    };
+}
+
+function selector(nombre, opciones, valor = '') {
+    const control = elemento({ dataset: { campo: nombre }, options: opciones });
+    let seleccionado = valor;
+    Object.defineProperties(control, {
+        value: { get: () => seleccionado, set: valor => { seleccionado = valor; } },
+        selectedOptions: { get: () => control.options.filter(item => item.value === seleccionado) },
+    });
+    control.replaceChildren = (...nuevas) => { control.options = nuevas; };
+    return control;
+}
+
+function crearAcompanante() {
+    const campos = {
+        tipo: selector('tipo', [opcion('existente', 'Existente'), opcion('nuevo', 'Nuevo')], 'existente'),
+        idHuesped: selector('idHuesped', [
+            opcion('', 'Selecciona un huésped'),
+            opcion('1', 'Ana López — DNI 123', { vetado: '0' }),
+            opcion('2', 'José Pérez — DNI 456', { vetado: '1' }),
+        ]),
+        estadoVetado: elemento({ dataset: { campo: 'estadoVetado' } }),
+        tipoDocumento: selector('tipoDocumento', [
+            opcion('', 'Selecciona una opción'),
+            opcion('DNI - Perú', 'DNI - Perú', { busqueda: 'Documento Nacional de Identidad' }),
+            opcion('PAS - Perú', 'PAS - Perú', { busqueda: 'Pasaporte' }),
+        ]),
+        nacionalidad: selector('nacionalidad', [
+            opcion('', 'Sin especificar'),
+            opcion('Peruana - Perú', 'Peruana - Perú'),
+            opcion('Española - España', 'Española - España'),
+        ]),
+    };
+    const nombresFiltros = ['idHuesped', 'tipoDocumento', 'nacionalidad'];
+    const filtros = Object.fromEntries(nombresFiltros.map(nombre => [nombre, elemento({ dataset: { filtro: nombre } })]));
+    const botones = Object.fromEntries(nombresFiltros.map(nombre => [nombre, elemento()]));
+    const etiquetas = Object.fromEntries(nombresFiltros.map(nombre => [nombre, elemento()]));
+    const aviso = elemento({ hidden: true });
+    const existente = elemento({ querySelectorAll: () => [campos.idHuesped, campos.estadoVetado, filtros.idHuesped, botones.idHuesped] });
+    const nuevo = elemento({ querySelectorAll: () => [campos.tipoDocumento, campos.nacionalidad, filtros.tipoDocumento,
+        filtros.nacionalidad, botones.tipoDocumento, botones.nacionalidad] });
+    const quitar = elemento();
+    const campo = elemento({
+        campos, filtros, botones, etiquetas, aviso, existente, nuevo,
+        querySelectorAll(consulta) {
+            if (consulta === '[data-campo]') return Object.values(campos);
+            if (consulta === '[data-filtro]') return Object.values(filtros);
+            return [];
+        },
+        querySelector(consulta) {
+            if (consulta === '[data-existente]') return existente;
+            if (consulta === '[data-nuevo]') return nuevo;
+            if (consulta === '[data-aviso-vetado]') return aviso;
+            if (consulta === '[data-quitar]') return quitar;
+            const encontrado = consulta.match(/^\[data-(campo|limpiar-filtro|etiqueta-filtro)=["']?([^"'\]]+)["']?\]$/);
+            if (!encontrado) return null;
+            const grupos = { campo: campos, 'limpiar-filtro': botones, 'etiqueta-filtro': etiquetas };
+            return grupos[encontrado[1]][encontrado[2]];
+        },
+        remove() { acompanantesSimulados.splice(acompanantesSimulados.indexOf(this), 1); },
+    });
+    return campo;
+}
 const elementos = {
     formularioReserva: elemento({
         querySelector: () => modoHuesped[modoHuespedActual],
@@ -83,7 +155,11 @@ const elementos = {
     totalReserva: elemento({ textContent: 'Selecciona las fechas para calcular el total.' }),
     fechaEntrada: elemento(),
     fechaSalida: elemento(),
-    acompanantes: elemento({ dataset: { valores: '[]' } }),
+    acompanantes: elemento({
+        dataset: { valores: '[{"tipo":"existente","idHuesped":"2"},{"tipo":"nuevo","tipoDocumento":"DNI - Perú","nacionalidad":"Española - España"}]' },
+        append(campo) { acompanantesSimulados.push(campo); },
+    }),
+    plantillaAcompanante: { content: { firstElementChild: { cloneNode: crearAcompanante } } },
     cargosExtra: elemento({ dataset: { valores: '[]' }, querySelectorAll: () => cargosSimulados }),
     avisoNochesCargos: elemento(),
     agregarAcompanante: elemento(),
@@ -101,7 +177,12 @@ const document = { getElementById: id => elementos[id] };
 class Evento { constructor(tipo) { this.type = tipo; } }
 const archivo = path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Nucleo', 'reserva.js');
 assert.equal(elementos.formularioReserva.querySelector('[name=tipoHuesped]:checked').value, 'existente');
-vm.runInNewContext(fs.readFileSync(archivo, 'utf8'), { document, Event: Evento, Array, Intl, Date });
+const contexto = { document, window: {}, Event: Evento, Array, Intl, Date };
+const interacciones = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion', 'util', 'interacciones.php'), 'utf8');
+const filtroCompartido = interacciones.match(/window\.gestaloFiltrarCombo = [\s\S]*?\n\s*};/);
+assert.ok(filtroCompartido, 'Debe existir el filtro compartido');
+vm.runInNewContext(filtroCompartido[0], contexto);
+vm.runInNewContext(fs.readFileSync(archivo, 'utf8'), contexto);
 const abrir = () => elementos.cambiarPrecio.listeners.click();
 const aplicar = () => elementos.formularioPrecio.listeners.submit({ preventDefault() {} });
 
@@ -163,4 +244,48 @@ aplicar();
 assert.equal(elementos.alcanceTarifa.value, 'alojamiento');
 assert.equal(elementos.precioTarifa.value, '35.00');
 assert.match(elementos.resumenAplicacion.textContent, /actualizará el precio del alojamiento/);
+
+const primero = acompanantesSimulados[0];
+assert.equal(primero.campos.idHuesped.value, '2');
+assert.equal(primero.aviso.hidden, false);
+assert.equal(primero.campos.estadoVetado.value, '1');
+const restauradoNuevo = acompanantesSimulados[1];
+assert.equal(restauradoNuevo.campos.tipoDocumento.value, 'DNI - Perú');
+assert.equal(restauradoNuevo.campos.nacionalidad.value, 'Española - España');
+restauradoNuevo.filtros.nacionalidad.value = 'peru';
+restauradoNuevo.filtros.nacionalidad.dispatchEvent(new Evento('input'));
+assert.equal(restauradoNuevo.campos.nacionalidad.value, 'Peruana - Perú');
+elementos.agregarAcompanante.listeners.click();
+const segundo = acompanantesSimulados[2];
+assert.notEqual(primero.filtros.idHuesped.id, segundo.filtros.idHuesped.id);
+assert.equal(segundo.etiquetas.idHuesped.htmlFor, segundo.filtros.idHuesped.id);
+assert.equal(segundo.filtros.idHuesped['aria-controls'], segundo.campos.idHuesped.id);
+segundo.filtros.idHuesped.value = 'jose';
+segundo.filtros.idHuesped.dispatchEvent(new Evento('input'));
+assert.equal(segundo.campos.idHuesped.value, '2');
+assert.equal(segundo.aviso.hidden, false);
+assert.equal(primero.campos.idHuesped.value, '2');
+segundo.filtros.idHuesped.value = 'sin coincidencia';
+segundo.filtros.idHuesped.dispatchEvent(new Evento('input'));
+assert.equal(segundo.campos.idHuesped.value, '');
+assert.equal(segundo.aviso.hidden, true);
+segundo.botones.idHuesped.dispatchEvent(new Evento('click'));
+assert.equal(segundo.filtros.idHuesped.value, '');
+assert.equal(segundo.filtros.idHuesped.enfocado, true);
+
+segundo.campos.tipo.value = 'nuevo';
+segundo.campos.tipo.dispatchEvent(new Evento('change'));
+assert.equal(segundo.filtros.idHuesped.disabled, true);
+assert.equal(segundo.filtros.tipoDocumento.disabled, false);
+segundo.filtros.tipoDocumento.value = 'identidad';
+segundo.filtros.tipoDocumento.dispatchEvent(new Evento('input'));
+assert.equal(segundo.campos.tipoDocumento.value, 'DNI - Perú');
+segundo.filtros.nacionalidad.value = 'espana';
+segundo.filtros.nacionalidad.dispatchEvent(new Evento('input'));
+assert.equal(segundo.campos.nacionalidad.value, 'Española - España');
+segundo.botones.tipoDocumento.dispatchEvent(new Evento('click'));
+assert.equal(segundo.campos.tipoDocumento.value, 'DNI - Perú');
+assert.equal(segundo.campos.nacionalidad.value, 'Española - España');
+assert.equal(segundo.campos.tipoDocumento.name, 'acompanantes[2][tipoDocumento]');
+console.log('Acompañantes: filtros independientes, selección y advertencias correctos.');
 console.log('Precio de reserva: diálogo, alcance, cancelación y validación correctos.');

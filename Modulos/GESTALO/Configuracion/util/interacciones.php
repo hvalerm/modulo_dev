@@ -12,6 +12,9 @@ function gestaloNotificarCambioMenu(int $idEmpresa, bool $cambio): void
 function gestaloMostrarFiltroResultadosCargados(): void
 {
     ?>
+    <style>
+        .gestalo-resultados-filtrables tr[hidden] { display: none !important; }
+    </style>
     <script>
     (() => {
         const contenedor = document.querySelector('.tabla-contenedor');
@@ -19,6 +22,7 @@ function gestaloMostrarFiltroResultadosCargados(): void
         if (!cuerpo) return;
         const filas = Array.from(cuerpo.rows);
         if (filas.length === 0 || filas.length > 500 || filas.some(fila => fila.querySelector('td[colspan]'))) return;
+        contenedor.classList.add('gestalo-resultados-filtrables');
         const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
         const textos = filas.map(fila => {
             const copia = fila.cloneNode(true);

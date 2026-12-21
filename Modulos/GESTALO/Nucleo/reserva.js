@@ -8,7 +8,6 @@
     const estado = document.getElementById('estadoVetado');
     const aviso = document.getElementById('avisoVetado');
     const filtro = document.getElementById('buscarHuesped');
-    const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
     const calendario = document.getElementById('calendario');
     const dialogoPrecio = document.getElementById('dialogoPrecio');
     const formularioPrecio = document.getElementById('formularioPrecio');
@@ -55,14 +54,30 @@
             const esNuevo = tipo.value === 'nuevo';
             existente.hidden = esNuevo;
             nuevo.hidden = !esNuevo;
-            existente.querySelectorAll('input, select, textarea').forEach(elemento => { elemento.disabled = esNuevo; });
-            nuevo.querySelectorAll('input, select, textarea').forEach(elemento => { elemento.disabled = !esNuevo; });
+            existente.querySelectorAll('input, select, textarea, button').forEach(elemento => { elemento.disabled = esNuevo; });
+            nuevo.querySelectorAll('input, select, textarea, button').forEach(elemento => { elemento.disabled = !esNuevo; });
             const vetado = comboAcompanante.selectedOptions[0]?.dataset.vetado || '';
             campo.querySelector('[data-campo=estadoVetado]').value = vetado;
             campo.querySelector('[data-aviso-vetado]').hidden = esNuevo || vetado !== '1';
         };
         tipo.addEventListener('change', actualizarAcompanante);
         comboAcompanante.addEventListener('change', actualizarAcompanante);
+        campo.querySelectorAll('[data-filtro]').forEach(filtro => {
+            const nombre = filtro.dataset.filtro;
+            const selector = campo.querySelector('[data-campo="' + nombre + '"]');
+            const limpiar = campo.querySelector('[data-limpiar-filtro="' + nombre + '"]');
+            filtro.id = 'filtroAcompanante' + indice + '-' + nombre;
+            selector.id = 'acompanante' + indice + '-' + nombre;
+            filtro.setAttribute('aria-controls', selector.id);
+            campo.querySelector('[data-etiqueta-filtro="' + nombre + '"]').htmlFor = filtro.id;
+            window.gestaloFiltrarCombo(filtro, selector, opcion =>
+                opcion.textContent + ' ' + opcion.value + ' ' + (opcion.dataset.busqueda || ''));
+            limpiar.addEventListener('click', () => {
+                filtro.value = '';
+                filtro.dispatchEvent(new Event('input', { bubbles: true }));
+                filtro.focus();
+            });
+        });
         campo.querySelector('[data-quitar]').addEventListener('click', () => campo.remove());
         acompanantes.append(campo);
         actualizarAcompanante();
@@ -272,14 +287,7 @@
     cargosExtra.addEventListener('input', () => { actualizarTotalConExtras(); actualizarResumen(true); });
     document.getElementById('agregarAcompanante').addEventListener('click', () => agregarAcompanante());
     document.getElementById('agregarCargo').addEventListener('click', () => agregarCargo());
-    filtro.addEventListener('input', function () {
-        const seleccionado = combo.value;
-        const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-        const busqueda = normalizar(filtro.value.trim());
-        combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || opcion.value === seleccionado
-            || normalizar(opcion.textContent).includes(busqueda)).map(opcion => opcion.cloneNode(true)));
-        combo.value = seleccionado;
-    });
+    window.gestaloFiltrarCombo(filtro, combo);
     formulario.addEventListener('submit', function (evento) {
         if (!document.getElementById('fechaEntrada').value || !document.getElementById('fechaSalida').value) {
             evento.preventDefault();

@@ -137,7 +137,8 @@ cuando hay entre 1 y 500 filas. No descarga mas registros ni consulta el
 servidor; busca sin distinguir mayusculas ni acentos y muestra cuantas filas
 coinciden. Los filtros y el boton de actualizacion del servidor se mantienen
 para consultar otros registros o cambios recientes. Con mas de 500 filas o sin
-JavaScript se conservan solo los controles del servidor.
+JavaScript se conservan solo los controles del servidor. El filtro local tambien
+oculta las filas correctamente en la vista responsive.
 Los campos de busqueda de filtros del modulo tienen borde punteado, incluidos
 los filtros de listas, selectores y dialogos. Los demas campos conservan su
 estilo. Al enfocar un filtro, su contorno es negro discontinuo; los demas
@@ -486,7 +487,7 @@ se adaptan a pantallas estrechas: en ese formato cada dato conserva su etiqueta
 visible y las filas pueden gestionarse con clic, Enter o Espacio. Al seleccionar
 una fila se ofrecen Habilitar o
 Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
-para los eliminados se ofrece Restaurar. Vista de personal copia la URL completa
+para los eliminados se ofrece Restaurar. Copiar enlace de vista de personal copia la URL completa
 del portal con la empresa y el correo cifrados en un unico parametro; si falla
 el portapapeles permite copiarla manualmente. Sin correo valido o sin la clave
 GESTALO_ENC_KEY la accion se deshabilita y explica el motivo. El enlace debe

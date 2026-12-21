@@ -67,3 +67,20 @@ Continuacion - resaltado de filtros - 2026-12-20
   Playwright confirma foco dashed negro en busqueda y conserva el contorno
   solido azul en otro campo.
 - Estado: implementado y validado; no se verifico en el sitio desplegado.
+
+Continuacion - diagnostico de filtros - 2026-12-20
+----------------------------------------------------
+- Objetivo: localizar filtros que no aplican la busqueda en GESTALO.
+- Hallazgos: el filtro de huespedes del calendario conserva siempre la opcion
+  seleccionada aunque no coincida; el filtro local de Mi Personal usa hidden,
+  pero una regla responsive display:block puede impedir que oculte filas.
+- Cambios: el filtro del calendario ahora usa el helper compartido y filtra
+  tambien la opcion seleccionada; el filtro local agrega una clase y una regla
+  especifica para que hidden oculte filas en vista responsive.
+- Documentacion: README de GESTALO describe el filtro del titular; README de
+  Configuracion aclara el comportamiento responsive del filtro local.
+- Validaciones: php -l para interacciones.php y calendario.php; Playwright
+  verifico seleccion filtrada y ocultamiento a 390px. reserva.js se cargo en
+  navegador para validar sintaxis. Tests monedas.php, documentos.php y
+  nacionalidades.php pasaron sin BD; git diff --check correcto.
+- Estado: causas corregidas y filtros interactivos revisados; sin acciones de BD.

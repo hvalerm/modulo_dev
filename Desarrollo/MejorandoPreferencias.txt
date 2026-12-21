@@ -31,4 +31,21 @@ Estado actual
 -------------
 - Corregido el flujo de guardado y los mensajes de error diferenciados.
 - Pendiente comprobar el guardado en una sesion autenticada con los datos de la empresa real.
+- Se confirmo que Render sirve el commit 2a135db y que los cambios locales aun no estan publicados.
+- Se detecta que la vigencia temporal solo se guarda en personal_acceso_preferencias.json,
+  cuyo archivo no es persistente en todos los despliegues de Render.
+- Se eligio persistir la vigencia en configuracion_empresa mediante
+  vigenciaEnlacePersonal.
+- Bloqueado por el contrato del repositorio: GESTALO no puede cambiar tablas,
+  columnas ni otros objetos de estructura; la modificacion corresponde a otro agente
+  autorizado en la estructura de base de datos.
+- Agregada vigenciaEnlacePersonal a la estructura de referencia gestalo_prod.sql.
+- Actualizada vw_gestalo_configuracion_empresa y
+  sp_gestalo_guardar_confirmaciones_empresa en gestalo_prod.sql e interfaces.sql.
+
+Validacion
+----------
+- Revisadas las definiciones de tabla, vista y procedimiento en ambos archivos SQL.
+- Confirmada la consistencia de vigenciaEnlacePersonal = SMALLINT UNSIGNED,
+  DEFAULT 48 y CHECK para 24, 48, 72 o 168.
 

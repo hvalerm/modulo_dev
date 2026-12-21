@@ -50,8 +50,13 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
         tbody tr:hover, tbody tr:focus-within { background: #e8f3fa; }
         tbody a { color: #155878; font-weight: 600; } tbody a::after { content: ''; position: absolute; inset: 0; }
         .tarjeta { display: block; padding: 20px; margin: 16px 0; border: 1px solid #aebdc6; border-radius: 10px; color: inherit; text-decoration: none; }
+        .tarjeta[hidden] { display: none; }
         .tarjeta:hover, .tarjeta:focus-visible { background: #e8f3fa; }
         .tarjeta strong, .tarjeta span { display: block; margin: 5px 0; }
+        .filtro-inmuebles label { display: block; font-weight: 600; }
+        .filtro-inmuebles input { width: min(100%, 400px); margin-top: 7px; padding: 10px; border: 1px dotted #aebdc6; border-radius: 7px; font: inherit; }
+        .filtro-inmuebles input:focus { outline: 2px dashed #000; outline-offset: 2px; }
+        .filtro-inmuebles p { color: #526977; }
         .error { color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .grupo-tabla { padding: 12px; } }
     </style>
@@ -66,16 +71,21 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
     <?php elseif ($grupos === []): ?>
         <p>No hay alojamientos disponibles sin ingreso hoy.</p>
     <?php else: ?>
+        <div id="filtroInmuebles" class="filtro-inmuebles" hidden>
+            <label for="buscarInmueble">Filtrar inmuebles por nombre</label>
+            <input id="buscarInmueble" type="search" autocomplete="off" aria-describedby="resultadoFiltroInmuebles">
+            <p id="resultadoFiltroInmuebles" role="status" aria-live="polite"></p>
+        </div>
         <?php foreach ($grupos as $alojamientos): $primero = $alojamientos[0]; ?>
             <?php if ((int) $primero['esAlojamiento'] === 1): ?>
-                <a class="tarjeta" href="<?= $h($enlace($primero)) ?>">
+                <a class="tarjeta" data-nombre-inmueble="<?= $h($primero['nombreInmueble']) ?>" href="<?= $h($enlace($primero)) ?>">
                     <strong><?= $h($primero['nombreInmueble']) ?></strong>
                     <span>Precio por noche: <?= $h($primero['tipoMoneda'] . ' ' . $primero['precio']) ?></span>
                     <span><?= $h($dias($primero)) ?></span>
                     <span>Próximo check-in: <?= $h($fecha($primero)) ?></span>
                 </a>
             <?php else: ?>
-                <section class="grupo-tabla">
+                <section class="grupo-tabla" data-nombre-inmueble="<?= $h($primero['nombreInmueble']) ?>">
                     <h2><?= $h($primero['nombreInmueble']) ?></h2>
                     <div class="tabla"><table>
                         <thead><tr><th>Alojamiento</th><th>Precio por noche</th><th>Días hasta ingreso</th><th>Próximo check-in</th></tr></thead>
@@ -95,5 +105,6 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
         <?php endforeach; ?>
     <?php endif; ?>
 </main>
+<?php if ($error === '' && $grupos !== []): ?><script src="reservas-filtro.js" defer></script><?php endif; ?>
 </body>
 </html>

@@ -311,7 +311,7 @@ foreach ($personal as $persona) {
                             <button type="submit" name="paso" value="iniciar" class="accion-eliminar">Eliminar</button>
                         </form>
                     <?php endif; ?>
-                    <button type="button" data-copiar-vista-personal="<?= $h($urlVistaPersonal) ?>"<?= $urlVistaPersonal !== '' ? '' : ' disabled' ?>>Vista de personal</button>
+                    <button type="button" data-copiar-vista-personal="<?= $h($urlVistaPersonal) ?>"<?= $urlVistaPersonal !== '' ? '' : ' disabled' ?>>Copiar enlace de vista de personal</button>
                     <form method="dialog"><button type="submit">Cerrar</button></form>
                 </div>
                 <?php if ($urlVistaPersonal !== ''): ?>

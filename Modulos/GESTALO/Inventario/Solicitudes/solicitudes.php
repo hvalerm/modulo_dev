@@ -31,7 +31,32 @@ $estados = [
     'rechazada' => 'Rechazada',
     'cancelada' => 'Cancelada',
 ];
-$estadoFiltro = is_string($_GET['estado'] ?? null) ? $_GET['estado'] : '';
+$estadoEntrada = $_GET['estado'] ?? '';
+$estadoFiltro = is_string($estadoEntrada) ? $estadoEntrada : '';
+$idSolicitudEntrada = $_GET['solicitud'] ?? null;
+$idSolicitudVista = $idSolicitudEntrada === null ? null : filter_var(
+    $idSolicitudEntrada,
+    FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 1]]
+);
+$idSolicitudInvalido = $idSolicitudVista === false;
+if ($idSolicitudInvalido) {
+    $idSolicitudVista = null;
+}
+if (!is_string($estadoEntrada) || ($estadoFiltro !== '' && !isset($estados[$estadoFiltro]))) {
+    http_response_code(400);
+    $error = 'El filtro de estado de solicitudes no es válido.';
+} elseif ($idSolicitudInvalido) {
+    http_response_code(400);
+    $error = 'El identificador de solicitud no es válido.';
+}
+$parametrosLista = ['empresa' => $idEmpresa];
+if (($_GET['embed'] ?? null) === '1') {
+    $parametrosLista['embed'] = '1';
+}
+if ($estadoFiltro !== '') {
+    $parametrosLista['estado'] = $estadoFiltro;
+}
 $solicitudes = [];
 $pdo = null;
 
@@ -41,50 +66,66 @@ try {
         exit('Solo Administrador y Anfitrión pueden resolver solicitudes de inventario.');
     }
     $pdo = getGestaloPDO();
+    if ($error === '') {
+        $solicitudes = gestaloListarSolicitudesAdministracion(
+            $pdo,
+            $idEmpresa,
+            $idSolicitudVista === null ? $estadoFiltro : '',
+            $idSolicitudVista,
+            $idSolicitudVista !== null
+        );
+        if ($idSolicitudVista !== null && !$solicitudes) {
+            http_response_code(404);
+            $error = 'No se encontró la solicitud para esta empresa.';
+        }
+    }
     if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
         if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
             http_response_code(403);
             $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
-        } elseif (($confirmacion['aceptada'] || ($_POST['accion'] ?? null) === 'resolver')
-            && gestaloConfirmarProcesamiento(
+        } elseif ($idSolicitudVista === null
+            || filter_var($_POST['idSolicitud'] ?? null, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]) !== $idSolicitudVista) {
+            http_response_code(400);
+            $error = 'La solicitud seleccionada no coincide con la acción.';
+        } elseif ($confirmacion['aceptada'] || ($_POST['accion'] ?? null) === 'resolver') {
+            if (gestaloConfirmarProcesamiento(
                 $confirmacion,
                 $pdo,
                 'inventario_solicitud_resolver',
                 $idEmpresa,
                 (string) $empresa['nombre_empresa']
             )) {
-            $resultado = gestaloProcesarResolucionSolicitudInventario(
-                $pdo,
-                $idEmpresa,
-                $idCuenta,
-                $confirmacion,
-                (string) $empresa['nombre_empresa']
-            );
-            $mensaje = 'Solicitud procesada: ' . (int) $resultado['aceptadas'] . ' aceptadas y '
-                . (int) $resultado['rechazadas'] . ' rechazadas.';
-            if ((int) $resultado['sinDecidir'] > 0) {
-                $mensaje .= ' Quedan ' . (int) $resultado['sinDecidir'] . ' acciones sin decidir.';
+                $resultado = gestaloProcesarResolucionSolicitudInventario(
+                    $pdo,
+                    $idEmpresa,
+                    $idCuenta,
+                    $confirmacion,
+                    (string) $empresa['nombre_empresa']
+                );
+                $mensaje = 'Solicitud procesada: ' . (int) $resultado['aceptadas'] . ' aceptadas y '
+                    . (int) $resultado['rechazadas'] . ' rechazadas.';
+                if ((int) $resultado['sinDecidir'] > 0) {
+                    $mensaje .= ' Quedan ' . (int) $resultado['sinDecidir'] . ' acciones sin decidir.';
+                }
+                if ((int) $resultado['movimientos'] > 0) {
+                    $mensaje .= ' Se registraron ' . (int) $resultado['movimientos'] . ' movimientos.';
+                }
+                $_SESSION['gestalo_solicitud_mensaje'][$idEmpresa] = $mensaje;
+                header('Location: solicitudes.php?' . http_build_query($parametrosLista + ['solicitud' => $idSolicitudVista]), true, 303);
+                exit;
             }
-            if ((int) $resultado['movimientos'] > 0) {
-                $mensaje .= ' Se registraron ' . (int) $resultado['movimientos'] . ' movimientos.';
-            }
-            $_SESSION['gestalo_solicitud_mensaje'][$idEmpresa] = $mensaje;
-            header('Location: solicitudes.php?' . http_build_query(['estado' => $estadoFiltro]), true, 303);
-            exit;
         } elseif (($_POST['accion'] ?? null) === 'cancelar') {
-            $idSolicitud = filter_var($_POST['idSolicitud'] ?? null, FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1],
-            ]);
-            if ($idSolicitud === false) {
-                throw new InvalidArgumentException('La solicitud seleccionada no es válida.');
-            }
-            gestaloCancelarSolicitudAdministracion($pdo, $idEmpresa, $idCuenta, $idSolicitud);
-            $_SESSION['gestalo_solicitud_mensaje'][$idEmpresa] = 'La solicitud #' . $idSolicitud . ' se canceló.';
-            header('Location: solicitudes.php?' . http_build_query(['estado' => $estadoFiltro]), true, 303);
+            gestaloCancelarSolicitudAdministracion($pdo, $idEmpresa, $idCuenta, $idSolicitudVista);
+            $_SESSION['gestalo_solicitud_mensaje'][$idEmpresa] = 'La solicitud #' . $idSolicitudVista . ' se canceló.';
+            header('Location: solicitudes.php?' . http_build_query($parametrosLista + ['solicitud' => $idSolicitudVista]), true, 303);
             exit;
+        } else {
+            http_response_code(400);
+            $error = 'La acción solicitada no es válida.';
         }
     }
-    $solicitudes = gestaloListarSolicitudesAdministracion($pdo, $idEmpresa, $estadoFiltro);
 } catch (InvalidArgumentException $e) {
     http_response_code(422);
     $error = $e->getMessage();
@@ -153,15 +194,23 @@ $etiquetasMovimiento = [
         .decision { max-width: 220px; margin-top: 5px; }
         .nota { max-width: 720px; }
         .decision-pendiente { color: #805100; font-weight: 650; }
+        .solicitud-acceso { display: block; color: #1b4d63; overflow-wrap: anywhere; }
+        .solicitud-acceso:focus-visible, .volver:focus-visible { outline: 3px solid #77b8d5; outline-offset: 3px; }
         @media (max-width: 700px) { body { padding: 12px; } header, article { padding: 16px; } .filtros { display: block; } }
     </style>
 </head>
 <body>
 <main>
     <header>
-        <h1>Solicitudes de inventario</h1>
-        <p>Revisa cada propuesta y decide por acción o unidad. Aprobar una propuesta no cambia el inventario; para movimientos, puedes elegir registrarlos ahora o dejarlos para después. Las existencias se vuelven a validar al confirmar.</p>
+        <h1>Solicitudes</h1>
+        <?php if ($idSolicitudVista !== null): ?>
+            <p><a class="volver" href="solicitudes.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a solicitudes</a></p>
+            <p>Revisa el contenido y decide por acción o unidad. Aprobar una propuesta no cambia el inventario; los movimientos pueden registrarse ahora o después. Las existencias se vuelven a validar al confirmar.</p>
+        <?php else: ?>
+        <p>Selecciona el título de una solicitud para revisar su contenido y decidir cómo procesarla.</p>
         <form method="get" class="filtros">
+            <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+            <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
             <div>
                 <label for="estado">Filtrar por estado</label>
                 <select id="estado" name="estado">
@@ -173,13 +222,31 @@ $etiquetasMovimiento = [
             </div>
             <button type="submit">Aplicar filtro</button>
         </form>
+        <?php endif; ?>
     </header>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($mensaje !== ''): ?><p class="exito" role="status"><?= $h($mensaje) ?></p><?php endif; ?>
+    <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
 
-    <?php if (!$solicitudes): ?>
+    <?php if (!$solicitudes && $error === ''): ?>
         <article><p>No hay solicitudes para este filtro. Puedes revisar otros estados desde el filtro superior.</p></article>
-    <?php else: ?>
+    <?php elseif ($idSolicitudVista === null): ?>
+        <?php foreach ($solicitudes as $solicitud):
+            $titulo = trim((string) ($solicitud['motivo'] ?? ''));
+            if ($titulo === '') {
+                $titulo = 'Solicitud #' . (int) $solicitud['idSolicitud'];
+            }
+        ?>
+            <article>
+                <div class="fila-titulo">
+                    <h2><a class="solicitud-acceso" href="solicitudes.php?<?= $h(http_build_query($parametrosLista + ['solicitud' => (int) $solicitud['idSolicitud']])) ?>"><?= $h($titulo) ?></a></h2>
+                    <span class="estado"><?= $h($estados[$solicitud['estado']] ?? $solicitud['estado']) ?></span>
+                </div>
+                <p><strong>Solicitante:</strong> <?= $h($solicitud['solicitante']) ?>
+                    <span class="ayuda">· <?= $h($solicitud['fechaSolicitud']) ?></span></p>
+            </article>
+        <?php endforeach; ?>
+    <?php elseif ($solicitudes): ?>
         <?php foreach ($solicitudes as $solicitud):
             $detalles = $solicitud['detalles'];
             $soloMovimientos = count(array_filter(
@@ -211,6 +278,7 @@ $etiquetasMovimiento = [
                 <?php endif; ?>
                 <?php if ($puedeResolver): ?>
                     <form method="post" class="resolver-form">
+                        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                         <input type="hidden" name="accion" value="resolver">
                         <input type="hidden" name="idSolicitud" value="<?= (int) $solicitud['idSolicitud'] ?>">
@@ -265,6 +333,7 @@ $etiquetasMovimiento = [
                 <?php endif; ?>
                 <?php if (in_array($solicitud['estado'], ['pendiente', 'parcial'], true)): ?>
                     <form method="post" class="cancelar-form" style="margin-top:12px">
+                        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                         <input type="hidden" name="accion" value="cancelar">
                         <input type="hidden" name="idSolicitud" value="<?= (int) $solicitud['idSolicitud'] ?>">

@@ -12,6 +12,17 @@ requerirSesion();
 $empresa = empresaModulo('GESTALO');
 header('Cache-Control: no-store');
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$filtroAcompanante = static function (string $campo, string $etiqueta, string $combo) use ($h): void {
+    ?>
+    <label data-etiqueta-filtro="<?= $h($campo) ?>"><?= $h($etiqueta) ?></label>
+    <div class="gestalo-filtro-combo">
+        <input type="search" data-filtro="<?= $h($campo) ?>" autocomplete="off">
+        <button type="button" class="gestalo-limpiar-combo" data-limpiar-filtro="<?= $h($campo) ?>" title="Borrar filtro" aria-label="<?= $h('Borrar filtro: ' . $combo) ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+        </button>
+    </div>
+    <?php
+};
 $idEmpresa = (int) $empresa['id_empresa'];
 $idAlojamiento = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -113,7 +124,7 @@ session_write_close();
 </head>
 <body>
 <main class="panel"<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a explorar alojamientos</a></p>
+    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a Reservar</a></p>
     <?php if (!$datosCargados): ?>
         <h1>Calendario</h1>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>
@@ -169,7 +180,7 @@ session_write_close();
                 <label><input type="radio" name="tipoHuesped" value="nuevo" <?= $datos['tipoHuesped'] === 'nuevo' ? 'checked' : '' ?>> Crear huésped</label>
                 <div id="huespedExistente">
                     <label for="buscarHuesped">Filtrar por nombre o documento</label>
-                    <input type="search" id="buscarHuesped" autocomplete="off">
+                    <input type="search" id="buscarHuesped" autocomplete="off" aria-controls="idHuesped">
                     <label for="idHuesped">Huésped</label>
                     <select id="idHuesped" name="idHuesped" required>
                         <option value="">Selecciona un huésped</option>
@@ -227,6 +238,7 @@ session_write_close();
                         <select data-campo="tipo"><option value="existente">Huésped existente</option><option value="nuevo">Huésped nuevo</option></select>
                     </label>
                     <div data-existente>
+                        <?php $filtroAcompanante('idHuesped', 'Filtrar por nombre o documento', 'Huésped'); ?>
                         <label>Huésped
                             <select data-campo="idHuesped" required>
                                 <option value="">Selecciona un huésped</option>
@@ -241,18 +253,20 @@ session_write_close();
                     <div data-nuevo>
                         <label>Nombres<input data-campo="nombres" maxlength="100" required></label>
                         <label>Apellidos<input data-campo="apellidos" maxlength="100" required></label>
+                        <?php $filtroAcompanante('tipoDocumento', 'Filtrar documentos por sigla o país', 'Tipo de documento'); ?>
                         <label>Tipo de documento<select data-campo="tipoDocumento" required>
                             <option value="">Selecciona una opción</option>
                             <?php foreach (gestaloTiposDocumento() as $tipo => $nombre): ?>
-                                <option value="<?= $h($tipo) ?>"><?= $h($tipo . ' — ' . $nombre) ?></option>
+                                <option value="<?= $h($tipo) ?>" data-busqueda="<?= $h($nombre) ?>"><?= $h($tipo . ' — ' . $nombre) ?></option>
                             <?php endforeach; ?>
                         </select></label>
                         <label>Número de documento<input data-campo="numeroDocumento" maxlength="30" required></label>
                         <label>Fecha de nacimiento<input type="date" data-campo="fechaNacimiento"></label>
+                        <?php $filtroAcompanante('nacionalidad', 'Filtrar por nacionalidad o país', 'Nacionalidad'); ?>
                         <label>Nacionalidad<select data-campo="nacionalidad">
                             <option value="">Sin especificar</option>
-                            <?php foreach (gestaloNacionalidades() as $codigo => $nombre): ?>
-                                <option value="<?= $h($codigo) ?>"><?= $h($nombre) ?></option>
+                            <?php foreach (array_keys(gestaloNacionalidades()) as $nacionalidad): ?>
+                                <option value="<?= $h($nacionalidad) ?>"><?= $h($nacionalidad) ?></option>
                             <?php endforeach; ?>
                         </select></label>
                         <label>Teléfono<input data-campo="telefono" maxlength="30"></label>

@@ -215,3 +215,84 @@
   configuracion privada, verificar TLS con la CA de Aiven y operar de forma
   segura en la base y Render, sin registrar credenciales. Se explicitan las
   autorizaciones, el respaldo y la necesidad de comprobar la restauracion.
+
+## Filtros de combos de acompanantes
+
+- Solicitud: agregar filtros a los combos al anadir un acompanante existente
+  o nuevo durante la creacion de una reserva.
+- Revision inicial: los controles de acompanantes se crean dinamicamente en
+  Nucleo/calendario.php y Nucleo/reserva.js. Se reutilizara el comportamiento
+  existente de los combos filtrables; no se requieren acciones en la base.
+- Se agregaron filtros independientes para huesped existente, tipo de
+  documento y nacionalidad de cada acompanante. Usan el filtro compartido,
+  boton de limpieza y etiquetas vinculadas a identificadores unicos. Falta
+  validar varios acompanantes, seleccion automatica, vetados y restauracion.
+- La prueba Node de reservas valida dos acompanantes, recuperacion de una
+  seleccion, coincidencia sin acentos, aviso de vetado, filtros independientes
+  y limpieza; tambien paso la prueba existente de precio. Sintaxis PHP y
+  git diff --check correctos. Falta comprobacion en navegador sin base.
+- En una vista aislada con plantilla y scripts reales se comprobaron varios
+  acompanantes, avisos de vetado, busquedas sin acentos, seleccion unica,
+  limpieza y vinculacion accesible de etiquetas. La nacionalidad ahora muestra
+  tambien el pais, sin cambiar el valor guardado. No se consulto ninguna base.
+- Validacion final: pruebas Node de precio, filtros y calendario, sintaxis PHP
+  y git diff --check correctos. La vista de prueba temporal fue eliminada.
+  Cambio local; no se ha desplegado ni probado con una reserva real.
+
+## Filtro de inmuebles por confirmar
+
+- Solicitud: agregar un filtro para los inmuebles de Por confirmar. La pagina
+  agrupa las reservas por inmueble, tanto en tablas como en tarjetas, y se
+  comparte con Confirmados. Se limitara el filtro a Por confirmar sin cambiar
+  consultas ni reservas.
+- Se agrego un filtro local por nombre, sin distinguir acentos ni mayusculas,
+  que oculta grupos no coincidentes y muestra el numero de inmuebles. El
+  control solo aparece con JavaScript; Confirmados conserva su comportamiento.
+  Falta verificar pruebas y acceso al archivo JavaScript.
+- La prueba nueva del filtro y la sintaxis PHP pasan; el servidor local permite
+  archivos JS en Nucleo. La prueba antigua tests/reservas-tabs.js falla porque
+  espera un script inline inexistente en Configuracion/Reservas/Listar; esa
+  pagina y prueba no fueron modificadas en este cambio. Falta prueba visual.
+- En navegador con datos ficticios se comprobaron tabla y tarjeta a 375 y
+  1024 px, busqueda sin acentos, mensaje sin coincidencias y restauracion al
+  limpiar. Sin JavaScript se oculta el filtro y se muestran ambos inmuebles.
+  La prueba de pestanas falla tambien sobre los archivos sin cambios de HEAD.
+- Prueba especifica, sintaxis PHP y git diff --check finales correctos; la
+  vista temporal se elimino. Cambio local, sin acciones sobre bases de datos.
+
+## Tarjetas de inmuebles-alojamientos confirmados
+
+- Solicitud: mostrar los inmuebles-alojamientos de Confirmados igual que en
+  Por confirmar. Se reemplazo el desplegable por la misma tarjeta visible,
+  conservando consultar, modificar y anular. Falta validar ambas vistas.
+- Una prueba PHP sin base renderiza ambas vistas con datos ficticios y
+  comprueba tarjetas visibles, acciones, contexto y periodos desplegables de
+  inmuebles con alojamientos. Pasan tambien el filtro, la sintaxis PHP y
+  git diff --check; falta comprobacion en navegador.
+- En navegador con datos ficticios se comprobo a 375 y 1024 px que las
+  tarjetas y sus acciones son visibles, no hay desborde y los periodos de
+  tablas siguen desplegables. Vista temporal eliminada; cambio no desplegado.
+
+## Filtro de inmuebles disponibles
+
+- Solicitud: agregar filtro por inmueble en Disponibles sin ingreso hoy.
+  Se reutilizara el filtro de Por confirmar para tablas y tarjetas, sin
+  modificar consultas ni realizar acciones sobre la base de datos.
+- El filtro compartido ya se aplica a ambos tipos de inmueble; se conserva el
+  comportamiento sin JavaScript y se evita que el estilo de las tarjetas
+  anule su ocultacion. Se agrego prueba de la plantilla sin base; falta
+  ejecutar pruebas y comprobarlo en navegador.
+- Pasaron las pruebas PHP de vistas y Node del filtro, la sintaxis PHP y
+  git diff --check. En navegador con datos ficticios se comprobaron tabla,
+  tarjeta, busquedas, sin coincidencias y limpieza a 375 y 1024 px; sin
+  JavaScript ambos inmuebles siguen visibles. Vista temporal eliminada;
+  cambio local sin despliegue ni acciones sobre la base.
+
+## Nombre del acceso Reservar
+
+- Solicitud: cambiar Explorar por Reservar. Se actualizaron el menu, el
+  titulo de la pagina, los enlaces de regreso, las pruebas y el README,
+  conservando rutas y claves. Falta validar sin realizar acciones en bases.
+- Se verificaron el nombre, ruta y clave del menu sin conexion a base, la
+  actualizacion del menu con Node, la sintaxis PHP y git diff --check. No
+  quedan referencias a Explorar en codigo y pruebas; cambio no desplegado.

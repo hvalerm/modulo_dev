@@ -133,6 +133,9 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         button { padding: 10px 15px; border: 0; border-radius: 7px; background: #236d8e; color: white; font: inherit; cursor: pointer; }
         .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 250px)); gap: 12px; }
         .tarjeta { min-height: 200px; padding: 16px; border: 1px solid #aebdc6; border-radius: 9px; }
+        .filtro-inmuebles label { display: block; font-weight: 600; }
+        .filtro-inmuebles input { width: min(100%, 400px); margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        .filtro-inmuebles p { color: #526977; }
         .error { color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .grupo-tabla { padding: 12px; } .tarjetas { grid-template-columns: 1fr; } }
     </style>
@@ -146,25 +149,24 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         : 'Consulta o modifica las reservas en curso, o anúlalas conservando su historial.' ?></p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($grupos === [] && $error === ''): ?><p>No hay reservas en esta vista.</p><?php endif; ?>
+    <?php if ($estado === 'pendiente' && $grupos !== []): ?>
+        <div id="filtroInmuebles" class="filtro-inmuebles" hidden>
+            <label for="buscarInmueble">Filtrar inmuebles por nombre</label>
+            <input id="buscarInmueble" type="search" autocomplete="off" aria-describedby="resultadoFiltroInmuebles">
+            <p id="resultadoFiltroInmuebles" role="status" aria-live="polite"></p>
+        </div>
+    <?php endif; ?>
     <?php foreach ($grupos as $grupo): ?>
-        <section<?= (int) $grupo['inmueble']['esAlojamiento'] !== 1 ? ' class="grupo-tabla"' : '' ?>>
+        <section<?= (int) $grupo['inmueble']['esAlojamiento'] !== 1 ? ' class="grupo-tabla"' : '' ?><?= $estado === 'pendiente' ? ' data-nombre-inmueble="' . $h($grupo['inmueble']['nombreInmueble']) . '"' : '' ?>>
             <h2><?= $h($grupo['inmueble']['nombreInmueble']) ?></h2>
             <?php if ((int) $grupo['inmueble']['esAlojamiento'] === 1): ?>
                 <div class="tarjetas">
                     <?php foreach ($periodos as $periodo => $etiqueta): ?>
                         <?php foreach ($grupo['periodos'][$periodo] ?? [] as $reserva): ?>
-                            <?php if ($estado === 'pendiente'): ?>
                             <div class="tarjeta">
                                 <p><?= $h($etiqueta) ?></p>
                                 <?php $renderReserva($reserva); ?>
                             </div>
-                            <?php else: ?>
-                            <details class="tarjeta">
-                                <summary><?= $h($reserva['nombreAlojamiento'] . ' - ' . (trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible')) ?></summary>
-                                <p><?= $h($etiqueta) ?></p>
-                                <?php $renderReserva($reserva); ?>
-                            </details>
-                            <?php endif; ?>
                         <?php endforeach; ?>
                     <?php endforeach; ?>
                 </div>
@@ -186,5 +188,6 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
+<?php if ($estado === 'pendiente' && $grupos !== []): ?><script src="reservas-filtro.js" defer></script><?php endif; ?>
 </body>
 </html>
