@@ -14,7 +14,9 @@ Cambios realizados
 ------------------
 - personal_acceso.php valida que el directorio permita escritura y escribe primero un archivo temporal antes de reemplazar el JSON.
 - confirmaciones.php distingue errores al guardar confirmaciones y al guardar la vigencia.
-- Si falla la vigencia, revierte el valor de confirmaciones cargado antes del envio.
+- Si falla la vigencia, las confirmaciones ya guardadas conservan su nuevo valor
+  y se muestra un aviso independiente de vigencia.
+- La pagina ya no muestra el mensaje generico combinado cuando falla solo el JSON.
 - Actualizado Configuracion/README.txt con el flujo seguro de persistencia.
 
 Validaciones
@@ -22,6 +24,7 @@ Validaciones
 - php -l superado en confirmaciones.php y personal_acceso.php.
 - git diff --check superado en los archivos modificados.
 - Prueba aislada con PHP: gestaloGuardarVigenciaEnlacePersonal guardo y leyó 24 horas; el archivo original fue restaurado despues de la prueba.
+- Verificado que el flujo POST ya separa el aviso de vigencia y no usa el mensaje generico combinado.
 - No se consulto ni modifico ninguna base de datos.
 
 Estado actual

@@ -36,6 +36,8 @@ $configuracionDisponible = true;
 $vigenciaEnlacePersonal = 48;
 $mensaje = $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa]);
+$advertencia = $_SESSION['gestalo_preferencia_vigencia'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_preferencia_vigencia'][$idEmpresa]);
 $parametros = ['empresa' => $idEmpresa];
 if (($_GET['embed'] ?? null) === '1') {
     $parametros['embed'] = '1';
@@ -64,7 +66,6 @@ try {
             http_response_code(400);
             throw new InvalidArgumentException('Selecciona una vigencia válida para los enlaces temporales.');
         }
-        $confirmarAccionesAnterior = $confirmarAcciones;
         try {
             gestaloGuardarPreferenciaConfirmaciones($pdo, $idEmpresa, $valor === '1');
         } catch (PDOException | RuntimeException $e) {
@@ -77,10 +78,11 @@ try {
         } catch (InvalidArgumentException $e) {
             throw $e;
         } catch (RuntimeException $e) {
-            gestaloGuardarPreferenciaConfirmaciones($pdo, $idEmpresa, $confirmarAccionesAnterior);
             error_log('GESTALO: no se pudo guardar la vigencia del enlace personal: ' . $e->getMessage());
-            http_response_code(503);
-            throw new RuntimeException('No se pudo guardar la vigencia de los enlaces temporales. Inténtalo más tarde.');
+            $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] = 'La preferencia de confirmaciones se guardó.';
+            $_SESSION['gestalo_preferencia_vigencia'][$idEmpresa] = 'La vigencia de los enlaces temporales no se pudo guardar. Inténtalo más tarde.';
+            header('Location: confirmaciones.php?' . http_build_query($parametros), true, 303);
+            exit;
         }
         $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] = 'La preferencia de confirmaciones se guardó.';
         header('Location: confirmaciones.php?' . http_build_query($parametros), true, 303);
@@ -120,6 +122,7 @@ try {
         button { margin-top: 10px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
+        .advertencia { background: #fff7dd; color: #755b12; }
         .exito { background: #eaf6ed; color: #245c31; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
@@ -131,6 +134,7 @@ try {
     <p class="contexto-empresa">Preferencias de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($mensaje !== ''): ?><p class="aviso exito" role="status"><?= $h($mensaje) ?></p><?php endif; ?>
+    <?php if ($advertencia !== ''): ?><p class="aviso advertencia" role="status"><?= $h($advertencia) ?></p><?php endif; ?>
     <p>Al desactivar esta opción, las acciones se ejecutarán sin pedir confirmación. Las validaciones y los permisos siguen aplicándose. Los diálogos que necesitan datos para completar una acción, como reasignar tareas o elegir un inmueble destino, seguirán apareciendo.</p>
     <form method="post">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">

@@ -179,8 +179,9 @@ Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
 Nucleo/util/personal_acceso_preferencias.json.
 La vigencia se escribe mediante un archivo temporal y reemplazo para evitar
-archivos JSON parciales. Si falla el guardado, las confirmaciones conservan su
-valor anterior y el usuario recibe un aviso que identifica el dato afectado.
+archivos JSON parciales. Las confirmaciones se guardan independientemente:
+si falla la vigencia, conservan el nuevo valor y el usuario recibe un aviso
+especifico sin el mensaje generico de carga o guardado.
 
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre
