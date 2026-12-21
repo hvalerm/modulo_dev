@@ -146,8 +146,10 @@ aleatoria y mostrar un enlace seguro para abrir directamente el cambio de
 contraseña. El enlace no incluye la contraseña y queda invalidado al cambiarla.
 Al crear personal con correo valido, la creación genera automaticamente una
 contraseña temporal de 18 caracteres y prepara el enlace de primer acceso.
-La contraseña y el enlace se muestran una vez tras la creación y pueden
-copiarse juntos. Sin correo valido no se activa el acceso automático.
+La contraseña y el enlace se muestran una vez tras la creación. Copiar enlace
+de acceso copia solo la URL completa, con protocolo y dominio actuales, sin
+contrasena ni texto adicional. Si falla el portapapeles, el enlace completo
+queda visible para seleccionarlo. Sin correo valido no se activa el acceso automático.
 La validacion del enlace lee credenciales de la vista de acceso y nombres
 de la vista de personal, calificando sus columnas para evitar ambiguedad.
 Conserva firma, vencimiento, aislamiento por empresa y rechazo de accesos
@@ -471,8 +473,11 @@ realiza escrituras ni permite exportar o cambiar registros.
 
 Configuracion > Mi personal abre directamente el listado de la empresa, con
 filtros por nombre, documento y estado (habilitado, inhabilitado o eliminado)
-y boton Crear personal. El listado muestra resumenes de los tres estados,
-etiquetas de estado y una tabla adaptada a pantallas estrechas. Al seleccionar
+y boton Crear personal. El listado muestra un resumen didactico y enlaces
+filtrables de los tres estados, conserva una accion Limpiar cuando hay filtros
+activos e indica cuantas personas coinciden. Las etiquetas de estado y la tabla
+se adaptan a pantallas estrechas: en ese formato cada dato conserva su etiqueta
+visible y las filas pueden gestionarse con clic, Enter o Espacio. Al seleccionar
 una fila se ofrecen Habilitar o
 Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
 para los eliminados solo se ofrece Restaurar. La restauracion conserva el

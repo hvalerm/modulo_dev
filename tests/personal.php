@@ -514,6 +514,19 @@ comprobarPersonal(
     'Crear tarea no ofrece la vista por personal ni los valores predeterminados solicitados.'
 );
 
+$vistaPersonal = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php');
+comprobarPersonal(
+    is_string($vistaPersonal)
+    && str_contains($vistaPersonal, 'Personal encontrado')
+    && str_contains($vistaPersonal, 'Limpiar')
+    && str_contains($vistaPersonal, 'Gestionar')
+    && str_contains($vistaPersonal, 'evento.key === \'Enter\'')
+    && str_contains($vistaPersonal, 'No se encontró personal')
+    && str_contains($vistaPersonal, '@media (max-width: 760px)')
+    && str_contains($vistaPersonal, 'data-etiqueta'),
+    'Mi personal no ofrece los resúmenes filtrables ni la navegación responsive añadida.'
+);
+
 if (getenv('GESTALO_TEST_DB_PORT') === false && getenv('GESTALO_TEST_DB_USER') === false
     && getenv('GESTALO_TEST_DB_PASS') === false) {
     echo "MySQL: prueba de escritura omitida; configura GESTALO_TEST_DB_* para ejecutarla.\n";

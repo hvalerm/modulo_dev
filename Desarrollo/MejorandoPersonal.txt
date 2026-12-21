@@ -330,3 +330,17 @@ Actualizacion - cifrado de identificadores del enlace
   configura GESTALO_ENC_KEY real ni se accede a BD.
 - Pendiente: configurar la clave literal en el servidor, desplegar, regenerar
   enlaces antiguos y comprobar el primer acceso real. Sin commit ni push.
+
+Actualizacion - copiar solo enlace al crear personal
+----------------------------------------------------
+- El boton pasa a Copiar enlace de acceso y copia solo la URL absoluta,
+  con protocolo y dominio del sitio actual, sin contrasena ni texto adicional.
+- El enlace visible tambien se completa con dominio para copia manual si
+  falla el portapapeles. La contrasena temporal sigue visible, sin copiarse.
+- README actualizado. Sin cambios en BD, cifrado o generacion del enlace.
+  Prueba de portapapeles simulado pendiente.
+- Prueba personal-enlace-copia.js superada: contenido exacto de la URL con
+  dominio, sin leer contrasena; aviso y copia manual si falla el portapapeles.
+  personal-edad.js sigue pasando; PHP lint y diff --check correctos.
+- Despliegue y comprobacion en el navegador real pendientes. Se conservaron
+  cambios ajenos de Listar, AGENTS.md, reservas y tests/personal.php.

@@ -1,0 +1,218 @@
+Sesion: 2026-12-20
+Submenu u objetivo: mejora de la vista propia de Personal en Configuracion >
+Mi Personal > Listar.
+
+Cambios realizados:
+- Se convirtieron los resumenes de habilitados, inhabilitados y eliminados en
+  enlaces filtrables que mantienen la empresa y el modo embed.
+- Se amplio el encabezado con una explicacion didactica de las tareas que puede
+  realizar el administrador.
+- Se agrego la cantidad de personas encontradas y una accion Limpiar junto a
+  los filtros cuando existe una seleccion activa.
+- El estado vacio orienta al usuario a ajustar los filtros.
+- La tabla conserva su comportamiento operativo, pero las filas muestran
+  Gestionar y ahora pueden abrirse con Enter o Espacio.
+- En pantallas estrechas, las columnas se presentan como bloques etiquetados
+  dentro de cada persona.
+
+Validaciones:
+- php -l de listar.php correcto.
+- git diff --check correcto.
+- php tests/personal.php correcto: validacion, confirmaciones, listado,
+  eliminacion, restauracion y escritura omitida sin MySQL configurado.
+- Prueba estatica agregada en tests/personal.php para comprobar resúmenes,
+  limpiar filtros, accion Gestionar, teclado, estado vacio y etiquetas mobile.
+- Comprobacion visual en el navegador pendiente.
+- Sin acciones sobre bases de datos ni cambios en consultas/esquemas.
+
+Estado actual:
+- Cambio visual aplicado en listar.php y documentado en README.
+- Validaciones PHP y del repositorio correctas; falta la comprobacion visual
+  final en el anfitrion.
+
+Incidencia - Portal de solicitudes del personal
+------------------------------------------------
+- El usuario informa «No se pudieron cargar las solicitudes. Inténtalo más
+  tarde» en Personal/Solicitudes/solicitudes.php?empresa=1 de Render.
+- La pagina registra el detalle tecnico del error en el servidor. Se iniciara
+  la revision de codigo y registros; no se ha consultado la base de produccion.
+- Correccion del resumen anterior: tests/personal.php si creo y modifico una
+  base SQLite en memoria sin solicitar la autorizacion previa requerida. La
+  prueba MySQL fue omitida. No repetir acciones de base de datos sin permiso.
+- Render registra un error MySQL 1146: falta la vista
+  vw_gestalo_solicitudes_inventario en la base empleada por el servicio.
+  La solicitud GET respondio 503. Dato obtenido de logs, sin conexion directa.
+- Pendiente revisar scripts de referencia y dependencias; cualquier consulta o
+  modificacion de base de datos requiere autorizacion explicita separada.
+- La vista y la vista de detalle se definen en Nucleo/util/interfaces.sql y
+  actualizar_solicitudes_personal.sql. Este ultimo tambien contiene ALTER TABLE
+  y no debe volver a ejecutarse a ciegas; el estado instalado es desconocido.
+- Siguiente paso propuesto: solicitar autorizacion para verificar identidad de
+  conexion y consultar solo metadatos de vistas, dependencias y permisos en la
+  base de produccion vinculada a Render. Cualquier respaldo o cambio requiere
+  autorizacion independiente.
+- El usuario autorizo esa inspeccion de solo lectura. El archivo privado, el
+  certificado CA y MySQL Shell existen; Render declara las variables necesarias.
+  Todavia no se ha establecido que los datos locales coincidan con Render ni se
+  ha abierto conexion; se pedira verificacion sin mostrar valores.
+- Se compararon las cuatro variables de identidad de Render con el archivo local
+  mediante huellas temporales; coinciden servidor, puerto, base y cuenta.
+  La herramienta del navegador expuso accidentalmente esos cuatro valores en su
+  salida interna al ocultarlos. No se consulto ni expuso la contrasena. La
+  conexion a la base sigue pendiente y se exigira VERIFY_IDENTITY con la CA.
+- Inspeccion autorizada realizada con MySQL Shell y VERIFY_IDENTITY (MySQL
+  8.4.11). La vista informada no aparece en los metadatos; tampoco aparecen
+  su vista de detalle ni las tablas solicitudes_inventario y
+  solicitudes_inventario_detalle. La cuenta si ve personal, sus columnas de
+  acceso y las vistas de personal/articulos. No se consultaron datos.
+- Sin privilegios directos listados sobre esos objetos; se revisara si existen
+  permisos a nivel mas amplio antes de concluir que faltan las tablas. No se
+  ha ejecutado DDL ni se han realizado respaldos.
+- SHOW GRANTS confirma SELECT global; no aparece ningun objeto cuyo nombre
+  contenga solicitudes en la base. Faltan las dos tablas y las dos vistas;
+  no es simplemente un problema de visibilidad de metadatos.
+- El SQL oficial de referencia contiene las definiciones de ambas tablas y
+  vistas. Las tablas tienen dependencias externas (empresas.empresas_cuentas)
+  y referencias a personal, articulos, unidades y compras. No ejecutar el
+  archivo completo ni actualizar_solicitudes_personal.sql a ciegas: este
+  modifica una estructura de personal que ya tiene columnas de acceso.
+- La estructura de tablas corresponde al agente responsable del esquema.
+  Pendiente acordar con el usuario como coordinar su instalacion; respaldo,
+  verificaciones, suspension de escrituras y cada cambio requieren permiso
+  explicito separado. No se modifico ningun objeto de la base.
+- El usuario pidio encargarse de todo y verificar tres veces. Se debe acordar
+  por separado cada accion de base de datos, empezando por un preflight de
+  dependencias del SQL oficial y permisos de las dos bases involucradas.
+- Preflight de metadatos autorizado: tipos, cotejamiento e indices necesarios
+  para las FK de solicitudes parecen presentes en GESTALO y empresas. No hay
+  colisiones detectadas de los nombres de restricciones de solicitudes. Las
+  vistas existentes y el procedimiento de bloqueo usan el DEFINER de la cuenta
+  conectada; los permisos globales incluyen los necesarios para CREATE VIEW.
+- Tambien faltan movimientos_inventario y su vista, necesarias al ejecutar
+  movimientos aprobados; instalar solo solicitudes dejaria el flujo parcial.
+  Es preciso revisar esta dependencia y su alcance antes de acordar el plan.
+- Inspeccion adicional autorizada: almacenes e inmuebles existen y tienen los
+  indices compuestos requeridos; las vistas relacionadas de almacenes,
+  inmuebles, categorias, compras y proveedores existen. No se detectaron
+  colisiones de nombres de restricciones de movimientos.
+- El alcance identificado es instalar tres tablas y tres vistas del SQL oficial
+  (solicitudes, detalles y movimientos), en orden de dependencias, sin alterar
+  tablas existentes ni volver a ejecutar la migracion antigua. Cualquier DDL
+  permanece pendiente de autorizacion separada, respaldo comprobado y pausa
+  coordinada de todas las escrituras. La recuperacion ante fallos parciales
+  debera detenerse y evaluarse antes de volver a ejecutar comandos.
+- El usuario confirmo que las demas fuentes de escritura estan detenidas y
+  autorizo suspender Render. Servicio modulo_dev suspendido y estado
+  «Suspended» confirmado en el panel. Debe reactivarse al finalizar o si no se
+  puede continuar; comprobar posteriormente que responde.
+- Aun no se ha creado respaldo ni ejecutado DDL. Solicitar autorizacion
+  separada para el respaldo privado de GESTALO y empresas.
+- El usuario autorizo por separado revisar metadatos de dependencias para el
+  respaldo y respaldar privadamente GESTALO y empresas; detenerse si hay
+  dependencias adicionales o si no se logra un respaldo consistente.
+- La revision detecto claves foraneas desde otros esquemas hacia empresas y un
+  evento diario de purga habilitado en GESTALO. Por la condicion acordada se
+  detuvo el respaldo antes de iniciarlo; el evento puede escribir aun con
+  Render suspendido. No se ha realizado DDL ni se ha creado respaldo.
+- Reactivar Render ahora y verificar respuesta estatica; antes de migrar hay
+  que acordar la coordinacion del evento, las dependencias externas y el
+  alcance de respaldo/restauracion, con autorizaciones separadas.
+- Render reactivado; el panel confirma «resumed» y una imagen estatica existente
+  respondio HTTP 200. La primera comprobacion de index.html dio 404 porque el
+  Dockerfile no copia ese archivo; no implica que el servicio siga suspendido.
+- No se ha comprobado el portal con una consulta posterior ni reparado aun.
+- El usuario autorizo una nueva consulta de solo metadatos sobre las
+  dependencias de los demas esquemas y el horario del evento; no incluye
+  respaldo, datos de usuarios, alteracion del evento ni cambios.
+- La red de claves foraneas/vistas vincula seis esquemas, incluido GESTALO y
+  empresas. Hay dos eventos diarios activos en esa red; el siguiente se
+  programa a las 04:56:43 UTC del 21 de diciembre y el de GESTALO produccion
+  a las 22:32:23 UTC. Verificar de nuevo el horario antes de la ventana.
+- El disco privado dispone de aproximadamente 142 GB. No se ha hecho el
+  respaldo. Proponer ampliar su alcance a los seis esquemas, coordinar todas
+  las fuentes de escritura y terminar antes del siguiente evento, sin alterarlo.
+- El usuario pidio hacer solo la modificacion y no detener nada mas. No se
+  ejecuto DDL: falta respaldo verificado y una ventana coordinada sin escrituras,
+  por lo que no es seguro modificar produccion. Render permanece activo.
+- El usuario solicito nuevamente la modificacion y autorizo la pausa y la
+  suspension de Render, pero no el respaldo. No se ha suspendido el servicio
+  ni se ha modificado la base; el respaldo verificado sigue siendo requisito.
+- Posteriormente el usuario autorizo el respaldo privado de los seis esquemas y
+  confirmo que los demas clientes estan detenidos. La suspension de Render ya
+  estaba autorizada. MySQL Shell admite respaldo consistente y checksums.
+- Docker esta instalado pero el motor local no responde; por ahora no hay un
+  destino aislado disponible para probar una restauracion. No confundir la
+  comprobacion de archivos/checksums con una restauracion verificada.
+- Se creo el directorio privado local
+  %LOCALAPPDATA%/GESTALO-Respaldo-Solicitudes-20261221-0130 con herencia ACL
+  desactivada y acceso restringido al usuario actual y SYSTEM. Aun esta vacio;
+  falta suspender Render y generar el respaldo autorizado.
+- Render suspendido nuevamente con autorizacion; panel confirma suspension.
+  Los demas clientes fueron declarados detenidos por el usuario. Procede el
+  respaldo autorizado; reactivar el servicio si no se puede continuar.
+- El intento autorizado de respaldo consistente con checksum NO se completo:
+  MySQL Shell informo error sin codigo y tres mensajes de advertencia/error.
+  La salida detallada no se conservo para evitar registrar datos sensibles.
+  No se ejecuto DDL. Detenerse, reactivar Render y revisar archivos parciales
+  sin repetir el respaldo ni la migracion a ciegas.
+- Render reactivado y verificado mediante imagen estatica HTTP 200. El respaldo
+  parcial contiene archivos de estructura, sin marcador de finalizacion ni
+  archivo de checksums; no debe considerarse recuperable.
+- La clasificacion del registro privado identifica un error de vista invalida
+  o definidor en v_od_accesos de un esquema externo. No se conoce aun cual
+  dependencia o permiso falla; no modificarla ni repetir el respaldo sin nueva
+  autorizacion y diagnostico. La aplicacion de Solicitudes sigue sin reparar.
+- El usuario autorizo diagnosticar solo metadatos de esa vista externa y sus
+  dependencias; no autorizo modificarla ni reintentar el respaldo.
+- Diagnostico: la vista externa v_od_accesos mantiene una referencia a la
+  columna t.visible, pero la tabla accesos ya no tiene esa columna. La tabla
+  si tiene eliminado. La vista usa SQL SECURITY DEFINER y el definidor coincide
+  con la cuenta administrativa inspeccionada. EXPLAIN confirma que no es
+  valida; no se leyeron registros. No asumir que visible y eliminado sean
+  equivalentes ni reemplazar la vista sin revisar sus consumidores y permiso.
+
+Comprobacion posterior - 2026-12-20
+----------------------------------
+- El usuario indica que realizo cambios y autoriza consultar metadatos de la
+  base de produccion y abrir el portal de solicitudes, solo lectura.
+- Las variables privadas locales conservan la identidad verificada antes; se
+  comprobara que Render siga coincidiendo antes de abrir la conexion.
+- La identidad de servidor, puerto, base y cuenta sigue coincidiendo entre
+  Render y la configuracion local; se comparo sin mostrar valores.
+- La inspeccion autorizada encontro las tres tablas y las tres vistas antes
+  ausentes. Sus columnas esperadas estan presentes y EXPLAIN valida las vistas.
+  Los ENUM consultados coinciden con la referencia. Falta por nombre la
+  restriccion chk_solicitudes_solicitante; comprobar si existe con otro nombre.
+- La segunda inspeccion de metadatos muestra que no existe un CHECK equivalente:
+  solo figura chk_solicitudes_decision en solicitudes_inventario. La referencia
+  exige tambien chk_solicitudes_solicitante para una sola identidad de origen.
+- Al abrir el portal con autorizacion, la sesion del navegador se redirigio a
+  acceso; no se pudo validar la pantalla autenticada. No se crearon solicitudes
+  ni se cambio la base. Pedir al usuario abrir la pagina con su sesion y
+  compartirla, sin solicitar credenciales.
+- Correccion: el usuario compartio NuevasBD/Produccion/solucion.txt y se
+  relee el SQL oficial actualizado. chk_solicitudes_solicitante fue retirado
+  intencionalmente por incompatibilidad de MySQL con ON UPDATE CASCADE; tres
+  triggers lo sustituyen. Mi aviso anterior de que faltaba una restriccion de
+  la referencia era incorrecto por comparar con la version anterior. Falta
+  verificar los triggers instalados; no asumir que ya funcionan.
+- El documento indica que las FK y vistas de empresas apuntan a empresas_p,
+  por decision del usuario. Revisar compatibilidad de esa eleccion con el
+  anfitrion y comprobar metadatos de FK y triggers solo con nueva autorizacion.
+- Inspeccion adicional autorizada: los tres triggers estan instalados, son
+  BEFORE para los eventos esperados y sus cuerpos coinciden con el SQL de
+  referencia actualizado. Las FK externas inspeccionadas y las vistas de
+  cuentas/modulos apuntan a empresas_p; la FK de correo conserva CASCADE.
+  La configuracion del anfitrion en Render tambien apunta a empresas_p, sin
+  mostrar valores sensibles. No se repitieron pruebas de escritura.
+- La advertencia anterior sobre el CHECK faltante queda retirada: los triggers
+  son la solucion documentada y estan presentes. El documento indica que el
+  agente responsable ya probo esas reglas en transaccion y revirtio datos.
+- El portal aun no se valido autenticado; al abrirlo se redirigio a acceso.
+- El usuario autorizo una nueva lectura de la pagina tras indicar que la habia
+  abierto; el navegador disponible volvio a redirigir a Acceso. No se envio
+  ningun formulario ni se pudo observar la sesion autenticada compartida.
+- El usuario inicio sesion en el portal abierto por el asistente. La pagina
+  autenticada muestra «Mis solicitudes de inventario», el formulario y el
+  historial sin el error anterior. No se envio ninguna solicitud; las acciones
+  de creacion y resolucion no se probaron en esta comprobacion.

@@ -154,7 +154,7 @@ if ($error !== '') {
             <?php endif; ?>
             <div class="acciones">
                 <?php if (is_string($accesoCreado['ruta'] ?? null)): ?>
-                    <button type="button" id="copiarAccesoCreado">Copiar contraseña y enlace</button>
+                    <button type="button" id="copiarAccesoCreado">Copiar enlace de acceso</button>
                 <?php endif; ?>
                 <span id="estadoAccesoCreado" role="status" aria-live="polite"></span>
             </div>
@@ -262,15 +262,15 @@ if ($error !== '') {
     const copiarAccesoCreado = document.getElementById('copiarAccesoCreado');
     const estadoAccesoCreado = document.getElementById('estadoAccesoCreado');
     if (copiarAccesoCreado) {
+        const enlaceTemporalCreado = document.getElementById('enlaceTemporalCreado');
+        const enlace = new URL(enlaceTemporalCreado.textContent, window.location.origin).href;
+        enlaceTemporalCreado.textContent = enlace;
         copiarAccesoCreado.addEventListener('click', async () => {
-            const clave = document.getElementById('claveTemporalCreada').textContent;
-            const ruta = document.getElementById('enlaceTemporalCreado').textContent;
-            const enlace = new URL(ruta, window.location.origin).href;
             try {
-                await navigator.clipboard.writeText('Contraseña temporal: ' + clave + '\nEnlace: ' + enlace);
-                estadoAccesoCreado.textContent = 'Contraseña y enlace copiados.';
+                await navigator.clipboard.writeText(enlace);
+                estadoAccesoCreado.textContent = 'Enlace de acceso copiado.';
             } catch (error) {
-                estadoAccesoCreado.textContent = 'Selecciona la contraseña y el enlace para copiarlos.';
+                estadoAccesoCreado.textContent = 'Selecciona el enlace de acceso para copiarlo.';
             }
         });
     }

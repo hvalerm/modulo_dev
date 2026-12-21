@@ -125,3 +125,93 @@
   HTML de prueba, a 1024 y 375 px se comprobaron separacion, bordes
   redondeados y desplazamiento horizontal. Falta revisar la pagina real
   con sesion y datos.
+
+## Error al realizar una segunda reserva
+
+- El usuario informa «No se pudo cargar el calendario» al intentar una segunda
+  reserva de un inmueble-alojamiento. Se revisaron la carga, el guardado y la
+  validacion de fechas; el mismo mensaje generico cubre varias excepciones.
+- No aparece ese diagnostico en el registro local de Apache. Se necesita
+  identificar el momento y el registro del entorno donde ocurrio; no se ha
+  ejecutado ninguna accion sobre la base ni cambiado codigo.
+- El usuario aclaro que sucede al guardar en Render. El codigo de guardado
+  prepara vistas nuevas de acompanantes y cargos incluso sin datos opcionales;
+  si no se instalo la migracion puede fallar. Es una hipotesis, no se ha
+  comprobado el estado de la base ni recibido el registro de Render.
+- El usuario no sabe si se aplico la migracion ni si el error aparece antes
+  o despues de confirmar. El panel de Render abierto solicita inicio de
+  sesion; no se consultaron registros privados ni se uso ninguna credencial.
+- Con el acceso concedido por el usuario se revisaron los registros de Render:
+  el guardado falla porque falta la vista vw_gestalo_estancias_acompanantes.
+  No se ha comprobado si existen las tablas, las demas vistas o la auditoria
+  de la migracion; no se ha consultado ni modificado la base de datos.
+- El usuario autorizo consultar solo metadatos del esquema de Render. Se
+  verifico que servidor, puerto y nombre de base coinciden con la conexion
+  local y se consultaron metadatos, sin leer datos personales ni escribir.
+  Existen estancias, estancias_noches, estancias_acompanantes y logs_gestalo.
+  No son visibles las dos tablas de cargos ni las tres vistas nuevas; no
+  aparecen disparadores de cargos. No se ha autorizado aplicar migraciones.
+- Precondiciones visibles: MySQL 8.4.11, tablas existentes InnoDB, columnas
+  referenciadas e indices compatibles; no aparecen nombres de restricciones
+  ni disparadores de la migracion. Falta comprobar permisos, DEFINER y
+  respaldo; la visibilidad limitada puede ocultar objetos. El DDL no es
+  atomico. No ejecutar la migracion sin autorizacion expresa y preparativos.
+- El usuario autorizo aplicar la migracion solo tras comprobar permisos,
+  respaldo y suspension de escrituras, y pidio preparar lo necesario. El
+  panel permite suspender el servicio web; aun no se ha suspendido ni se ha
+  creado un respaldo. El cliente disponible es MariaDB 10.4; verificar su
+  compatibilidad antes de usarlo con el servidor MySQL 8.4.
+- Los permisos globales visibles incluyen CREATE, REFERENCES, CREATE VIEW,
+  TRIGGER y SHOW VIEW; la vista existente usa seguridad DEFINER. Se encontro
+  MySQL Shell 26.7. La verificacion TLS del certificado fallo con la CA local;
+  no se ha descargado el respaldo, suspendido el servicio ni ejecutado DDL.
+  Solicitar la CA oficial del proveedor y verificar tambien que no haya otras
+  fuentes de escrituras antes de continuar.
+- El usuario proporciono la CA local del proveedor Aiven; MySQL Shell verifico
+  correctamente el certificado y la identidad del servidor. Aun falta
+  confirmar si existen otras aplicaciones o procesos que escriben en la base.
+- El usuario confirmo que solo Render escribe en la base y eligio suspender
+  las escrituras durante la operacion. Aun no se ha suspendido el servicio,
+  generado un respaldo ni ejecutado la migracion.
+- MySQL Shell simulo satisfactoriamente el respaldo consistente del esquema
+  con verificacion TLS y sumas de comprobacion, sin crear archivos ni adquirir
+  bloqueos. El proveedor no concede backup lock; la simulacion advierte que
+  dos vistas dependen del esquema empresas, que no forma parte del respaldo.
+- Render confirma el servicio modulo_dev suspendido por esta operacion.
+  Se preparo un directorio privado local para el respaldo; aun no se han
+  descargado datos ni ejecutado la migracion. Reactivar el servicio al terminar
+  o si se bloquea el procedimiento antes de cualquier DDL.
+- El respaldo consistente termino en el directorio privado
+  C:\Users\hecto\.copilot\gestalo-backups\reservas-20261220-193217\dump.
+  Incluye el esquema GESTALO con 25 tablas, vistas, evento, rutinas y
+  disparadores; conserva la advertencia de referencias al esquema empresas.
+  Falta verificar su integridad; no se ha probado una restauracion.
+- Se validaron la lectura y CRC de los 25 archivos comprimidos, la estructura
+  JSON del respaldo y las sumas SHA-256 de sus 178 archivos. La restauracion
+  completa no se ha probado; el manifiesto se guarda junto al respaldo.
+- Con TLS verificado se confirmo nuevamente que no hay colisiones visibles
+  con los objetos de la migracion. La cuenta configurada en Render coincide
+  con la cuenta local y sus permisos globales visibles permiten crear los
+  objetos; aun no se ha aplicado el SQL.
+- El primer intento se detuvo antes de conectar y sin ejecutar SQL porque el
+  analizador local no elimino comentarios con finales de linea CRLF. Se debe
+  corregir el analisis local y verificar las 11 sentencias antes de continuar.
+- Corregido y validado el analisis local. Se ejecutaron las 11 sentencias de
+  actualizar_reservas_extras.sql con TLS verificado: dos tablas, seis
+  disparadores y tres vistas creados. Render continua suspendido mientras se
+  comprueban los objetos; no se han insertado reservas de prueba.
+- Verificadas las tres vistas con SELECT sin filas, columnas esperadas,
+  seguridad DEFINER y capacidad de modificacion; tambien los seis triggers,
+  cuatro restricciones y la presencia del evento de purga. Falta reactivar
+  Render y comprobar el flujo real con el usuario.
+- Render confirmo que el servicio fue reactivado. Falta verificar que
+  responda y comprobar la segunda reserva real con el usuario.
+- La URL del servicio reactivado responde HTTP 200. No se creo ninguna
+  reserva de prueba; solicitar al usuario que repita la operacion y reporte
+  el resultado antes de dar el problema por resuelto.
+- El usuario repitio la segunda reserva y confirmo que se guardo
+  correctamente. Resuelto el error informado.
+- A peticion del usuario se documento en AGENTS.md como identificar la
+  configuracion privada, verificar TLS con la CA de Aiven y operar de forma
+  segura en la base y Render, sin registrar credenciales. Se explicitan las
+  autorizaciones, el respaldo y la necesidad de comprobar la restauracion.

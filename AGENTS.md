@@ -41,6 +41,10 @@
 
 ## Acceso a datos de GESTALO
 
+- Antes de cualquier accion sobre una base de datos, incluso consultas,
+  pruebas en otra base, respaldos, migraciones o escrituras, consultar al
+  usuario y esperar su autorizacion explicita para esa accion y entorno.
+  Una autorizacion anterior no autoriza acciones nuevas.
 - Todo CRUD implementado de GESTALO, incluidos inmuebles y alojamientos,
   debe usar vistas o procedimientos almacenados, sin acceso directo a
   tablas. La autenticacion y las tablas propias del anfitrion quedan fuera
@@ -57,3 +61,70 @@
   estructura cuando el usuario lo indique.
 - Mantener el evento existente de purga. Puede acceder directamente a
   tablas porque no es una accion CRUD del modulo y el usuario lo acepto.
+
+## Conexion y operaciones en produccion
+
+- La base utilizada por el servicio de Render esta alojada en Aiven. Antes
+  de conectarse, confirmar con el usuario el entorno y la finalidad; verificar
+  que servidor, puerto, base y cuenta correspondan al servicio previsto.
+- En este equipo existe un archivo privado de configuracion en
+  `..\..\..\..\DatosConexion.txt`, relativo a la raiz del repositorio. Contiene
+  datos sensibles: cargar solo las variables necesarias en el proceso y no
+  mostrar, registrar, copiar al repositorio ni enviar a terceros sus valores.
+  Para GESTALO se usan `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` y
+  `DB_NAME_GESTALO`. La configuracion de Render puede ser distinta: comprobarla
+  sin revelar valores y nunca asumir que ambas conexiones son equivalentes.
+- El certificado CA local proporcionado por el usuario esta en
+  `Complementos\Certificados\ca.pem`; este archivo esta ignorado por Git y
+  podria no existir en otro equipo. Usar la CA oficial del proveedor y exigir
+  verificacion del certificado y del nombre del servidor. Si falla, detenerse
+  y resolverlo con el usuario; no desactivar la verificacion. La conexion PHP
+  existente del anfitrion no verifica el certificado: no copiar esa opcion para
+  operaciones administrativas.
+- En este equipo se encontro MySQL Shell en
+  `C:\Program Files\MySQL\MySQL Shell 26.7\bin\mysqlsh.exe`; su ubicacion y
+  version pueden cambiar. Con las variables ya cargadas de forma privada y
+  `GESTALO_DB_CA` apuntando a la ruta absoluta de la CA, una conexion
+  administrativa en modo JavaScript puede abrirse asi:
+
+  ```javascript
+  const conn = mysql.getSession({
+    host: os.getenv('DB_HOST'),
+    port: Number(os.getenv('DB_PORT')),
+    user: os.getenv('DB_USER'),
+    password: os.getenv('DB_PASS'),
+    schema: os.getenv('DB_NAME_GESTALO'),
+    'ssl-mode': 'VERIFY_IDENTITY',
+    'ssl-ca': os.getenv('GESTALO_DB_CA')
+  });
+  shell.setSession(conn);
+  ```
+
+  No poner credenciales en argumentos de linea de comandos, archivos de
+  codigo, salidas ni capturas. Cerrar la conexion al terminar.
+- Para cambios autorizados, revisar previamente objetos existentes, versiones,
+  dependencias, permisos, DEFINER y colisiones. Preparar y verificar un
+  respaldo privado con acceso restringido y un plan de recuperacion; validar
+  tambien sus dependencias externas. Comprobar la restauracion cuando este
+  autorizada y sea posible; las sumas de comprobacion por si solas no prueban
+  que una restauracion funcione. MySQL Shell dispone de `util.dumpSchemas`
+  con opciones `consistent` y `checksum`; no asumir que el proveedor permite
+  todos los bloqueos o que un respaldo de un esquema incluye otros esquemas.
+- El DDL de MySQL no es atomico. Antes de migrar, acordar con el usuario la
+  suspension temporal de todas las fuentes de escritura, los efectos en el
+  servicio y la recuperacion ante fallos parciales. No volver a ejecutar
+  migraciones a ciegas; comprobar su estado y detenerse ante cualquier error.
+  Despues, verificar los objetos y permisos, reactivar el servicio y comprobar
+  que responde. No crear datos reales de prueba sin autorizacion.
+
+## Operacion en Render
+
+- Usar el panel de Render con una sesion abierta por el usuario; solicitar
+  acceso cuando corresponda. En el servicio se pueden consultar registros y
+  configuracion, sin revelar variables sensibles. El Shell puede no estar
+  disponible segun el plan.
+- La suspension y reactivacion del servicio estan en Settings. La suspension
+  interrumpe la aplicacion y no garantiza por si sola detener otros clientes
+  de la base; confirmar las otras fuentes de escritura antes de usarla.
+  Solicitar autorizacion antes de suspender o cambiar configuracion, y
+  verificar que el servicio vuelva a responder tras reactivarlo.

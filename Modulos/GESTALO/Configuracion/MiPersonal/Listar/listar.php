@@ -110,21 +110,34 @@ foreach ($personal as $persona) {
         .encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
         .empresa { margin: 12px 0 0; color: #587080; }
         .empresa strong { color: #1b2a35; }
+        .descripcion { max-width: 680px; margin: 10px 0 0; color: #587080; line-height: 1.45; }
         .resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
-        .resumen article { min-width: 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #f8fafb; }
+        .resumen a { min-width: 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #f8fafb; color: inherit; text-decoration: none; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+        .resumen a:hover { border-color: #77aabd; background: #eff7fa; transform: translateY(-1px); }
+        .resumen a.activo { border: 2px solid #236d8e; background: #edf7fb; }
         .resumen strong { display: block; margin-top: 4px; font-size: 1.65rem; }
         .resumen span { color: #587080; }
         .filtros { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(160px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
+            .filtros .acciones-filtro { display: flex; gap: 8px; }
+            .limpiar-filtros { min-height: 42px; padding: 10px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; color: #23566e; font-weight: 650; text-decoration: none; text-align: center; }
         label { display: block; color: #405663; font-weight: 650; }
         input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
         input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         .tabla-contenedor { overflow-x: auto; border: 1px solid #dfe7ec; border-radius: 10px; }
+            .resultado-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+            .resultado-cabecera h2 { margin: 0; font-size: 1.05rem; }
+            .resultado-cabecera span { color: #587080; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; overflow-wrap: anywhere; }
         th { background: #f1f5f7; color: #405663; }
         tbody tr { cursor: pointer; transition: background .15s ease; }
         tbody tr:hover { background: #f7fafb; }
+            tbody tr:focus-visible { outline: 3px solid #77b8d5; outline-offset: -3px; background: #edf7fb; }
         tbody tr:last-child td { border-bottom: 0; }
+            .persona-nombre { display: block; font-weight: 700; }
+            .persona-documento { color: #587080; font-size: .92rem; }
+            .estado-vacio { margin: 0; padding: 28px 18px; text-align: center; color: #587080; }
+            .estado-vacio strong { display: block; margin-bottom: 5px; color: #405663; }
         .estado { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; font-size: .88rem; font-weight: 700; }
         .estado-habilitado { background: #dff1e5; color: #1f6635; }
         .estado-inhabilitado { background: #fde2df; color: #9a2d25; }
@@ -149,7 +162,18 @@ foreach ($personal as $persona) {
             .encabezado .boton { text-align: center; }
             .resumen { grid-template-columns: 1fr; }
             .filtros { grid-template-columns: 1fr; }
+            .filtros .acciones-filtro { align-items: stretch; }
+            .filtros .acciones-filtro > * { flex: 1; }
+            .resultado-cabecera { align-items: flex-start; flex-direction: column; }
             th, td { padding: 11px 10px; }
+            .tabla-contenedor { border: 0; overflow: visible; }
+            table, tbody, tr, td { display: block; width: 100%; }
+            thead { display: none; }
+            tbody { display: grid; gap: 10px; }
+            tbody tr { border: 1px solid #dfe7ec; border-radius: 10px; background: #fff; }
+            tbody tr td { border: 0; border-bottom: 1px solid #edf1f3; }
+            tbody tr td:last-child { border-bottom: 0; }
+            tbody tr td:not(:first-child):before { content: attr(data-etiqueta) ": "; display: inline-block; min-width: 110px; color: #587080; font-weight: 650; }
         }
     </style>
 </head>
@@ -160,13 +184,16 @@ foreach ($personal as $persona) {
         <div>
             <h1>Personal registrado</h1>
             <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
+            <p class="descripcion">Consulta quién está habilitado, quién necesita revisión y quién fue eliminado. Selecciona una persona para actualizar sus datos o gestionar su acceso.</p>
         </div>
         <a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear personal</a>
     </div>
     <section class="resumen" aria-label="Resumen del personal">
-        <article><span>Habilitado</span><strong><?= $totales['habilitado'] ?></strong></article>
-        <article><span>Inhabilitado</span><strong><?= $totales['inhabilitado'] ?></strong></article>
-        <article><span>Eliminado</span><strong><?= $totales['eliminado'] ?></strong></article>
+        <?php foreach (['habilitado' => 'Habilitado', 'inhabilitado' => 'Inhabilitado', 'eliminado' => 'Eliminado'] as $valor => $etiqueta): ?>
+            <a class="<?= $estado === $valor ? 'activo' : '' ?>" href="listar.php?<?= $h(http_build_query($parametros + ['estado' => $valor])) ?>" aria-label="Filtrar personal <?= strtolower($etiqueta) ?>">
+                <span><?= $etiqueta ?></span><strong><?= $totales[$valor] ?></strong>
+            </a>
+        <?php endforeach; ?>
     </section>
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
@@ -178,11 +205,20 @@ foreach ($personal as $persona) {
                 <option value="<?= $h($valor) ?>"<?= $estado === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
             <?php endforeach; ?>
         </select></label>
-        <button type="submit">Aplicar filtros</button>
+        <div class="acciones-filtro">
+            <button type="submit">Aplicar filtros</button>
+            <?php if ($filtros['buscar'] !== '' || $filtros['documento'] !== '' || $estado !== ''): ?>
+                <a class="limpiar-filtros" href="listar.php?<?= $h(http_build_query($parametros)) ?>">Limpiar</a>
+            <?php endif; ?>
+        </div>
     </form>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>
+        <div class="resultado-cabecera">
+            <h2>Personal encontrado</h2>
+            <span><?= count($personal) ?> <?= count($personal) === 1 ? 'persona' : 'personas' ?></span>
+        </div>
         <div class="tabla-contenedor">
             <table>
                 <thead><tr><th>Personal</th><th>Tipo de documento</th><th>Documento</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -193,19 +229,21 @@ foreach ($personal as $persona) {
                     $eliminado = (int) $persona['eliminado'] === 1;
                     $habilitado = (int) $persona['habilitado'] === 1;
                 ?>
-                    <tr>
-                        <td><?= $h($nombre) ?></td>
-                        <td><?= $h($persona['tipoDocumento']) ?></td>
-                        <td><?= $h($persona['numeroDocumento']) ?></td>
-                        <td>
+                    <tr tabindex="0" role="button" aria-label="<?= $h('Gestionar a ' . $nombre) ?>" data-dialogo="personal-<?= $id ?>">
+                        <td data-etiqueta="Personal"><span class="persona-nombre"><?= $h($nombre) ?></span></td>
+                        <td data-etiqueta="Tipo de documento"><?= $h($persona['tipoDocumento']) ?></td>
+                        <td data-etiqueta="Documento"><span class="persona-documento"><?= $h($persona['numeroDocumento']) ?></span></td>
+                        <td data-etiqueta="Estado">
                             <span class="estado <?= $eliminado ? 'estado-eliminado' : ($habilitado ? 'estado-habilitado' : 'estado-inhabilitado') ?>">
                                 <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?>
                             </span>
                         </td>
-                        <td><button type="button" class="boton-secundario" data-dialogo="personal-<?= $id ?>" aria-label="<?= $h('Ver acciones para ' . $nombre) ?>">Ver acciones</button></td>
+                        <td data-etiqueta="Acciones"><button type="button" class="boton-secundario" data-dialogo="personal-<?= $id ?>" aria-label="<?= $h('Ver acciones para ' . $nombre) ?>">Gestionar</button></td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$personal): ?><tr><td colspan="5">No hay personal para estos filtros.</td></tr><?php endif; ?>
+                <?php if (!$personal): ?>
+                    <tr><td colspan="5" class="estado-vacio"><strong>No se encontró personal</strong>Prueba otro nombre, documento o estado.</td></tr>
+                <?php endif; ?>
                 </tbody>
             </table>
         </div>
@@ -266,6 +304,12 @@ foreach ($personal as $persona) {
     }));
     document.querySelectorAll('tbody tr').forEach(fila => fila.addEventListener('click', evento => {
         if (!evento.target.closest('button')) fila.querySelector('[data-dialogo]')?.click();
+    }));
+    document.querySelectorAll('tbody tr[tabindex]').forEach(fila => fila.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter' || evento.key === ' ') {
+            evento.preventDefault();
+            fila.querySelector('[data-dialogo]')?.click();
+        }
     }));
 </script>
 </body>
