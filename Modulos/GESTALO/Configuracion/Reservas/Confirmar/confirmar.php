@@ -148,7 +148,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
             <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
             <div class="filtro">
                 <label for="filtro-reserva">Filtrar reservas
-                    <input id="filtro-reserva" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o fecha">
+                    <input id="filtro-reserva" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o fecha" aria-controls="idEstancia">
                 </label>
                 <button type="button" class="limpiar" id="limpiar-reserva" title="Borrar filtro" aria-label="Borrar filtro">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
@@ -200,16 +200,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     const combo = document.getElementById('idEstancia');
     const limpiar = document.getElementById('limpiar-reserva');
     if (filtro && combo) {
-        const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-        const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-        filtro.addEventListener('input', () => {
-            const seleccionado = combo.value;
-            const texto = normalizar(filtro.value.trim());
-            combo.replaceChildren(...opciones.filter(opcion =>
-                opcion.value === '' || normalizar(opcion.textContent + ' ' + (opcion.dataset.busqueda || '')).includes(texto)
-            ).map(opcion => opcion.cloneNode(true)));
-            combo.value = Array.from(combo.options).some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-        });
+        window.gestaloFiltrarCombo(filtro, combo, opcion => opcion.textContent + ' ' + (opcion.dataset.busqueda || ''));
         combo.addEventListener('change', () => {
             if (combo.value !== '') combo.form.requestSubmit();
         });

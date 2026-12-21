@@ -49,27 +49,16 @@ function gestaloComboFiltrable(
             <p class="aviso error" role="alert"><?= $h($etiqueta) ?>: el valor enviado no pertenece al catálogo. Selecciona una opción válida.</p>
         <?php endif; ?>
         <script>
-        (() => {
+        window.addEventListener('DOMContentLoaded', () => {
             const combo = document.getElementById(<?= json_encode($id) ?>);
             const filtro = document.getElementById(<?= json_encode($idFiltro) ?>);
-            const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-            const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-            const filtrar = () => {
-                const seleccionado = combo.value;
-                const texto = normalizar(filtro.value.trim());
-                combo.replaceChildren(...opciones.filter(opcion => opcion.value === ''
-                    || opcion.value === seleccionado
-                    || normalizar(opcion.textContent + ' ' + (opcion.dataset.busqueda || '')).includes(texto))
-                    .map(opcion => opcion.cloneNode(true)));
-                combo.value = seleccionado;
-            };
-            filtro.addEventListener('input', filtrar);
+            window.gestaloFiltrarCombo(filtro, combo, opcion => opcion.textContent + ' ' + (opcion.dataset.busqueda || ''));
             document.getElementById(<?= json_encode($idLimpiar) ?>).addEventListener('click', () => {
                 filtro.value = '';
-                filtrar();
+                filtro.dispatchEvent(new Event('input', { bubbles: true }));
                 filtro.focus();
             });
-        })();
+        });
         </script>
     </div>
     <?php

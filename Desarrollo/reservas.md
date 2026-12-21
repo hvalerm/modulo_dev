@@ -72,3 +72,45 @@
   una propuesta y ordenara cuando implementar. Se revisaron las tablas,
   auditoria, evento de purga y calculo de noches; aun no se modifico el SQL
   oficial ni se ejecuto ninguna accion sobre una base de datos.
+- El usuario aprobo implementar la propuesta. Se revisaron las instrucciones
+  del proyecto y se confirmo que la vista previa fue retirada; el modulo real
+  se utiliza desde Complementos. No se autorizo ejecutar acciones sobre bases.
+- Se agregaron al SQL oficial las tablas de cargos por noche, sus claves,
+  auditoria y vistas; interfaces.sql incorpora las tres vistas de reservas.
+  No se ejecuto SQL. Falta integrar la aplicacion y preparar la instalacion
+  para bases existentes.
+- Integracion en curso: validacion de acompanantes y cargos, calculo en
+  centavos y guardado transaccional mediante vistas. Aun faltan interfaz,
+  confirmaciones, cambios de fechas y validacion; no desplegar todavia.
+- El plan de cambios de fechas conserva cargos de noches mantenidas, excluye
+  los de noches retiradas y fuerza confirmacion cuando hay cargos afectados.
+  La confirmacion de creacion incluye acompanantes y detalle de cargos.
+  Falta interfaz, instalacion para bases existentes y pruebas.
+- Se agregaron controles dinamicos para acompanantes existentes o nuevos,
+  cargos y seleccion de noches en el calendario; el total visible incluye
+  extras. Falta validar la integracion y preparar instalacion existente.
+- Preparado actualizar_reservas_extras.sql para instalaciones existentes;
+  crea tablas, auditoria y vistas sin ejecutarlas. Pendientes la revision de
+  resultados, compatibilidad del total proyectado y pruebas.
+- La pantalla de modificacion consulta acompanantes y cargos, y el total
+  proyectado conserva los extras de las noches que permanecen.
+- El usuario autorizo las pruebas de reservas con SQLite en memoria.
+  php tests\reservas.php paso, incluidos acompanantes, cargos, total y
+  confirmacion obligatoria al retirar una noche. No se conecto a una base real.
+- Se encontro Node.js local en herramientas de Visual Studio; la prueba JS
+  previa requiere actualizar sus simulaciones para los nuevos controles.
+- Las pruebas JS de precio y calculo de cargos pasan con Node.js local.
+  Los README del modulo y Configuracion describen la funcionalidad y la
+  instalacion. Se conservaron cambios simultaneos ajenos en esos README.
+- Se probo la interfaz dinamica en un navegador con datos ficticios: dos
+  noches de cargo producen 320.00; al quitar una noche se avisa y recalcula.
+  Se agrega comprobacion para rechazar formularios truncados por limite PHP.
+- La prueba de MySQL aislado se actualizo para cubrir acompanante y cargo;
+  no se ejecuto MySQL ni se aprobo operar sobre esa base de prueba.
+- Verificacion final: reservas y listado con SQLite en memoria, prueba JS y
+  sintaxis PHP correctas; las definiciones agregadas coinciden entre el SQL
+  oficial y la migracion. No se modifico ninguna base instalada. Pendiente
+  probar MySQL aislado y la pantalla autenticada tras autorizacion de base;
+  no desplegar codigo antes de revisar y aplicar la migracion necesaria.
+- Se actualizo cambios.txt para reflejar que el SQL de referencia ya fue
+  editado y que MySQL y el despliegue siguen pendientes.

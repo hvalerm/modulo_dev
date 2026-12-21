@@ -63,6 +63,9 @@ try {
                     http_response_code(400);
                     throw new InvalidArgumentException('El alojamiento enviado no coincide con el seleccionado.');
                 }
+                if (($_POST['controlCompleto'] ?? null) !== '1') {
+                    throw new InvalidArgumentException('No se recibieron todos los datos de la reserva. Reduce la cantidad de selecciones o contacta al administrador.');
+                }
                 if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'reserva_crear', $idEmpresa, $empresa['nombre_empresa'])) {
                     gestaloGuardarReserva($pdo, $idEmpresa, $idAlojamiento, $confirmacion['datos'], $confirmacion['antes']);
                     $_SESSION['gestalo_reserva_creada'][$idEmpresa] = 'La reserva se guardó correctamente.';
@@ -94,6 +97,8 @@ if ($datos['tipoHuesped'] === '') $datos['tipoHuesped'] = 'existente';
 if ($datos['alcanceTarifa'] === '') $datos['alcanceTarifa'] = 'actual';
 $precioVisual = in_array($datos['alcanceTarifa'], ['reserva', 'alojamiento'], true)
     ? $datos['precioTarifa'] : ($alojamiento['precio'] ?? '');
+$acompanantesEntrada = is_array($_POST['acompanantes'] ?? null) ? array_values($_POST['acompanantes']) : [];
+$cargosEntrada = is_array($_POST['cargosExtra'] ?? null) ? array_values($_POST['cargosExtra']) : [];
 $horariosDisponibles = is_string($alojamiento['horaEntrada'] ?? null) && is_string($alojamiento['horaSalida'] ?? null);
 session_write_close();
 ?>
@@ -184,6 +189,20 @@ session_write_close();
                     <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
                     <label>Dirección<textarea name="direccion" maxlength="255"><?= $h($datos['direccion']) ?></textarea></label>
                 </div>
+                <section aria-labelledby="tituloAcompanantes">
+                    <h2 id="tituloAcompanantes">Acompañantes opcionales</h2>
+                    <p>Agrega huéspedes existentes o registra nuevos. El titular no debe repetirse.</p>
+                    <div id="acompanantes" data-valores="<?= $h(json_encode($acompanantesEntrada, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>"></div>
+                    <button type="button" id="agregarAcompanante">Agregar acompañante</button>
+                </section>
+                <section aria-labelledby="tituloCargos">
+                    <h2 id="tituloCargos">Cargos extra opcionales</h2>
+                    <p>Agrega cada importe por noche y selecciona las noches a las que se aplica, por ejemplo, el uso de cochera.</p>
+                    <div id="cargosExtra" data-valores="<?= $h(json_encode($cargosEntrada, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>"></div>
+                    <button type="button" id="agregarCargo">Agregar cargo extra</button>
+                    <p id="avisoNochesCargos" class="aviso error" role="status" hidden></p>
+                </section>
+                <input type="hidden" name="controlCompleto" value="1">
                 <section class="revision-reserva" aria-labelledby="tituloRevisionReserva">
                     <h3 id="tituloRevisionReserva">Revisa la reserva antes de guardar</h3>
                     <dl>
@@ -194,13 +213,66 @@ session_write_close();
                         <div><dt>Noches y total estimado</dt><dd id="resumenTotal">Selecciona las fechas para calcular el total.</dd></div>
                         <div><dt>Aplicación del precio</dt><dd id="resumenAplicacion">Precio actual del alojamiento; no cambia reservas existentes.</dd></div>
                     </dl>
-                    <p class="nota">El total estimado se calcula con el precio por noche y las noches de reserva. No incluye impuestos ni cargos adicionales; GESTALO aún no calcula el IGV.</p>
+                    <p class="nota">El total estimado incluye los cargos extra seleccionados. No incluye impuestos; GESTALO aún no calcula el IGV.</p>
                     <p id="resumenAdvertencia" class="aviso error advertencia-vetado" role="alert" hidden>Este huésped está marcado como vetado. Revisa antes de continuar.</p>
                     <p>Al continuar, GESTALO volverá a comprobar disponibilidad y precio. Si las confirmaciones de la empresa están activadas, podrás revisar los datos verificados antes de guardar.</p>
                     <p id="anuncioResumen" class="solo-lectores" role="status" aria-live="polite" aria-atomic="true"></p>
                 </section>
                 <button type="submit" class="guardar-reserva">Guardar reserva</button>
             </form>
+            <template id="plantillaAcompanante">
+                <fieldset>
+                    <legend>Acompañante</legend>
+                    <label>Tipo
+                        <select data-campo="tipo"><option value="existente">Huésped existente</option><option value="nuevo">Huésped nuevo</option></select>
+                    </label>
+                    <div data-existente>
+                        <label>Huésped
+                            <select data-campo="idHuesped" required>
+                                <option value="">Selecciona un huésped</option>
+                                <?php foreach ($huespedes as $huesped): ?>
+                                    <option value="<?= $h($huesped['idHuesped']) ?>" data-vetado="<?= $h((int) $huesped['vetado']) ?>"><?= $h($huesped['nombres'] . ' ' . $huesped['apellidos'] . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento'] . ((int) $huesped['vetado'] === 1 ? ' — VETADO' : '')) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <input type="hidden" data-campo="estadoVetado">
+                        <p class="aviso error" data-aviso-vetado role="alert" hidden>Este acompañante está marcado como vetado.</p>
+                    </div>
+                    <div data-nuevo>
+                        <label>Nombres<input data-campo="nombres" maxlength="100" required></label>
+                        <label>Apellidos<input data-campo="apellidos" maxlength="100" required></label>
+                        <label>Tipo de documento<select data-campo="tipoDocumento" required>
+                            <option value="">Selecciona una opción</option>
+                            <?php foreach (gestaloTiposDocumento() as $tipo => $nombre): ?>
+                                <option value="<?= $h($tipo) ?>"><?= $h($tipo . ' — ' . $nombre) ?></option>
+                            <?php endforeach; ?>
+                        </select></label>
+                        <label>Número de documento<input data-campo="numeroDocumento" maxlength="30" required></label>
+                        <label>Fecha de nacimiento<input type="date" data-campo="fechaNacimiento"></label>
+                        <label>Nacionalidad<select data-campo="nacionalidad">
+                            <option value="">Sin especificar</option>
+                            <?php foreach (gestaloNacionalidades() as $codigo => $nombre): ?>
+                                <option value="<?= $h($codigo) ?>"><?= $h($nombre) ?></option>
+                            <?php endforeach; ?>
+                        </select></label>
+                        <label>Teléfono<input data-campo="telefono" maxlength="30"></label>
+                        <label>Correo<input type="email" data-campo="correo" maxlength="254"></label>
+                        <label>Dirección<textarea data-campo="direccion" maxlength="255"></textarea></label>
+                    </div>
+                    <button type="button" data-quitar>Quitar acompañante</button>
+                </fieldset>
+            </template>
+            <template id="plantillaCargo">
+                <fieldset>
+                    <legend>Cargo extra</legend>
+                    <label>Importe por noche (<?= $h($alojamiento['tipoMoneda']) ?>)
+                        <input data-campo="importe" inputmode="decimal" maxlength="14" pattern="[0-9]{1,11}([.,][0-9]{1,2})?" required>
+                    </label>
+                    <label>Descripción opcional<input data-campo="descripcion" maxlength="255"></label>
+                    <fieldset><legend>Noches a las que se aplica</legend><div data-noches></div></fieldset>
+                    <button type="button" data-quitar>Quitar cargo</button>
+                </fieldset>
+            </template>
             <dialog id="dialogoPrecio" aria-labelledby="tituloPrecio">
                 <form id="formularioPrecio">
                     <h2 id="tituloPrecio">Cambiar precio por noche</h2>

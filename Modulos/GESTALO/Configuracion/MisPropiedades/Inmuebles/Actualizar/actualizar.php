@@ -160,8 +160,11 @@ if ($error !== '') {
         .check input { width: auto; }
         fieldset { min-width: 0; margin-top: 24px; padding: 18px; border: 1px solid #aebdc6; border-radius: 7px; }
         legend { font-weight: 600; }
-        button { padding: 11px 16px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; cursor: pointer; }
-        button:hover { filter: brightness(.9); }
+        button, .boton { padding: 11px 16px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; cursor: pointer; }
+        .boton { display: inline-block; text-decoration: none; }
+        button:hover, .boton:hover { filter: brightness(.9); }
+        .cabecera-alojamientos { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+        .cabecera-alojamientos h2 { margin: 0; }
         .seleccion { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 24px 0; }
         .seleccion button, .guardar { margin-top: 16px; }
         .campo { display: flex; gap: 8px; align-items: center; }
@@ -199,7 +202,16 @@ if ($error !== '') {
             <?php if (!$inmuebles && $error === ''): ?><p>Esta empresa no tiene inmuebles para editar.</p><?php endif; ?>
         </form>
         <section aria-labelledby="tituloAlojamientos">
-            <h2 id="tituloAlojamientos">Alojamientos asignados</h2>
+            <div class="cabecera-alojamientos">
+                <h2 id="tituloAlojamientos">Alojamientos asignados</h2>
+                <?php if ($inmueble !== null && (int) $inmueble['esAlojamiento'] === 0): ?>
+                    <a class="boton" href="<?= $h('../../Alojamientos/Crear/crear.php?' . http_build_query([
+                        'empresa' => $idEmpresa,
+                        'idInmueble' => (int) $inmueble['idInmueble'],
+                        'nuevo' => '1',
+                    ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Crear alojamiento</a>
+                <?php endif; ?>
+            </div>
             <?php if ($inmueble === null): ?>
                 <p>Selecciona un inmueble para consultar sus alojamientos.</p>
             <?php else: ?>
@@ -287,15 +299,7 @@ if ($error !== '') {
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const combo = document.getElementById('idInmueble');
-    const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-    const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-    document.getElementById('filtroInmueble').addEventListener('input', evento => {
-        const filtro = normalizar(evento.target.value.trim());
-        const seleccionado = combo.value;
-        combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || normalizar(opcion.textContent).includes(filtro))
-            .map(opcion => opcion.cloneNode(true)));
-        combo.value = Array.from(combo.options).some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-    });
+    window.gestaloFiltrarCombo(document.getElementById('filtroInmueble'), combo);
     combo.addEventListener('change', () => {
         if (combo.value !== '') document.getElementById('seleccionarInmueble').requestSubmit();
     });

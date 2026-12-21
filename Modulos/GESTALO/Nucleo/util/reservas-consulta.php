@@ -532,11 +532,69 @@ function gestaloNochesGuardadasReserva(PDO $pdo, int $empresa, array $actual): a
     if (array_keys($guardadas) !== $anteriores) {
         throw new DomainException('El detalle de noches no coincide con las fechas de la reserva. Contacta al administrador.');
     }
+    $cargos = gestaloCargosExtraReserva($pdo, $empresa, (int) $actual['idEstancia']);
     $totalAnterior = array_sum(array_map('gestaloCentavos', $guardadas));
+    foreach ($cargos as $cargo) {
+        foreach ($cargo['noches'] as $fecha) {
+            if (!isset($guardadas[$fecha])) {
+                throw new DomainException('Un cargo extra corresponde a una noche ajena a la reserva. Contacta al administrador.');
+            }
+            $importe = gestaloCentavos($cargo['importe']);
+            if ($importe > 999999999999999 - $totalAnterior) {
+                throw new DomainException('El total de la reserva supera el máximo permitido.');
+            }
+            $totalAnterior += $importe;
+        }
+    }
     if ($totalAnterior !== gestaloCentavos((string) $actual['totalReserva'])) {
         throw new DomainException('El detalle de noches no coincide con el total de la reserva. Contacta al administrador.');
     }
-    return ['persistidas' => $persistidas, 'noches' => $guardadas];
+    return ['persistidas' => $persistidas, 'noches' => $guardadas, 'cargos' => $cargos];
+}
+
+function gestaloCargosExtraReserva(PDO $pdo, int $empresa, int $idEstancia): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT c.idCargoExtra, c.importeNoche, c.descripcion, n.fecha
+         FROM vw_gestalo_estancias_cargos_extra c
+         LEFT JOIN vw_gestalo_estancias_cargos_extra_noches n
+           ON n.idEmpresa = c.idEmpresa AND n.idEstancia = c.idEstancia AND n.idCargoExtra = c.idCargoExtra
+         WHERE c.idEmpresa = ? AND c.idEstancia = ?
+         ORDER BY c.idCargoExtra, n.fecha'
+    );
+    $stmt->execute([$empresa, $idEstancia]);
+    $cargos = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+        $id = (int) $fila['idCargoExtra'];
+        if (!isset($cargos[$id])) {
+            $cargos[$id] = [
+                'id' => $id, 'importe' => gestaloImporte(gestaloCentavos((string) $fila['importeNoche'])),
+                'descripcion' => $fila['descripcion'], 'noches' => [],
+            ];
+        }
+        if ($fila['fecha'] !== null) {
+            $cargos[$id]['noches'][] = $fila['fecha'];
+        }
+    }
+    foreach ($cargos as $cargo) {
+        if ($cargo['noches'] === [] || gestaloCentavos($cargo['importe']) <= 0) {
+            throw new DomainException('El detalle de cargos extra no es válido. Contacta al administrador.');
+        }
+    }
+    return array_values($cargos);
+}
+
+function gestaloAcompanantesReserva(PDO $pdo, int $empresa, int $idEstancia): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT h.nombres, h.apellidos, h.tipoDocumento, h.numeroDocumento, h.vetado
+         FROM vw_gestalo_estancias_acompanantes a
+         INNER JOIN vw_gestalo_huespedes h ON h.idEmpresa = a.idEmpresa AND h.idHuesped = a.idHuesped
+         WHERE a.idEmpresa = ? AND a.idEstancia = ?
+         ORDER BY h.apellidos, h.nombres, h.idHuesped'
+    );
+    $stmt->execute([$empresa, $idEstancia]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array $datos): ?array
@@ -597,9 +655,24 @@ function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array 
         $total += $centavos;
         $resultado[$fecha] = $precio;
     }
+    $cargosRetirados = [];
+    foreach ($detalle['cargos'] as $cargo) {
+        $retiradas = array_values(array_diff($cargo['noches'], $nuevas));
+        if ($retiradas !== []) {
+            $cargosRetirados[] = $cargo + ['nochesRetiradas' => $retiradas];
+        }
+        foreach (array_intersect($cargo['noches'], $nuevas) as $fecha) {
+            $centavos = gestaloCentavos($cargo['importe']);
+            if ($centavos > 999999999999999 - $total) {
+                throw new InvalidArgumentException('El total de la reserva supera el máximo permitido.');
+            }
+            $total += $centavos;
+        }
+    }
     return [
         'persistidas' => $detalle['persistidas'], 'anteriores' => $guardadas, 'noches' => $resultado,
         'tarifaActual' => $tarifaActual, 'precioNoche' => $precioElegido, 'total' => gestaloImporte($total),
+        'cargos' => $detalle['cargos'], 'cargosRetirados' => $cargosRetirados,
     ];
 }
 
@@ -632,10 +705,28 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
             gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'], $inicio, $fin, $idEstancia);
         }
         $plan = gestaloPlanTarifasReserva($pdo, $idEmpresa, $actual, $datos);
+        if ($confirmados === null && ($plan['cargosRetirados'] ?? []) !== []) {
+            throw new DomainException('Confirma los cargos extra afectados antes de modificar las fechas.');
+        }
         if ($confirmados !== null && ($confirmados['planTarifas'] ?? null) !== $plan) {
             throw new DomainException('Las tarifas cambiaron desde la confirmación. Revisa nuevamente la modificación.');
         }
         if ($plan !== null) {
+            $eliminarNocheCargo = $pdo->prepare(
+                'DELETE FROM vw_gestalo_estancias_cargos_extra_noches
+                 WHERE idEmpresa = ? AND idEstancia = ? AND idCargoExtra = ? AND fecha = ?'
+            );
+            $eliminarCargo = $pdo->prepare(
+                'DELETE FROM vw_gestalo_estancias_cargos_extra WHERE idEmpresa = ? AND idEstancia = ? AND idCargoExtra = ?'
+            );
+            foreach ($plan['cargosRetirados'] as $cargo) {
+                foreach ($cargo['nochesRetiradas'] as $fecha) {
+                    $eliminarNocheCargo->execute([$idEmpresa, $idEstancia, $cargo['id'], $fecha]);
+                }
+                if (count($cargo['nochesRetiradas']) === count($cargo['noches'])) {
+                    $eliminarCargo->execute([$idEmpresa, $idEstancia, $cargo['id']]);
+                }
+            }
             if ($plan['persistidas']) {
                 $eliminar = $pdo->prepare('DELETE FROM vw_gestalo_estancias_noches WHERE idEmpresa = ? AND idEstancia = ? AND fecha = ?');
                 foreach (array_diff_key($plan['anteriores'], $plan['noches']) as $fecha => $precio) {

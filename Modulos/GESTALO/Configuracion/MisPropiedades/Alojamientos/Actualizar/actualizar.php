@@ -257,15 +257,11 @@ if ($error !== '') {
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
     const combo = document.getElementById('idAlojamiento');
-    const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-    const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-    document.getElementById('filtroAlojamiento').addEventListener('input', evento => {
-        const filtro = normalizar(evento.target.value.trim());
-        const seleccionado = combo.value;
-        combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || normalizar(opcion.dataset.nombre).includes(filtro))
-            .map(opcion => opcion.cloneNode(true)));
-        combo.value = Array.from(combo.options).some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-    });
+    window.gestaloFiltrarCombo(
+        document.getElementById('filtroAlojamiento'),
+        combo,
+        opcion => opcion.dataset.nombre || ''
+    );
     combo.addEventListener('change', () => {
         if (combo.value !== '') document.getElementById('seleccionarAlojamiento').requestSubmit();
     });

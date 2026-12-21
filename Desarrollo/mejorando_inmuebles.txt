@@ -13,3 +13,21 @@ Resumen de sesion - mejora de inmuebles - 2026-12-20
 - Validaciones ejecutadas: php -l de detalle.php y del test sin errores;
   php tests/inmueble_detalle.php correcto en sus cuatro casos; git diff --check correcto.
   No se realizaron acciones sobre la base de datos. No se valido en el navegador desplegado.
+
+Mejora - Mis inmuebles > Actualizar datos - 2026-12-20
+----------------------------------------------------------
+- Solicitud: Crear alojamiento a la derecha del titulo Alojamientos asignados.
+- Cambio: actualizar.php incorpora el acceso con aspecto de boton junto al titulo en una cabecera
+  flexible. Abre Alojamientos/Crear/crear.php con empresa, inmueble seleccionado,
+  nuevo=1 y embed cuando corresponde; evita reabrir el ultimo alta bloqueada.
+- Se conserva la restriccion de alojamiento unico: no se ofrece el enlace
+  para inmuebles completos ni sin inmueble cargado.
+- README del modulo y de Configuracion actualizados; vista previa retirada.
+- Aclaracion del usuario: Crear alojamiento debe ser un boton funcional.
+  Comparte el estilo de los botones de la pagina y abre el formulario real de creacion.
+- Validaciones: php -l de actualizar.php y tests/inmueble_actualizar.php correcto;
+  php tests/inmueble_actualizar.php supera seis casos (sin seleccion, inmueble normal
+  y completo, con y sin embed), verificando destino y ubicacion en la cabecera.
+  php tests/inmueble_detalle.php y git diff --check correctos.
+- Estado: implementado y validado localmente. Sin acciones sobre la BD.
+  Pendiente comprobacion visual en navegador; no se ha publicado.

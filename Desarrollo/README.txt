@@ -38,3 +38,21 @@ Resumen de sesion - mejora - filtros - 2026-12-17
   compartido. Comprobacion visual en navegador pendiente.
 - Estado: cambio aplicado en el modulo desplegable; pendiente actualizar la
   copia de vista previa si existe una copia distinta en el entorno.
+
+Resumen de sesion - mejora global de filtros - 2026-12-20
+----------------------------------------------------------
+- Objetivo: en cada filtro asociado a un combo, seleccionar su unica alternativa
+  coincidente sin contar la opcion generica.
+- Cambios: Configuracion/util/interacciones.php centraliza la regla y dispara
+  change al cambiar la seleccion. Se actualizaron los filtros de monedas,
+  combos de catalogo, personal de vacaciones, inmuebles, alojamientos,
+  destinos de eliminacion y reservas para confirmar/modificar.
+- Documentacion: actualizados los README del modulo y de Configuracion.
+- Decisiones: si hay varias coincidencias se conserva la seleccion actual solo
+  cuando sigue coincidiendo; si ninguna coincide, se deja sin seleccion.
+- Validaciones: php -l en los ocho PHP modificados, tests/vacaciones_registro.php,
+  tests/inmueble_actualizar.php y git diff --check correctos. Prueba aislada en
+  navegador con Playwright verifico coincidencia unica, exclusion de la opcion
+  generica, conservacion entre varias coincidencias y limpieza sin resultados.
+  Sin acciones sobre la base de datos.
+- Estado: implementado y validado; no se comprobo en la aplicacion desplegada.

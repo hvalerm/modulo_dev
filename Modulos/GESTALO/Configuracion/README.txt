@@ -124,6 +124,11 @@ deshabilitados siguen disponibles para su administracion.
 En los combos que seleccionan un registro para editarlo o cargar sus datos,
 el cambio de seleccion carga automaticamente el registro. Si JavaScript esta
 desactivado, se conserva un boton de carga como alternativa.
+Los filtros asociados a combos excluyen la opcion generica del conteo y
+seleccionan automaticamente la unica alternativa coincidente. Si quedan varias,
+se conserva la seleccion actual solo si sigue coincidiendo; si ninguna coincide,
+el combo queda sin seleccion. El cambio automatico dispara el evento change para
+mantener el comportamiento habitual de carga dependiente.
 
 En los listados filtrables de inmuebles, alojamientos, personal y huespedes,
 con JavaScript se ofrece un filtro adicional sobre los resultados cargados
@@ -237,6 +242,10 @@ inmueble se actualiza el del alojamiento. No se edita por separado.
 Los horarios son obligatorios, se expresan en la zona horaria del inmueble y
 tienen precision de minutos. Actualizar datos permite configurarlos o cambiarlos
 sin alterar las horas previstas de reservas ya registradas.
+En Actualizar datos, a la derecha de Alojamientos asignados, Crear alojamiento
+abre un formulario nuevo con el inmueble seleccionado, conservando empresa y embed.
+Solo se ofrece al cargar un inmueble que no se alquila completo.
+La cabecera se adapta al espacio disponible en pantallas estrechas.
 
 MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
 Mis alojamientos. Muestra los registros de la empresa, incluso eliminados y los
@@ -679,7 +688,12 @@ moneda configurada cambio, ofrece la guardada o una tarifa manual en la
 moneda original. No convierte monedas. La tarifa elegida para las noches
 nuevas queda como referencia para siguientes ampliaciones. El total y el
 detalle se guardan en la misma transaccion y se revalidan tras confirmacion.
-Las operaciones respetan la preferencia de confirmacion y requieren CSRF, aislamiento por
+Modificar muestra los acompanantes y cargos de la reserva. Los cargos se
+mantienen en sus noches originales; las noches nuevas no reciben cargos.
+Si se excluye alguna noche con cargo, la revision identifica los cargos y
+fechas afectados y exige confirmacion incluso con la preferencia desactivada.
+Salvo la confirmacion obligatoria de cargos retirados, las operaciones respetan
+la preferencia de confirmacion y requieren CSRF, aislamiento por
 empresa y revalidacion transaccional mediante vw_gestalo_estancias.
 Modificar una reserva activa requiere su intervalo completo y lo comprueba
 contra las demas reservas o reservas activas antes de guardar.
@@ -693,7 +707,8 @@ Eliminar inmueble solicita confirmacion final directamente si no tiene
 alojamientos no eliminados. Si tiene uno o mas, primero ofrece trasladarlos a
 otro inmueble de la empresa o eliminarlos junto con el inmueble. El destino
 no puede ser el origen ni estar eliminado; puede estar deshabilitado.
-El combo tiene filtro por nombre y un tacho que limpia solo el filtro.
+El combo tiene filtro por nombre y un tacho que limpia solo el filtro; si el filtro
+deja una sola alternativa, la selecciona automaticamente.
 Cada alternativa abre una segunda confirmacion con los registros afectados.
 Cancelar cualquiera de los dialogos no escribe.
 

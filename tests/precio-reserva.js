@@ -8,7 +8,10 @@ const vm = require('node:vm');
 function elemento(extra = {}) {
     return {
         value: '', dataset: {}, hidden: false, listeners: {}, textContent: '',
-        addEventListener(tipo, fn) { this.listeners[tipo] = fn; },
+        addEventListener(tipo, fn) {
+            const anterior = this.listeners[tipo];
+            this.listeners[tipo] = anterior ? evento => { anterior(evento); fn(evento); } : fn;
+        },
         querySelector() { return null; },
         querySelectorAll() { return []; },
         focus() {},
@@ -33,6 +36,7 @@ const huesped = elemento({
     options: [],
     selectedOptions: [{ dataset: { nombre: 'Ana Ejemplo', vetado: '0' }, textContent: 'Ana Ejemplo — DNI 1' }],
 });
+const cargosSimulados = [];
 const elementos = {
     formularioReserva: elemento({
         querySelector: () => modoHuesped[modoHuespedActual],
@@ -79,6 +83,11 @@ const elementos = {
     totalReserva: elemento({ textContent: 'Selecciona las fechas para calcular el total.' }),
     fechaEntrada: elemento(),
     fechaSalida: elemento(),
+    acompanantes: elemento({ dataset: { valores: '[]' } }),
+    cargosExtra: elemento({ dataset: { valores: '[]' }, querySelectorAll: () => cargosSimulados }),
+    avisoNochesCargos: elemento(),
+    agregarAcompanante: elemento(),
+    agregarCargo: elemento(),
     resumenFechas: elemento(),
     resumenHuesped: elemento(),
     resumenPrecio: elemento(),
@@ -117,6 +126,14 @@ assert.match(elementos.resumenFechas.textContent, /15 de diciembre de 2026 · 15
 assert.equal(elementos.resumenTotal.textContent, '3 noches · Total: PEN 82.50');
 assert.match(elementos.anuncioResumen.textContent, /Fechas de reserva actualizadas.*3 noches/);
 assert.equal(elementos.resumenHuesped.textContent, 'Ana Ejemplo');
+
+cargosSimulados.push({
+    querySelector: () => ({ value: '10.00' }),
+    querySelectorAll: () => [{}, {}],
+});
+elementos.cargosExtra.listeners.input({ target: { matches: () => false } });
+assert.equal(elementos.resumenTotal.textContent, '3 noches · Total: PEN 102.50');
+cargosSimulados.length = 0;
 
 modoHuesped.existente.checked = false;
 modoHuesped.nuevo.checked = true;

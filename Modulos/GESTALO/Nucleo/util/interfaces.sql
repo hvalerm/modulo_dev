@@ -28,6 +28,10 @@
 -- vw_gestalo_solicitudes_inventario y vw_gestalo_solicitudes_inventario_detalle.
 -- Antes de desplegar devoluciones, ejecutar actualizar_devolucion_proveedor.sql
 -- para agregar el tipo de movimiento a instalaciones existentes.
+-- Reservas: instalar primero las tablas y auditoria de cargos extra mediante
+-- actualizar_reservas_extras.sql; no repetir las vistas que crea ese script.
+-- Conceder SELECT e INSERT sobre vw_gestalo_estancias_acompanantes y
+-- SELECT, INSERT y DELETE sobre las dos vistas de cargos extra.
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas AS
 SELECT idEmpresa
@@ -62,6 +66,18 @@ FROM alojamientos;
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_noches AS
 SELECT idEmpresa, idEstancia, fecha, precioNoche
 FROM estancias_noches;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_acompanantes AS
+SELECT idEmpresa, idEstancia, idHuesped
+FROM estancias_acompanantes;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_cargos_extra AS
+SELECT idCargoExtra, idEmpresa, idEstancia, importeNoche, descripcion
+FROM estancias_cargos_extra;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_cargos_extra_noches AS
+SELECT idEmpresa, idEstancia, idCargoExtra, fecha
+FROM estancias_cargos_extra_noches;
 
 -- Para una vista antigua usar actualizar_reservas_importes.sql, no el script
 -- antiguo actualizar_vw_gestalo_estancias.sql.

@@ -20,19 +20,11 @@ function gestaloCamposTarifa(string $moneda, string $precio, string $sufijo = ''
     <input id="<?= $h($idPrecio) ?>" name="<?= $h($idPrecio) ?>" type="number" min="0" max="99999999999.99" step="0.01"
         inputmode="decimal" <?= $obligatorio ? 'required' : '' ?> value="<?= $h($precio) ?>" <?= $bloqueado ? 'disabled' : '' ?>>
     <script>
-    (() => {
+    window.addEventListener('DOMContentLoaded', () => {
         const combo = document.getElementById(<?= json_encode($id) ?>);
         const filtro = document.getElementById(<?= json_encode('filtro' . $id) ?>);
-        const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-        const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-        filtro.addEventListener('input', () => {
-            const seleccionado = combo.value;
-            const texto = normalizar(filtro.value.trim());
-            combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || normalizar(opcion.textContent).includes(texto))
-                .map(opcion => opcion.cloneNode(true)));
-            combo.value = Array.from(combo.options).some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-        });
-    })();
+        window.gestaloFiltrarCombo(filtro, combo);
+    });
     </script>
     <?php
 }

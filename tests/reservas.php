@@ -35,6 +35,9 @@ $pdo->exec('CREATE TABLE vw_gestalo_alojamientos (idAlojamiento INTEGER PRIMARY 
 $pdo->exec('CREATE TABLE vw_gestalo_huespedes (idHuesped INTEGER PRIMARY KEY, idEmpresa INTEGER, nombres TEXT, apellidos TEXT, tipoDocumento TEXT, numeroDocumento TEXT, fechaNacimiento TEXT, nacionalidad TEXT, telefono TEXT, correo TEXT, direccion TEXT, vetado INTEGER)');
 $pdo->exec('CREATE TABLE vw_gestalo_estancias (idEstancia INTEGER PRIMARY KEY, idEmpresa INTEGER, idAlojamiento INTEGER, idHuespedTitular INTEGER, previstoCheckIn TEXT, previstoCheckOut TEXT, checkIn TEXT, checkOut TEXT, estado TEXT, precioNoche TEXT, monedaReserva TEXT, totalReserva TEXT, modalidadCancelacion TEXT, valorCancelacion TEXT, montoCancelacion TEXT, estadoCobroCancelacion TEXT)');
 $pdo->exec('CREATE TABLE vw_gestalo_estancias_noches (idEmpresa INTEGER, idEstancia INTEGER, fecha TEXT, precioNoche TEXT, PRIMARY KEY (idEmpresa, idEstancia, fecha))');
+$pdo->exec('CREATE TABLE vw_gestalo_estancias_acompanantes (idEmpresa INTEGER, idEstancia INTEGER, idHuesped INTEGER, PRIMARY KEY (idEmpresa, idEstancia, idHuesped))');
+$pdo->exec('CREATE TABLE vw_gestalo_estancias_cargos_extra (idCargoExtra INTEGER PRIMARY KEY, idEmpresa INTEGER, idEstancia INTEGER, importeNoche TEXT, descripcion TEXT)');
+$pdo->exec('CREATE TABLE vw_gestalo_estancias_cargos_extra_noches (idEmpresa INTEGER, idEstancia INTEGER, idCargoExtra INTEGER, fecha TEXT, PRIMARY KEY (idEmpresa, idEstancia, idCargoExtra, fecha))');
 $pdo->exec("INSERT INTO vw_gestalo_inmuebles VALUES (1,1,'Casa','Calle','America/Lima','15:00:00','11:00:00',1,0,0)");
 $pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES (1,1,1,'Cuarto',1,1,'','PEN','10.00',0)");
 $pdo->exec("INSERT INTO vw_gestalo_huespedes VALUES (1,1,'Ana','Prueba','DNI - Perú','123',NULL,NULL,NULL,NULL,NULL,1), (2,2,'Otra','Empresa','DNI - Perú','456',NULL,NULL,NULL,NULL,NULL,0)");
@@ -826,5 +829,97 @@ try {
 gestaloConfirmarReserva($pdo, 1, 2000, $revisionIngreso['antes']);
 comprobarReserva(gestaloBuscarReserva($pdo, 1, 2000)['estado'] === 'en curso',
     'No confirma un ingreso de hoy.');
+
+$pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES (3000,1,1,'Extras',1,1,'','PEN','100.00',0)");
+$pdo->exec("INSERT INTO vw_gestalo_huespedes VALUES (9999,1,'Luisa','Ejemplo','DNI - Perú','9999',NULL,NULL,NULL,NULL,NULL,0)");
+$estadoTitular = (string) $pdo->query('SELECT vetado FROM vw_gestalo_huespedes WHERE idHuesped=1')->fetchColumn();
+$conExtras = [
+    'fechaEntrada' => $fecha(600), 'fechaSalida' => $fecha(603),
+    'tipoHuesped' => 'existente', 'idHuesped' => '1', 'estadoVetado' => $estadoTitular,
+    'acompanantes' => [
+        ['tipo' => 'existente', 'idHuesped' => '9999', 'estadoVetado' => '0'],
+        ['tipo' => 'nuevo', 'nombres' => 'Rosa', 'apellidos' => 'Ejemplo', 'tipoDocumento' => 'DNI - Perú',
+            'numeroDocumento' => '9998', 'fechaNacimiento' => '', 'nacionalidad' => '',
+            'telefono' => '', 'correo' => '', 'direccion' => ''],
+    ],
+    'cargosExtra' => [
+        ['importe' => '10', 'descripcion' => 'Cochera', 'noches' => [$fecha(600), $fecha(602)]],
+        ['importe' => '3.25', 'descripcion' => '', 'noches' => [$fecha(601)]],
+    ],
+];
+$_POST = $conExtras + ['idAlojamiento' => '3000', 'csrf' => $_SESSION['csrf']];
+$decisionExtras = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($decisionExtras, $pdo, 'reserva_crear', 1, 'Empresa'),
+    'No se revisaron los acompañantes y cargos antes de guardar.');
+$_POST = ['csrf' => $_SESSION['csrf'], 'empresa' => '1', 'gestalo_token' => $decisionExtras['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$decisionExtras = gestaloLeerDecision('reserva_crear', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($decisionExtras, $pdo, 'reserva_crear', 1, 'Empresa'),
+    'La confirmación de acompañantes y cargos no se pudo aceptar.');
+$idExtras = gestaloGuardarReserva($pdo, 1, 3000, $decisionExtras['datos'], $decisionExtras['antes']);
+$reservaExtras = gestaloBuscarReserva($pdo, 1, $idExtras);
+comprobarReserva($reservaExtras['totalReserva'] === '323.25'
+    && count(gestaloAcompanantesReserva($pdo, 1, $idExtras)) === 2
+    && count(gestaloCargosExtraReserva($pdo, 1, $idExtras)) === 2,
+    'No se guardaron correctamente acompañantes, cargos y total.');
+$falloExtras = array_replace($conExtras, [
+    'fechaEntrada' => $fecha(620), 'fechaSalida' => $fecha(623),
+    'cargosExtra' => [['importe' => '10', 'descripcion' => 'Cochera', 'noches' => [$fecha(620)]]],
+]);
+$antesFallo = gestaloDatosReserva($pdo, 1, 3000, $falloExtras);
+$conteoReservas = (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias')->fetchColumn();
+$conteoHuespedes = (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_huespedes')->fetchColumn();
+$pdo->exec("CREATE TRIGGER fallo_extra BEFORE INSERT ON vw_gestalo_estancias_cargos_extra
+    BEGIN SELECT RAISE(ABORT, 'fallo de prueba'); END");
+try {
+    gestaloGuardarReserva($pdo, 1, 3000, $falloExtras, $antesFallo);
+    throw new RuntimeException('No detectó el fallo al guardar el cargo.');
+} catch (PDOException $e) {
+    comprobarReserva(!$pdo->inTransaction()
+        && (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_estancias')->fetchColumn() === $conteoReservas
+        && (int) $pdo->query('SELECT COUNT(*) FROM vw_gestalo_huespedes')->fetchColumn() === $conteoHuespedes,
+        'Un fallo de cargo no revirtió la reserva y el acompañante nuevo.');
+}
+$pdo->exec('DROP TRIGGER fallo_extra');
+try {
+    $invalida = $conExtras;
+    $invalida['acompanantes'][0]['idHuesped'] = '1';
+    $invalida['acompanantes'][0]['estadoVetado'] = $estadoTitular;
+    gestaloDatosReserva($pdo, 1, 3000, array_replace($invalida, [
+        'fechaEntrada' => $fecha(610), 'fechaSalida' => $fecha(613), 'cargosExtra' => [],
+    ]));
+    throw new RuntimeException('Acepta al titular como acompañante.');
+} catch (DomainException $e) {
+    comprobarReserva($e->getMessage() !== '', 'No informó el acompañante duplicado.');
+}
+try {
+    gestaloValidarExtrasReserva(['cargosExtra' => [
+        ['importe' => '10', 'descripcion' => '', 'noches' => [$fecha(603)]],
+    ]], [$fecha(600), $fecha(601), $fecha(602)], 30000);
+    throw new RuntimeException('Acepta un cargo fuera de las noches reservadas.');
+} catch (InvalidArgumentException $e) {
+    comprobarReserva($e->getMessage() !== '', 'No informó la noche inválida.');
+}
+$modificarExtras = formularioLocalReserva([
+    'previstoCheckIn' => $reservaExtras['previstoCheckIn'],
+    'previstoCheckOut' => (new DateTimeImmutable($reservaExtras['previstoCheckOut'], new DateTimeZone('UTC')))
+        ->modify('-1 day')->format('Y-m-d H:i:s'),
+    'checkIn' => null, 'checkOut' => null,
+]);
+$_POST = $modificarExtras + ['idEstancia' => (string) $idExtras, 'csrf' => $_SESSION['csrf']];
+$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=0 WHERE idEmpresa=1');
+$decisionRecorte = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($decisionRecorte, $pdo, 'reservas_modificar', 1, 'Empresa')
+    && $decisionRecorte['pendiente'] !== null, 'No exigió confirmación al retirar una noche con cargo.');
+$_POST = ['csrf' => $_SESSION['csrf'], 'empresa' => '1', 'gestalo_token' => $decisionRecorte['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$decisionRecorte = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($decisionRecorte, $pdo, 'reservas_modificar', 1, 'Empresa'),
+    'No aceptó la confirmación de cargos retirados.');
+$cambios = gestaloFechasUtcModificacion($decisionRecorte['datos'], $reservaExtras) + [
+    'opcionTarifa' => $decisionRecorte['datos']['opcionTarifa'], 'precioManual' => $decisionRecorte['datos']['precioManual'],
+];
+gestaloModificarReserva($pdo, 1, $idExtras, $cambios, $decisionRecorte['antes']);
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idExtras)['totalReserva'] === '213.25'
+    && gestaloCargosExtraReserva($pdo, 1, $idExtras)[0]['noches'] === [$fecha(600)],
+    'No conservó correctamente los cargos de las noches restantes.');
 
 echo "Reservas SQLite: OK\n";

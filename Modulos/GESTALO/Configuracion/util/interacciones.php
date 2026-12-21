@@ -234,6 +234,24 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         Procesando, por favor espere...
     </div>
     <script>
+        window.gestaloFiltrarCombo = (filtro, combo, obtenerTexto = opcion => opcion.textContent || '') => {
+            if (!filtro || !combo || filtro.disabled || combo.disabled) return;
+            const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
+            const normalizar = texto => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+            filtro.addEventListener('input', () => {
+                const seleccionado = combo.value;
+                const texto = normalizar(filtro.value.trim());
+                const coincidencias = opciones.filter(opcion => opcion.value !== '' && !opcion.disabled
+                    && normalizar(obtenerTexto(opcion)).includes(texto));
+                combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || coincidencias.includes(opcion))
+                    .map(opcion => opcion.cloneNode(true)));
+                const nuevoValor = coincidencias.length === 1
+                    ? coincidencias[0].value
+                    : coincidencias.some(opcion => opcion.value === seleccionado) ? seleccionado : '';
+                combo.value = nuevoValor;
+                if (nuevoValor !== seleccionado) combo.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        };
         const avisoProcesandoGestalo = document.getElementById('gestalo-procesando');
         document.addEventListener('submit', evento => {
             if (!(evento.target instanceof HTMLFormElement) || evento.target.method.toLowerCase() === 'dialog') return;
@@ -276,14 +294,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
             const destino = formulario.querySelector('#gestalo-destino');
             if (destino) {
                 const filtro = formulario.querySelector('#gestalo-filtro-destino');
-                const opciones = Array.from(destino.options, opcion => opcion.cloneNode(true));
-                const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-                filtro.addEventListener('input', () => {
-                    const seleccionado = destino.value;
-                    destino.replaceChildren(...opciones.filter(opcion => opcion.value === '' || normalizar(opcion.textContent).includes(normalizar(filtro.value.trim())))
-                        .map(opcion => opcion.cloneNode(true)));
-                    destino.value = Array.from(destino.options).some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-                });
+                window.gestaloFiltrarCombo(filtro, destino);
                 formulario.querySelector('#gestalo-limpiar-filtro').addEventListener('click', () => {
                     filtro.value = '';
                     filtro.dispatchEvent(new Event('input', { bubbles: true }));

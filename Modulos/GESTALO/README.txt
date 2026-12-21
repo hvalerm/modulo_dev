@@ -206,7 +206,11 @@ Directo se muestra en modo de solo lectura y no admite cambios desde el modulo.
 En Seleccionar, su casilla esta deshabilitada y su estado existente se conserva.
 
 Actualizar datos de inmuebles permite filtrar los nombres del combo y cargar
-un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
+un inmueble de la empresa con sus alojamientos a la derecha.
+Junto al titulo Alojamientos asignados ofrece Crear alojamiento para abrir
+un formulario nuevo con ese inmueble seleccionado, conservando empresa y embed.
+No se ofrece sin inmueble seleccionado ni para inmuebles que se alquilan completos.
+Debajo permite
 editar nombre, direccion y zona horaria. Cada boton SVG de tacho limpia
 su campo. Guardar datos valida los campos y evita nombres duplicados dentro
 de la empresa sin considerar el propio inmueble como duplicado. No modifica
@@ -243,6 +247,9 @@ obligatorio y Nuevo alojamiento funciona mediante una solicitud GET.
 
 Actualizar datos de alojamientos usa un combo filtrable para seleccionar el
 alojamiento y muestra a la derecha los alojamientos del mismo inmueble.
+Si el filtro deja una sola alternativa coincidente, la selecciona
+automaticamente sin contar la opcion generica; con varias coincidencias,
+conserva la seleccion actual solo si sigue coincidiendo.
 Permite modificar nombre, descripcion opcional de hasta 2500 caracteres,
 inmueble asignado, Disponible y Habilitado. La descripcion se carga de la base,
 se compara en la confirmacion y se guarda con el resto de los datos; puede
@@ -476,8 +483,8 @@ fechas y horarios locales, huesped, precio por noche, noches y total estimado,
 y si el cambio de precio afectaria futuras reservas. Avisa que el servidor
 vuelve a comprobar disponibilidad y precio; si las confirmaciones estan
 activadas, despues se presenta la revision autoritativa antes de guardar.
-Aclara que el total no incluye impuestos ni cargos adicionales y que GESTALO
-aun no calcula el IGV. Los cambios de fechas, huesped e importe se anuncian
+Aclara que el total incluye los cargos extra seleccionados, pero no impuestos,
+y que GESTALO aun no calcula el IGV. Los cambios de fechas, huesped e importe se anuncian
 mediante una region de estado accesible sin repetir anuncios al escribir cada
 caracter del nombre del huesped.
 Al cambiar las fechas previstas se mantiene la tarifa de cada fecha que
@@ -487,7 +494,16 @@ ultima tarifa elegida, se pregunta cual aplicar solo a las fechas nuevas.
 La reserva conserva su moneda: si la moneda configurada cambio, se ofrece la
 tarifa guardada o una tarifa manual en la moneda de la reserva, sin conversion.
 La tarifa elegida queda como referencia para futuras ampliaciones. El total
-se recalcula sumando las noches y la confirmacion muestra el total resultante.
+se recalcula sumando noches y cargos extra conservados. Al retirar noches con
+cargos se exige confirmacion aunque la preferencia general este desactivada;
+las noches nuevas no reciben cargos automaticamente.
+El titular es obligatorio. Se pueden agregar acompanantes existentes de la
+empresa o nuevos, sin repetir titular, acompanantes ni documentos; los vetados
+se advierten. Cada cargo extra tiene importe por noche en la moneda de la
+reserva, descripcion opcional y una o mas noches seleccionadas. Se permiten
+varios cargos por noche; el resumen y la confirmacion muestran el total.
+La creacion de acompanantes, reserva, noches y cargos es transaccional.
+Modificar muestra acompanantes y cargos existentes.
 Permite elegir un huesped de la empresa o crear uno. Un huesped
 vetado puede seleccionarse, pero aparece una advertencia roja y se repite en
 la confirmacion si esta habilitada. La creacion del huesped y la reserva se
@@ -654,12 +670,17 @@ Instalacion
    usuario indico que no hay reservas anteriores. Antes, respaldar, comparar
    tablas, vista, triggers y DEFINER, comprobar permisos y detener escrituras.
    El DDL no es atomico; reparar/restaurar vista y triggers si falla.
-   Aplicar despues Nucleo/util/actualizar_reservas_noches.sql para crear el
+   Aplicar despues Nucleo/util/actualizar_estancias_noches.sql para crear el
    detalle por noche, su vista y auditoria. Las reservas existentes sin
    detalle se reconstruyen al cambiar sus fechas solo si su total coincide
    con la tarifa y fechas guardadas; de lo contrario se informa el problema
    y no se modifica la reserva. Revisar la zona horaria del inmueble antes de
-   modificar reservas antiguas. No ejecutar dos veces ninguna migracion.
+   modificar reservas antiguas. Antes de desplegar acompanantes y cargos,
+   revisar y aplicar una vez Nucleo/util/actualizar_reservas_extras.sql,
+   que crea las tablas de cargos, su auditoria y las tres vistas necesarias.
+   Respalda y revisa DEFINER, permisos y objetos existentes; detiene las
+   escrituras, ya que el DDL no es atomico. No ejecutar dos veces ninguna
+   migracion ni repetir sus vistas mediante interfaces.sql.
    Para una base existente sin estas interfaces, instalar una sola vez
    Nucleo/util/interfaces.sql en la base GESTALO, previa revision y respaldo.
    El script antiguo Nucleo/util/actualizar_vw_gestalo_estancias.sql no debe
@@ -682,6 +703,9 @@ Instalacion
    vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_huespedes y
    vw_gestalo_estancias;
    SELECT, INSERT y DELETE en vw_gestalo_estancias_noches;
+   SELECT e INSERT en vw_gestalo_estancias_acompanantes;
+   SELECT, INSERT y DELETE en vw_gestalo_estancias_cargos_extra y
+   vw_gestalo_estancias_cargos_extra_noches;
    SELECT, INSERT y UPDATE en vw_gestalo_personal, vw_gestalo_categorias,
    vw_gestalo_articulos, vw_gestalo_almacenes y vw_gestalo_proveedores;
    SELECT en vw_gestalo_categoria_articulos y

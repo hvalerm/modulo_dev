@@ -120,6 +120,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'tipoHuesped' => $actual['modo'],
                 'alcanceTarifa' => $actual['alcanceTarifa'],
                 'precioTarifa' => $actual['alcanceTarifa'] === 'actual' ? '' : $actual['importe']['precio'],
+                'controlCompleto' => '1',
             ];
             if ($actual['modo'] === 'existente') {
                 $datos['idHuesped'] = (string) $actual['huesped']['idHuesped'];
@@ -129,6 +130,20 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     $datos[$campo] = $valor ?? '';
                 }
             }
+            $datos['acompanantes'] = [];
+            foreach ($actual['acompanantes'] as $acompanante) {
+                if ($acompanante['tipo'] === 'existente') {
+                    $datos['acompanantes'][] = [
+                        'tipo' => 'existente', 'idHuesped' => (string) $acompanante['huesped']['idHuesped'],
+                        'estadoVetado' => (string) (int) $acompanante['huesped']['vetado'],
+                    ];
+                } else {
+                    $datos['acompanantes'][] = ['tipo' => 'nuevo'] + array_map(
+                        static fn($valor): string => $valor ?? '', $acompanante['huesped']
+                    );
+                }
+            }
+            $datos['cargosExtra'] = $actual['cargosExtra'];
             $zona = new DateTimeZone($actual['inmueble']['zonaHoraria']);
             $fechaLocal = static fn(string $utc): string => (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
                 ->setTimezone($zona)->format('d/m/Y H:i');
@@ -158,6 +173,24 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             }
             if ($actual['modo'] === 'existente' && (int) $actual['huesped']['vetado'] === 1) {
                 $detalles[] = ['etiqueta' => 'Advertencia', 'nuevo' => 'Huésped vetado: estás registrando una reserva para una persona marcada como vetada.', 'advertencia' => true];
+            }
+            foreach ($actual['acompanantes'] as $acompanante) {
+                $huesped = $acompanante['huesped'];
+                $vetado = $acompanante['tipo'] === 'existente' && (int) $huesped['vetado'] === 1;
+                $detalles[] = [
+                    'etiqueta' => $vetado ? 'Acompañante vetado' : 'Acompañante',
+                    'nuevo' => trim($huesped['nombres'] . ' ' . $huesped['apellidos'])
+                        . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento'],
+                    'advertencia' => $vetado,
+                ];
+            }
+            foreach ($actual['cargosExtra'] as $cargo) {
+                $detalles[] = [
+                    'etiqueta' => 'Cargo extra por noche',
+                    'nuevo' => $actual['alojamiento']['tipoMoneda'] . ' ' . $cargo['importe']
+                        . ($cargo['descripcion'] !== '' ? ' — ' . $cargo['descripcion'] : '')
+                        . ' · Noches: ' . implode(', ', $cargo['noches']),
+                ];
             }
             return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Guardar reserva',
                 'detalles' => $detalles, 'sinCambios' => false];
@@ -251,10 +284,20 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     $detalles[] = ['etiqueta' => 'Tarifa de las noches nuevas',
                         'nuevo' => $actual['monedaReserva'] . ' ' . $planTarifas['precioNoche']];
                 }
+                foreach ($planTarifas['cargosRetirados'] ?? [] as $cargo) {
+                    $detalles[] = [
+                        'etiqueta' => 'Cargo extra que se retirará de estas noches',
+                        'nuevo' => $actual['monedaReserva'] . ' ' . $cargo['importe']
+                            . ($cargo['descripcion'] !== null && $cargo['descripcion'] !== '' ? ' — ' . $cargo['descripcion'] : '')
+                            . ' · ' . implode(', ', $cargo['nochesRetiradas']),
+                        'advertencia' => true,
+                    ];
+                }
                 $sinCambios = $antes === $despues;
                 $antes['planTarifas'] = $planTarifas;
                 return ['datos' => $datos, 'antes' => $antes, 'titulo' => 'Modificar reserva',
-                    'detalles' => $detalles, 'sinCambios' => $sinCambios];
+                    'detalles' => $detalles, 'sinCambios' => $sinCambios,
+                    'confirmacionObligatoria' => ($planTarifas['cargosRetirados'] ?? []) !== []];
             }
             $acciones = [
                 'reservas_confirmar' => ['titulo' => 'Confirmar reserva', 'estado' => 'en curso', 'datos' => []],

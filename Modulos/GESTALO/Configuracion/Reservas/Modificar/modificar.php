@@ -62,6 +62,8 @@ $checkOut = '';
 $tarifaAlojamiento = null;
 $tarifaDistinta = false;
 $nochesGuardadas = null;
+$acompanantes = [];
+$cargosExtra = [];
 
 try {
     $pdo = getGestaloPDO();
@@ -85,6 +87,8 @@ try {
     }
 
     if ($seleccionada !== null) {
+        $acompanantes = gestaloAcompanantesReserva($pdo, $idEmpresa, $idEstancia);
+        $cargosExtra = gestaloCargosExtraReserva($pdo, $idEmpresa, $idEstancia);
         try {
             if (!in_array($seleccionada['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
                 throw new DomainException('La reserva no tiene una zona horaria válida. Contacta al administrador.');
@@ -203,7 +207,7 @@ if ($error !== '') {
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <div class="filtro">
             <label for="filtro-reserva">Filtrar reservas
-                <input id="filtro-reserva" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o estado">
+                <input id="filtro-reserva" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o estado" aria-controls="idEstancia">
             </label>
             <button type="button" class="limpiar" id="limpiar-reserva" title="Borrar filtro" aria-label="Borrar filtro">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
@@ -229,6 +233,20 @@ if ($error !== '') {
             <dl>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
                 <div><dt>Huésped titular</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
+                <div><dt>Acompañantes</dt><dd>
+                    <?php if ($acompanantes === []): ?>Ninguno<?php else: ?>
+                        <?php foreach ($acompanantes as $acompanante): ?>
+                            <p><?= $h(trim($acompanante['nombres'] . ' ' . $acompanante['apellidos']) . ' — ' . $acompanante['tipoDocumento'] . ' ' . $acompanante['numeroDocumento'] . ((int) $acompanante['vetado'] === 1 ? ' — VETADO' : '')) ?></p>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </dd></div>
+                <div><dt>Cargos extra por noche</dt><dd>
+                    <?php if ($cargosExtra === []): ?>Ninguno<?php else: ?>
+                        <?php foreach ($cargosExtra as $cargo): ?>
+                            <p><?= $h($seleccionada['monedaReserva'] . ' ' . $cargo['importe'] . ($cargo['descripcion'] ? ' — ' . $cargo['descripcion'] : '') . ' · Noches: ' . implode(', ', $cargo['noches'])) ?></p>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </dd></div>
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
             </dl>
         </section>
@@ -258,6 +276,7 @@ if ($error !== '') {
                     data-entrada="<?= $h($originales['previstoCheckIn']) ?>"
                     data-salida="<?= $h($originales['previstoCheckOut']) ?>"
                     data-noches="<?= $h(json_encode($nochesGuardadas, JSON_THROW_ON_ERROR)) ?>"
+                    data-cargos="<?= $h(json_encode($cargosExtra, JSON_THROW_ON_ERROR)) ?>"
                     data-moneda="<?= $h($seleccionada['monedaReserva']) ?>"
                     data-precio-reservado="<?= $h($seleccionada['precioNoche']) ?>"
                     data-precio-actual="<?= $h($tarifaAlojamiento['precio']) ?>">
@@ -299,6 +318,7 @@ if ($error !== '') {
         const finAnterior = fechaLocal(tarifas.dataset.salida);
         const manual = document.getElementById('campoPrecioManual');
         const noches = JSON.parse(tarifas.dataset.noches);
+        const cargos = JSON.parse(tarifas.dataset.cargos);
         const totalProyectado = document.getElementById('totalProyectado');
         const centavos = valor => {
             const normalizado = valor.trim().replace(',', '.');
@@ -334,6 +354,11 @@ if ($error !== '') {
             for (const [fecha, tarifa] of Object.entries(noches)) {
                 if (fecha >= inicio && fecha < fin) total += centavos(tarifa) - precio;
             }
+            for (const cargo of cargos) {
+                for (const fecha of cargo.noches) {
+                    if (fecha >= inicio && fecha < fin) total += centavos(cargo.importe);
+                }
+            }
             totalProyectado.textContent = total > 999999999999999n
                 ? 'El total supera el máximo permitido.'
                 : 'Total estimado: ' + tarifas.dataset.moneda + ' ' + (total / 100n) + '.' + String(total % 100n).padStart(2, '0');
@@ -347,16 +372,7 @@ if ($error !== '') {
     const combo = document.getElementById('idEstancia');
     const limpiar = document.getElementById('limpiar-reserva');
     if (filtro && combo) {
-        const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-        const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-        filtro.addEventListener('input', () => {
-            const seleccionado = combo.value;
-            const texto = normalizar(filtro.value.trim());
-            combo.replaceChildren(...opciones.filter(opcion =>
-                opcion.value === '' || normalizar(opcion.textContent + ' ' + (opcion.dataset.busqueda || '')).includes(texto)
-            ).map(opcion => opcion.cloneNode(true)));
-            combo.value = Array.from(combo.options).some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-        });
+        window.gestaloFiltrarCombo(filtro, combo, opcion => opcion.textContent + ' ' + (opcion.dataset.busqueda || ''));
         combo.addEventListener('change', () => {
             if (combo.value !== '') combo.form.requestSubmit();
         });

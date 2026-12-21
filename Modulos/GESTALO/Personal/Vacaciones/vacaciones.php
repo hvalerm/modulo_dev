@@ -282,17 +282,7 @@ if ($error !== '') {
     const personal = document.getElementById('personalVacaciones');
     const filtro = document.getElementById('filtroPersonal');
     if (!personal || !filtro) return;
-    const opciones = Array.from(personal.options, opcion => opcion.cloneNode(true));
-    const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-    filtro.addEventListener('input', () => {
-        const seleccionado = personal.value;
-        const texto = normalizar(filtro.value.trim());
-        personal.replaceChildren(...opciones.filter(opcion => opcion.value === ''
-            || opcion.value === seleccionado
-            || normalizar(opcion.textContent).includes(texto))
-            .map(opcion => opcion.cloneNode(true)));
-        personal.value = seleccionado;
-    });
+    window.gestaloFiltrarCombo(filtro, personal);
 })();
 </script>
 </body>

@@ -27,12 +27,132 @@
     const totalReserva = document.getElementById('totalReserva');
     const fechaEntrada = document.getElementById('fechaEntrada');
     const fechaSalida = document.getElementById('fechaSalida');
+    const acompanantes = document.getElementById('acompanantes');
+    const cargosExtra = document.getElementById('cargosExtra');
+    const avisoNochesCargos = document.getElementById('avisoNochesCargos');
     const formatoFecha = new Intl.DateTimeFormat('es', {
         day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
     });
     let fechasAnteriores = null;
     let huespedAnterior = null;
     let tarifaAnterior = null;
+    let indiceAcompanante = 0;
+    let indiceCargo = 0;
+
+    function agregarAcompanante(valores = {}) {
+        const indice = indiceAcompanante++;
+        const campo = document.getElementById('plantillaAcompanante').content.firstElementChild.cloneNode(true);
+        campo.querySelectorAll('[data-campo]').forEach(elemento => {
+            const nombre = elemento.dataset.campo;
+            elemento.name = 'acompanantes[' + indice + '][' + nombre + ']';
+            if (typeof valores[nombre] === 'string') elemento.value = valores[nombre];
+        });
+        const tipo = campo.querySelector('[data-campo=tipo]');
+        const existente = campo.querySelector('[data-existente]');
+        const nuevo = campo.querySelector('[data-nuevo]');
+        const comboAcompanante = campo.querySelector('[data-campo=idHuesped]');
+        const actualizarAcompanante = () => {
+            const esNuevo = tipo.value === 'nuevo';
+            existente.hidden = esNuevo;
+            nuevo.hidden = !esNuevo;
+            existente.querySelectorAll('input, select, textarea').forEach(elemento => { elemento.disabled = esNuevo; });
+            nuevo.querySelectorAll('input, select, textarea').forEach(elemento => { elemento.disabled = !esNuevo; });
+            const vetado = comboAcompanante.selectedOptions[0]?.dataset.vetado || '';
+            campo.querySelector('[data-campo=estadoVetado]').value = vetado;
+            campo.querySelector('[data-aviso-vetado]').hidden = esNuevo || vetado !== '1';
+        };
+        tipo.addEventListener('change', actualizarAcompanante);
+        comboAcompanante.addEventListener('change', actualizarAcompanante);
+        campo.querySelector('[data-quitar]').addEventListener('click', () => campo.remove());
+        acompanantes.append(campo);
+        actualizarAcompanante();
+    }
+
+    function fechasSeleccionadas() {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaEntrada.value)
+            || !/^\d{4}-\d{2}-\d{2}$/.test(fechaSalida.value)) return [];
+        let instante = Date.parse(fechaEntrada.value + 'T00:00:00Z');
+        const fin = Date.parse(fechaSalida.value + 'T00:00:00Z');
+        if (!Number.isFinite(instante) || !Number.isFinite(fin) || instante >= fin) return [];
+        const fechas = [];
+        while (instante < fin) {
+            fechas.push(new Date(instante).toISOString().slice(0, 10));
+            instante += 86400000;
+        }
+        return fechas;
+    }
+
+    function actualizarNochesCargo(campo, seleccionadas) {
+        const contenedor = campo.querySelector('[data-noches]');
+        const indice = campo.dataset.indice;
+        const fechas = fechasSeleccionadas();
+        const perdidas = seleccionadas.filter(fecha => !fechas.includes(fecha));
+        if (perdidas.length) {
+            avisoNochesCargos.textContent = 'Se retiró la selección de cargos en noches fuera de las fechas actuales. Revisa los cargos antes de guardar.';
+            avisoNochesCargos.hidden = false;
+        }
+        contenedor.replaceChildren();
+        if (!fechas.length) {
+            contenedor.textContent = 'Selecciona primero las fechas de la reserva.';
+            return;
+        }
+        fechas.forEach(fecha => {
+            const etiqueta = document.createElement('label');
+            const casilla = document.createElement('input');
+            casilla.type = 'checkbox';
+            casilla.name = 'cargosExtra[' + indice + '][noches][]';
+            casilla.value = fecha;
+            casilla.checked = seleccionadas.includes(fecha);
+            etiqueta.append(casilla, document.createTextNode(' ' + fecha));
+            contenedor.append(etiqueta);
+        });
+    }
+
+    function actualizarTotalConExtras() {
+        const fechas = fechasSeleccionadas();
+        const precio = calendario.dataset.precio.replace(',', '.');
+        if (!fechas.length || !/^\d+(?:\.\d{1,2})?$/.test(precio)) return;
+        const centavos = valor => {
+            const [entero, decimal = ''] = valor.replace(',', '.').split('.');
+            return BigInt(entero) * 100n + BigInt(decimal.padEnd(2, '0'));
+        };
+        let total = centavos(precio) * BigInt(fechas.length);
+        let incompleto = false;
+        cargosExtra.querySelectorAll('fieldset[data-indice]').forEach(campo => {
+            const importe = campo.querySelector('[data-campo=importe]').value.trim();
+            const noches = campo.querySelectorAll('[data-noches] input:checked').length;
+            if (!/^\d{1,11}(?:[.,]\d{1,2})?$/.test(importe) || !noches || centavos(importe) === 0n) {
+                incompleto = true;
+                return;
+            }
+            total += centavos(importe) * BigInt(noches);
+        });
+        totalReserva.textContent = total > 999999999999999n
+            ? 'El total de la reserva supera el máximo permitido.'
+            : fechas.length + ' noches · Total: ' + calendario.dataset.moneda + ' '
+                + (total / 100n) + '.' + String(total % 100n).padStart(2, '0')
+                + (incompleto ? ' (completa los cargos extra para calcular el total)' : '');
+    }
+
+    function agregarCargo(valores = {}) {
+        const indice = indiceCargo++;
+        const campo = document.getElementById('plantillaCargo').content.firstElementChild.cloneNode(true);
+        campo.dataset.indice = indice;
+        campo.querySelectorAll('[data-campo]').forEach(elemento => {
+            const nombre = elemento.dataset.campo;
+            elemento.name = 'cargosExtra[' + indice + '][' + nombre + ']';
+            if (typeof valores[nombre] === 'string') elemento.value = valores[nombre];
+        });
+        campo.querySelector('[data-quitar]').addEventListener('click', () => {
+            campo.remove();
+            actualizarTotalConExtras();
+            actualizarResumen(true);
+        });
+        cargosExtra.append(campo);
+        actualizarNochesCargo(campo, Array.isArray(valores.noches) ? valores.noches : []);
+        actualizarTotalConExtras();
+        actualizarResumen();
+    }
 
     function actualizarResumen(anunciarCambios = false) {
         const entrada = fechaEntrada.value;
@@ -141,7 +261,17 @@
     formulario.querySelectorAll('[name=tipoHuesped]').forEach(radio => radio.addEventListener('change', () => actualizar(true)));
     combo.addEventListener('change', () => actualizar(true));
     nuevo.querySelectorAll('[name=nombres], [name=apellidos]').forEach(campo => campo.addEventListener('input', actualizarResumen));
-    calendario.addEventListener('seleccion-actualizada', () => actualizarResumen(true));
+    calendario.addEventListener('seleccion-actualizada', () => {
+        cargosExtra.querySelectorAll('fieldset[data-indice]').forEach(campo => {
+            const seleccionadas = Array.from(campo.querySelectorAll('[data-noches] input:checked'), casilla => casilla.value);
+            actualizarNochesCargo(campo, seleccionadas);
+        });
+        actualizarTotalConExtras();
+        actualizarResumen(true);
+    });
+    cargosExtra.addEventListener('input', () => { actualizarTotalConExtras(); actualizarResumen(true); });
+    document.getElementById('agregarAcompanante').addEventListener('click', () => agregarAcompanante());
+    document.getElementById('agregarCargo').addEventListener('click', () => agregarCargo());
     filtro.addEventListener('input', function () {
         const seleccionado = combo.value;
         const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
@@ -158,6 +288,28 @@
             mensaje.hidden = false;
             return;
         }
+        for (const cargo of cargosExtra.querySelectorAll('fieldset[data-indice]')) {
+            const importe = cargo.querySelector('[data-campo=importe]');
+            if (!cargo.querySelector('[data-noches] input:checked')) {
+                evento.preventDefault();
+                avisoNochesCargos.textContent = 'Selecciona al menos una noche para cada cargo extra.';
+                avisoNochesCargos.hidden = false;
+                cargo.scrollIntoView({ block: 'center' });
+                return;
+            }
+            if (/^0+(?:[.,]0{1,2})?$/.test(importe.value.trim())) {
+                evento.preventDefault();
+                importe.setCustomValidity('El importe debe ser mayor que cero.');
+                importe.reportValidity();
+                return;
+            }
+        }
     });
+    cargosExtra.addEventListener('input', evento => {
+        if (evento.target.matches('[data-campo=importe]')) evento.target.setCustomValidity('');
+    });
+    JSON.parse(acompanantes.dataset.valores).forEach(valor => agregarAcompanante(valor || {}));
+    JSON.parse(cargosExtra.dataset.valores).forEach(valor => agregarCargo(valor || {}));
+    actualizarTotalConExtras();
     actualizar();
 }());
