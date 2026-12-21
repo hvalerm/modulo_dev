@@ -653,6 +653,15 @@ function gestaloDesplazarMesesCalendario(DateTimeImmutable $fecha, int $meses): 
     return $mes->setDate((int) $mes->format('Y'), (int) $mes->format('n'), min($dia, (int) $mes->format('t')));
 }
 
+function gestaloPeriodosReserva(bool $pendiente): array
+{
+    return $pendiente
+        ? ['anteriores' => 'Anteriores', 'hoy' => 'Hoy', 'manana' => 'Mañana', 'semana' => 'En 7 días',
+            'mes' => 'En 1 mes', 'anio' => 'En 1 año', 'futuro' => 'Más adelante']
+        : ['futuras' => 'Futuras', 'hoy' => 'Hoy', 'ayer' => 'Ayer', 'semana' => 'Hace 7 días',
+            'mes' => 'Hace 1 mes', 'anio' => 'Hace 1 año', 'pasado' => 'Más atrás'];
+}
+
 function gestaloPeriodoReserva(array $reserva, ?DateTimeImmutable $ahora = null): array
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -676,7 +685,9 @@ function gestaloPeriodoReserva(array $reserva, ?DateTimeImmutable $ahora = null)
     } else {
         $direccion = $pendiente ? 1 : -1;
         $dentro = static fn(string $fecha, string $limite): bool => $pendiente ? $fecha <= $limite : $fecha >= $limite;
-        if ($dentro($dia, $hoy->modify(($direccion > 0 ? '+' : '-') . '7 days')->format('Y-m-d'))) {
+        if ($dia === $hoy->modify(($direccion > 0 ? '+' : '-') . '1 day')->format('Y-m-d')) {
+            $periodo = $pendiente ? 'manana' : 'ayer';
+        } elseif ($dentro($dia, $hoy->modify(($direccion > 0 ? '+' : '-') . '7 days')->format('Y-m-d'))) {
             $periodo = 'semana';
         } elseif ($dentro($dia, gestaloDesplazarMesesCalendario($hoy, $direccion)->format('Y-m-d'))) {
             $periodo = 'mes';
@@ -693,14 +704,8 @@ function gestaloMenuReservas(array $reservas, ?int $idEmpresa = null, ?DateTimeI
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $categorias = [
-        'pendiente' => ['Por confirmar', [
-            'anteriores' => 'Anteriores', 'hoy' => 'Hoy', 'semana' => 'En 7 días',
-            'mes' => 'En 1 mes', 'anio' => 'En 1 año', 'futuro' => 'Más adelante',
-        ]],
-        'confirmada' => ['Confirmados', [
-            'futuras' => 'Futuras', 'hoy' => 'Hoy', 'semana' => 'Hace 7 días',
-            'mes' => 'Hace 1 mes', 'anio' => 'Hace 1 año', 'pasado' => 'Más atrás',
-        ]],
+        'pendiente' => ['Por confirmar', gestaloPeriodosReserva(true)],
+        'confirmada' => ['Confirmados', gestaloPeriodosReserva(false)],
     ];
     $grupos = [];
     foreach ($reservas as $reserva) {

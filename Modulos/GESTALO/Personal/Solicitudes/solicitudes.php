@@ -235,8 +235,8 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
             </div>
         </div>
         <nav class="pestanas" aria-label="Secciones de la vista de personal">
-            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'solicitudes'])) ?>"<?= $seccion === 'solicitudes' ? ' aria-current="page"' : '' ?>>Solicitudes</a>
             <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'tareas'])) ?>"<?= $seccion === 'tareas' ? ' aria-current="page"' : '' ?>>Tareas asignadas</a>
+            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'solicitudes'])) ?>"<?= $seccion === 'solicitudes' ? ' aria-current="page"' : '' ?>>Solicitudes</a>
         </nav>
     </header>
 

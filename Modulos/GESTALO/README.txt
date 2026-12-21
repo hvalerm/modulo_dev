@@ -416,9 +416,11 @@ el desplazamiento horizontal en pantallas estrechas.
 Disponibles y Por confirmar permiten filtrar por nombre los inmuebles
 mostrados, incluyendo los inmuebles-alojamientos, sin distinguir acentos ni
 mayusculas. Sin JavaScript se muestran todos los inmuebles de cada vista.
-Por confirmar incluye Anteriores, Hoy, En 7 dias, En 1 mes,
-En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Hace 7 dias,
-Hace 1 mes, Hace 1 año y Mas atras. Los limites son inclusivos, con meses y
+Por confirmar incluye Anteriores, Hoy, Manana, En 7 dias, En 1 mes,
+En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Ayer, Hace 7 dias,
+Hace 1 mes, Hace 1 año y Mas atras. Manana y Ayer corresponden al dia local
+inmediato; las reservas no se duplican en los grupos de 7 dias. Los limites
+son inclusivos, con meses y
 años calendario ajustados al fin del mes. Solo se puede confirmar el ingreso
 previsto para hoy segun la zona del inmueble; se revalida bajo bloqueo.
 Confirmados permite consultar y modificar la reserva o anularla. Confirmar
@@ -566,7 +568,8 @@ el titulo de cada solicitud para revisar su contenido y procesarla; el regreso
 conserva la empresa, el filtro y el modo embebido. Los titulos vacios muestran
 el numero de solicitud. El acceso es distinto del portal del personal.
 Las propuestas proceden del portal autenticado del personal.
-El portal del personal contiene las pestanas Solicitudes y Tareas asignadas.
+El portal del personal contiene las pestanas Tareas asignadas y Solicitudes,
+en ese orden. Solicitudes sigue siendo la seccion inicial.
 Tareas muestra, en modo consulta, los registros no eliminados asignados a la
 empresa y persona de la sesion, incluidos los completados, con fecha, prioridad,
 estado y vinculo. No permite modificar su estado ni asignacion. Cada pestana

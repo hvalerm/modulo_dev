@@ -296,3 +296,13 @@
 - Se verificaron el nombre, ruta y clave del menu sin conexion a base, la
   actualizacion del menu con Node, la sintaxis PHP y git diff --check. No
   quedan referencias a Explorar en codigo y pruebas; cambio no desplegado.
+
+## Periodos manana y ayer
+
+- Solicitud: mostrar Manana en Por confirmar y Ayer en Confirmados. La
+  agrupacion actual ya calcula fechas en la zona del inmueble y comparte la
+  clasificacion con el menu de reservas. Se preservaran los demas limites y
+  no se requieren acciones sobre la base de datos.
+- Se incorporaron ambos periodos y se unificaron sus etiquetas entre la vista
+  y el menu; se actualizaron el contrato y las expectativas existentes. Falta
+  validar la clasificacion y la presentacion con pruebas sin base.

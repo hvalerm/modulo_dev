@@ -471,6 +471,7 @@ $ahoraMenu = new DateTimeImmutable('2024-01-31 12:00:00', new DateTimeZone('UTC'
 $casosMenu = [
     ['reservada', '2024-01-30', 'pendiente', 'anteriores'],
     ['reservada', '2024-01-31', 'pendiente', 'hoy'],
+    ['reservada', '2024-02-01', 'pendiente', 'manana'],
     ['reservada', '2024-02-07', 'pendiente', 'semana'],
     ['reservada', '2024-02-08', 'pendiente', 'mes'],
     ['reservada', '2024-02-29', 'pendiente', 'mes'],
@@ -479,6 +480,7 @@ $casosMenu = [
     ['reservada', '2025-02-01', 'pendiente', 'futuro'],
     ['en curso', '2024-02-01', 'confirmada', 'futuras'],
     ['en curso', '2024-01-31', 'confirmada', 'hoy'],
+    ['en curso', '2024-01-30', 'confirmada', 'ayer'],
     ['en curso', '2024-01-24', 'confirmada', 'semana'],
     ['en curso', '2024-01-23', 'confirmada', 'mes'],
     ['en curso', '2023-12-31', 'confirmada', 'mes'],
@@ -520,7 +522,8 @@ foreach ($casosMenu as $indice => [$estadoCaso, $diaCaso, $tipoEsperado, $period
         && str_contains($acceso[0], $estadoCaso === 'reservada' ? '(Por confirmar)' : '(Confirmada)'),
         'Agrupación, etiqueta o acceso incorrecto para ' . $estadoCaso . ' ' . $diaCaso);
 }
-comprobarReserva(count($menu[0][1][3][1][0][1]) === 2, 'No agrupa varias reservas del mismo alojamiento.');
+$mesesPendientes = array_values(array_filter($menu[0][1], static fn(array $periodo): bool => $periodo[3] === 'mes'));
+comprobarReserva(count($mesesPendientes[0][1][0][1]) === 2, 'No agrupa varias reservas del mismo alojamiento.');
 $soloHoy = gestaloMenuReservas([$filasMenu[1]], 1, $ahoraMenu);
 comprobarReserva(count($soloHoy) === 1 && $soloHoy[0][3] === 'pendiente'
     && count($soloHoy[0][1]) === 1 && $soloHoy[0][1][0][3] === 'hoy'
@@ -540,7 +543,7 @@ $menuCruce = gestaloMenuReservas([$cruce], null, new DateTimeImmutable('2024-01-
 comprobarReserva(count($menuCruce[0][1][0][1]) === 1, 'No clasifica por el día local del inmueble.');
 $cruce = array_replace($cruce, ['previstoCheckIn' => '2024-01-31 12:00:00', 'zonaHoraria' => 'Pacific/Kiritimati']);
 $menuCruce = gestaloMenuReservas([$cruce], null, new DateTimeImmutable('2024-01-31 09:00:00 UTC'));
-comprobarReserva(count($menuCruce[0][1][0][1]) === 1 && $menuCruce[0][1][0][3] === 'semana'
+comprobarReserva(count($menuCruce[0][1][0][1]) === 1 && $menuCruce[0][1][0][3] === 'manana'
     && !str_contains($menuCruce[0][1][0][1][0][1][0][2], 'empresa='),
     'No clasifica por el día local adelantado o altera la ruta multiempresa.');
 

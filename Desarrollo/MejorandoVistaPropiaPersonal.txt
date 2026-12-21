@@ -399,3 +399,7 @@ Portal de personal: solicitudes y tareas
   formulario y git diff --check correctos. Sin acciones sobre bases de datos.
 - No se modificaron objetos SQL ni se desplego el cambio. Pendiente comprobar la
   interfaz y los permisos reales de la vista despues del despliegue autorizado.
+- El usuario pidio mostrar primero la pestana Tareas asignadas y despues
+  Solicitudes. Se cambio el orden visual sin cambiar la seccion inicial.
+- Validacion: sintaxis PHP, personal_tareas_vista.php y git diff --check
+  correctos. No se accedio a bases de datos.

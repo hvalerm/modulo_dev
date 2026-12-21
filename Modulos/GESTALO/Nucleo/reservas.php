@@ -32,9 +32,7 @@ unset($_SESSION['gestalo_panel_reservas'][$idEmpresa]);
 $parametros = ['estado' => $estado, 'empresa' => $idEmpresa]
     + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $grupos = [];
-$periodos = $estado === 'pendiente'
-    ? ['anteriores' => 'Anteriores', 'hoy' => 'Hoy', 'semana' => 'En 7 días', 'mes' => 'En 1 mes', 'anio' => 'En 1 año', 'futuro' => 'Más adelante']
-    : ['futuras' => 'Futuras', 'hoy' => 'Hoy', 'semana' => 'Hace 7 días', 'mes' => 'Hace 1 mes', 'anio' => 'Hace 1 año', 'pasado' => 'Más atrás'];
+$periodos = gestaloPeriodosReserva($estado === 'pendiente');
 try {
     $pdo = getGestaloPDO();
     if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
+
 $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/reservas.php');
 if ($fuente === false
     || !preg_match('/\$renderReserva = static function[\s\S]*?\n};/', $fuente, $render)
@@ -8,7 +10,6 @@ if ($fuente === false
     throw new RuntimeException('No se pudo leer la presentación de reservas.');
 }
 
-function gestaloReservaConfirmableHoy(array $reserva): bool { return true; }
 function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje): void {}
 function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}
 
@@ -17,7 +18,7 @@ function comprobarTarjeta(bool $condicion, string $mensaje): void
     if (!$condicion) throw new RuntimeException($mensaje);
 }
 
-function renderizarVista(string $estado, array $render, array $plantilla): DOMXPath
+function renderizarVista(string $estado, array $render, array $plantilla, string $periodo = 'hoy'): DOMXPath
 {
     $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $idEmpresa = 7;
@@ -27,14 +28,20 @@ function renderizarVista(string $estado, array $render, array $plantilla): DOMXP
     $confirmacion = ['pendiente' => null];
     $error = '';
     $mensaje = '';
-    $periodos = ['hoy' => 'Hoy'];
+    $periodos = gestaloPeriodosReserva($estado === 'pendiente');
+    $entrada = new DateTimeImmutable('today', new DateTimeZone('UTC'));
+    if ($periodo === 'manana') $entrada = $entrada->modify('+1 day');
+    if ($periodo === 'ayer') $entrada = $entrada->modify('-1 day');
     $reserva = [
         'nombreAlojamiento' => 'Casa Azul', 'nombres' => 'Ana', 'apellidos' => 'Pérez',
-        'idEstancia' => 12, 'fechaLocal' => '2026-12-20 15:00', 'zonaHoraria' => 'America/Lima',
+        'idEstancia' => 12, 'fechaLocal' => $entrada->format('Y-m-d H:i'), 'zonaHoraria' => 'UTC',
+        'estado' => $estado === 'pendiente' ? 'reservada' : 'en curso',
+        'previstoCheckIn' => $entrada->format('Y-m-d H:i:s'),
+        'previstoCheckOut' => $entrada->modify('+2 days')->format('Y-m-d H:i:s'),
     ];
     $grupos = [
-        ['inmueble' => ['esAlojamiento' => 1, 'nombreInmueble' => 'Casa Azul'], 'periodos' => ['hoy' => [$reserva]]],
-        ['inmueble' => ['esAlojamiento' => 0, 'nombreInmueble' => 'Edificio'], 'periodos' => ['hoy' => [$reserva]]],
+        ['inmueble' => ['esAlojamiento' => 1, 'nombreInmueble' => 'Casa Azul'], 'periodos' => [$periodo => [$reserva]]],
+        ['inmueble' => ['esAlojamiento' => 0, 'nombreInmueble' => 'Edificio'], 'periodos' => [$periodo => [$reserva]]],
     ];
     $_GET = ['embed' => '1'];
     eval($render[0]);
@@ -69,6 +76,18 @@ foreach (['pendiente', 'confirmada'] as $estado) {
         comprobarTarjeta($enlaces->length === 1, 'Falta el acceso a la reserva.');
         parse_str((string) parse_url($enlaces->item(0)->getAttribute('href'), PHP_URL_QUERY), $parametros);
         comprobarTarjeta($parametros === ['empresa' => '7', 'idEstancia' => '12', 'embed' => '1'], 'El enlace no conserva el contexto.');
+    }
+}
+
+foreach (['pendiente' => ['manana', 'Mañana'], 'confirmada' => ['ayer', 'Ayer']] as $estado => [$periodo, $etiqueta]) {
+    $vista = renderizarVista($estado, $render, $plantilla, $periodo);
+    comprobarTarjeta($vista->query('//div[@class="tarjeta"]/p[normalize-space(.)="' . $etiqueta . '"]')->length === 1,
+        "Falta $etiqueta en la tarjeta.");
+    comprobarTarjeta($vista->query('//section[@class="grupo-tabla"]//summary[normalize-space(.)="' . $etiqueta . ' (1)"]')->length === 1,
+        "Falta $etiqueta en la tabla.");
+    if ($estado === 'pendiente') {
+        comprobarTarjeta($vista->query('//div[@class="reserva"]/form')->length === 0,
+            'Una reserva de mañana no se puede confirmar antes del día de ingreso.');
     }
 }
 

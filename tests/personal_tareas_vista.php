@@ -116,6 +116,8 @@ $documento = new DOMDocument();
 $documento->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
 $vista = new DOMXPath($documento);
 comprobarTareasVista($vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->length === 2
+    && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->item(0)->textContent === 'Tareas asignadas'
+    && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->item(1)->textContent === 'Solicitudes'
     && $vista->query('//nav/a[@aria-current="page" and contains(@href,"seccion=tareas")]')->length === 1
     && $vista->query('//nav/a[contains(@href,"empresa=1")]')->length === 2
     && $vista->query('//form[@id="solicitud-form"]')->length === 0
