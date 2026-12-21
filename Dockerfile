@@ -1,3 +1,8 @@
+FROM composer:2 AS dependencias
+WORKDIR /app
+COPY Modulos/GESTALO/Nucleo/util/composer.json Modulos/GESTALO/Nucleo/util/composer.lock ./
+RUN composer install --no-dev --no-interaction --no-scripts --no-plugins --prefer-dist --no-progress
+
 FROM php:8.2-apache
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libonig-dev \
@@ -5,6 +10,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY Modulos/ /var/www/html/Modulos/
 COPY Complementos/ /var/www/html/Complementos/
+COPY --from=dependencias /app/vendor/ /var/www/html/Modulos/GESTALO/Nucleo/util/vendor/
 
 ENV PORT=80
 RUN sed -i 's/Listen 80/Listen ${PORT}/' /etc/apache2/ports.conf \

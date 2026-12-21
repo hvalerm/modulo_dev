@@ -34,6 +34,8 @@
 -- actualizar_reservas_extras.sql; no repetir las vistas que crea ese script.
 -- Conceder SELECT e INSERT sobre vw_gestalo_estancias_acompanantes y
 -- SELECT, INSERT y DELETE sobre las dos vistas de cargos extra.
+-- Reversion de anulaciones: conceder SELECT sobre
+-- vw_gestalo_estancias_cambios_estado; su DEFINER requiere SELECT en logs_gestalo.
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas AS
 SELECT idEmpresa
@@ -92,6 +94,16 @@ SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn,
        previstoCheckOut, checkIn, checkOut, precioNoche, monedaReserva, totalReserva,
        modalidadCancelacion, valorCancelacion, montoCancelacion, estadoCobroCancelacion, estado
 FROM estancias;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_cambios_estado AS
+SELECT idLog, idEmpresa,
+       CAST(JSON_UNQUOTE(JSON_EXTRACT(datosNuevos, '$.idEstancia')) AS UNSIGNED) AS idEstancia,
+       JSON_UNQUOTE(JSON_EXTRACT(datosAnteriores, '$.estado')) AS estadoAnterior,
+       JSON_UNQUOTE(JSON_EXTRACT(datosNuevos, '$.estado')) AS estadoNuevo
+FROM logs_gestalo
+WHERE entidad = 'estancias' AND operacion = 'UPDATE'
+  AND JSON_UNQUOTE(JSON_EXTRACT(datosAnteriores, '$.estado'))
+      <> JSON_UNQUOTE(JSON_EXTRACT(datosNuevos, '$.estado'));
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_plataformas AS
 SELECT idPlataforma, nombrePlataforma

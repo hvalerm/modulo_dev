@@ -12,6 +12,8 @@ $idEmpresa = (int) $empresa['id_empresa'];
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['csrf'];
+$mensaje = $_SESSION['gestalo_reserva_revertida'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_reserva_revertida'][$idEmpresa]);
 $filtros = ['vista' => 'todas', 'buscar' => '', 'estado' => '', 'desde' => '', 'hasta' => '', 'pagina' => 1];
 $resultado = ['reservas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'sinSalida' => 0];
 $error = '';
@@ -171,12 +173,16 @@ session_write_close();
                                         <?php if ($acciones['confirmar']): ?><p>Confirmar registra las fechas previstas como entrada y salida y cambia el estado a «en curso».</p><?php endif; ?>
                                         <?php if ($acciones['cancelar']): ?><p>Revisar cancelación permite registrar un cargo; no realiza cobros ni devoluciones automáticos.</p><?php endif; ?>
                                         <?php if ($acciones['anular']): ?><p>Anular conserva el registro y deja de contar la reserva como ocupación activa.</p><?php endif; ?>
+                                        <?php if ($acciones['revertir']): ?><p>Revertir permite recuperar el estado anterior de la reserva anulada.</p><?php endif; ?>
                                         <?php if (in_array(true, $acciones, true)): ?><p>Según las preferencias de la empresa, algunas acciones pueden ejecutarse sin confirmación adicional.</p><?php endif; ?>
                                         <?php if ($acciones['modificar']): ?>
                                             <p><a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar</a></p>
                                         <?php endif; ?>
                                         <?php if ($acciones['confirmar']): ?>
                                             <p><a href="<?= $h('../Confirmar/confirmar.php?' . http_build_query($parametrosAccion)) ?>">Confirmar</a></p>
+                                        <?php endif; ?>
+                                        <?php if ($acciones['revertir']): ?>
+                                            <p><a href="<?= $h('../Revertir/revertir.php?' . http_build_query($parametrosAccion)) ?>">Revertir anulación</a></p>
                                         <?php endif; ?>
                                         <?php if ($acciones['anular']): ?>
                                             <form method="post" action="<?= $h('../Anular/anular.php?' . http_build_query($parametros)) ?>">
@@ -222,6 +228,7 @@ session_write_close();
         <?php endif; ?>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones(null); ?>
+<?php gestaloMostrarInteracciones(null, $mensaje); ?>
+<?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 </body>
 </html>

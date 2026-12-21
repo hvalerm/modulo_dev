@@ -39,7 +39,9 @@ $estados = [
 $error = '';
 $solicitudes = [];
 $tareas = [];
-$seccionEntrada = $_GET['seccion'] ?? 'solicitudes';
+$confirmacionTarea = null;
+$mensajeTarea = '';
+$seccionEntrada = $_GET['seccion'] ?? 'tareas';
 $seccion = is_string($seccionEntrada) && in_array($seccionEntrada, ['solicitudes', 'tareas'], true)
     ? $seccionEntrada : '';
 $articulos = [];
@@ -87,11 +89,61 @@ try {
     if ($seccion === '') {
         http_response_code(400);
         $error = 'La sección seleccionada no está disponible.';
-    } elseif ($seccion === 'tareas' && $metodo === 'POST') {
-        http_response_code(400);
-        $error = 'La acción solicitada no está disponible en tareas.';
     } elseif ($seccion === 'tareas') {
         $tareas = gestaloListarTareasAsignadasPersonal($pdo, $idEmpresa, (int) $persona['idPersonal']);
+        $mensajeTarea = $_SESSION['gestalo_portal_tarea_mensaje'][$idEmpresa] ?? '';
+        unset($_SESSION['gestalo_portal_tarea_mensaje'][$idEmpresa]);
+        if ($metodo === 'POST') {
+            if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
+                http_response_code(403);
+                $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
+            } elseif (($_POST['accion'] ?? null) === 'revisar_tarea') {
+                $idTarea = filter_var($_POST['idTarea'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                $seleccionadas = array_values(array_filter(
+                    $tareas,
+                    static fn(array $tarea): bool => (int) $tarea['idTarea'] === $idTarea
+                ));
+                if ($idTarea === false || count($seleccionadas) !== 1) {
+                    throw new DomainException('La tarea no está asignada o no corresponde a hoy.');
+                }
+                $tarea = $seleccionadas[0];
+                unset($tarea['huespedes']);
+                $nuevo = $tarea['estado'] === 'completada' ? 'pendiente' : 'completada';
+                $token = bin2hex(random_bytes(32));
+                $confirmacionTarea = [
+                    'token' => $token, 'empresa' => $idEmpresa, 'personal' => (int) $persona['idPersonal'],
+                    'tarea' => $tarea, 'nuevo' => $nuevo, 'expira' => time() + 600,
+                ];
+                $_SESSION['gestalo_portal_tarea_confirmacion'] = $confirmacionTarea;
+            } elseif (($_POST['accion'] ?? null) === 'decidir_tarea') {
+                $guardada = $_SESSION['gestalo_portal_tarea_confirmacion'] ?? null;
+                $token = $_POST['token'] ?? null;
+                $decision = $_POST['decision'] ?? null;
+                if (!is_array($guardada) || !is_string($token) || !is_string($guardada['token'] ?? null)
+                    || !hash_equals($guardada['token'], $token)
+                    || ($guardada['empresa'] ?? null) !== $idEmpresa
+                    || ($guardada['personal'] ?? null) !== (int) $persona['idPersonal']
+                    || !in_array($decision, ['aceptar', 'cancelar'], true)
+                    || !is_int($guardada['expira'] ?? null) || $guardada['expira'] < time()) {
+                    throw new DomainException('La confirmación no es válida o ha caducado. Revisa nuevamente la tarea.');
+                }
+                unset($_SESSION['gestalo_portal_tarea_confirmacion']);
+                if ($decision === 'cancelar') {
+                    $mensajeTarea = 'Acción cancelada. El estado de la tarea no cambió.';
+                } else {
+                    gestaloCambiarEstadoTareaPortal(
+                        $pdo, $idEmpresa, (int) $persona['idPersonal'], $guardada['tarea'], $guardada['nuevo']
+                    );
+                    $_SESSION['gestalo_portal_tarea_mensaje'][$idEmpresa] = $guardada['nuevo'] === 'completada'
+                        ? 'La tarea se marcó como completada.' : 'La tarea volvió a estar pendiente.';
+                    header('Location: solicitudes.php?' . http_build_query(['empresa' => $idEmpresa, 'seccion' => 'tareas']), true, 303);
+                    exit;
+                }
+            } else {
+                http_response_code(400);
+                $error = 'La acción solicitada no está disponible en tareas.';
+            }
+        }
     } else {
         if ($metodo === 'POST') {
             if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
@@ -114,6 +166,7 @@ try {
                 );
                 header('Location: solicitudes.php?' . http_build_query([
                     'empresa' => $idEmpresa,
+                    'seccion' => 'solicitudes',
                     'creada' => $idSolicitud,
                 ]), true, 303);
                 exit;
@@ -127,6 +180,7 @@ try {
                 gestaloCancelarSolicitudPersonal($pdo, $idEmpresa, (string) $persona['correo'], $idSolicitud);
                 header('Location: solicitudes.php?' . http_build_query([
                     'empresa' => $idEmpresa,
+                    'seccion' => 'solicitudes',
                     'cancelada' => $idSolicitud,
                 ]), true, 303);
                 exit;
@@ -215,11 +269,13 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
         .estado { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #e8f1f5; font-size: .9rem; font-weight: 650; }
         .detalle { padding-left: 20px; }
         .detalle li { margin: 6px 0; }
+        .modal-fondo { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+        .modal-fondo dialog { position: static; width: min(100%, 520px); margin: 0; padding: 22px; border: 0; border-radius: 12px; }
         @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } .campos { grid-template-columns: 1fr; } .ancho { grid-column: auto; } }
     </style>
 </head>
 <body>
-<main>
+<main<?= $confirmacionTarea !== null ? ' inert' : '' ?>>
     <header>
         <div class="barra">
             <div>
@@ -241,6 +297,7 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     </header>
 
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if ($mensajeTarea !== ''): ?><p class="exito" role="status"><?= $h($mensajeTarea) ?></p><?php endif; ?>
     <?php if ($creada !== false && $creada !== null): ?><p class="exito" role="status">Solicitud #<?= (int) $creada ?> enviada. Podrás revisar aquí su estado y la respuesta.</p><?php endif; ?>
     <?php if ($cancelada !== false && $cancelada !== null): ?><p class="exito" role="status">Solicitud #<?= (int) $cancelada ?> cancelada.</p><?php endif; ?>
 
@@ -389,27 +446,47 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     </section>
     <?php elseif ($seccion === 'tareas'): ?>
     <section>
-        <h2>Mis tareas asignadas</h2>
-        <p class="ayuda">Consulta las tareas que tienes asignadas, su fecha y su estado. Si necesitas modificar alguna, comunícalo a la persona responsable.</p>
+        <h2>Mis tareas de hoy</h2>
+        <p class="ayuda">Se muestran las tareas de hoy según la zona horaria del inmueble. Puedes marcar una tarea como completada o devolverla a pendiente si te equivocaste.</p>
         <?php if ($error === '' && !$tareas): ?>
-            <p>No tienes tareas asignadas por ahora.</p>
+            <p>No tienes tareas asignadas para hoy.</p>
         <?php elseif ($tareas): ?>
             <div class="lista">
-                <?php foreach ($tareas as $tarea):
-                    $destinosTarea = ['reserva' => 'Reserva', 'alojamiento' => 'Alojamiento', 'inmueble' => 'Inmueble'];
-                    $tipoDestino = $tarea['tipoDestino'] ?? null;
-                ?>
+                <?php foreach ($tareas as $tarea): ?>
                     <article>
                         <div class="barra">
                             <h3>Tarea #<?= (int) $tarea['idTarea'] ?></h3>
                             <span class="estado"><?= $h(ucfirst((string) $tarea['estado'])) ?></span>
                         </div>
                         <p><?= nl2br($h($tarea['descripcion'])) ?></p>
-                        <p><strong>Fecha:</strong> <?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?>
-                            · <strong>Prioridad:</strong> <?= (int) $tarea['prioridad'] ?></p>
-                        <?php if (is_string($tipoDestino) && isset($destinosTarea[$tipoDestino]) && $tarea['idDestino'] !== null): ?>
-                            <p><strong>Vinculada a:</strong> <?= $h($destinosTarea[$tipoDestino]) ?> #<?= (int) $tarea['idDestino'] ?></p>
+                        <p><strong>Prioridad:</strong> <?= (int) $tarea['prioridad'] ?></p>
+                        <p><strong><?= (int) $tarea['esAlojamiento'] === 1 ? 'Inmueble-alojamiento:' : 'Inmueble:' ?></strong> <?= $h($tarea['nombreInmueble']) ?>
+                            <?php if ($tarea['nombreAlojamiento'] !== null): ?> · <strong>Alojamiento:</strong> <?= $h($tarea['nombreAlojamiento']) ?><?php endif; ?>
+                            <?php if ($tarea['idEstancia'] !== null): ?> · <strong>Reserva:</strong> #<?= (int) $tarea['idEstancia'] ?><?php endif; ?></p>
+                        <?php if ($tarea['huespedes']): ?>
+                            <h4>Huéspedes relacionados</h4>
+                            <ul>
+                                <?php foreach ($tarea['huespedes'] as $huesped):
+                                    $telefono = trim((string) ($huesped['telefono'] ?? ''));
+                                    $numeroWhatsapp = gestaloTelefonoInternacionalDigitos($telefono);
+                                ?>
+                                    <li><?= $h($huesped['rol']) ?> · <?= $h(trim($huesped['nombres'] . ' ' . $huesped['apellidos'])) ?>
+                                        · Reserva #<?= (int) $huesped['idEstancia'] ?> —
+                                        <?php if ($telefono === ''): ?>No se agregó número de teléfono.
+                                        <?php elseif ($numeroWhatsapp === null): ?><?= $h($telefono) ?> (actualiza el teléfono con código de país para usar WhatsApp).
+                                        <?php else: ?><a href="https://wa.me/<?= $h($numeroWhatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= $h($telefono) ?> · Abrir WhatsApp</a><?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else: ?>
+                            <p class="ayuda">No hay huéspedes vinculados a esta tarea o a una estancia activa del alojamiento.</p>
                         <?php endif; ?>
+                        <form method="post">
+                            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                            <input type="hidden" name="accion" value="revisar_tarea">
+                            <input type="hidden" name="idTarea" value="<?= (int) $tarea['idTarea'] ?>">
+                            <button type="submit"><?= $tarea['estado'] === 'completada' ? 'Volver a pendiente' : 'Marcar como completada' ?></button>
+                        </form>
                     </article>
                 <?php endforeach; ?>
             </div>
@@ -417,6 +494,26 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     </section>
     <?php endif; ?>
 </main>
+<?php if ($confirmacionTarea !== null): ?>
+    <div class="modal-fondo">
+        <dialog open aria-modal="true" aria-labelledby="confirmar-tarea-titulo" aria-describedby="confirmar-tarea-ayuda">
+            <h2 id="confirmar-tarea-titulo"><?= $confirmacionTarea['nuevo'] === 'completada' ? 'Confirmar tarea completada' : 'Devolver tarea a pendiente' ?></h2>
+            <p id="confirmar-tarea-ayuda">
+                <?= $confirmacionTarea['nuevo'] === 'completada'
+                    ? 'Confirmar indica que realizaste esta tarea y la marcará como completada. Podrás devolverla a pendiente si te equivocaste.'
+                    : 'Confirmar devolverá esta tarea a pendiente para indicar que aún debe realizarse.' ?>
+            </p>
+            <p><strong>Tarea:</strong> <?= $h($confirmacionTarea['tarea']['descripcion']) ?></p>
+            <form method="post" class="acciones">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="accion" value="decidir_tarea">
+                <input type="hidden" name="token" value="<?= $h($confirmacionTarea['token']) ?>">
+                <button type="submit" name="decision" value="aceptar">Confirmar</button>
+                <button class="secundario" type="submit" name="decision" value="cancelar" autofocus>Cancelar</button>
+            </form>
+        </dialog>
+    </div>
+<?php endif; ?>
 <?php if ($seccion === 'solicitudes'): ?>
 <script>
     const tipo = document.getElementById('tipoAccion');

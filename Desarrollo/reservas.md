@@ -304,5 +304,111 @@
   clasificacion con el menu de reservas. Se preservaran los demas limites y
   no se requieren acciones sobre la base de datos.
 - Se incorporaron ambos periodos y se unificaron sus etiquetas entre la vista
-  y el menu; se actualizaron el contrato y las expectativas existentes. Falta
-  validar la clasificacion y la presentacion con pruebas sin base.
+  y el menu; se actualizaron el contrato y las expectativas existentes.
+- Las pruebas aisladas de periodos y tarjetas pasaron sin conexion a base:
+  incluyen dias vecinos, limites de siete dias, zonas horarias, cambio de
+  mes, ano y horario de verano, orden del menu y etiquetas en tablas y
+  tarjetas. Se conserva la confirmacion solo el dia local del ingreso.
+- Sintaxis PHP y git diff --check correctos. La prueba tests/reservas.php no
+  se ejecuto porque usa SQLite y no se autorizo una accion de base de datos.
+- Durante la validacion aparecio un commit externo b72b409 en HEAD y la
+  referencia local origin/main. Incluye la primera version de la prueba
+  aislada; la correccion de sus datos de prueba quedo como cambio local y
+  debe incluirse al publicar. No se hizo push ni despliegue en esta sesion.
+
+## Confirmacion en cualquier momento
+
+- Solicitud: permitir confirmar reservas en cualquier momento.
+- Revision: actualmente confirmar copia las fechas previstas a checkIn y
+  checkOut y cambia el estado a en curso. El usuario decidio conservar este
+  comportamiento aunque la confirmacion sea anticipada.
+- La interfaz, el listado y el servidor ya permiten confirmar sin restriccion
+  de dia, conservando validaciones y comprobacion de disponibilidad.
+- README y pruebas existentes actualizados; se agrego una prueba con PDO
+  simulado, sin conexion a base, para el flujo de confirmacion, conflictos
+  y cambios posteriores a la revision.
+- Pasaron las pruebas sin base reservas-confirmacion.php,
+  reservas-tarjetas.php y reservas-periodos.php; se validaron la sintaxis PHP
+  de los archivos afectados y git diff --check. No se ejecuto reservas.php
+  porque usa SQLite y no se autorizo una accion de base. Se reviso el SQL de
+  referencia como archivo; no hubo cambios SQL ni operaciones sobre bases.
+- Estado: implementado localmente; no se hizo push ni despliegue. Los cambios
+  ajenos preexistentes en el arbol de trabajo se conservaron.
+
+## Acceso Anulados
+
+- Solicitud: agregar Anulados debajo de Confirmados en el menu de Reservas.
+- Revision: Mis reservas ya dispone de listado paginado y filtro por estado
+  anulada. Se reutilizo ese listado mediante un acceso directo, conservando
+  empresa, filtros y paginacion; se actualizaron README y pruebas existentes.
+- Validaciones sin base: reservas-menu-anulados.php comprueba orden, ruta,
+  filtro, ausencia de acciones y empresa individual/multiempresa;
+  menu-propiedades.js verifica el acceso tambien al actualizar el menu.
+  Ambas pruebas, sintaxis PHP y git diff --check pasaron.
+- No se ejecuto nombre_inmueble_alojamiento.php porque usa SQLite y no se
+  autorizo una accion de base. No se realizaron operaciones de base, push ni
+  despliegue. Los cambios ajenos del arbol de trabajo se conservaron.
+
+## Fechas editables al confirmar
+
+- Solicitud: el popup de confirmacion debe precargar check-in y check-out
+  previstos y permitir modificarlos. Se revisan los flujos existentes y la
+  validacion de zona horaria, disponibilidad y datos confirmados.
+- El usuario indico que las fechas previstas se mantienen y que debe poder
+  decidirse si considerar el cobro de extras y otros conceptos. Falta precisar
+  el alcance de esa decision y su efecto en el total y los pagos.
+- El usuario preciso: elegir por reserva entre cobrar noches previstas o
+  confirmadas; consultar si cobrar extras entre el check-in previsto y el
+  confirmado, y volver a consultar los cargos porque pueden dejar de ser
+  necesarios; tambien desea registrar pagos y montos ya pagados.
+- Bloqueo: el SQL de referencia no tiene tabla de pagos de reservas; las
+  noches y sus extras estan ligadas a las fechas previstas. El agente de
+  esquema administra las tablas, por lo que falta acordar el soporte de datos
+  antes de implementar los cobros sin perder historial ni falsear pagos.
+- El usuario pidio que este agente implemente la solucion completa. Sigue
+  pendiente soporte de esquema para pagos y ajustes de cobro; no se ha
+  modificado codigo ni se ha accedido a una base de datos.
+- El usuario solicita implementar la estructura necesaria y continuar; esto
+  no autoriza ejecutar cambios ni consultas en ningun entorno de base de datos.
+- Nuevas decisiones: seleccionar cobro por cargo y noche con una interfaz
+  agil; elegir tarifa de noches nuevas; conocer lo cobrado y el saldo. Un
+  excedente es saldo por devolver y puede destinarse como donativo.
+- Si la devolucion se realiza fisicamente, el usuario debe registrar despues
+  en el sistema que el saldo fue resuelto; nunca efectuar devoluciones
+  automaticamente.
+- Se registrara el monto acumulado cobrado, no pagos individuales. El usuario
+  decidira cuanto del excedente donar y cuanto queda por devolver. Falta
+  soporte de persistencia del esquema para implementar estas decisiones.
+- El usuario autorizo modificar la referencia y solicito implementar pagos y
+  devoluciones. El esquema necesario sigue pendiente; no se modificaron tablas
+  ni se realizaron consultas, pruebas o cambios en una base de datos.
+
+## Revertir anulacion
+
+- Solicitud: permitir revertir la anulacion desde Anulados.
+- Revision: se pueden anular reservas en curso o finalizadas, pero la reserva
+  anulada no conserva su estado anterior en sus datos; es necesario acordar
+  a que estado volver y validar nuevamente disponibilidad si vuelve a activa.
+- Analisis solicitado: confirmar siempre establece en curso, incluso para
+  fechas futuras o pasadas; Actuales depende tambien del intervalo, y no se
+  encontro una transicion automatica de reservas a finalizada. El SQL de
+  referencia audita el estado anterior, pero purga logs a los seis meses.
+- Propuesta: recuperar estado previo cuando el historial lo permita; si no,
+  pedir al usuario que elija entre en curso y finalizada, mostrando fechas y
+  consecuencias. Validar disponibilidad bajo bloqueo antes de reactivar.
+- El usuario solicito desarrollar la propuesta. Se usara una vista limitada
+  al historial de cambios de estado de reservas y una accion desde Anulados;
+  no se ejecutaran operaciones sobre ninguna base sin autorizacion especifica.
+- Agregados la accion de reversion, la revision obligatoria, la validacion
+  transaccional de disponibilidad y la vista limitada en el SQL de referencia,
+  interfaces.sql y una instalacion puntual. La vista aun no esta instalada en
+  ninguna base.
+- Validaciones sin base: reservas-revertir.php usa PDO simulado para estado
+  conocido, seleccion manual, cambios concurrentes, fechas invalidas,
+  alojamiento eliminado y solapamientos, y revisa la presentacion. Pasaron
+  tambien reservas-confirmacion.php, reservas-tarjetas.php,
+  reservas-periodos.php, reservas-menu-anulados.php y menu-propiedades.js;
+  sintaxis PHP, git diff --check y definiciones SQL coincidentes correctas.
+- No se ejecuto SQL ni pruebas que usen SQLite. Antes de usar la funcion en un
+  entorno existente se requiere autorizacion especifica para instalar la
+  vista y conceder permisos; no se hizo push ni despliegue.

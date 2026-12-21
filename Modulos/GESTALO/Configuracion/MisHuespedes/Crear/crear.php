@@ -109,7 +109,7 @@ if ($error !== '') {
             <label>Apellidos<input name="apellidos" maxlength="100" required value="<?= $h($datos['apellidos']) ?>"></label>
             <?php gestaloCamposDocumento($datos['tipoDocumento'], $datos['numeroDocumento']); ?>
             <?php gestaloCamposNacionalidadNacimiento($datos['nacionalidad'], $datos['fechaNacimiento']); ?>
-            <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"></label>
+            <label>Teléfono (opcional)<input name="telefono" type="tel" maxlength="30" placeholder="+51 999 123 456" value="<?= $h($datos['telefono']) ?>"><span class="ayuda">Si lo indicas, incluye + y el código de país.</span></label>
             <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
         </div>
         <label>Dirección<textarea name="direccion" maxlength="255"><?= $h($datos['direccion']) ?></textarea></label>

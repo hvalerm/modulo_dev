@@ -342,19 +342,146 @@ function gestaloListarSolicitudesPersonal(PDO $pdo, int $idEmpresa, string $corr
     return $solicitudes;
 }
 
-function gestaloListarTareasAsignadasPersonal(PDO $pdo, int $idEmpresa, int $idPersonal): array
+function gestaloConsultarTareasPortal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    ?int $idTarea = null,
+    bool $bloquear = false,
+    ?DateTimeImmutable $ahora = null
+): array
 {
-    if ($idEmpresa < 1 || $idPersonal < 1) {
+    if ($idEmpresa < 1 || $idPersonal < 1 || ($idTarea !== null && $idTarea < 1)) {
         throw new InvalidArgumentException('La identidad del personal no es válida.');
     }
-    $stmt = $pdo->prepare(
-        'SELECT idTarea, fechaYHora, descripcion, prioridad, tipoDestino, idDestino, estado
-         FROM vw_gestalo_personal_tarea
-         WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0
-         ORDER BY DATE(fechaYHora) DESC, prioridad ASC, idTarea ASC'
-    );
-    $stmt->execute([$idEmpresa, $idPersonal]);
+    $ahora = ($ahora ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))
+        ->setTimezone(new DateTimeZone('UTC'));
+    $inicio = $ahora->setTime(0, 0)->modify('-1 day')->format('Y-m-d H:i:s');
+    $fin = $ahora->setTime(0, 0)->modify('+2 days')->format('Y-m-d H:i:s');
+    $sql = 'SELECT t.idTarea, t.idEstancia, t.fechaYHora, t.descripcion, t.prioridad,
+                   t.tipoDestino, t.idDestino, t.estado,
+                   a.nombreAlojamiento, i.nombreInmueble, i.esAlojamiento, i.zonaHoraria
+            FROM vw_gestalo_personal_tarea t
+            LEFT JOIN vw_gestalo_estancias r
+              ON r.idEmpresa = t.idEmpresa AND t.tipoDestino = \'reserva\' AND r.idEstancia = t.idEstancia
+            LEFT JOIN vw_gestalo_alojamientos a
+              ON a.idEmpresa = t.idEmpresa AND a.idAlojamiento =
+                 CASE WHEN t.tipoDestino = \'reserva\' THEN r.idAlojamiento
+                      WHEN t.tipoDestino = \'alojamiento\' THEN t.idDestino ELSE NULL END
+            LEFT JOIN vw_gestalo_inmuebles i
+              ON i.idEmpresa = t.idEmpresa AND i.idInmueble =
+                 CASE WHEN t.tipoDestino = \'inmueble\' THEN t.idDestino ELSE a.idInmueble END
+            WHERE t.idEmpresa = ? AND t.idPersonal = ? AND t.eliminado = 0
+              AND t.fechaYHora >= ? AND t.fechaYHora < ?';
+    $parametros = [$idEmpresa, $idPersonal, $inicio, $fin];
+    if ($idTarea !== null) {
+        $sql .= ' AND t.idTarea = ?';
+        $parametros[] = $idTarea;
+    }
+    $sql .= ' ORDER BY t.prioridad ASC, t.idTarea ASC';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $sql .= ' FOR UPDATE';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($parametros);
+    $tareas = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $tarea) {
+        $zona = $tarea['zonaHoraria'] ?? null;
+        if (!is_string($zona) || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+            throw new DomainException('No se pudo determinar la zona horaria de una tarea. Contacta al responsable.');
+        }
+        if (substr((string) $tarea['fechaYHora'], 0, 10) === $ahora->setTimezone(new DateTimeZone($zona))->format('Y-m-d')) {
+            $tareas[] = $tarea;
+        }
+    }
+    return $tareas;
+}
+
+function gestaloHuespedesTareaPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    int $idTarea,
+    DateTimeImmutable $ahora
+): array {
+    $relacion = ' FROM vw_gestalo_personal_tarea t
+        INNER JOIN vw_gestalo_estancias e ON e.idEmpresa = t.idEmpresa AND (
+            (t.tipoDestino = \'reserva\' AND e.idEstancia = t.idEstancia)
+            OR (((t.tipoDestino = \'alojamiento\' AND e.idAlojamiento = t.idDestino)
+                 OR (t.tipoDestino = \'inmueble\' AND EXISTS (
+                     SELECT 1 FROM vw_gestalo_alojamientos a
+                     INNER JOIN vw_gestalo_inmuebles i ON i.idEmpresa = a.idEmpresa
+                         AND i.idInmueble = a.idInmueble AND i.esAlojamiento = 1
+                     WHERE a.idEmpresa = t.idEmpresa AND a.idInmueble = t.idDestino
+                         AND a.idAlojamiento = e.idAlojamiento
+                 )))
+                AND e.estado = \'en curso\' AND e.checkIn <= ? AND e.checkOut > ?)
+        )';
+    $filtro = ' WHERE t.idEmpresa = ? AND t.idPersonal = ? AND t.idTarea = ? AND t.eliminado = 0';
+    $sql = 'SELECT e.idEstancia, \'Titular\' AS rol, h.nombres, h.apellidos, h.telefono'
+        . $relacion
+        . ' INNER JOIN vw_gestalo_huespedes h ON h.idEmpresa = e.idEmpresa AND h.idHuesped = e.idHuespedTitular'
+        . $filtro
+        . ' UNION ALL SELECT e.idEstancia, \'Acompañante\' AS rol, h.nombres, h.apellidos, h.telefono'
+        . $relacion
+        . ' INNER JOIN vw_gestalo_estancias_acompanantes c ON c.idEmpresa = e.idEmpresa AND c.idEstancia = e.idEstancia'
+        . ' INNER JOIN vw_gestalo_huespedes h ON h.idEmpresa = c.idEmpresa AND h.idHuesped = c.idHuesped'
+        . $filtro . ' ORDER BY idEstancia, rol DESC, apellidos, nombres';
+    $instante = $ahora->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $parametros = [$instante, $instante, $idEmpresa, $idPersonal, $idTarea];
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(array_merge($parametros, $parametros));
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function gestaloListarTareasAsignadasPersonal(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idPersonal,
+    ?DateTimeImmutable $ahora = null
+): array {
+    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    $tareas = gestaloConsultarTareasPortal($pdo, $idEmpresa, $idPersonal, null, false, $ahora);
+    foreach ($tareas as &$tarea) {
+        $tarea['huespedes'] = gestaloHuespedesTareaPersonal($pdo, $idEmpresa, $idPersonal, (int) $tarea['idTarea'], $ahora);
+    }
+    unset($tarea);
+    return $tareas;
+}
+
+function gestaloCambiarEstadoTareaPortal(
+    PDO $pdo, int $idEmpresa, int $idPersonal, array $confirmada, string $nuevo, ?DateTimeImmutable $ahora = null
+): void {
+    $idTarea = filter_var($confirmada['idTarea'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $estadoAnterior = $confirmada['estado'] ?? null;
+    if ($idTarea === false || !in_array($nuevo, ['pendiente', 'completada'], true)
+        || !in_array($estadoAnterior, ['pendiente', 'en proceso', 'completada'], true)
+        || ($nuevo === 'pendiente' && $estadoAnterior !== 'completada')
+        || ($nuevo === 'completada' && $estadoAnterior === 'completada')) {
+        throw new InvalidArgumentException('La acción sobre la tarea no es válida.');
+    }
+    $pdo->beginTransaction();
+    try {
+        $actuales = gestaloConsultarTareasPortal($pdo, $idEmpresa, $idPersonal, $idTarea, true, $ahora);
+        $actual = $actuales[0] ?? null;
+        if ($actual === null || $actual !== $confirmada) {
+            throw new DomainException('La tarea cambió, ya no está asignada o no corresponde a hoy. Revísala nuevamente.');
+        }
+        $stmt = $pdo->prepare(
+            'UPDATE vw_gestalo_personal_tarea SET estado = ?
+             WHERE idEmpresa = ? AND idPersonal = ? AND idTarea = ? AND eliminado = 0 AND estado = ?'
+        );
+        $stmt->execute([$nuevo, $idEmpresa, $idPersonal, $idTarea, $estadoAnterior]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('No se pudo actualizar la tarea porque cambió. Revísala nuevamente.');
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
 }
 
 function gestaloListarSolicitudesAdministracion(

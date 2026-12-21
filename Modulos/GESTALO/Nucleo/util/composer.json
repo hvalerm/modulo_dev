@@ -1,0 +1,11 @@
+{
+    "require": {
+        "giggsey/libphonenumber-for-php-lite": "^9.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    }
+}

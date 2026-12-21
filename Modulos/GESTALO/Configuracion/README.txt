@@ -174,6 +174,13 @@ El popup exige seleccionar personal, descripcion, una fecha sin hora y un
 vinculo con una reserva, alojamiento o inmueble. La prioridad es un numero
 asignado automaticamente por empresa y fecha: inicia en 1 y aumenta cada vez
 que se crea una tarea para ese dia. El listado las ordena por fecha y prioridad.
+La descripcion incluye instrucciones, observaciones y materiales necesarios.
+La vista del personal muestra las tareas de hoy segun la zona horaria del
+inmueble, con ubicacion y huespedes de la reserva o estancia activa vinculada.
+Permite confirmar la finalizacion y devolver tareas a pendiente con aviso
+previo; no permite cambiar su asignacion. Los telefonos internacionales con
+prefijo geografico asignado enlazan a WhatsApp; los demas se muestran sin
+enlace.
 En instalaciones existentes, el administrador debe aplicar la migracion
 Nucleo/util/actualizar_tareas_personal.sql con autorizacion y respaldo.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
@@ -576,7 +583,9 @@ Configuracion/MisHuespedes/{Listar,Crear,Actualizar,Vetar}/.
 Crear huesped exige nombres, apellidos, tipo y numero de documento. Fecha de
 nacimiento, nacionalidad, telefono, correo y direccion son opcionales salvo
 que el dato enviado exceda su longitud o tenga formato invalido. Vetado inicia
-en falso.
+en falso. Al crear o editar un huesped, el telefono no vacio debe tener +,
+codigo de pais geografico asignado y entre 8 y 15 digitos. La biblioteca
+comprueba el prefijo, no que el numero exista.
 
 Tipo de documento usa un combo compartido por Crear y Actualizar, con etiquetas
 SIGLA - Pais (por ejemplo DNI - Peru) que se guardan completas. El filtro
@@ -662,7 +671,7 @@ servidor y abarcan todos los resultados de la vista; se muestran hasta 25 filas
 por pagina. La paginacion conserva empresa, embed, vista y filtros.
 Cada fila ofrece las acciones aplicables en un desplegable nativo que funciona
 sin JavaScript. Modificar esta disponible para reservas, reservas en curso o
-finalizadas; las canceladas y anuladas no admiten acciones. Cancelar abre la
+finalizadas; las anuladas permiten revertir su anulacion. Cancelar abre la
 revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
 revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
 permiten volver al listado conservando empresa, embed, vista, filtros y pagina.
@@ -679,9 +688,9 @@ finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
 Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
 lo que funcionan sin JavaScript; conservan empresa y embed.
 El acceso anterior Anteriores abre la misma pagina en esa pestana.
-Confirmar tambien se puede abrir desde Reservas. Solo se admite el ingreso
-previsto para hoy en la zona horaria del inmueble; el servidor lo revalida
-al guardar incluso si la confirmacion se solicito antes de medianoche.
+Confirmar tambien se puede abrir desde Reservas. Se admite en cualquier
+momento para reservas pendientes con fechas previstas validas; el servidor
+revalida la reserva y la disponibilidad al guardar.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y
 convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.
@@ -697,7 +706,15 @@ con comprobacion transaccional de fechas, estado e importes. Anular lista
 reservas en curso o finalizadas, permite filtrar por huésped, alojamiento,
 estado y fechas, y muestra check-in/check-out reales. Su confirmación cambia
 el estado a anulada y conserva el registro; la revalidación transaccional
-impide anular una reserva pendiente, cancelada o ya anulada. Modificar
+impide anular una reserva pendiente, cancelada o ya anulada.
+Revertir anulacion consulta el ultimo cambio de estado en la vista limitada de
+auditoria y usa su estado anterior; si no existe, solicita elegir entre en
+curso y finalizada. Siempre presenta una revision. Para volver a en curso,
+valida fechas, alojamiento no eliminado y disponibilidad en una transaccion
+con bloqueo. La auditoria puede purgarse despues de seis meses; no se presume
+un estado anterior cuando no hay datos. Requiere instalar y otorgar SELECT en
+vw_gestalo_estancias_cambios_estado mediante la migracion correspondiente.
+Modificar
 puede actualizar los valores previstos y reales antes de cada cambio de
 estado. Al modificar las fechas previstas mantiene el precio de cada noche
 conservada y retira las noches excluidas. Para fechas nuevas, si difiere la

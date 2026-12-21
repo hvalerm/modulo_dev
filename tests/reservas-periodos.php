@@ -32,6 +32,8 @@ $casos = [
 
 foreach ($casos as [$estado, $fecha, $zona, $esperado]) {
     $reserva = [
+        'idAlojamiento' => 1,
+        'idInmueble' => 1,
         'estado' => $estado,
         'previstoCheckIn' => $fecha,
         'checkIn' => $fecha,
@@ -49,6 +51,7 @@ $cambiosCalendario = [
 ];
 foreach ($cambiosCalendario as [$estado, $fecha, $instante, $zona, $esperado]) {
     [$periodo] = gestaloPeriodoReserva([
+        'idAlojamiento' => 1, 'idInmueble' => 1,
         'estado' => $estado, 'previstoCheckIn' => $fecha, 'checkIn' => $fecha, 'zonaHoraria' => $zona,
     ], new DateTimeImmutable($instante));
     comprobarPeriodo($periodo === $esperado, "Cambio de calendario: se esperaba $esperado, se obtuvo $periodo.");
@@ -66,7 +69,8 @@ foreach ([
     $filasMenu[] = [
         'idEstancia' => $indice + 1, 'idAlojamiento' => $indice + 1, 'idInmueble' => 1,
         'idEmpresa' => 1, 'estado' => $estado, 'previstoCheckIn' => $fecha, 'checkIn' => $fecha,
-        'zonaHoraria' => 'UTC', 'nombreAlojamiento' => 'Habitación',
+        'zonaHoraria' => 'UTC', 'nombreAlojamiento' => 'Habitación', 'nombreInmueble' => 'Casa',
+        'nombres' => 'Ana', 'apellidos' => 'Prueba',
     ];
 }
 $menu = gestaloMenuReservas($filasMenu, 1, $ahora);

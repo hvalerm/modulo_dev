@@ -1,5 +1,5 @@
 <?php
-if (($argv[1] ?? '') === 'cargar-simulado') {
+if (in_array($argv[1] ?? '', ['cargar-simulado', 'crear-simulado', 'cancelar-simulado'], true)) {
     class ConexionCargaSimulada extends PDO { public function __construct() {} }
     function gestaloIniciarSesionPersonal(): void { $_SESSION = ['csrf' => 'csrf-prueba']; }
     function getGestaloPDO(): PDO { return new ConexionCargaSimulada(); }
@@ -10,7 +10,14 @@ if (($argv[1] ?? '') === 'cargar-simulado') {
     }
     function gestaloCrearSolicitudInventario(PDO $pdo, int $empresa, string $correo, array $entrada): int
     {
+        global $argv;
+        if ($argv[1] === 'crear-simulado') return 42;
         throw new LogicException('Cargar opciones no debe crear solicitudes.');
+    }
+    function gestaloCancelarSolicitudPersonal(PDO $pdo, int $empresa, string $correo, int $solicitud): void {}
+    function cabeceraSimulada(string $valor, bool $reemplazar = true, int $codigo = 0): void
+    {
+        $GLOBALS['cabeceraSimulada'] = $valor;
     }
     function gestaloListarArticulosSolicitud(PDO $pdo, int $empresa): array
     {
@@ -26,14 +33,23 @@ if (($argv[1] ?? '') === 'cargar-simulado') {
         return ['almacenes' => [], 'inmuebles' => []];
     }
     $_SERVER['REQUEST_METHOD'] = 'POST';
-    $_GET = ['empresa' => '1'];
+    $_GET = ['empresa' => '1', 'seccion' => 'solicitudes'];
     $_POST = [
         'csrf' => 'csrf-prueba', 'accion' => 'cargar', 'tipoAccion' => 'movimiento',
         'idArticulo' => '8', 'tipoMovimiento' => 'inicio_mantenimiento',
         'motivo' => 'Título conservado', 'descripcionPropuesta' => 'Descripción conservada',
     ];
+    if ($argv[1] === 'crear-simulado') $_POST['accion'] = 'crear';
+    if ($argv[1] === 'cancelar-simulado') {
+        $_POST['accion'] = 'cancelar';
+        $_POST['idSolicitud'] = '42';
+    }
+    register_shutdown_function(static function (): void {
+        if (isset($GLOBALS['cabeceraSimulada'])) echo $GLOBALS['cabeceraSimulada'];
+    });
     $fuenteCarga = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Personal/Solicitudes/solicitudes.php');
     $fuenteCarga = preg_replace('/^require_once .*;\r?$/m', '', $fuenteCarga);
+    $fuenteCarga = str_replace('header(', 'cabeceraSimulada(', $fuenteCarga);
     eval(substr($fuenteCarga, strlen('<?php')));
     exit;
 }
@@ -119,6 +135,8 @@ $idEmpresa = 1;
 $seccion = 'solicitudes';
 $csrf = 'prueba';
 $error = '';
+$confirmacionTarea = null;
+$mensajeTarea = '';
 $creada = $cancelada = false;
 $motivoFormulario = 'Título conservado';
 $descripcionFormulario = "Descripción conservada\ncon detalle";
@@ -197,4 +215,17 @@ comprobarFormularioPersonal($vistaCarga->query('//input[@name="motivo"]')->item(
     && $vistaCarga->query('//textarea[@name="descripcionPropuesta"]')->item(0)->textContent === 'Descripción conservada'
     && $vistaCarga->query('//details[@open]//input[@name="idUnidades[]"][@value="14"]')->length === 1,
     'Cargar opciones debe conservar título y descripción y mostrar las unidades sin guardar.');
+foreach (['crear-simulado' => 'creada=42', 'cancelar-simulado' => 'cancelada=42'] as $caso => $resultado) {
+    $proceso = proc_open([PHP_BINARY, __FILE__, $caso], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $tuberias);
+    comprobarFormularioPersonal(is_resource($proceso), 'No se pudo iniciar la prueba de redirección.');
+    fclose($tuberias[0]);
+    $ubicacion = stream_get_contents($tuberias[1]);
+    $errores = stream_get_contents($tuberias[2]);
+    fclose($tuberias[1]);
+    fclose($tuberias[2]);
+    $codigo = proc_close($proceso);
+    comprobarFormularioPersonal($codigo === 0 && $errores === ''
+        && str_contains($ubicacion, 'seccion=solicitudes') && str_contains($ubicacion, $resultado),
+        'Al crear o cancelar debe volver a Solicitudes: ' . $errores);
+}
 echo "Solicitud de personal: formulario y escritura simulada correctos. Sin BD.\n";

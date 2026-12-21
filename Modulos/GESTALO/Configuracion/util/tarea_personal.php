@@ -76,7 +76,7 @@ function gestaloMostrarCrearTareaPersonal(
             </label>
             <label>¿Qué debe hacer exactamente?
                 <textarea name="descripcion" maxlength="500" required></textarea>
-                <span class="ayuda-campo">Escribe una instrucción clara y breve.</span>
+                <span class="ayuda-campo">Describe la tarea e incluye instrucciones, observaciones y materiales necesarios.</span>
             </label>
             <div class="dialogo-acciones">
                 <button type="button" class="secundario" id="cancelarCrearTarea">Cancelar</button>

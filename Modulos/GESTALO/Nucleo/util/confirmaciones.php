@@ -218,6 +218,26 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 ['etiqueta' => 'Estado del cobro', 'nuevo' => $cargo['estadoCobroCancelacion'] ?? 'No se cobra'],
             ];
             return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Cancelar reserva', 'detalles' => $detalles, 'sinCambios' => false];
+        case 'reservas_revertir_anulacion':
+            $idEstancia = $entero('idEstancia');
+            $destino = $texto('estadoDestino');
+            $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
+            if ($actual === null) {
+                throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
+            }
+            $antes = gestaloDatosReversionReserva($pdo, $idEmpresa, $actual, $destino);
+            return [
+                'datos' => ['idEstancia' => (string) $idEstancia, 'estadoDestino' => $destino],
+                'antes' => $antes, 'titulo' => 'Revertir anulación', 'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
+                    ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                    ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ['etiqueta' => 'Check-in', 'nuevo' => gestaloMostrarFechaReserva($actual['checkIn'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Check-out', 'nuevo' => gestaloMostrarFechaReserva($actual['checkOut'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Estado', 'anterior' => 'anulada', 'nuevo' => $destino],
+                ],
+            ];
         case 'reservas_modificar':
         case 'reservas_confirmar':
         case 'reservas_anular':
@@ -229,8 +249,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($accion === 'reservas_anular' && !gestaloReservaAnulable($actual)) {
                 throw new DomainException('Solo se pueden anular reservas en curso o finalizadas.');
             }
-            if ($accion === 'reservas_confirmar' && !gestaloReservaConfirmableHoy($actual)) {
-                throw new DomainException('Solo se pueden confirmar reservas con ingreso previsto para hoy en la zona horaria del inmueble.');
+            if ($accion === 'reservas_confirmar' && !gestaloReservaConfirmable($actual)) {
+                throw new DomainException('Solo se pueden confirmar reservas pendientes con fechas previstas válidas.');
             }
             if ($accion === 'reservas_modificar') {
                 $datos = [

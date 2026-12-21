@@ -403,3 +403,53 @@ Portal de personal: solicitudes y tareas
   Solicitudes. Se cambio el orden visual sin cambiar la seccion inicial.
 - Validacion: sintaxis PHP, personal_tareas_vista.php y git diff --check
   correctos. No se accedio a bases de datos.
+- El usuario propone agregar ubicacion y datos del huesped titular y
+  acompanantes, confirmar la finalizacion y mostrar solo tareas de hoy sin
+  repetir la fecha. Se reviso el codigo: las tareas pueden vincularse a una
+  reserva, alojamiento o inmueble y cada inmueble tiene zona horaria.
+- Antes de implementar se consultaran los detalles de confirmacion, datos de
+  huespedes, vinculacion y zona horaria. Sin acciones sobre bases de datos.
+- El usuario elige que el personal complete y pueda devolver a pendiente,
+  siempre con aviso del significado; mostrar nombres y telefonos con acceso a
+  WhatsApp; incluir huespedes de reserva vinculada o estancia activa del
+  alojamiento; calcular hoy en la zona horaria del inmueble.
+- El usuario solicita validar el codigo de pais al crear huespedes. Actualmente
+  el telefono es opcional; se consultara si pasa a ser obligatorio y como
+  tratar la edicion y los telefonos historicos sin codigo.
+- El usuario confirma telefono opcional y validacion siempre al editar; los
+  numeros antiguos sin codigo se mostraran sin enlace. Si no hay numero se
+  indicara expresamente. La validacion no se aplicara al personal.
+- Se preparo la validacion de telefono y su ayuda en formularios de huespedes,
+  asi como la consulta por fecha local, datos de ubicacion y huespedes y la
+  confirmacion reversible de tareas. Falta completar y ejecutar las pruebas;
+  no se ha consultado ni modificado ninguna base de datos.
+- El usuario eligio incluir instrucciones, observaciones y materiales en la
+  descripcion existente; se ajusto la ayuda del formulario de creacion.
+- Se actualizaron los README del modulo y Configuracion con las tareas de hoy,
+  huespedes, acciones y permisos. La validacion del telefono comprueba solo el
+  formato, no la asignacion real del prefijo ni la existencia del numero.
+- Pruebas sin base correctas: sintaxis de todos los PHP afectados, tareas
+  (vista y estado), formulario de solicitudes, inventario, administracion,
+  acceso, documentos, nacionalidades y JavaScript del formulario. Falta
+  decidir como comprobar prefijos de pais realmente asignados; el proyecto no
+  tiene Composer ni una biblioteca telefonica instalada. No se ha desplegado
+  ni verificado SQL o permisos contra una base real.
+- El usuario eligio una biblioteca telefonica mantenida para comprobar que el
+  codigo de pais este asignado. Se integrara como dependencia del modulo y se
+  adaptara la compilacion de la imagen; no se consultara ninguna base de datos.
+- Se instalo localmente libphonenumber-for-php-lite con Composer y versiones
+  fijadas. El helper usa sus metadatos para exigir un prefijo geografico
+  asignado; el Dockerfile instala la dependencia durante la compilacion. Esta
+  validacion reemplaza la limitacion de solo formato mencionada arriba.
+- Docker esta instalado, pero su motor no responde; queda pendiente verificar
+  la compilacion de la imagen. Se actualizo la documentacion de instalacion.
+- Validacion final repetida sin bases: las ocho pruebas PHP, el JavaScript,
+  sintaxis de todos los PHP afectados, composer validate, requisitos de
+  plataforma y git diff --check pasaron. Composer solo advierte que el
+  manifiesto no declara licencia. Hay cambios concurrentes ajenos en reservas
+  y menu que se conservaron. No se ha desplegado ni comprobado en MySQL.
+- El usuario cambio la seccion inicial a Tareas. Se ajustaron las redirecciones
+  al crear o cancelar solicitudes para que sigan regresando a Solicitudes.
+- Validacion sin base: pruebas simuladas de tareas, formulario de solicitudes
+  (incluye redirecciones) y acceso, sintaxis PHP y git diff --check correctos.
+  Cambio local, sin desplegar.

@@ -292,6 +292,7 @@ Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
 fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
 y fecha, empezando en 1 y aumentando con cada tarea creada para ese día.
 El listado muestra las tareas de cada fecha en orden de prioridad.
+La descripcion incluye instrucciones, observaciones y materiales necesarios.
 Situacion actual permite abrir el mismo popup de Crear tarea desde cada fila
 del personal. Ambos accesos comparten el formulario y sus interacciones;
 la confirmacion y el guardado se procesan en Tareas.
@@ -386,7 +387,9 @@ Guarda la etiqueta completa, por ejemplo DNI - Peru. La base instalada debe
 tener huespedes.tipoDocumento VARCHAR(60); otro agente gestiona esa ampliacion,
 el modulo no modifica tablas. El catalogo y sus fuentes se documentan en
 Configuracion/README.txt. Fecha de nacimiento, nacionalidad, telefono, correo
-y direccion son opcionales.
+y direccion son opcionales. Al crear o editar, el telefono no vacio debe usar
+formato internacional con +, codigo de pais geografico asignado y entre 8 y
+15 digitos. La biblioteca valida el prefijo, no que el numero exista.
 Nacionalidad usa un combo filtrable con etiquetas completas como Peruana - Peru,
 con SVG para limpiar solo su filtro. Incluye los 193 miembros ONU y sus dos
 observadores; Sin especificar guarda NULL. Requiere nacionalidad VARCHAR(50).
@@ -397,7 +400,9 @@ solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye los accesos «Disponibles sin ingreso hoy»,
-«Por confirmar» y «Confirmados». Disponibles muestra una tabla por inmueble
+«Por confirmar», «Confirmados» y «Anulados». Anulados abre Mis reservas con
+el filtro de estado anulada y permite revertir la anulacion tras una revision.
+Disponibles muestra una tabla por inmueble
 y tarjetas para inmuebles-alojamientos, con precio por noche, dias desde hoy
 hasta el proximo ingreso activo y fecha de ese ingreso. Si no existe un ingreso
 futuro se indica expresamente. Cada alojamiento abre su calendario.
@@ -421,11 +426,19 @@ En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Ayer, Hace 7 dias,
 Hace 1 mes, Hace 1 año y Mas atras. Manana y Ayer corresponden al dia local
 inmediato; las reservas no se duplican en los grupos de 7 dias. Los limites
 son inclusivos, con meses y
-años calendario ajustados al fin del mes. Solo se puede confirmar el ingreso
-previsto para hoy segun la zona del inmueble; se revalida bajo bloqueo.
+años calendario ajustados al fin del mes. Las reservas pendientes se pueden
+confirmar en cualquier momento si tienen fechas previstas validas; se
+revalidan bajo bloqueo. Confirmar copia las fechas previstas a entrada y
+salida y cambia el estado a en curso, incluso antes de la fecha de ingreso.
 Confirmados permite consultar y modificar la reserva o anularla. Confirmar
 desde Por confirmar siempre presenta un popup de revision; las demas acciones
 respetan la preferencia de confirmaciones de la empresa.
+Revertir anulacion recupera el ultimo estado anterior registrado; si no hay
+historial disponible, pide elegir entre en curso y finalizada. El historial
+se purga despues de seis meses. Antes de volver a en curso comprueba fechas,
+alojamiento y ausencia de solapamientos bajo bloqueo. Requiere la vista
+vw_gestalo_estancias_cambios_estado; para instalaciones existentes revisar
+instalar_vista_cambios_estado_reservas.sql antes de su instalacion autorizada.
 Las paginas requieren sesion, validan empresa y conservan el modo embebido.
 
 Reservas tambien muestra directamente los inmuebles habilitados y no
@@ -448,8 +461,8 @@ empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Debajo de Reservar, Confirmar abre el acceso existente de Mis reservas para
-confirmar las reservas con ingreso de hoy.
-El menu incluye lineas divisoras despues de Confirmar y despues de Confirmados,
+confirmar las reservas pendientes con fechas previstas validas.
+El menu incluye lineas divisoras despues de Confirmar y despues de Anulados,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
 Los titulos se conservan al actualizar el menu de propiedades. Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
@@ -569,10 +582,17 @@ conserva la empresa, el filtro y el modo embebido. Los titulos vacios muestran
 el numero de solicitud. El acceso es distinto del portal del personal.
 Las propuestas proceden del portal autenticado del personal.
 El portal del personal contiene las pestanas Tareas asignadas y Solicitudes,
-en ese orden. Solicitudes sigue siendo la seccion inicial.
-Tareas muestra, en modo consulta, los registros no eliminados asignados a la
-empresa y persona de la sesion, incluidos los completados, con fecha, prioridad,
-estado y vinculo. No permite modificar su estado ni asignacion. Cada pestana
+en ese orden. Tareas asignadas es la seccion inicial.
+Tareas muestra solo las tareas no eliminadas de hoy segun la zona horaria del
+inmueble, asignadas a la empresa y persona de la sesion. Incluye descripcion,
+prioridad, estado, inmueble y alojamiento; la fecha no se repite en cada tarea.
+Muestra nombres y telefonos del titular y acompanantes de la reserva vinculada
+o de la estancia activa del alojamiento (tambien inmueble-alojamiento).
+Los telefonos con formato internacional y prefijo geografico asignado abren
+WhatsApp; si falta el numero se indica y, si no cumple, se muestra sin enlace.
+El personal puede
+confirmar la tarea completada o devolverla a pendiente, siempre con aviso previo,
+CSRF y revalidacion bajo bloqueo. No puede cambiar la asignacion. Cada pestana
 carga sus propios datos para que un fallo no impida consultar la otra.
 El formulario del personal solicita titulo y descripcion obligatorios; el
 desplegable opcional de inventario conserva las acciones estructuradas. Al
@@ -671,6 +691,11 @@ Instalacion
    debe agrupar por empresa y validar cuenta, empresa, habilitacion y licencia
    mediante empresaModulo. El anfitrion independiente tambien implementa
    ese contrato y guarda sus utilidades en Complementos/util.
+   Instalar las dependencias fijadas con Composer en Nucleo/util mediante
+   `composer install --no-dev --no-interaction --no-scripts --no-plugins`.
+   Incluir Nucleo/util/vendor al distribuir el modulo; el Dockerfile raiz las
+   instala durante la compilacion. Mantener actualizados los metadatos de
+   libphonenumber y su composer.lock cuando cambien los codigos de pais.
 3. Registrar el nombre exacto GESTALO en la tabla general modulos y asignar
    y habilitarlo en empresas_modulos para la empresa correspondiente. Usar
    el procedimiento administrativo adecuado al esquema real del anfitrion.
@@ -797,7 +822,9 @@ Instalacion
    otras paginas del portal conservan el parametro empresa numerico.
    El identificador oculto no sustituye la autenticacion.
    Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
-   SELECT sobre vw_gestalo_personal_tarea para consultar tareas asignadas;
+   SELECT y UPDATE sobre vw_gestalo_personal_tarea; SELECT sobre
+   vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_estancias,
+   vw_gestalo_huespedes y vw_gestalo_estancias_acompanantes para el portal;
    SELECT, INSERT y UPDATE sobre vw_gestalo_solicitudes_inventario y
    vw_gestalo_solicitudes_inventario_detalle. No conceder acceso directo a
    tablas ni compartir la contraseña temporal en la URL del portal.

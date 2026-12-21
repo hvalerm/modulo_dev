@@ -908,6 +908,31 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
     return $reservas;
 }
 
+function gestaloTelefonoInternacionalDigitos(?string $telefono): ?string
+{
+    $telefono = trim($telefono ?? '');
+    if (!preg_match('/\A\+[1-9][0-9 ().-]*\z/', $telefono)) {
+        return null;
+    }
+    $digitos = preg_replace('/[^0-9]/', '', $telefono);
+    if (!is_string($digitos) || !preg_match('/\A[1-9][0-9]{7,14}\z/', $digitos)) {
+        return null;
+    }
+    $autoload = __DIR__ . '/vendor/autoload.php';
+    if (!is_file($autoload)) {
+        throw new RuntimeException('Falta instalar las dependencias de GESTALO con Composer.');
+    }
+    require_once $autoload;
+    $util = \libphonenumber\PhoneNumberUtil::getInstance();
+    try {
+        $numero = $util->parse($telefono, null);
+    } catch (\libphonenumber\NumberParseException $e) {
+        return null;
+    }
+    $regiones = $util->getRegionCodesForCountryCode($numero->getCountryCode());
+    return $regiones !== [] && $regiones !== ['001'] ? $digitos : null;
+}
+
 function gestaloValidarDatosHuesped(
     int $idEmpresa,
     string $nombres,
@@ -949,6 +974,10 @@ function gestaloValidarDatosHuesped(
     }
     if ($telefono !== null && mb_strlen($telefono, 'UTF-8') > 30) {
         throw new InvalidArgumentException('El teléfono no puede superar los 30 caracteres.');
+    }
+    if ($entidad === 'huésped' && $telefono !== null && $telefono !== ''
+        && gestaloTelefonoInternacionalDigitos($telefono) === null) {
+        throw new InvalidArgumentException('Indica el teléfono con + y código de país, por ejemplo +51 999 123 456.');
     }
     if ($correo !== null && $correo !== '' && (mb_strlen($correo, 'UTF-8') > 254 || filter_var($correo, FILTER_VALIDATE_EMAIL) === false)) {
         throw new InvalidArgumentException('El correo electrónico no es válido.');

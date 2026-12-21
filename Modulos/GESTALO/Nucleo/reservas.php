@@ -94,7 +94,7 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         <?php if ($estado === 'confirmada'): ?>
             <a href="<?= $h($modificar) ?>">Ver datos y modificar</a>
         <?php endif; ?>
-        <?php if ($estado === 'confirmada' || gestaloReservaConfirmableHoy($reserva)): ?>
+        <?php if ($estado === 'confirmada' || gestaloReservaConfirmable($reserva)): ?>
             <form method="post">
                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -103,7 +103,7 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
             </form>
         <?php else: ?>
             <strong><?= $h($etiqueta) ?></strong>
-            <span>Se puede confirmar únicamente el día del ingreso previsto.</span>
+            <span>Verifica que la reserva tenga fechas previstas válidas para poder confirmarla.</span>
         <?php endif; ?>
     </div>
     <?php
@@ -143,7 +143,7 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
     <p class="empresa">Empresa <strong><?= $h($nombreEmpresa) ?></strong></p>
     <h1><?= $h($titulo) ?></h1>
     <p><?= $estado === 'pendiente'
-        ? 'Confirma únicamente los ingresos previstos para hoy en la zona horaria del inmueble. Confirmar registra el ingreso.'
+        ? 'Puedes confirmar una reserva pendiente en cualquier momento. Sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».'
         : 'Consulta o modifica las reservas en curso, o anúlalas conservando su historial.' ?></p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($grupos === [] && $error === ''): ?><p>No hay reservas en esta vista.</p><?php endif; ?>

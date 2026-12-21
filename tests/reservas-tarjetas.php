@@ -32,6 +32,7 @@ function renderizarVista(string $estado, array $render, array $plantilla, string
     $entrada = new DateTimeImmutable('today', new DateTimeZone('UTC'));
     if ($periodo === 'manana') $entrada = $entrada->modify('+1 day');
     if ($periodo === 'ayer') $entrada = $entrada->modify('-1 day');
+    if ($periodo === 'anteriores') $entrada = $entrada->modify('-2 days');
     $reserva = [
         'nombreAlojamiento' => 'Casa Azul', 'nombres' => 'Ana', 'apellidos' => 'Pérez',
         'idEstancia' => 12, 'fechaLocal' => $entrada->format('Y-m-d H:i'), 'zonaHoraria' => 'UTC',
@@ -85,10 +86,12 @@ foreach (['pendiente' => ['manana', 'Mañana'], 'confirmada' => ['ayer', 'Ayer']
         "Falta $etiqueta en la tarjeta.");
     comprobarTarjeta($vista->query('//section[@class="grupo-tabla"]//summary[normalize-space(.)="' . $etiqueta . ' (1)"]')->length === 1,
         "Falta $etiqueta en la tabla.");
-    if ($estado === 'pendiente') {
-        comprobarTarjeta($vista->query('//div[@class="reserva"]/form')->length === 0,
-            'Una reserva de mañana no se puede confirmar antes del día de ingreso.');
-    }
+}
+
+foreach (['anteriores', 'manana'] as $periodo) {
+    $vista = renderizarVista('pendiente', $render, $plantilla, $periodo);
+    comprobarTarjeta($vista->query('//div[@class="reserva"]/form/button[normalize-space(.)="Casa Azul - Ana Pérez"]')->length === 2,
+        "Falta confirmar $periodo en la tarjeta o en la tabla.");
 }
 
 echo "Tarjetas de reservas: presentacion y acciones correctas.\n";

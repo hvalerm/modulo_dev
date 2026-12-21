@@ -672,25 +672,26 @@ comprobarReserva(gestaloFechaReservaLocal('2024-01-31 01:00:00', 'America/Lima',
     && gestaloFechaReservaLocal('2024-01-31 23:00:00', 'Asia/Tokyo', 'Y-m-d') === '2024-02-01',
     'El ingreso para filtrar no corresponde al día local del inmueble.');
 comprobarReserva(gestaloAccionesListadoReserva($reservaListado, $ahoraMenu)
-    === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => true],
-    'El listado permite confirmar una reserva anterior a hoy o no ofrece cancelar.');
+    === ['modificar' => true, 'confirmar' => true, 'anular' => false, 'cancelar' => true, 'revertir' => false],
+    'El listado no permite confirmar una reserva anterior o no ofrece cancelar.');
 comprobarReserva(gestaloAccionesListadoReserva(array_replace($reservaListado, ['previstoCheckOut' => '2024-01-31 12:00:00']), $ahoraMenu)
-    === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => false],
+    === ['modificar' => true, 'confirmar' => true, 'anular' => false, 'cancelar' => false, 'revertir' => false],
     'El listado permite cancelar una reserva cuya salida ya pasó.');
 comprobarReserva(gestaloAccionesListadoReserva(array_replace($reservaListado, ['previstoCheckIn' => null]), $ahoraMenu)
-    === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => false],
+    === ['modificar' => true, 'confirmar' => false, 'anular' => false, 'cancelar' => false, 'revertir' => false],
     'El listado no permite corregir fechas incompletas o ofrece acciones indebidas.');
-comprobarReserva(gestaloReservaConfirmableHoy(array_replace($reservaListado, [
+comprobarReserva(gestaloReservaConfirmable(array_replace($reservaListado, [
     'previstoCheckIn' => '2024-01-31 06:00:00', 'zonaHoraria' => 'America/Lima',
-]), $ahoraMenu), 'No permite confirmar el ingreso de hoy en la zona local.');
-comprobarReserva(!gestaloReservaConfirmableHoy(array_replace($reservaListado, [
+])), 'No permite confirmar el ingreso de hoy en la zona local.');
+comprobarReserva(gestaloReservaConfirmable(array_replace($reservaListado, [
     'previstoCheckIn' => '2024-02-01 06:00:00', 'previstoCheckOut' => '2024-02-02 06:00:00',
     'zonaHoraria' => 'America/Lima',
-]), $ahoraMenu), 'Permite confirmar un ingreso futuro.');
+])), 'No permite confirmar un ingreso futuro.');
 foreach (['en curso', 'finalizada', 'cancelada', 'anulada'] as $estadoListado) {
     $acciones = gestaloAccionesListadoReserva(array_replace($reservaListado, ['estado' => $estadoListado]), $ahoraMenu);
     comprobarReserva($acciones === ['modificar' => in_array($estadoListado, ['en curso', 'finalizada'], true),
-        'confirmar' => false, 'anular' => in_array($estadoListado, ['en curso', 'finalizada'], true), 'cancelar' => false],
+        'confirmar' => false, 'anular' => in_array($estadoListado, ['en curso', 'finalizada'], true), 'cancelar' => false,
+        'revertir' => $estadoListado === 'anulada'],
         'El listado ofrece acciones incorrectas para el estado ' . $estadoListado . '.');
 }
 
@@ -806,14 +807,12 @@ $insertarPrueba = $pdo->prepare("INSERT INTO vw_gestalo_estancias
     VALUES (?,1,2000,1,'reservada',?,?)");
 $insertarPrueba->execute([2000, $inicioHoy, $finHoy]);
 $insertarPrueba->execute([2001, $inicioManana, $finManana]);
-try {
-    gestaloConfirmarReserva($pdo, 1, 2001);
-    throw new RuntimeException('Permite confirmar un ingreso futuro.');
-} catch (DomainException $e) {
-    comprobarReserva(!$pdo->inTransaction()
-        && gestaloBuscarReserva($pdo, 1, 2001)['estado'] === 'reservada',
-        'La confirmación futura no se rechazó sin modificar la reserva.');
-}
+gestaloConfirmarReserva($pdo, 1, 2001);
+$reservaFuturaConfirmada = gestaloBuscarReserva($pdo, 1, 2001);
+comprobarReserva($reservaFuturaConfirmada['estado'] === 'en curso'
+    && $reservaFuturaConfirmada['checkIn'] === $inicioManana
+    && $reservaFuturaConfirmada['checkOut'] === $finManana,
+    'No confirma un ingreso futuro con sus fechas previstas.');
 $_POST = ['idEstancia' => '2000'];
 $revisionIngreso = gestaloDatosConfirmacion($pdo, 'reservas_confirmar', 1, 'Empresa');
 $pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=0 WHERE idEmpresa=1');
