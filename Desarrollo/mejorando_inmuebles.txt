@@ -31,3 +31,23 @@ Mejora - Mis inmuebles > Actualizar datos - 2026-12-20
   php tests/inmueble_detalle.php y git diff --check correctos.
 - Estado: implementado y validado localmente. Sin acciones sobre la BD.
   Pendiente comprobacion visual en navegador; no se ha publicado.
+
+Mejora - Tipo de moneda - 2026-12-20
+----------------------------------------------------------
+- Solicitud: despues del simbolo mostrar un guion y el nombre de la moneda,
+  seguido de los paises existentes.
+- Cambio: tarifa.php muestra CODIGO - SIMBOLO - NOMBRE - PAISES y anuncia
+  tambien la busqueda por nombre. Afecta Crear/Actualizar de alojamientos
+  e inmuebles completos por compartir el control.
+- Fuente verificada: nombres en espanol del mismo commit CLDR del catalogo;
+  todas las monedas existentes tienen nombre. Se registra nombresFuente.
+- monedas.php rechaza catalogos con nombres ausentes o vacios.
+- README del modulo y Configuracion actualizados.
+- Catalogo enriquecido: 153 nombres CLDR en espanol; se preservaron codigos,
+  simbolos y paises. Prueba tests/monedas.php incorporada para ambos controles.
+- Validaciones: php -l de tarifa.php, monedas.php y tests/monedas.php correcto;
+  tests/monedas.php verifica las 153 opciones en ambos controles y la seleccion.
+  Comparacion con HEAD confirma codigos, simbolos, paises y orden intactos.
+  git diff --check correcto. Se conserva S/. para PEN como en el catalogo existente.
+- Estado: implementado y validado localmente. Sin acciones sobre BD.
+  No se ha publicado ni comprobado visualmente en el navegador desplegado.

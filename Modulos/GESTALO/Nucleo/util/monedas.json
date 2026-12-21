@@ -3,6 +3,7 @@
     "cldr": "49",
     "fuente": "https://github.com/unicode-org/cldr-json/tree/7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
     "simbolosFuente": "https://registry.npmjs.org/cldr-numbers-full/-/cldr-numbers-full-49.0.0.tgz",
+    "nombresFuente": "https://github.com/unicode-org/cldr-json/blob/7d2b9cb11cec08f4d333ad73209deb3df0711c3b/cldr-json/cldr-numbers-full/main/es/currencies.json",
     "simbolosComplementarios": [
         "https://github.com/bengourley/currency-symbol-map/blob/master/map.js",
         "https://www.rbz.co.zw/index.php/publications-notices/notices/press-release/1419-press-statement-introduction-of-zimbabwe-gold-zig-currency-code-zwg"
@@ -10,42 +11,49 @@
     "licencia": "https://www.unicode.org/license.txt",
     "monedas": {
         "AED": {
+            "nombre": "dírham de los Emiratos Árabes Unidos",
             "simbolo": "د.إ.",
             "paises": [
                 "Emiratos Árabes Unidos"
             ]
         },
         "AFN": {
+            "nombre": "afgani afgano",
             "simbolo": "؋",
             "paises": [
                 "Afganistán"
             ]
         },
         "ALL": {
+            "nombre": "lek albanés",
             "simbolo": "Lekë",
             "paises": [
                 "Albania"
             ]
         },
         "AMD": {
+            "nombre": "dram armenio",
             "simbolo": "֏",
             "paises": [
                 "Armenia"
             ]
         },
         "AOA": {
+            "nombre": "kuanza angoleño",
             "simbolo": "Kz",
             "paises": [
                 "Angola"
             ]
         },
         "ARS": {
+            "nombre": "peso argentino",
             "simbolo": "$",
             "paises": [
                 "Argentina"
             ]
         },
         "AUD": {
+            "nombre": "dólar australiano",
             "simbolo": "$",
             "paises": [
                 "Australia",
@@ -59,114 +67,133 @@
             ]
         },
         "AWG": {
+            "nombre": "florín arubeño",
             "simbolo": "Afl.",
             "paises": [
                 "Aruba"
             ]
         },
         "AZN": {
+            "nombre": "manat azerbaiyano",
             "simbolo": "₼",
             "paises": [
                 "Azerbaiyán"
             ]
         },
         "BAM": {
+            "nombre": "marco convertible de Bosnia y Herzegovina",
             "simbolo": "KM",
             "paises": [
                 "Bosnia y Herzegovina"
             ]
         },
         "BBD": {
+            "nombre": "dólar barbadense",
             "simbolo": "$",
             "paises": [
                 "Barbados"
             ]
         },
         "BDT": {
+            "nombre": "taka bangladesí",
             "simbolo": "৳",
             "paises": [
                 "Bangladés"
             ]
         },
         "BHD": {
+            "nombre": "dinar bareiní",
             "simbolo": "د.ب.",
             "paises": [
                 "Baréin"
             ]
         },
         "BIF": {
+            "nombre": "franco burundés",
             "simbolo": "FBu",
             "paises": [
                 "Burundi"
             ]
         },
         "BMD": {
+            "nombre": "dólar bermudeño",
             "simbolo": "$",
             "paises": [
                 "Bermudas"
             ]
         },
         "BND": {
+            "nombre": "dólar bruneano",
             "simbolo": "$",
             "paises": [
                 "Brunéi"
             ]
         },
         "BOB": {
+            "nombre": "boliviano",
             "simbolo": "Bs",
             "paises": [
                 "Bolivia"
             ]
         },
         "BRL": {
+            "nombre": "real brasileño",
             "simbolo": "R$",
             "paises": [
                 "Brasil"
             ]
         },
         "BSD": {
+            "nombre": "dólar bahameño",
             "simbolo": "$",
             "paises": [
                 "Bahamas"
             ]
         },
         "BTN": {
+            "nombre": "gultrum butanés",
             "simbolo": "Nu.",
             "paises": [
                 "Bután"
             ]
         },
         "BWP": {
+            "nombre": "pula botsuano",
             "simbolo": "P",
             "paises": [
                 "Botsuana"
             ]
         },
         "BYN": {
+            "nombre": "rublo bielorruso",
             "simbolo": "р.",
             "paises": [
                 "Bielorrusia"
             ]
         },
         "BZD": {
+            "nombre": "dólar beliceño",
             "simbolo": "$",
             "paises": [
                 "Belice"
             ]
         },
         "CAD": {
+            "nombre": "dólar canadiense",
             "simbolo": "$",
             "paises": [
                 "Canadá"
             ]
         },
         "CDF": {
+            "nombre": "franco congoleño",
             "simbolo": "FC",
             "paises": [
                 "República Democrática del Congo"
             ]
         },
         "CHF": {
+            "nombre": "franco suizo",
             "simbolo": "Fr.",
             "paises": [
                 "Liechtenstein",
@@ -174,54 +201,63 @@
             ]
         },
         "CLP": {
+            "nombre": "peso chileno",
             "simbolo": "$",
             "paises": [
                 "Chile"
             ]
         },
         "CNY": {
+            "nombre": "yuan renminbi",
             "simbolo": "¥",
             "paises": [
                 "China"
             ]
         },
         "COP": {
+            "nombre": "peso colombiano",
             "simbolo": "$",
             "paises": [
                 "Colombia"
             ]
         },
         "CRC": {
+            "nombre": "colón costarricense",
             "simbolo": "₡",
             "paises": [
                 "Costa Rica"
             ]
         },
         "CUP": {
+            "nombre": "peso cubano",
             "simbolo": "$",
             "paises": [
                 "Cuba"
             ]
         },
         "CVE": {
+            "nombre": "escudo de Cabo Verde",
             "simbolo": "$",
             "paises": [
                 "Cabo Verde"
             ]
         },
         "CZK": {
+            "nombre": "corona checa",
             "simbolo": "Kč",
             "paises": [
                 "Chequia"
             ]
         },
         "DJF": {
+            "nombre": "franco yibutiano",
             "simbolo": "Fdj",
             "paises": [
                 "Yibuti"
             ]
         },
         "DKK": {
+            "nombre": "corona danesa",
             "simbolo": "kr",
             "paises": [
                 "Dinamarca",
@@ -230,36 +266,42 @@
             ]
         },
         "DOP": {
+            "nombre": "peso dominicano",
             "simbolo": "$",
             "paises": [
                 "República Dominicana"
             ]
         },
         "DZD": {
+            "nombre": "dinar argelino",
             "simbolo": "د.ج.",
             "paises": [
                 "Argelia"
             ]
         },
         "EGP": {
+            "nombre": "libra egipcia",
             "simbolo": "E£",
             "paises": [
                 "Egipto"
             ]
         },
         "ERN": {
+            "nombre": "nakfa eritreo",
             "simbolo": "Nfk",
             "paises": [
                 "Eritrea"
             ]
         },
         "ETB": {
+            "nombre": "bir etíope",
             "simbolo": "ብር",
             "paises": [
                 "Etiopía"
             ]
         },
         "EUR": {
+            "nombre": "euro",
             "simbolo": "€",
             "paises": [
                 "Alemania",
@@ -304,18 +346,21 @@
             ]
         },
         "FJD": {
+            "nombre": "dólar fiyiano",
             "simbolo": "$",
             "paises": [
                 "Fiyi"
             ]
         },
         "FKP": {
+            "nombre": "libra malvinense",
             "simbolo": "£",
             "paises": [
                 "Islas Malvinas"
             ]
         },
         "GBP": {
+            "nombre": "libra esterlina",
             "simbolo": "£",
             "paises": [
                 "Guernesey",
@@ -327,78 +372,91 @@
             ]
         },
         "GEL": {
+            "nombre": "lari georgiano",
             "simbolo": "₾",
             "paises": [
                 "Georgia"
             ]
         },
         "GHS": {
+            "nombre": "cedi ghanés",
             "simbolo": "GH₵",
             "paises": [
                 "Ghana"
             ]
         },
         "GIP": {
+            "nombre": "libra gibraltareña",
             "simbolo": "£",
             "paises": [
                 "Gibraltar"
             ]
         },
         "GMD": {
+            "nombre": "dalasi gambiano",
             "simbolo": "D",
             "paises": [
                 "Gambia"
             ]
         },
         "GNF": {
+            "nombre": "franco guineano",
             "simbolo": "FG",
             "paises": [
                 "Guinea"
             ]
         },
         "GTQ": {
+            "nombre": "quetzal guatemalteco",
             "simbolo": "Q",
             "paises": [
                 "Guatemala"
             ]
         },
         "GYD": {
+            "nombre": "dólar guyanés",
             "simbolo": "$",
             "paises": [
                 "Guyana"
             ]
         },
         "HKD": {
+            "nombre": "dólar hongkonés",
             "simbolo": "$",
             "paises": [
                 "RAE de Hong Kong (China)"
             ]
         },
         "HNL": {
+            "nombre": "lempira hondureño",
             "simbolo": "L",
             "paises": [
                 "Honduras"
             ]
         },
         "HTG": {
+            "nombre": "gurde haitiano",
             "simbolo": "G",
             "paises": [
                 "Haití"
             ]
         },
         "HUF": {
+            "nombre": "forinto húngaro",
             "simbolo": "Ft",
             "paises": [
                 "Hungría"
             ]
         },
         "IDR": {
+            "nombre": "rupia indonesia",
             "simbolo": "Rp",
             "paises": [
                 "Indonesia"
             ]
         },
         "ILS": {
+            "nombre": "nuevo séquel israelí",
             "simbolo": "₪",
             "paises": [
                 "Israel",
@@ -406,6 +464,7 @@
             ]
         },
         "INR": {
+            "nombre": "rupia india",
             "simbolo": "₹",
             "paises": [
                 "Bután",
@@ -413,30 +472,35 @@
             ]
         },
         "IQD": {
+            "nombre": "dinar iraquí",
             "simbolo": "د.ع.",
             "paises": [
                 "Irak"
             ]
         },
         "IRR": {
+            "nombre": "rial iraní",
             "simbolo": "ریال",
             "paises": [
                 "Irán"
             ]
         },
         "ISK": {
+            "nombre": "corona islandesa",
             "simbolo": "kr",
             "paises": [
                 "Islandia"
             ]
         },
         "JMD": {
+            "nombre": "dólar jamaicano",
             "simbolo": "$",
             "paises": [
                 "Jamaica"
             ]
         },
         "JOD": {
+            "nombre": "dinar jordano",
             "simbolo": "د.أ.",
             "paises": [
                 "Jordania",
@@ -444,102 +508,119 @@
             ]
         },
         "JPY": {
+            "nombre": "yen japonés",
             "simbolo": "¥",
             "paises": [
                 "Japón"
             ]
         },
         "KES": {
+            "nombre": "chelín keniano",
             "simbolo": "Ksh",
             "paises": [
                 "Kenia"
             ]
         },
         "KGS": {
+            "nombre": "som kirguís",
             "simbolo": "⃀",
             "paises": [
                 "Kirguistán"
             ]
         },
         "KHR": {
+            "nombre": "riel camboyano",
             "simbolo": "៛",
             "paises": [
                 "Camboya"
             ]
         },
         "KMF": {
+            "nombre": "franco comorense",
             "simbolo": "CF",
             "paises": [
                 "Comoras"
             ]
         },
         "KPW": {
+            "nombre": "won norcoreano",
             "simbolo": "₩",
             "paises": [
                 "Corea del Norte"
             ]
         },
         "KRW": {
+            "nombre": "won surcoreano",
             "simbolo": "₩",
             "paises": [
                 "Corea del Sur"
             ]
         },
         "KWD": {
+            "nombre": "dinar kuwaití",
             "simbolo": "د.ك.",
             "paises": [
                 "Kuwait"
             ]
         },
         "KYD": {
+            "nombre": "dólar de las Islas Caimán",
             "simbolo": "$",
             "paises": [
                 "Islas Caimán"
             ]
         },
         "KZT": {
+            "nombre": "tengue kazajo",
             "simbolo": "₸",
             "paises": [
                 "Kazajistán"
             ]
         },
         "LAK": {
+            "nombre": "kip laosiano",
             "simbolo": "₭",
             "paises": [
                 "Laos"
             ]
         },
         "LBP": {
+            "nombre": "libra libanesa",
             "simbolo": "L£",
             "paises": [
                 "Líbano"
             ]
         },
         "LKR": {
+            "nombre": "rupia esrilanquesa",
             "simbolo": "Rs",
             "paises": [
                 "Sri Lanka"
             ]
         },
         "LRD": {
+            "nombre": "dólar liberiano",
             "simbolo": "$",
             "paises": [
                 "Liberia"
             ]
         },
         "LSL": {
+            "nombre": "loti lesotense",
             "simbolo": "M",
             "paises": [
                 "Lesoto"
             ]
         },
         "LYD": {
+            "nombre": "dinar libio",
             "simbolo": "د.ل.",
             "paises": [
                 "Libia"
             ]
         },
         "MAD": {
+            "nombre": "dírham marroquí",
             "simbolo": "د.م.",
             "paises": [
                 "Marruecos",
@@ -547,102 +628,119 @@
             ]
         },
         "MDL": {
+            "nombre": "leu moldavo",
             "simbolo": "L",
             "paises": [
                 "Moldavia"
             ]
         },
         "MGA": {
+            "nombre": "ariari malgache",
             "simbolo": "Ar",
             "paises": [
                 "Madagascar"
             ]
         },
         "MKD": {
+            "nombre": "dinar macedonio",
             "simbolo": "ден.",
             "paises": [
                 "Macedonia del Norte"
             ]
         },
         "MMK": {
+            "nombre": "kiat de Myanmar",
             "simbolo": "K",
             "paises": [
                 "Myanmar (Birmania)"
             ]
         },
         "MNT": {
+            "nombre": "tugrik mongol",
             "simbolo": "₮",
             "paises": [
                 "Mongolia"
             ]
         },
         "MOP": {
+            "nombre": "pataca macaense",
             "simbolo": "MOP$",
             "paises": [
                 "RAE de Macao (China)"
             ]
         },
         "MRU": {
+            "nombre": "uguiya mauritano",
             "simbolo": "أ.م.",
             "paises": [
                 "Mauritania"
             ]
         },
         "MUR": {
+            "nombre": "rupia mauriciana",
             "simbolo": "Rs",
             "paises": [
                 "Mauricio"
             ]
         },
         "MVR": {
+            "nombre": "rufiya maldiva",
             "simbolo": "Rf",
             "paises": [
                 "Maldivas"
             ]
         },
         "MWK": {
+            "nombre": "kuacha malauí",
             "simbolo": "MK",
             "paises": [
                 "Malaui"
             ]
         },
         "MXN": {
+            "nombre": "peso mexicano",
             "simbolo": "$",
             "paises": [
                 "México"
             ]
         },
         "MYR": {
+            "nombre": "ringit malasio",
             "simbolo": "RM",
             "paises": [
                 "Malasia"
             ]
         },
         "MZN": {
+            "nombre": "metical mozambiqueño",
             "simbolo": "MTn",
             "paises": [
                 "Mozambique"
             ]
         },
         "NAD": {
+            "nombre": "dólar namibio",
             "simbolo": "$",
             "paises": [
                 "Namibia"
             ]
         },
         "NGN": {
+            "nombre": "naira nigeriano",
             "simbolo": "₦",
             "paises": [
                 "Nigeria"
             ]
         },
         "NIO": {
+            "nombre": "córdoba oro",
             "simbolo": "C$",
             "paises": [
                 "Nicaragua"
             ]
         },
         "NOK": {
+            "nombre": "corona noruega",
             "simbolo": "kr",
             "paises": [
                 "Isla Bouvet",
@@ -651,12 +749,14 @@
             ]
         },
         "NPR": {
+            "nombre": "rupia nepalí",
             "simbolo": "Rs",
             "paises": [
                 "Nepal"
             ]
         },
         "NZD": {
+            "nombre": "dólar neozelandés",
             "simbolo": "$",
             "paises": [
                 "Islas Cook",
@@ -667,120 +767,140 @@
             ]
         },
         "OMR": {
+            "nombre": "rial omaní",
             "simbolo": "ر.ع.",
             "paises": [
                 "Omán"
             ]
         },
         "PAB": {
+            "nombre": "balboa panameño",
             "simbolo": "B/.",
             "paises": [
                 "Panamá"
             ]
         },
         "PEN": {
+            "nombre": "sol peruano",
             "simbolo": "S/.",
             "paises": [
                 "Perú"
             ]
         },
         "PGK": {
+            "nombre": "kina papú",
             "simbolo": "K",
             "paises": [
                 "Papúa Nueva Guinea"
             ]
         },
         "PHP": {
+            "nombre": "peso filipino",
             "simbolo": "₱",
             "paises": [
                 "Filipinas"
             ]
         },
         "PKR": {
+            "nombre": "rupia pakistaní",
             "simbolo": "Rs",
             "paises": [
                 "Pakistán"
             ]
         },
         "PLN": {
+            "nombre": "esloti polaco",
             "simbolo": "zł",
             "paises": [
                 "Polonia"
             ]
         },
         "PYG": {
+            "nombre": "guaraní paraguayo",
             "simbolo": "₲",
             "paises": [
                 "Paraguay"
             ]
         },
         "QAR": {
+            "nombre": "rial catarí",
             "simbolo": "ر.ق.",
             "paises": [
                 "Catar"
             ]
         },
         "RON": {
+            "nombre": "leu rumano",
             "simbolo": "L",
             "paises": [
                 "Rumanía"
             ]
         },
         "RSD": {
+            "nombre": "dinar serbio",
             "simbolo": "Дин.",
             "paises": [
                 "Serbia"
             ]
         },
         "RUB": {
+            "nombre": "rublo ruso",
             "simbolo": "₽",
             "paises": [
                 "Rusia"
             ]
         },
         "RWF": {
+            "nombre": "franco ruandés",
             "simbolo": "RF",
             "paises": [
                 "Ruanda"
             ]
         },
         "SAR": {
+            "nombre": "rial saudí",
             "simbolo": "ر.س.",
             "paises": [
                 "Arabia Saudí"
             ]
         },
         "SBD": {
+            "nombre": "dólar salomonense",
             "simbolo": "$",
             "paises": [
                 "Islas Salomón"
             ]
         },
         "SCR": {
+            "nombre": "rupia seychellense",
             "simbolo": "SR",
             "paises": [
                 "Seychelles"
             ]
         },
         "SDG": {
+            "nombre": "libra sudanesa",
             "simbolo": "ج.س.",
             "paises": [
                 "Sudán"
             ]
         },
         "SEK": {
+            "nombre": "corona sueca",
             "simbolo": "kr",
             "paises": [
                 "Suecia"
             ]
         },
         "SGD": {
+            "nombre": "dólar singapurense",
             "simbolo": "$",
             "paises": [
                 "Singapur"
             ]
         },
         "SHP": {
+            "nombre": "libra de Santa Elena",
             "simbolo": "£",
             "paises": [
                 "Isla de la Ascensión",
@@ -788,114 +908,133 @@
             ]
         },
         "SLE": {
+            "nombre": "leona sierraleonesa",
             "simbolo": "Le",
             "paises": [
                 "Sierra Leona"
             ]
         },
         "SOS": {
+            "nombre": "chelín somalí",
             "simbolo": "S",
             "paises": [
                 "Somalia"
             ]
         },
         "SRD": {
+            "nombre": "dólar surinamés",
             "simbolo": "$",
             "paises": [
                 "Surinam"
             ]
         },
         "SSP": {
+            "nombre": "libra sursudanesa",
             "simbolo": "£",
             "paises": [
                 "Sudán del Sur"
             ]
         },
         "STN": {
+            "nombre": "dobra santotomense",
             "simbolo": "Db",
             "paises": [
                 "Santo Tomé y Príncipe"
             ]
         },
         "SYP": {
+            "nombre": "libra siria",
             "simbolo": "£",
             "paises": [
                 "Siria"
             ]
         },
         "SZL": {
+            "nombre": "lilangeni esuatiní",
             "simbolo": "E",
             "paises": [
                 "Esuatini"
             ]
         },
         "THB": {
+            "nombre": "bat tailandés",
             "simbolo": "฿",
             "paises": [
                 "Tailandia"
             ]
         },
         "TJS": {
+            "nombre": "somoni tayiko",
             "simbolo": "сом.",
             "paises": [
                 "Tayikistán"
             ]
         },
         "TMT": {
+            "nombre": "manat turcomano",
             "simbolo": "T",
             "paises": [
                 "Turkmenistán"
             ]
         },
         "TND": {
+            "nombre": "dinar tunecino",
             "simbolo": "د.ت.",
             "paises": [
                 "Túnez"
             ]
         },
         "TOP": {
+            "nombre": "paanga tongano",
             "simbolo": "T$",
             "paises": [
                 "Tonga"
             ]
         },
         "TRY": {
+            "nombre": "lira turca",
             "simbolo": "₺",
             "paises": [
                 "Turquía"
             ]
         },
         "TTD": {
+            "nombre": "dólar de Trinidad y Tobago",
             "simbolo": "$",
             "paises": [
                 "Trinidad y Tobago"
             ]
         },
         "TWD": {
+            "nombre": "nuevo dólar taiwanés",
             "simbolo": "NT$",
             "paises": [
                 "Taiwán"
             ]
         },
         "TZS": {
+            "nombre": "chelín tanzano",
             "simbolo": "TSh",
             "paises": [
                 "Tanzania"
             ]
         },
         "UAH": {
+            "nombre": "grivna ucraniana",
             "simbolo": "₴",
             "paises": [
                 "Ucrania"
             ]
         },
         "UGX": {
+            "nombre": "chelín ugandés",
             "simbolo": "USh",
             "paises": [
                 "Uganda"
             ]
         },
         "USD": {
+            "nombre": "dólar estadounidense",
             "simbolo": "$",
             "paises": [
                 "Caribe neerlandés",
@@ -922,42 +1061,49 @@
             ]
         },
         "UYU": {
+            "nombre": "peso uruguayo",
             "simbolo": "$",
             "paises": [
                 "Uruguay"
             ]
         },
         "UZS": {
+            "nombre": "sum uzbeko",
             "simbolo": "soʻm",
             "paises": [
                 "Uzbekistán"
             ]
         },
         "VES": {
+            "nombre": "bolívar venezolano",
             "simbolo": "Bs.S",
             "paises": [
                 "Venezuela"
             ]
         },
         "VND": {
+            "nombre": "dong vietnamita",
             "simbolo": "₫",
             "paises": [
                 "Vietnam"
             ]
         },
         "VUV": {
+            "nombre": "vatu vanuatense",
             "simbolo": "VT",
             "paises": [
                 "Vanuatu"
             ]
         },
         "WST": {
+            "nombre": "tala samoano",
             "simbolo": "WS$",
             "paises": [
                 "Samoa"
             ]
         },
         "XAF": {
+            "nombre": "franco CFA de África Central",
             "simbolo": "FCFA",
             "paises": [
                 "Camerún",
@@ -969,6 +1115,7 @@
             ]
         },
         "XCD": {
+            "nombre": "dólar del Caribe Oriental",
             "simbolo": "$",
             "paises": [
                 "Anguila",
@@ -982,6 +1129,7 @@
             ]
         },
         "XCG": {
+            "nombre": "florín caribeño",
             "simbolo": "Cg.",
             "paises": [
                 "Curazao",
@@ -989,6 +1137,7 @@
             ]
         },
         "XOF": {
+            "nombre": "franco CFA de África Occidental",
             "simbolo": "F CFA",
             "paises": [
                 "Benín",
@@ -1002,6 +1151,7 @@
             ]
         },
         "XPF": {
+            "nombre": "franco CFP",
             "simbolo": "CFPF",
             "paises": [
                 "Nueva Caledonia",
@@ -1010,12 +1160,14 @@
             ]
         },
         "YER": {
+            "nombre": "rial yemení",
             "simbolo": "ر.ي.",
             "paises": [
                 "Yemen"
             ]
         },
         "ZAR": {
+            "nombre": "rand sudafricano",
             "simbolo": "R",
             "paises": [
                 "Lesoto",
@@ -1024,12 +1176,14 @@
             ]
         },
         "ZMW": {
+            "nombre": "kuacha zambiano",
             "simbolo": "ZK",
             "paises": [
                 "Zambia"
             ]
         },
         "ZWG": {
+            "nombre": "oro zimbabuense",
             "simbolo": "ZiG",
             "paises": [
                 "Zimbabue"

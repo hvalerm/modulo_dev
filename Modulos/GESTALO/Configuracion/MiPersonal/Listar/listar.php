@@ -65,7 +65,7 @@ if ($error === '') {
                 exit;
             }
         }
-        $personal = gestaloListarPersonal($pdo, $idEmpresa, $filtros['buscar'], $filtros['documento'], true, $estado);
+        $personal = gestaloListarPersonal($pdo, $idEmpresa, $filtros['buscar'], $filtros['documento'], true, $estado, true);
     } catch (InvalidArgumentException $e) {
         if (http_response_code() < 400) http_response_code(400);
         $error = $e->getMessage();
@@ -143,6 +143,8 @@ foreach ($personal as $persona) {
         .estado-inhabilitado { background: #fde2df; color: #9a2d25; }
         .estado-eliminado { background: #e8ecef; color: #4c5d66; }
         button, .boton { display: inline-block; min-height: 42px; padding: 10px 14px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+        label[data-enlace-manual][hidden] { display: none; }
         .boton-secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         .error { color: #8c241d; }
         dialog { max-width: 620px; width: calc(100% - 32px); padding: 24px; border: 0; border-radius: 12px; box-shadow: 0 20px 50px rgba(20,44,55,.28); }
@@ -253,6 +255,13 @@ foreach ($personal as $persona) {
             $eliminado = (int) $persona['eliminado'] === 1;
             $habilitado = (int) $persona['habilitado'] === 1;
             $accionParametros = $parametros + ['origen' => 'listar'] + $filtros;
+            $correo = is_string($persona['correo'] ?? null) ? trim($persona['correo']) : '';
+            $correoValido = strlen($correo) <= 254 && filter_var($correo, FILTER_VALIDATE_EMAIL) !== false;
+            $urlVistaPersonal = $correoValido
+                ? '../../../Personal/Solicitudes/acceso.php?' . http_build_query(
+                    ['empresa' => $idEmpresa, 'correo' => $correo], '', '&', PHP_QUERY_RFC3986
+                )
+                : '';
         ?>
             <dialog id="personal-<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
                 <h2 id="titulo-<?= $id ?>"><?= $h($nombre) ?></h2>
@@ -288,8 +297,18 @@ foreach ($personal as $persona) {
                             <button type="submit" name="paso" value="iniciar" class="accion-eliminar">Eliminar</button>
                         </form>
                     <?php endif; ?>
+                    <button type="button" data-copiar-vista-personal="<?= $h($urlVistaPersonal) ?>"<?= $correoValido ? '' : ' disabled' ?>>Vista de personal</button>
                     <form method="dialog"><button type="submit">Cerrar</button></form>
                 </div>
+                <?php if ($correoValido): ?>
+                    <p>El enlace incluye el correo de esta persona, no su contraseña. Compártelo solo con ella. Para ingresar debe estar habilitada y tener acceso configurado.</p>
+                    <p data-estado-vista-personal role="status" aria-live="polite"></p>
+                    <label data-enlace-manual hidden>Enlace para copiar
+                        <input type="text" readonly>
+                    </label>
+                <?php else: ?>
+                    <p>Registra un correo válido en los datos de esta persona para copiar su enlace.</p>
+                <?php endif; ?>
             </dialog>
         <?php endforeach; ?>
         <noscript><p>Activa JavaScript para abrir las acciones de cada persona.</p></noscript>
@@ -311,6 +330,24 @@ foreach ($personal as $persona) {
             fila.querySelector('[data-dialogo]')?.click();
         }
     }));
+    document.querySelectorAll('[data-copiar-vista-personal]:not([disabled])').forEach(boton => {
+        boton.addEventListener('click', async () => {
+            const dialogo = boton.closest('dialog');
+            const estado = dialogo.querySelector('[data-estado-vista-personal]');
+            const manual = dialogo.querySelector('[data-enlace-manual]');
+            const campo = manual.querySelector('input');
+            campo.value = new URL(boton.dataset.copiarVistaPersonal, window.location.href).href;
+            try {
+                await navigator.clipboard.writeText(campo.value);
+                manual.hidden = true;
+                estado.textContent = 'Enlace de la vista de personal copiado.';
+            } catch (error) {
+                manual.hidden = false;
+                campo.select();
+                estado.textContent = 'No se pudo copiar. Selecciona y copia el enlace manualmente.';
+            }
+        });
+    });
 </script>
 </body>
 </html>

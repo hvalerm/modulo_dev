@@ -15,6 +15,7 @@ if (isset($_SESSION['idPersonal'])
     http_response_code(403);
     exit('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
 }
+$idEmpresa = filter_var($_SESSION['idEmpresa'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 gestaloCerrarSesionPersonal();
-header('Location: acceso.php', true, 303);
+header('Location: acceso.php' . ($idEmpresa === false || $idEmpresa === null ? '' : '?' . http_build_query(['empresa' => $idEmpresa])), true, 303);
 exit;

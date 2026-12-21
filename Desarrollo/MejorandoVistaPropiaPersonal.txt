@@ -216,3 +216,65 @@ Comprobacion posterior - 2026-12-20
   autenticada muestra «Mis solicitudes de inventario», el formulario y el
   historial sin el error anterior. No se envio ninguna solicitud; las acciones
   de creacion y resolucion no se probaron en esta comprobacion.
+
+Acceso del personal mediante enlace de empresa
+----------------------------------------------
+- El usuario solicita ocultar el codigo de empresa y asignarlo desde el
+  parametro empresa de la URL. La sesion se documenta en este mismo archivo.
+- acceso.php envia la empresa en un campo oculto y conserva el parametro en la
+  accion del formulario. Si no es valida, solicita un enlace valido sin
+  presentar un formulario inutilizable. Los enlaces temporales se mantienen
+  separados de la validacion numerica del acceso normal.
+- salir.php conserva el identificador de la sesion al redirigir al acceso.
+  README del modulo actualizado; php -l pasa en ambos controladores.
+- Se agregaron pruebas CGI aisladas para el formulario, validacion de empresa,
+  enlaces temporales y cierre de sesion. Desactivan la configuracion de base
+  antes de iniciar PHP; pendiente ejecutarlas. No se modifico ninguna base ni
+  el SQL de referencia.
+- Primera ejecucion de CGI detecto la exigencia de HTTPS del anfitrion; el
+  entorno simulado debe indicar HTTPS para poder probar el portal sin servidor.
+- Las pruebas CGI pasan al simular HTTPS y omitir la configuracion de base:
+  revisan enlaces validos e invalidos, campo oculto, conservacion del
+  parametro, separacion del enlace temporal y salida con CSRF. La prueba
+  existente de solicitudes tambien paso y no consulta bases.
+- El enlace temporal ahora conserva la empresa al redirigir al cambio de
+  clave, para que el acceso pueda recuperarse si vence la sesion en esa pagina.
+- Validacion final: php -l en ambos controladores y la prueba nueva, pruebas
+  personal_acceso_formulario.php e inventario_solicitudes.php y git diff
+  --check correctos. No se conecto a una base ni se probo el acceso real o
+  la pagina desplegada; falta desplegar los cambios y validarlos con permiso.
+
+Vista de personal desde Mi personal
+----------------------------------
+- El usuario solicita una accion en el popup de cada persona que copie el
+  enlace del portal con la empresa y el correo, y precargue el correo en el
+  acceso. Se usa este mismo resumen y no hay autorizacion nueva para bases.
+- El listado consulta vw_gestalo_personal, que ya expone correo; actualmente
+  la consulta del listado no selecciona ese campo. La vista de acceso acepta
+  correo por POST, pero aun no lo precarga desde la URL.
+- Se adaptaran el listado, la copia con alternativa manual y el acceso sin
+  alterar la autenticacion. El enlace contiene el correo, no la contrasena.
+- Se agrego Vista de personal al popup, con copia del enlace completo y
+  alternativa manual; sin correo valido se deshabilita. Se selecciona correo
+  desde la vista existente solo para el listado de configuracion.
+- El acceso precarga y valida el correo de la URL; una sesion de otra persona
+  no se redirige automaticamente. Se actualizaron los README correspondientes.
+  Pendiente verificar la implementacion sin conectarse a bases de datos.
+- La vista de acceso limita la politica de referencia a no-referrer para no
+  enviar el correo de la URL como Referer. Se preparo una funcion comprobable
+  para comparar empresa y correo de la sesion antes de redirigir.
+- Se anadieron pruebas aisladas de seleccion simulada, popup, copia y
+  alternativa manual; las pruebas CGI cubren precarga, correo invalido,
+  conservacion de cambios y comparacion con la sesion. Pendiente ejecutarlas.
+- La prueba CGI y las comprobaciones sintacticas pasaron. La primera prueba
+  del popup detecto un dato ausente en su propio fixture, ya corregido.
+  Node no esta en PATH; buscar una ejecucion local alternativa para JavaScript.
+- Las pruebas del popup pasaron tras corregir el fixture. Las pruebas JS pasan
+  con el Node integrado en Code.exe (ELECTRON_RUN_AS_NODE=1), sin instalar
+  dependencias. Se aseguro que la alternativa manual quede realmente oculta
+  por CSS hasta que falle la copia.
+- Validacion final: sintaxis PHP, personal_vista_popup.php,
+  personal_acceso_formulario.php, inventario_solicitudes.php,
+  personal_enlace.php, personal-vista-copia.js, personal-enlace-copia.js y
+  git diff --check correctos. No se consulto ni modifico ninguna base.
+  Falta desplegar y validar la interfaz y el ingreso real con autorizacion.

@@ -107,8 +107,9 @@ esas paginas antiguas y recargar el menu del anfitrion.
 
 Configuracion/util/tarifa.php comparte moneda y precio entre Crear/Actualizar
 alojamientos y Crear/Actualizar inmuebles que se alquilan completos.
-El catalogo local incluye monedas de curso legal vigentes, simbolo y paises/
-territorios, con filtro por codigo, simbolo o pais. El precio es obligatorio,
+El catalogo local incluye monedas de curso legal vigentes, simbolo, nombre y paises/
+territorios. El combo muestra CODIGO - SIMBOLO - NOMBRE DE MONEDA - PAISES,
+con filtro por codigo, simbolo, nombre o pais. El precio es obligatorio,
 no negativo y de hasta dos decimales (maximo 99999999999.99), sin flotantes.
 Ambos valores forman parte de las confirmaciones y del guardado transaccional.
 Tras crear alojamiento quedan bloqueados; Nuevo alojamiento los vacia.
@@ -139,7 +140,8 @@ para consultar otros registros o cambios recientes. Con mas de 500 filas o sin
 JavaScript se conservan solo los controles del servidor.
 Los campos de busqueda de filtros del modulo tienen borde punteado, incluidos
 los filtros de listas, selectores y dialogos. Los demas campos conservan su
-estilo.
+estilo. Al enfocar un filtro, su contorno es negro discontinuo; los demas
+controles conservan su estilo de foco.
 
 Configuracion > Mi Personal > Acceso puede generar una contraseña temporal
 aleatoria y mostrar un enlace seguro para abrir directamente el cambio de
@@ -480,7 +482,12 @@ se adaptan a pantallas estrechas: en ese formato cada dato conserva su etiqueta
 visible y las filas pueden gestionarse con clic, Enter o Espacio. Al seleccionar
 una fila se ofrecen Habilitar o
 Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
-para los eliminados solo se ofrece Restaurar. La restauracion conserva el
+para los eliminados se ofrece Restaurar. Vista de personal copia la URL completa
+del portal con la empresa y el correo de la persona; si falla el portapapeles
+permite copiarla manualmente. Sin correo valido la accion se deshabilita.
+El enlace incluye el correo y debe compartirse solo con la persona indicada;
+no contiene contrasena ni sustituye la autenticacion. El ingreso requiere
+personal habilitado y acceso configurado. La restauracion conserva el
 estado de habilitacion y las asignaciones actuales: no recupera tareas
 reasignadas ni sin asignar. Las acciones respetan la preferencia de
 confirmacion de la empresa y las escrituras revalidan los datos bajo bloqueo.

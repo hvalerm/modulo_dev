@@ -7,13 +7,13 @@ function gestaloCamposTarifa(string $moneda, string $precio, string $sufijo = ''
     $id = 'tipoMoneda' . $sufijo;
     $idPrecio = 'precio' . $sufijo;
     ?>
-    <label for="<?= $h('filtro' . $id) ?>">Filtrar monedas por código, símbolo o país</label>
+    <label for="<?= $h('filtro' . $id) ?>">Filtrar monedas por código, símbolo, nombre o país</label>
     <input id="<?= $h('filtro' . $id) ?>" type="search" aria-controls="<?= $h($id) ?>" autocomplete="off" <?= $bloqueado ? 'disabled' : '' ?>>
     <label for="<?= $h($id) ?>">Tipo de moneda</label>
     <select id="<?= $h($id) ?>" name="<?= $h($id) ?>" <?= $obligatorio ? 'required' : '' ?> <?= $bloqueado ? 'disabled' : '' ?>>
         <option value="">Selecciona una moneda</option>
         <?php foreach (gestaloMonedas() as $codigo => $datos): ?>
-            <option value="<?= $h($codigo) ?>" <?= $codigo === $moneda ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $datos['simbolo'] . ' - ' . implode(', ', $datos['paises'])) ?></option>
+            <option value="<?= $h($codigo) ?>" <?= $codigo === $moneda ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $datos['simbolo'] . ' - ' . $datos['nombre'] . ' - ' . implode(', ', $datos['paises'])) ?></option>
         <?php endforeach; ?>
     </select>
     <label for="<?= $h($idPrecio) ?>">Precio</label>

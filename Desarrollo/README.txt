@@ -56,3 +56,14 @@ Resumen de sesion - mejora global de filtros - 2026-12-20
   generica, conservacion entre varias coincidencias y limpieza sin resultados.
   Sin acciones sobre la base de datos.
 - Estado: implementado y validado; no se comprobo en la aplicacion desplegada.
+
+Continuacion - resaltado de filtros - 2026-12-20
+-------------------------------------------------
+- Solicitud: mostrar una linea discontinua negra al enfocar un filtro.
+- Cambio: Configuracion/util/interacciones.php agrega un contorno dashed negro
+  al foco de los input de busqueda, sin modificar los demas controles.
+- Documentacion: Configuracion/README.txt actualizado.
+- Validaciones: php -l y git diff --check correctos. Prueba aislada con
+  Playwright confirma foco dashed negro en busqueda y conserva el contorno
+  solido azul en otro campo.
+- Estado: implementado y validado; no se verifico en el sitio desplegado.

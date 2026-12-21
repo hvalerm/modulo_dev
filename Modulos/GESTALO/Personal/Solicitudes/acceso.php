@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../Nucleo/util/personal_acceso.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 
+header('Referrer-Policy: no-referrer');
 gestaloIniciarSesionPersonal();
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!in_array($metodo, ['GET', 'POST'], true)) {
@@ -15,7 +16,9 @@ $empresaEntrada = $metodo === 'POST' ? ($_POST['empresa'] ?? '') : ($_GET['empre
 $idEmpresa = is_string($empresaEntrada)
     ? filter_var($empresaEntrada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
     : false;
-$correo = is_string($_POST['correo'] ?? null) ? trim($_POST['correo']) : '';
+$correoEntrada = $metodo === 'POST' ? ($_POST['correo'] ?? '') : ($_GET['correo'] ?? '');
+$correo = is_string($correoEntrada) ? trim($correoEntrada) : '';
+if ($metodo === 'GET' && strlen($correo) > 254) $correo = '';
 $error = '';
 if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -24,6 +27,13 @@ $csrf = $_SESSION['csrf'];
 $esEnlace = isset($_GET['personal']) || isset($_GET['token']) || isset($_GET['expira']) || isset($_GET['idPersonal']);
 
 try {
+    if (!$esEnlace && ($idEmpresa === false || $idEmpresa === null)) {
+        throw new InvalidArgumentException('El enlace de acceso no incluye una empresa válida. Solicita un enlace válido a Administrador o Anfitrión.');
+    }
+    if (!$esEnlace && $metodo === 'GET' && array_key_exists('correo', $_GET)
+        && ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false)) {
+        throw new InvalidArgumentException('El correo del enlace no es válido. Solicita un enlace válido a Administrador o Anfitrión.');
+    }
     if ($esEnlace) gestaloClaveCifradoPersonal();
     $pdo = getGestaloPDO();
     $tokenEnlace = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
@@ -39,7 +49,7 @@ try {
         );
         if ($personaEnlace !== null) {
             gestaloIniciarSesionAutenticadaPersonal($personaEnlace);
-            header('Location: clave.php', true, 303);
+            header('Location: clave.php?' . http_build_query(['empresa' => $personaEnlace['idEmpresa']]), true, 303);
             exit;
         }
         http_response_code(410);
@@ -47,7 +57,7 @@ try {
     }
     if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null) {
         $actual = gestaloSesionPersonalActual($pdo);
-        if ($actual !== null && (int) $actual['idEmpresa'] === (int) $idEmpresa) {
+        if ($actual !== null && gestaloSesionCoincideConAccesoPersonal($actual, (int) $idEmpresa, $correo)) {
             $destino = (int) $actual['debeCambiarPwd'] === 1 ? 'clave.php' : 'solicitudes.php';
             header('Location: ' . $destino . '?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
             exit;
@@ -60,7 +70,7 @@ try {
         } elseif ($idEmpresa === false || $idEmpresa === null
             || !is_string($_POST['clave'] ?? null) || $correo === '') {
             http_response_code(400);
-            $error = 'Completa el código de empresa, el correo y la contraseña.';
+            $error = 'Completa el correo y la contraseña.';
         } elseif (strlen($correo) > 254 || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
             http_response_code(401);
             $error = 'El correo, la contraseña o la empresa no coinciden, o el acceso está inhabilitado.';
@@ -127,14 +137,12 @@ try {
 <body>
 <main>
     <h1>Portal de solicitudes</h1>
-    <p>Ingresa con el código de empresa y el correo registrado en tu ficha de personal. Si tienes una contraseña temporal, el sistema te pedirá cambiarla antes de continuar.</p>
+    <p>Ingresa con el correo registrado en tu ficha de personal. Si tienes una contraseña temporal, el sistema te pedirá cambiarla antes de continuar.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <form method="post" action="acceso.php">
+    <?php if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null): ?>
+    <form method="post" action="acceso.php?<?= $h(http_build_query(['empresa' => $idEmpresa])) ?>">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-        <label for="empresa">Código de empresa
-            <input id="empresa" name="empresa" inputmode="numeric" pattern="[1-9][0-9]*" required value="<?= $idEmpresa === false || $idEmpresa === null ? '' : $h($idEmpresa) ?>">
-            <span class="ayuda">Usa el enlace que te compartió Administrador o Anfitrión.</span>
-        </label>
+        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <label for="correo">Correo
             <input id="correo" name="correo" type="email" maxlength="254" autocomplete="username" required value="<?= $h($correo) ?>">
         </label>
@@ -143,6 +151,7 @@ try {
         </label>
         <button type="submit">Iniciar sesión</button>
     </form>
+    <?php endif; ?>
     <p class="ayuda">Si no tienes acceso o no recuerdas tu contraseña, comunícate con Administrador o Anfitrión de la empresa.</p>
 </main>
 </body>

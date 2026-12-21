@@ -15,6 +15,11 @@ function gestaloMonedas(): array
         if (!is_array($catalogo['monedas'] ?? null) || $catalogo['monedas'] === []) {
             throw new RuntimeException('El catalogo de monedas esta vacio o incompleto.');
         }
+        foreach ($catalogo['monedas'] as $datos) {
+            if (!is_array($datos) || !is_string($datos['nombre'] ?? null) || trim($datos['nombre']) === '') {
+                throw new RuntimeException('El catalogo de monedas contiene una moneda sin nombre valido.');
+            }
+        }
         $monedas = $catalogo['monedas'];
     }
     return $monedas;

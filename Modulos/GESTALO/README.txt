@@ -153,13 +153,15 @@ y un maximo de 99999999999.99; se valida como texto decimal, sin usar flotantes.
 Para reservas, el precio se interpreta por noche; no se realizan conversiones
 de moneda.
 El selector incluye las monedas de curso legal vigentes por pais/territorio,
-con formato CODIGO - SIMBOLO - paises separados por comas y filtro por cualquiera
+con formato CODIGO - SIMBOLO - NOMBRE DE MONEDA - paises separados por comas y filtro por cualquiera
 de esos datos, sin distinguir acentos ni mayusculas. Usa los simbolos locales
 de CLDR y abreviaturas monetarias convencionales verificadas cuando faltan
 en CLDR; las fuentes complementarias quedan registradas. PEN se muestra con S/.
 Nucleo/util/monedas.json es un catalogo local basado en Unicode CLDR 49,
 vigente al 2026-12-05; incluye fuente exacta y licencia. No requiere internet
 durante el uso. Excluye monedas retiradas, metales, unidades contables y cripto.
+Los nombres en espanol proceden del mismo catalogo CLDR; nombresFuente registra
+el archivo exacto. Cada moneda debe tener un nombre no vacio.
 Actualizar el catalogo al cambiar las monedas de curso legal.
 Configuracion/util/tarifa.php comparte los controles entre los cuatro formularios.
 Tras crear un alojamiento se conservan moneda y precio visibles y bloqueados.
@@ -754,7 +756,14 @@ Instalacion
    una base activa sin autorizacion explicita.
    El portal exige correo unico y valido por empresa, personal habilitado y una
    clave temporal definida por Administrador/Anfitrion. El personal cambia la
-   clave al primer acceso. Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
+   clave al primer acceso. El acceso normal recibe el identificador de empresa
+   en el parametro empresa de la URL y lo envia en un campo oculto; si falta o
+   es invalido, solicita un enlace valido. Al cerrar sesion conserva la empresa
+   en la redireccion. El parametro opcional correo precarga el formulario;
+   no inicia sesion ni permite entrar a otra cuenta ya autenticada. El enlace
+   contiene el correo, no la contrasena, y debe compartirse con su titular.
+   El identificador oculto no sustituye la autenticacion.
+   Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
    SELECT, INSERT y UPDATE sobre vw_gestalo_solicitudes_inventario y
    vw_gestalo_solicitudes_inventario_detalle. No conceder acceso directo a
    tablas ni compartir la contraseña temporal en la URL del portal.

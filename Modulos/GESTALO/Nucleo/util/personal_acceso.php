@@ -278,6 +278,12 @@ function gestaloIniciarSesionAutenticadaPersonal(array $persona): void
     ];
 }
 
+function gestaloSesionCoincideConAccesoPersonal(array $persona, int $idEmpresa, string $correo): bool
+{
+    return (int) $persona['idEmpresa'] === $idEmpresa
+        && ($correo === '' || mb_strtolower($persona['correo'], 'UTF-8') === mb_strtolower($correo, 'UTF-8'));
+}
+
 function gestaloSesionPersonalActual(PDO $pdo): ?array
 {
     gestaloIniciarSesionPersonal();

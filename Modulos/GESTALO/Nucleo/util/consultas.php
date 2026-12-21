@@ -1066,14 +1066,15 @@ function gestaloCrearPersonal(PDO $pdo, int $idEmpresa, array $datos, ?array &$a
 
 function gestaloListarPersonal(
     PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = '',
-    bool $incluirEliminados = false, string $estado = ''
+    bool $incluirEliminados = false, string $estado = '', bool $incluirCorreo = false
 ): array
 {
     if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30
         || !in_array($estado, ['', 'habilitado', 'inhabilitado', 'eliminado'], true)) {
         throw new InvalidArgumentException('Los filtros de personal no son válidos.');
     }
-    $sql = 'SELECT idPersonal, nombres, apellidos, tipoDocumento, numeroDocumento, habilitado, eliminado
+    $sql = 'SELECT idPersonal, nombres, apellidos, tipoDocumento, numeroDocumento, habilitado, eliminado'
+            . ($incluirCorreo ? ', correo' : '') . '
             FROM vw_gestalo_personal WHERE idEmpresa = ?';
     if (!$incluirEliminados || $estado === 'habilitado' || $estado === 'inhabilitado') {
         $sql .= ' AND eliminado = 0';
