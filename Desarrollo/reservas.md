@@ -61,5 +61,14 @@
   Otro agente administra las tablas; se necesita acordar el soporte de datos
   antes de implementar los extras. No se ejecuto ninguna accion sobre la base.
 - Decisiones del usuario: permitir acompanantes existentes o nuevos y varios
-  cargos extra, cada uno aplicable a noches seleccionadas. Falta precisar la
-  alternativa elegida para dar soporte a los datos.
+  cargos extra, cada uno aplicable a noches seleccionadas; coordinar el
+  soporte de datos mediante un archivo para el agente de base de datos.
+- El usuario pidio documentar los requisitos para el agente de base de datos.
+  Creado cambios.txt junto al SQL oficial de Produccion con el esquema actual,
+  requisitos de acompanantes y cargos, vistas, integridad, compatibilidad y
+  autorizacion de despliegue. Pendiente acordar reglas al cambiar las fechas
+  y recibir los nombres/contratos definitivos del agente de base de datos.
+- El usuario autorizo modificar el SQL de referencia, pero solicito primero
+  una propuesta y ordenara cuando implementar. Se revisaron las tablas,
+  auditoria, evento de purga y calculo de noches; aun no se modifico el SQL
+  oficial ni se ejecuto ninguna accion sobre una base de datos.
