@@ -41,6 +41,10 @@
 
 ## Acceso a datos de GESTALO
 
+- Las reglas que debe cumplir la base de datos de Aiven estan en
+  `C:\Users\hecto\OneDrive\Desktop\Proyecto Completo OpenDoors_V2\Estructura de base de datos\DB - OpenDoors_V2\DB - OpenDoors_V2\NuevasBD\Produccion\reglasAIVEN.txt`;
+  consultarlas y cumplirlas en las tareas relacionadas con esa base, junto
+  con las instrucciones de este archivo.
 - Antes de cualquier accion sobre una base de datos, incluso consultas,
   pruebas en otra base, respaldos, migraciones o escrituras, consultar al
   usuario y esperar su autorizacion explicita para esa accion y entorno.

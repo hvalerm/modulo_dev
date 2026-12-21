@@ -483,10 +483,11 @@ visible y las filas pueden gestionarse con clic, Enter o Espacio. Al seleccionar
 una fila se ofrecen Habilitar o
 Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
 para los eliminados se ofrece Restaurar. Vista de personal copia la URL completa
-del portal con la empresa y el correo de la persona; si falla el portapapeles
-permite copiarla manualmente. Sin correo valido la accion se deshabilita.
-El enlace incluye el correo y debe compartirse solo con la persona indicada;
-no contiene contrasena ni sustituye la autenticacion. El ingreso requiere
+del portal con la empresa y el correo cifrados en un unico parametro; si falla
+el portapapeles permite copiarla manualmente. Sin correo valido o sin la clave
+GESTALO_ENC_KEY la accion se deshabilita y explica el motivo. El enlace debe
+compartirse solo con la persona indicada; no contiene contrasena ni sustituye
+la autenticacion. Cambiar la clave invalida estos enlaces. El ingreso requiere
 personal habilitado y acceso configurado. La restauracion conserva el
 estado de habilitacion y las asignaciones actuales: no recupera tareas
 reasignadas ni sin asignar. Las acciones respetan la preferencia de

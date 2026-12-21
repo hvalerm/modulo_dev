@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
+require_once __DIR__ . '/../../../Nucleo/util/personal_acceso.php';
 require_once __DIR__ . '/../../util/interacciones.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
@@ -79,6 +80,23 @@ if ($error === '') {
     }
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
+$enlacesVistaPersonal = [];
+$errorEnlacesVista = '';
+try {
+    foreach ($personal as $persona) {
+        $correo = is_string($persona['correo'] ?? null) ? trim($persona['correo']) : '';
+        if (strlen($correo) <= 254 && filter_var($correo, FILTER_VALIDATE_EMAIL) !== false) {
+            $enlacesVistaPersonal[(int) $persona['idPersonal']] =
+                '../../../Personal/Solicitudes/acceso.php?' . http_build_query([
+                    'vista' => gestaloCrearTokenVistaPersonal($idEmpresa, $correo),
+                ]);
+        }
+    }
+} catch (InvalidArgumentException | RuntimeException | JsonException $e) {
+    error_log('GESTALO: no se pudieron generar los enlaces de vista del personal: ' . $e->getMessage());
+    $enlacesVistaPersonal = [];
+    $errorEnlacesVista = 'No se pudo preparar el enlace cifrado. Comunícate con el administrador del sistema.';
+}
 $totales = [
     'habilitado' => 0,
     'inhabilitado' => 0,
@@ -257,11 +275,7 @@ foreach ($personal as $persona) {
             $accionParametros = $parametros + ['origen' => 'listar'] + $filtros;
             $correo = is_string($persona['correo'] ?? null) ? trim($persona['correo']) : '';
             $correoValido = strlen($correo) <= 254 && filter_var($correo, FILTER_VALIDATE_EMAIL) !== false;
-            $urlVistaPersonal = $correoValido
-                ? '../../../Personal/Solicitudes/acceso.php?' . http_build_query(
-                    ['empresa' => $idEmpresa, 'correo' => $correo], '', '&', PHP_QUERY_RFC3986
-                )
-                : '';
+            $urlVistaPersonal = $enlacesVistaPersonal[$id] ?? '';
         ?>
             <dialog id="personal-<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
                 <h2 id="titulo-<?= $id ?>"><?= $h($nombre) ?></h2>
@@ -297,15 +311,17 @@ foreach ($personal as $persona) {
                             <button type="submit" name="paso" value="iniciar" class="accion-eliminar">Eliminar</button>
                         </form>
                     <?php endif; ?>
-                    <button type="button" data-copiar-vista-personal="<?= $h($urlVistaPersonal) ?>"<?= $correoValido ? '' : ' disabled' ?>>Vista de personal</button>
+                    <button type="button" data-copiar-vista-personal="<?= $h($urlVistaPersonal) ?>"<?= $urlVistaPersonal !== '' ? '' : ' disabled' ?>>Vista de personal</button>
                     <form method="dialog"><button type="submit">Cerrar</button></form>
                 </div>
-                <?php if ($correoValido): ?>
-                    <p>El enlace incluye el correo de esta persona, no su contraseña. Compártelo solo con ella. Para ingresar debe estar habilitada y tener acceso configurado.</p>
+                <?php if ($urlVistaPersonal !== ''): ?>
+                    <p>El enlace protege la empresa y el correo, y no contiene la contraseña. Compártelo solo con esta persona. Para ingresar debe estar habilitada y tener acceso configurado.</p>
                     <p data-estado-vista-personal role="status" aria-live="polite"></p>
                     <label data-enlace-manual hidden>Enlace para copiar
                         <input type="text" readonly>
                     </label>
+                <?php elseif ($correoValido): ?>
+                    <p class="error" role="alert"><?= $h($errorEnlacesVista) ?></p>
                 <?php else: ?>
                     <p>Registra un correo válido en los datos de esta persona para copiar su enlace.</p>
                 <?php endif; ?>

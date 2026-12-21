@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
 
 class ConsultaVistaPersonalSimulada extends PDOStatement
 {
@@ -44,6 +45,12 @@ $inicio = strpos($fuente, '<?php foreach ($personal as $persona):', strpos($fuen
 $fin = strpos($fuente, '<noscript>', $inicio);
 comprobarVistaPersonal($inicio !== false && $fin !== false, 'No se encontró la plantilla de los diálogos.');
 $idEmpresa = 123;
+$claveAnterior = getenv('GESTALO_ENC_KEY');
+putenv('GESTALO_ENC_KEY=' . str_repeat('x', 32));
+$inicioPreparacion = strpos($fuente, '$enlacesVistaPersonal = [];');
+$finPreparacion = strpos($fuente, '$totales = [', $inicioPreparacion);
+comprobarVistaPersonal($inicioPreparacion !== false && $finPreparacion !== false, 'No se encontró la preparación de enlaces.');
+eval(substr($fuente, $inicioPreparacion, $finPreparacion - $inicioPreparacion));
 $parametros = ['empresa' => 123];
 $filtros = ['buscar' => '', 'documento' => '', 'estado' => ''];
 $csrf = 'csrf-prueba';
@@ -56,9 +63,11 @@ $documento->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_
 $vista = new DOMXPath($documento);
 $boton = $vista->query('//dialog[@id="personal-1"]//button[@data-copiar-vista-personal]')->item(0);
 parse_str(parse_url($boton->getAttribute('data-copiar-vista-personal'), PHP_URL_QUERY), $parametrosEnlace);
-comprobarVistaPersonal(!$boton->hasAttribute('disabled') && $parametrosEnlace === [
-    'empresa' => '123', 'correo' => 'ana+turno@example.test',
-], 'El enlace debe contener la empresa y el correo exacto de la persona.');
+comprobarVistaPersonal(!$boton->hasAttribute('disabled') && array_keys($parametrosEnlace) === ['vista']
+    && !str_contains($boton->getAttribute('data-copiar-vista-personal'), 'ana%2Bturno%40example.test')
+    && gestaloLeerTokenVistaPersonal($parametrosEnlace['vista']) === [
+        'empresa' => 123, 'correo' => 'ana+turno@example.test',
+    ], 'El enlace debe proteger y recuperar la empresa y el correo exacto de la persona.');
 comprobarVistaPersonal($vista->query('//dialog[@id="personal-1"]//label[@data-enlace-manual and @hidden]/input[@readonly]')->length === 1,
     'Debe existir una alternativa de copia manual.');
 comprobarVistaPersonal($vista->query('//dialog[@id="personal-2"]//button[@data-copiar-vista-personal and @disabled]')->length === 1
@@ -66,4 +75,9 @@ comprobarVistaPersonal($vista->query('//dialog[@id="personal-2"]//button[@data-c
     'Sin correo válido la acción debe deshabilitarse con una explicación.');
 comprobarVistaPersonal($vista->query('//dialog[@id="personal-3"]//button[@data-copiar-vista-personal and not(@disabled)]')->length === 1,
     'La acción debe estar disponible también para una persona eliminada con correo válido.');
+if ($claveAnterior === false) {
+    putenv('GESTALO_ENC_KEY');
+} else {
+    putenv('GESTALO_ENC_KEY=' . $claveAnterior);
+}
 echo "Vista de personal: selección y diálogos correctos. Sin BD.\n";

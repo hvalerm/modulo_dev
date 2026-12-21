@@ -1,0 +1,15 @@
+Sesion: 2026-12-20
+Objetivo: documentar en AGENTS.md la ubicacion de las reglas de la base de datos Aiven.
+
+Cambios:
+- AGENTS.md indica que las reglas que debe cumplir la base de datos Aiven estan
+  en el archivo reglasAIVEN.txt proporcionado por el usuario y que deben cumplirse
+  junto con las instrucciones existentes.
+
+Decisiones:
+- No se consulto ni modifico ninguna base de datos.
+- El usuario indico usar este archivo para el resumen de la sesion.
+
+Validaciones: git diff --check -- AGENTS.md correcto; el diff confirma que la
+referencia se agrego bajo "Acceso a datos de GESTALO".
+Estado: cambio documental aplicado y validado.

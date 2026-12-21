@@ -94,20 +94,20 @@ function gestaloClaveCifradoPersonal(): string
     return $clave;
 }
 
-function gestaloCifrarIdEnlacePersonal(int $id, string $clave, string $contexto): string
+function gestaloCifrarValorEnlacePersonal(string $valor, string $clave, string $contexto): string
 {
     $nonce = random_bytes(12);
     $tag = '';
-    $cifrado = openssl_encrypt((string) $id, 'aes-256-gcm', $clave, OPENSSL_RAW_DATA, $nonce, $tag, $contexto, 16);
+    $cifrado = openssl_encrypt($valor, 'aes-256-gcm', $clave, OPENSSL_RAW_DATA, $nonce, $tag, $contexto, 16);
     if ($cifrado === false) {
         throw new RuntimeException('No se pudo cifrar el enlace del personal.');
     }
     return rtrim(strtr(base64_encode($nonce . $tag . $cifrado), '+/', '-_'), '=');
 }
 
-function gestaloDescifrarIdEnlacePersonal(string $valor, string $clave, string $contexto): ?int
+function gestaloDescifrarValorEnlacePersonal(string $valor, string $clave, string $contexto): ?string
 {
-    if (!preg_match('/\A[A-Za-z0-9_-]{39,63}\z/', $valor)) {
+    if (!preg_match('/\A[A-Za-z0-9_-]{39,1024}\z/', $valor)) {
         return null;
     }
     $contenido = base64_decode(strtr($valor, '-_', '+/'), true);
@@ -115,13 +115,52 @@ function gestaloDescifrarIdEnlacePersonal(string $valor, string $clave, string $
         || rtrim(strtr(base64_encode($contenido), '+/', '-_'), '=') !== $valor) {
         return null;
     }
-    $id = openssl_decrypt(substr($contenido, 28), 'aes-256-gcm', $clave, OPENSSL_RAW_DATA,
+    $resultado = openssl_decrypt(substr($contenido, 28), 'aes-256-gcm', $clave, OPENSSL_RAW_DATA,
         substr($contenido, 0, 12), substr($contenido, 12, 16), $contexto);
-    if ($id === false || !preg_match('/\A[1-9][0-9]*\z/', $id)) {
+    return $resultado === false ? null : $resultado;
+}
+
+function gestaloCifrarIdEnlacePersonal(int $id, string $clave, string $contexto): string
+{
+    return gestaloCifrarValorEnlacePersonal((string) $id, $clave, $contexto);
+}
+
+function gestaloDescifrarIdEnlacePersonal(string $valor, string $clave, string $contexto): ?int
+{
+    if (strlen($valor) > 63) {
+        return null;
+    }
+    $id = gestaloDescifrarValorEnlacePersonal($valor, $clave, $contexto);
+    if ($id === null || !preg_match('/\A[1-9][0-9]*\z/', $id)) {
         return null;
     }
     $entero = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     return $entero === false ? null : $entero;
+}
+
+function gestaloCrearTokenVistaPersonal(int $idEmpresa, string $correo): string
+{
+    $correo = trim($correo);
+    if ($idEmpresa < 1 || strlen($correo) > 254 || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
+        throw new InvalidArgumentException('La empresa o el correo del enlace no son válidos.');
+    }
+    $datos = json_encode(['empresa' => $idEmpresa, 'correo' => $correo], JSON_THROW_ON_ERROR);
+    return gestaloCifrarValorEnlacePersonal($datos, gestaloClaveCifradoPersonal(), 'gestalo:vista-personal');
+}
+
+function gestaloLeerTokenVistaPersonal(string $token): ?array
+{
+    $datos = gestaloDescifrarValorEnlacePersonal($token, gestaloClaveCifradoPersonal(), 'gestalo:vista-personal');
+    if ($datos === null) {
+        return null;
+    }
+    $persona = json_decode($datos, true);
+    if (!is_array($persona) || !is_int($persona['empresa'] ?? null) || $persona['empresa'] < 1
+        || !is_string($persona['correo'] ?? null) || strlen($persona['correo']) > 254
+        || filter_var($persona['correo'], FILTER_VALIDATE_EMAIL) === false) {
+        return null;
+    }
+    return $persona;
 }
 
 function gestaloCrearEnlaceTemporalPersonal(PDO $pdo, int $idEmpresa, int $idPersonal): ?array

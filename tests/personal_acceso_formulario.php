@@ -26,7 +26,7 @@ function comprobarAccesoFormulario(bool $condicion, string $mensaje): void
     }
 }
 
-function solicitarAccesoFormulario(string $consulta, ?array $datos = null, bool $salida = false): array
+function solicitarAccesoFormulario(string $consulta, ?array $datos = null, bool $salida = false, ?string $clavePrueba = null): array
 {
     $cgi = dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . 'php-cgi' . (PHP_OS_FAMILY === 'Windows' ? '.exe' : '');
     if (!is_file($cgi)) {
@@ -49,6 +49,9 @@ function solicitarAccesoFormulario(string $consulta, ?array $datos = null, bool 
         'CONTENT_LENGTH' => (string) strlen($cuerpo),
         'REDIRECT_STATUS' => '1',
     ]);
+    if ($clavePrueba !== null) {
+        $entorno['GESTALO_ENC_KEY'] = $clavePrueba;
+    }
     $proceso = proc_open(
         [$cgi, '-d', 'display_errors=0', '-d', 'log_errors=0', '-d', 'cgi.force_redirect=0'],
         [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
@@ -92,6 +95,47 @@ comprobarAccesoFormulario(gestaloSesionCoincideConAccesoPersonal($sesion, 123, '
 comprobarAccesoFormulario(gestaloSesionCoincideConAccesoPersonal($sesion, 123, 'persona@example.test'), 'El correo debe compararse sin distinguir mayúsculas.');
 comprobarAccesoFormulario(!gestaloSesionCoincideConAccesoPersonal($sesion, 123, 'otra@example.test'), 'Una sesión de otra persona no debe abrirse automáticamente.');
 comprobarAccesoFormulario(!gestaloSesionCoincideConAccesoPersonal($sesion, 456, 'persona@example.test'), 'Una sesión de otra empresa no debe abrirse automáticamente.');
+
+$claveAnterior = getenv('GESTALO_ENC_KEY');
+$clavePrueba = str_repeat('x', 32);
+putenv('GESTALO_ENC_KEY=' . $clavePrueba);
+$tokenVista = gestaloCrearTokenVistaPersonal(123, 'ana+turno@example.test');
+comprobarAccesoFormulario(!str_contains($tokenVista, 'ana+turno@example.test')
+    && gestaloLeerTokenVistaPersonal($tokenVista) === ['empresa' => 123, 'correo' => 'ana+turno@example.test'],
+    'El enlace cifrado debe recuperar empresa y correo sin mostrarlos en texto claro.');
+[$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista, null, false, $clavePrueba);
+$vista = formularioAcceso($html);
+comprobarAccesoFormulario($estado === 503 && $vista->query('//input[@name="correo"]')->item(0)->getAttribute('value') === 'ana+turno@example.test'
+    && $vista->query('//input[@name="empresa"]')->item(0)->getAttribute('value') === '123'
+    && $vista->query('//form')->item(0)->getAttribute('action') === 'acceso.php?vista=' . $tokenVista,
+    'El enlace cifrado debe precargar los datos y conservar el token al enviar.');
+[$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista, [
+    'empresa' => '999', 'correo' => 'editado@example.test',
+], false, $clavePrueba);
+$vista = formularioAcceso($html);
+comprobarAccesoFormulario($estado === 503 && $vista->query('//input[@name="empresa"]')->item(0)->getAttribute('value') === '123'
+    && $vista->query('//input[@name="correo"]')->item(0)->getAttribute('value') === 'editado@example.test',
+    'La empresa debe proceder del enlace cifrado y el correo enviado debe poder editarse.');
+$tokenAlterado = ($tokenVista[0] === 'A' ? 'B' : 'A') . substr($tokenVista, 1);
+foreach (['vista=' . $tokenAlterado, 'vista%5B%5D=incorrecto', 'vista=incorrecto', 'vista=' . str_repeat('a', 1025)] as $consulta) {
+    [$estado, , $html] = solicitarAccesoFormulario($consulta, null, false, $clavePrueba);
+    comprobarAccesoFormulario($estado === 422 && str_contains($html, 'El enlace de acceso no es válido')
+        && formularioAcceso($html)->query('//form')->length === 0, 'Un enlace cifrado inválido debe rechazarse sin mostrar el formulario.');
+}
+[$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista, null, false, str_repeat('y', 32));
+comprobarAccesoFormulario($estado === 422 && formularioAcceso($html)->query('//form')->length === 0,
+    'Un enlace generado con otra clave debe rechazarse.');
+[$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista . '&personal=mezclado', null, false, $clavePrueba);
+comprobarAccesoFormulario($estado === 422 && formularioAcceso($html)->query('//form')->length === 0,
+    'No deben mezclarse enlaces de vista y enlaces temporales.');
+[$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista);
+comprobarAccesoFormulario($estado === 503 && formularioAcceso($html)->query('//form')->length === 0,
+    'Sin la clave configurada no debe mostrarse un formulario con datos incorrectos.');
+if ($claveAnterior === false) {
+    putenv('GESTALO_ENC_KEY');
+} else {
+    putenv('GESTALO_ENC_KEY=' . $claveAnterior);
+}
 
 foreach (['', 'empresa=0', 'empresa=abc', 'empresa%5B%5D=1'] as $consulta) {
     [$estado, , $html] = solicitarAccesoFormulario($consulta);

@@ -759,9 +759,12 @@ Instalacion
    clave al primer acceso. El acceso normal recibe el identificador de empresa
    en el parametro empresa de la URL y lo envia en un campo oculto; si falta o
    es invalido, solicita un enlace valido. Al cerrar sesion conserva la empresa
-   en la redireccion. El parametro opcional correo precarga el formulario;
-   no inicia sesion ni permite entrar a otra cuenta ya autenticada. El enlace
-   contiene el correo, no la contrasena, y debe compartirse con su titular.
+   en la redireccion. Vista de personal genera un enlace cuyo parametro vista
+   cifra conjuntamente empresa y correo con GESTALO_ENC_KEY; el formulario lo
+   conserva y precarga el correo. No contiene contrasena ni inicia sesion y debe
+   compartirse con su titular. Cambiar la clave invalida el enlace. Los enlaces
+   anteriores con empresa numerica siguen funcionando por compatibilidad;
+   otras paginas del portal conservan el parametro empresa numerico.
    El identificador oculto no sustituye la autenticacion.
    Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
    SELECT, INSERT y UPDATE sobre vw_gestalo_solicitudes_inventario y

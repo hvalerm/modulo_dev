@@ -25,12 +25,26 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 }
 $csrf = $_SESSION['csrf'];
 $esEnlace = isset($_GET['personal']) || isset($_GET['token']) || isset($_GET['expira']) || isset($_GET['idPersonal']);
+$esVistaPersonal = array_key_exists('vista', $_GET);
+$tokenVista = null;
 
 try {
+    if ($esVistaPersonal) {
+        if ($esEnlace || !is_string($_GET['vista'])) {
+            throw new InvalidArgumentException('El enlace de acceso no es válido. Solicita un enlace válido a Administrador o Anfitrión.');
+        }
+        $datosVista = gestaloLeerTokenVistaPersonal($_GET['vista']);
+        if ($datosVista === null) {
+            throw new InvalidArgumentException('El enlace de acceso no es válido. Solicita un enlace válido a Administrador o Anfitrión.');
+        }
+        $tokenVista = $_GET['vista'];
+        $idEmpresa = $datosVista['empresa'];
+        if ($metodo === 'GET') $correo = $datosVista['correo'];
+    }
     if (!$esEnlace && ($idEmpresa === false || $idEmpresa === null)) {
         throw new InvalidArgumentException('El enlace de acceso no incluye una empresa válida. Solicita un enlace válido a Administrador o Anfitrión.');
     }
-    if (!$esEnlace && $metodo === 'GET' && array_key_exists('correo', $_GET)
+    if (!$esEnlace && !$esVistaPersonal && $metodo === 'GET' && array_key_exists('correo', $_GET)
         && ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false)) {
         throw new InvalidArgumentException('El correo del enlace no es válido. Solicita un enlace válido a Administrador o Anfitrión.');
     }
@@ -139,8 +153,8 @@ try {
     <h1>Portal de solicitudes</h1>
     <p>Ingresa con el correo registrado en tu ficha de personal. Si tienes una contraseña temporal, el sistema te pedirá cambiarla antes de continuar.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <?php if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null): ?>
-    <form method="post" action="acceso.php?<?= $h(http_build_query(['empresa' => $idEmpresa])) ?>">
+    <?php if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null && (!$esVistaPersonal || $tokenVista !== null)): ?>
+    <form method="post" action="acceso.php?<?= $h(http_build_query($tokenVista === null ? ['empresa' => $idEmpresa] : ['vista' => $tokenVista])) ?>">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <label for="correo">Correo

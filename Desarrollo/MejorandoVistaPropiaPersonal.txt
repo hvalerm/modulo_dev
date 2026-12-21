@@ -278,3 +278,41 @@ Vista de personal desde Mi personal
   personal_enlace.php, personal-vista-copia.js, personal-enlace-copia.js y
   git diff --check correctos. No se consulto ni modifico ninguna base.
   Falta desplegar y validar la interfaz y el ingreso real con autorizacion.
+
+Cifrado del enlace de vista de personal
+--------------------------------------
+- El usuario solicita que el enlace personalizado no exponga en texto claro
+  ni la empresa ni el correo. El enlace anterior compartido en el chat tenia
+  ambos datos visibles y la opcion previa todavia no se ha desplegado.
+- Se adaptara el enlace copiado y la precarga del formulario, reutilizando la
+  infraestructura de cifrado autenticado ya existente para el personal. El
+  enlace seguira sin autenticar ni contener contrasenas; no se consultara BD.
+- La opcion genera un unico parametro cifrado que contiene empresa y correo;
+  el formulario conserva ese parametro al enviar. Si falta la clave del
+  entorno, la opcion se deshabilita con un error visible sin impedir el listado.
+  Los enlaces numericos anteriores siguen admitidos por compatibilidad.
+- Se actualizaron contratos y pruebas para el parametro cifrado, su precarga,
+  rechazo de enlaces invalidos, mantenimiento al enviar y copia manual.
+  Las demas paginas mantienen su parametro numerico existente; pendiente validar.
+- Pasaron las pruebas aisladas de PHP y JavaScript, incluida compatibilidad de
+  enlaces temporales, y las revisiones sintacticas. No se accedio a bases.
+  Se reforzaron los casos de clave distinta y mezcla de tipos de enlace;
+  pendiente la ultima ejecucion.
+- Validacion final correcta: pruebas CGI y simuladas de vista y enlaces
+  temporales, solicitudes, copia JS, sintaxis PHP y git diff --check. No se
+  accedio a BD ni se verifico la configuracion real de GESTALO_ENC_KEY.
+  Falta desplegar. No se puede proporcionar un enlace real cifrado hasta
+  generarlo en el entorno desplegado con su clave; el enlace claro anterior
+  no debe compartirse si se desea proteger esos datos.
+- El usuario solicito releer AGENTS.md; se releyo el archivo de la raiz.
+
+Titulo y descripcion de solicitudes
+-----------------------------------
+- El usuario solicita implementar un titulo y una descripcion para cada
+  solicitud del portal de personal. Se conservarian el estado y la fecha.
+- El portal existente crea solicitudes de inventario y permite proponer
+  acciones estructuradas con articulos y unidades. La revision administrativa
+  actual esta en Inventario > Solicitudes. Pendiente acordar si esos datos
+  permanecen como opciones avanzadas o se retiran del formulario.
+- No se ha modificado codigo ni se ha actuado sobre ninguna base para esta
+  solicitud. Los cambios previos del arbol de trabajo se conservan.
