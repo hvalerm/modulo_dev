@@ -38,6 +38,10 @@ $estados = [
 ];
 $error = '';
 $solicitudes = [];
+$tareas = [];
+$seccionEntrada = $_GET['seccion'] ?? 'solicitudes';
+$seccion = is_string($seccionEntrada) && in_array($seccionEntrada, ['solicitudes', 'tareas'], true)
+    ? $seccionEntrada : '';
 $articulos = [];
 $unidades = [];
 $destinos = ['almacenes' => [], 'inmuebles' => []];
@@ -80,62 +84,72 @@ try {
     if (!is_string($_SESSION['csrf'] ?? null)) {
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }
-    if ($metodo === 'POST') {
-        if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
-            http_response_code(403);
-            $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
-        } elseif (!is_string($_POST['accion'] ?? null)) {
-            http_response_code(400);
-            $error = 'Selecciona una acción válida.';
-        } elseif ($_POST['accion'] === 'crear') {
-            $campos = [
-                'tipoAccion', 'motivo', 'idArticulo', 'descripcionPropuesta',
-                'cantidadSolicitada', 'idUnidades', 'tipoMovimiento', 'destino', 'idUnidad',
-            ];
-            $entrada = array_intersect_key($_POST, array_flip($campos));
-            $idSolicitud = gestaloCrearSolicitudInventario(
-                $pdo,
-                $idEmpresa,
-                (string) $persona['correo'],
-                $entrada
-            );
-            header('Location: solicitudes.php?' . http_build_query([
-                'empresa' => $idEmpresa,
-                'creada' => $idSolicitud,
-            ]), true, 303);
-            exit;
-        } elseif ($_POST['accion'] === 'cancelar') {
-            $idSolicitud = filter_var($_POST['idSolicitud'] ?? null, FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1],
-            ]);
-            if ($idSolicitud === false) {
-                throw new InvalidArgumentException('La solicitud seleccionada no es válida.');
+    if ($seccion === '') {
+        http_response_code(400);
+        $error = 'La sección seleccionada no está disponible.';
+    } elseif ($seccion === 'tareas' && $metodo === 'POST') {
+        http_response_code(400);
+        $error = 'La acción solicitada no está disponible en tareas.';
+    } elseif ($seccion === 'tareas') {
+        $tareas = gestaloListarTareasAsignadasPersonal($pdo, $idEmpresa, (int) $persona['idPersonal']);
+    } else {
+        if ($metodo === 'POST') {
+            if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
+                http_response_code(403);
+                $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
+            } elseif (!is_string($_POST['accion'] ?? null)) {
+                http_response_code(400);
+                $error = 'Selecciona una acción válida.';
+            } elseif ($_POST['accion'] === 'crear') {
+                $campos = [
+                    'tipoAccion', 'motivo', 'idArticulo', 'descripcionPropuesta',
+                    'cantidadSolicitada', 'idUnidades', 'tipoMovimiento', 'destino', 'idUnidad',
+                ];
+                $entrada = array_intersect_key($_POST, array_flip($campos));
+                $idSolicitud = gestaloCrearSolicitudInventario(
+                    $pdo,
+                    $idEmpresa,
+                    (string) $persona['correo'],
+                    $entrada
+                );
+                header('Location: solicitudes.php?' . http_build_query([
+                    'empresa' => $idEmpresa,
+                    'creada' => $idSolicitud,
+                ]), true, 303);
+                exit;
+            } elseif ($_POST['accion'] === 'cancelar') {
+                $idSolicitud = filter_var($_POST['idSolicitud'] ?? null, FILTER_VALIDATE_INT, [
+                    'options' => ['min_range' => 1],
+                ]);
+                if ($idSolicitud === false) {
+                    throw new InvalidArgumentException('La solicitud seleccionada no es válida.');
+                }
+                gestaloCancelarSolicitudPersonal($pdo, $idEmpresa, (string) $persona['correo'], $idSolicitud);
+                header('Location: solicitudes.php?' . http_build_query([
+                    'empresa' => $idEmpresa,
+                    'cancelada' => $idSolicitud,
+                ]), true, 303);
+                exit;
+            } elseif ($_POST['accion'] !== 'cargar') {
+                http_response_code(400);
+                $error = 'La acción solicitada no está disponible.';
             }
-            gestaloCancelarSolicitudPersonal($pdo, $idEmpresa, (string) $persona['correo'], $idSolicitud);
-            header('Location: solicitudes.php?' . http_build_query([
-                'empresa' => $idEmpresa,
-                'cancelada' => $idSolicitud,
-            ]), true, 303);
-            exit;
-        } elseif ($_POST['accion'] !== 'cargar') {
-            http_response_code(400);
-            $error = 'La acción solicitada no está disponible.';
         }
-    }
-    $articulos = gestaloListarArticulosSolicitud($pdo, $idEmpresa);
-    $solicitudes = gestaloListarSolicitudesPersonal($pdo, $idEmpresa, (string) $persona['correo']);
-    $articuloId = filter_var($articuloSeleccionado, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if ($articuloId !== false && $articuloId !== null) {
-        if ($tipoAccion === 'ajuste') {
-            $unidades = gestaloObtenerUnidadesArticulo($pdo, $idEmpresa, $articuloId);
-        } elseif ($tipoAccion === 'movimiento') {
-            $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion, $tipoMovimiento);
-        } elseif (in_array($tipoAccion, ['baja', 'perdida'], true)) {
-            $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion);
+        $articulos = gestaloListarArticulosSolicitud($pdo, $idEmpresa);
+        $solicitudes = gestaloListarSolicitudesPersonal($pdo, $idEmpresa, (string) $persona['correo']);
+        $articuloId = filter_var($articuloSeleccionado, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($articuloId !== false && $articuloId !== null) {
+            if ($tipoAccion === 'ajuste') {
+                $unidades = gestaloObtenerUnidadesArticulo($pdo, $idEmpresa, $articuloId);
+            } elseif ($tipoAccion === 'movimiento') {
+                $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion, $tipoMovimiento);
+            } elseif (in_array($tipoAccion, ['baja', 'perdida'], true)) {
+                $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion);
+            }
         }
-    }
-    if ($tipoAccion === 'movimiento') {
-        $destinos = gestaloListarDestinosMovimiento($pdo, $idEmpresa);
+        if ($tipoAccion === 'movimiento') {
+            $destinos = gestaloListarDestinosMovimiento($pdo, $idEmpresa);
+        }
     }
 } catch (InvalidArgumentException $e) {
     http_response_code(422);
@@ -144,9 +158,11 @@ try {
     http_response_code(409);
     $error = $e->getMessage();
 } catch (PDOException | RuntimeException $e) {
-    error_log('GESTALO: no se pudo cargar el portal de solicitudes: ' . $e->getMessage());
+    error_log('GESTALO: no se pudo cargar el portal de personal: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudieron cargar las solicitudes. Inténtalo más tarde.';
+    $error = $seccion === 'tareas'
+        ? 'No se pudieron cargar las tareas. Inténtalo más tarde.'
+        : 'No se pudieron cargar las solicitudes. Inténtalo más tarde.';
 }
 
 $csrf = is_string($_SESSION['csrf'] ?? null) ? $_SESSION['csrf'] : '';
@@ -162,7 +178,7 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mis solicitudes de inventario | GESTALO</title>
+    <title>Mi vista de personal | GESTALO</title>
     <link rel="icon" type="image/png" href="../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -174,6 +190,9 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
         p { line-height: 1.5; }
         .barra, .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
         .barra { justify-content: space-between; }
+        .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; border-bottom: 1px solid #cbd9e0; }
+        .pestanas a { padding: 10px 14px; color: #23566e; font-weight: 650; text-decoration: none; border-bottom: 3px solid transparent; }
+        .pestanas a[aria-current="page"] { color: #173c4d; border-bottom-color: #236d8e; }
         .ayuda { color: #587080; font-size: .94rem; }
         label { display: block; margin: 14px 0 6px; font-weight: 650; }
         input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid #aebdc6; border-radius: 7px; color: inherit; font: inherit; }
@@ -204,8 +223,8 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     <header>
         <div class="barra">
             <div>
-                <h1>Mis solicitudes de inventario</h1>
-                <p>Hola <?= $h(trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''))) ?>. Propón una necesidad o una acción; Administrador o Anfitrión revisará cada solicitud antes de aplicar cambios.</p>
+                <h1>Mi vista de personal</h1>
+                <p>Hola <?= $h(trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''))) ?>. Consulta tus tareas asignadas y presenta o revisa tus solicitudes.</p>
             </div>
             <div class="acciones">
                 <a class="boton secundario" href="clave.php?<?= $h(http_build_query(['empresa' => $idEmpresa])) ?>">Cambiar contraseña</a>
@@ -215,12 +234,17 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
                 </form>
             </div>
         </div>
+        <nav class="pestanas" aria-label="Secciones de la vista de personal">
+            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'solicitudes'])) ?>"<?= $seccion === 'solicitudes' ? ' aria-current="page"' : '' ?>>Solicitudes</a>
+            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'tareas'])) ?>"<?= $seccion === 'tareas' ? ' aria-current="page"' : '' ?>>Tareas asignadas</a>
+        </nav>
     </header>
 
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($creada !== false && $creada !== null): ?><p class="exito" role="status">Solicitud #<?= (int) $creada ?> enviada. Podrás revisar aquí su estado y la respuesta.</p><?php endif; ?>
     <?php if ($cancelada !== false && $cancelada !== null): ?><p class="exito" role="status">Solicitud #<?= (int) $cancelada ?> cancelada.</p><?php endif; ?>
 
+    <?php if ($seccion === 'solicitudes'): ?>
     <section>
         <h2>Presentar una solicitud</h2>
         <p class="ayuda">Describe lo que necesitas. Añadir datos de inventario es opcional; enviarlos no modifica las existencias.</p>
@@ -363,7 +387,37 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
             </div>
         <?php endif; ?>
     </section>
+    <?php elseif ($seccion === 'tareas'): ?>
+    <section>
+        <h2>Mis tareas asignadas</h2>
+        <p class="ayuda">Consulta las tareas que tienes asignadas, su fecha y su estado. Si necesitas modificar alguna, comunícalo a la persona responsable.</p>
+        <?php if ($error === '' && !$tareas): ?>
+            <p>No tienes tareas asignadas por ahora.</p>
+        <?php elseif ($tareas): ?>
+            <div class="lista">
+                <?php foreach ($tareas as $tarea):
+                    $destinosTarea = ['reserva' => 'Reserva', 'alojamiento' => 'Alojamiento', 'inmueble' => 'Inmueble'];
+                    $tipoDestino = $tarea['tipoDestino'] ?? null;
+                ?>
+                    <article>
+                        <div class="barra">
+                            <h3>Tarea #<?= (int) $tarea['idTarea'] ?></h3>
+                            <span class="estado"><?= $h(ucfirst((string) $tarea['estado'])) ?></span>
+                        </div>
+                        <p><?= nl2br($h($tarea['descripcion'])) ?></p>
+                        <p><strong>Fecha:</strong> <?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?>
+                            · <strong>Prioridad:</strong> <?= (int) $tarea['prioridad'] ?></p>
+                        <?php if (is_string($tipoDestino) && isset($destinosTarea[$tipoDestino]) && $tarea['idDestino'] !== null): ?>
+                            <p><strong>Vinculada a:</strong> <?= $h($destinosTarea[$tipoDestino]) ?> #<?= (int) $tarea['idDestino'] ?></p>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
 </main>
+<?php if ($seccion === 'solicitudes'): ?>
 <script>
     const tipo = document.getElementById('tipoAccion');
     const movimiento = document.getElementById('tipoMovimiento');
@@ -408,5 +462,6 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     }));
     actualizarCampos();
 </script>
+<?php endif; ?>
 </body>
 </html>

@@ -378,3 +378,24 @@ Acceso Personal > Solicitudes y detalle administrativo
   diff --check correctos.
   Sin consultas ni escrituras en bases; falta desplegar y verificar el flujo
   real y la interfaz con las autorizaciones correspondientes.
+
+Portal de personal: solicitudes y tareas
+----------------------------------------
+- El usuario solicita una sola vista de personal con dos pestanas: Solicitudes
+  y Tareas asignadas. Se conserva este archivo como resumen de la sesion.
+- La sesion autenticada identifica empresa e idPersonal; la vista existente
+  vw_gestalo_personal_tarea contiene la asignacion y sus datos. Se usara solo
+  la identidad de la sesion y no se realizaran acciones sobre bases de datos.
+- El alcance solicitado es mostrar tareas; no se agregaran cambios de estado
+  ni otras operaciones no solicitadas. Pendiente implementar y probar.
+- Se agregaron pestanas con navegacion accesible y carga independiente; tareas
+  consulta la vista existente filtrando empresa, personal y eliminacion segun
+  la sesion. Se documentaron permisos y alcance; faltan las pruebas.
+- Las primeras pruebas simuladas pasan, junto con las existentes de solicitudes.
+  Cubren la identidad de sesion, filtro por empresa/personal, tareas completadas,
+  navegacion y errores sin ejecutar consultas reales.
+- Validacion final: sintaxis PHP, personal_tareas_vista.php, pruebas existentes
+  de solicitudes y acceso, solicitudes_administracion.php, prueba JavaScript del
+  formulario y git diff --check correctos. Sin acciones sobre bases de datos.
+- No se modificaron objetos SQL ni se desplego el cambio. Pendiente comprobar la
+  interfaz y los permisos reales de la vista despues del despliegue autorizado.

@@ -116,6 +116,7 @@ comprobarFormularioPersonal($inicio !== false, 'No se encontró la vista del for
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $persona = ['nombres' => 'Ana', 'apellidos' => 'Prueba'];
 $idEmpresa = 1;
+$seccion = 'solicitudes';
 $csrf = 'prueba';
 $error = '';
 $creada = $cancelada = false;

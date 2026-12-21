@@ -342,6 +342,21 @@ function gestaloListarSolicitudesPersonal(PDO $pdo, int $idEmpresa, string $corr
     return $solicitudes;
 }
 
+function gestaloListarTareasAsignadasPersonal(PDO $pdo, int $idEmpresa, int $idPersonal): array
+{
+    if ($idEmpresa < 1 || $idPersonal < 1) {
+        throw new InvalidArgumentException('La identidad del personal no es válida.');
+    }
+    $stmt = $pdo->prepare(
+        'SELECT idTarea, fechaYHora, descripcion, prioridad, tipoDestino, idDestino, estado
+         FROM vw_gestalo_personal_tarea
+         WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0
+         ORDER BY DATE(fechaYHora) DESC, prioridad ASC, idTarea ASC'
+    );
+    $stmt->execute([$idEmpresa, $idPersonal]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 function gestaloListarSolicitudesAdministracion(
     PDO $pdo,
     int $idEmpresa,

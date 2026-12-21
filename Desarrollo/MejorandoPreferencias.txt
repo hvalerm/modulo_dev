@@ -49,3 +49,16 @@ Validacion
 - Confirmada la consistencia de vigenciaEnlacePersonal = SMALLINT UNSIGNED,
   DEFAULT 48 y CHECK para 24, 48, 72 o 168.
 
+Continuacion 2026-12-21
+-----------------------
+- El usuario confirma que la columna ya existe y solicita SQL para copiar.
+- Decision: conservar el procedimiento de confirmaciones de dos parametros;
+  agregar una vista y un procedimiento independientes para la vigencia.
+- Corregidos gestalo_prod.sql e interfaces.sql: la version previa de tres
+  parametros era incompatible con el PHP actual. No se ejecuto SQL en la BD.
+- Actualizada la lista de procedimientos de gestalo_verificacion_prod.sql.
+- Verificado el diff y que el PHP conserva la llamada de dos parametros; no se
+  ejecuto una prueba SQL contra ninguna base de datos.
+- Pendiente adaptar PHP para leer y guardar la vigencia en la BD; actualmente
+  sigue usando JSON. No se ha verificado el despliegue de estos objetos.
+

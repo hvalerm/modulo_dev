@@ -566,6 +566,11 @@ el titulo de cada solicitud para revisar su contenido y procesarla; el regreso
 conserva la empresa, el filtro y el modo embebido. Los titulos vacios muestran
 el numero de solicitud. El acceso es distinto del portal del personal.
 Las propuestas proceden del portal autenticado del personal.
+El portal del personal contiene las pestanas Solicitudes y Tareas asignadas.
+Tareas muestra, en modo consulta, los registros no eliminados asignados a la
+empresa y persona de la sesion, incluidos los completados, con fecha, prioridad,
+estado y vinculo. No permite modificar su estado ni asignacion. Cada pestana
+carga sus propios datos para que un fallo no impida consultar la otra.
 El formulario del personal solicita titulo y descripcion obligatorios; el
 desplegable opcional de inventario conserva las acciones estructuradas. Al
 cargar sus opciones conserva el texto escrito y no crea solicitudes. Sin datos
@@ -789,6 +794,7 @@ Instalacion
    otras paginas del portal conservan el parametro empresa numerico.
    El identificador oculto no sustituye la autenticacion.
    Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
+   SELECT sobre vw_gestalo_personal_tarea para consultar tareas asignadas;
    SELECT, INSERT y UPDATE sobre vw_gestalo_solicitudes_inventario y
    vw_gestalo_solicitudes_inventario_detalle. No conceder acceso directo a
    tablas ni compartir la contraseña temporal en la URL del portal.
@@ -845,6 +851,9 @@ base MySQL temporal aislada.
 php tests\inventario_solicitudes.php verifica la validacion de solicitudes de
 articulos, cantidades y movimientos, la prohibicion de unidades repetidas y
 el hash/longitud de contrasenas temporales. No requiere una base de datos.
+
+php tests\personal_tareas_vista.php verifica las pestanas del portal y el
+aislamiento de tareas por empresa y personal con datos simulados, sin base.
 
 php tests\solicitudes_administracion.php comprueba el menu, listado, detalle,
 aislamiento por empresa y navegacion de confirmacion con PDO simulado. Requiere
