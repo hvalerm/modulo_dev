@@ -42,6 +42,8 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
         body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', sans-serif; }
         main { max-width: 1000px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
         .aviso { padding: 14px; background: #e8f3fa; border-left: 4px solid #236d8e; }
+        .grupo-tabla { margin: 20px 0; padding: 18px; border: 1px solid #aebdc6; border-radius: 12px; }
+        .grupo-tabla h2 { margin-top: 0; }
         .tabla { overflow-x: auto; } table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; }
         th { background: #f3f6f8; } tbody tr { position: relative; }
@@ -51,7 +53,7 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
         .tarjeta:hover, .tarjeta:focus-visible { background: #e8f3fa; }
         .tarjeta strong, .tarjeta span { display: block; margin: 5px 0; }
         .error { color: #8c241d; }
-        @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } }
+        @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .grupo-tabla { padding: 12px; } }
     </style>
 </head>
 <body>
@@ -73,7 +75,7 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
                     <span>Próximo check-in: <?= $h($fecha($primero)) ?></span>
                 </a>
             <?php else: ?>
-                <section>
+                <section class="grupo-tabla">
                     <h2><?= $h($primero['nombreInmueble']) ?></h2>
                     <div class="tabla"><table>
                         <thead><tr><th>Alojamiento</th><th>Precio por noche</th><th>Días hasta ingreso</th><th>Próximo check-in</th></tr></thead>

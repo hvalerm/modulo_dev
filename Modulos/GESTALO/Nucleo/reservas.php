@@ -123,6 +123,8 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', sans-serif; }
         main { max-width: 1000px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
         .empresa { padding: 14px; background: #e8f3fa; border-left: 4px solid #236d8e; }
+        .grupo-tabla { margin: 20px 0; padding: 18px; border: 1px solid #aebdc6; border-radius: 12px; }
+        .grupo-tabla h2 { margin-top: 0; }
         .tabla { overflow-x: auto; } table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; }
         th { background: #f3f6f8; } summary { cursor: pointer; font-weight: 600; }
@@ -132,7 +134,7 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 250px)); gap: 12px; }
         .tarjeta { min-height: 200px; padding: 16px; border: 1px solid #aebdc6; border-radius: 9px; }
         .error { color: #8c241d; }
-        @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .tarjetas { grid-template-columns: 1fr; } }
+        @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .grupo-tabla { padding: 12px; } .tarjetas { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -145,7 +147,7 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($grupos === [] && $error === ''): ?><p>No hay reservas en esta vista.</p><?php endif; ?>
     <?php foreach ($grupos as $grupo): ?>
-        <section>
+        <section<?= (int) $grupo['inmueble']['esAlojamiento'] !== 1 ? ' class="grupo-tabla"' : '' ?>>
             <h2><?= $h($grupo['inmueble']['nombreInmueble']) ?></h2>
             <?php if ((int) $grupo['inmueble']['esAlojamiento'] === 1): ?>
                 <div class="tarjetas">

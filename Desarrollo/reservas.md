@@ -114,3 +114,14 @@
   no desplegar codigo antes de revisar y aplicar la migracion necesaria.
 - Se actualizo cambios.txt para reflejar que el SQL de referencia ya fue
   editado y que MySQL y el despliegue siguen pendientes.
+
+## Presentacion de tablas
+
+- Solicitud: separar cada tabla de Disponibilidad y Reservas y envolverla
+  en un recuadro con bordes redondeados.
+- Se aplico a las tablas por inmueble de Disponibles, Por confirmar y
+  Confirmados, preservando las tarjetas y el desplazamiento horizontal.
+- Validacion: sintaxis PHP y git diff --check correctos. En navegador con
+  HTML de prueba, a 1024 y 375 px se comprobaron separacion, bordes
+  redondeados y desplazamiento horizontal. Falta revisar la pagina real
+  con sesion y datos.

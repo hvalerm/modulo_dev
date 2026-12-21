@@ -406,7 +406,10 @@ seguir ocupado. La pagina lo advierte y pide consultar el calendario.
 Por confirmar y Confirmados muestran respectivamente reservas en estado
 reservada y en curso de inmuebles y alojamientos no eliminados, por inmueble
 y periodo de ingreso local. Las reservas de inmuebles-alojamientos aparecen
-en tarjetas. Por confirmar incluye Anteriores, Hoy, En 7 dias, En 1 mes,
+en tarjetas. En Disponibles, Por confirmar y Confirmados, cada tabla de inmueble
+se presenta separada dentro de un recuadro de bordes redondeados, conservando
+el desplazamiento horizontal en pantallas estrechas.
+Por confirmar incluye Anteriores, Hoy, En 7 dias, En 1 mes,
 En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Hace 7 dias,
 Hace 1 mes, Hace 1 año y Mas atras. Los limites son inclusivos, con meses y
 años calendario ajustados al fin del mes. Solo se puede confirmar el ingreso
