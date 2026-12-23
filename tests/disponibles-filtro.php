@@ -36,6 +36,7 @@ $grupos = [
     [['esAlojamiento' => 0, 'nombreInmueble' => 'Casa Álamo', 'nombreAlojamiento' => 'Habitación', 'idAlojamiento' => 2, 'tipoMoneda' => 'PEN', 'precio' => '15.00']],
 ];
 $vista = renderizarDisponibles($plantilla, $grupos);
+comprobarDisponibles($vista->query('//h1[normalize-space()="Disponible para hoy"]')->length === 1, 'El acceso debe llamarse Disponible para hoy.');
 comprobarDisponibles($vista->query('//div[@id="filtroInmuebles" and @hidden]//input[@id="buscarInmueble"]')->length === 1, 'Falta el filtro oculto sin JavaScript.');
 comprobarDisponibles($vista->query('//a[@class="tarjeta" and @data-nombre-inmueble="Hotel <Centro>"]')->length === 1, 'El filtro no identifica el inmueble-alojamiento.');
 comprobarDisponibles($vista->query('//section[@class="grupo-tabla" and @data-nombre-inmueble="Casa Álamo"]//table')->length === 1, 'El filtro no identifica la tabla del inmueble.');

@@ -58,10 +58,8 @@ return static function (array $modulo, string $nombreWeb): array {
             ['Reservas', array_merge([
                 ['Reservar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
-                ['Confirmar', null, '../Modulos/GESTALO/Configuracion/Reservas/Confirmar/confirmar.php'
-                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'confirmar', $iconoConfirmar],
                 '-',
-                ['Disponibles sin ingreso hoy', null, '../Modulos/GESTALO/Nucleo/disponibles.php'
+                ['Disponible para hoy', null, '../Modulos/GESTALO/Nucleo/disponibles.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'disponibles', $iconoLista],
                 ['Por confirmar', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=pendiente'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'pendientes', $iconoConfirmar],

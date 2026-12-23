@@ -52,7 +52,7 @@ session_write_close();
     <p>Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
     <h1>Reservar alojamiento</h1>
     <p>Elige un inmueble y después un alojamiento para consultar su calendario y registrar una reserva.</p>
-    <p>En el menú, «Disponibles sin ingreso hoy» puede incluir alojamientos con una reserva en curso. Consulta el calendario para comprobar las fechas. «Por confirmar» incluye también reservas futuras.</p>
+    <p>En el menú, «Disponible para hoy» puede incluir alojamientos con una reserva en curso. Consulta el calendario para comprobar las fechas. «Por confirmar» incluye también reservas futuras.</p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php elseif (!$inmuebles): ?>

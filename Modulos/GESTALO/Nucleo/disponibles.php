@@ -35,7 +35,7 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Disponibles sin ingreso hoy | GESTALO</title>
+    <title>Disponible para hoy | GESTALO</title>
     <link rel="icon" type="image/png" href="../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -66,12 +66,12 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
 <body>
 <main>
     <p>Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <h1>Disponibles sin ingreso hoy</h1>
+    <h1>Disponible para hoy</h1>
     <p class="aviso">Este filtro no garantiza que el alojamiento esté libre ahora: puede tener una reserva en curso. Consulta el calendario antes de reservar. Los días indicados se cuentan desde hoy hasta el próximo ingreso registrado.</p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php elseif ($grupos === []): ?>
-        <p>No hay alojamientos disponibles sin ingreso hoy.</p>
+        <p>No hay alojamientos disponibles para hoy.</p>
     <?php else: ?>
         <div id="filtroInmuebles" class="filtro-inmuebles" hidden>
             <label for="buscarInmueble">Filtrar inmuebles por nombre</label>

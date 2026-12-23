@@ -456,8 +456,10 @@ permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
-El menu principal Reservas incluye los accesos «Disponibles sin ingreso hoy»,
-«Por confirmar», «Confirmados», «Anulados», «Cancelados» e «Historial». Anulados abre Mis reservas con
+El menu principal Reservas incluye «Reservar» y, en el grupo «Disponibilidad y reservas»,
+«Disponible para hoy», «Por confirmar», «Confirmados», «Anulados», «Cancelados» e «Historial».
+No incluye un acceso directo a Confirmar; las reservas pendientes siguen abriendo su revision
+desde Por confirmar. Anulados abre Mis reservas con
 el filtro de estado anulada y permite revertir la anulacion tras una revision. Cancelados abre
 Mis reservas con el filtro de estado cancelada.
 Historial abre las reservas anteriores con filtros y permite seleccionar cada
@@ -522,14 +524,13 @@ inmueble o alojamiento, o al crear, modificar, confirmar, cancelar o anular
 una reserva en el panel embebido, se actualiza la barra de la empresa sin
 recargar el formulario. Si falla la actualizacion, se indica
 que se debe recargar la pagina.
-Antes de Disponibles, Reservar abre una tabla con esos mismos inmuebles de la
+Reservar abre una tabla con esos mismos inmuebles de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
-Debajo de Reservar, Confirmar abre el acceso existente de Mis reservas para
-confirmar las reservas pendientes con fechas previstas validas.
-El menu incluye lineas divisoras despues de Confirmar y despues de Historial,
-y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
+Despues de Reservar, una linea divisora separa el acceso al listado del grupo
+«Disponibilidad y reservas», que empieza con Disponible para hoy. El menu incluye
+otra linea divisora despues de Historial y el titulo «Acceso a inmuebles».
 Los titulos se conservan al actualizar el menu de propiedades. Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble
