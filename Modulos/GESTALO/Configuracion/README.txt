@@ -865,6 +865,13 @@ JavaScript; desaparece cuando todas las
 categorias sugeridas ya existen, incluso si alguna esta inhabilitada. La
 disponibilidad se calcula sobre el catalogo completo, no sobre las filas que
 queden visibles por los filtros.
+Las recomendaciones separan Productos de limpieza, Higiene personal, Alimentos
+y bebidas, Desechables de cocina, Papeleria, Muebles, Electrodomesticos y
+aparatos de uso diario, Herramientas de mantenimiento, Textiles del hogar,
+Utensilios de cocina y vajilla y Utensilios de limpieza. Los productos de
+limpieza son consumibles y los utensilios son reutilizables; los aparatos de
+mantenimiento pertenecen a herramientas, no a electrodomesticos de uso diario.
+El cambio de catalogo no renombra ni elimina categorias existentes.
 Actualizar permite cambiar el nombre; el tipo tambien puede cambiar mientras
 no haya articulos asociados. Cuando existen articulos, el tipo queda bloqueado
 para conservar su clasificacion. Inhabilitar no elimina la categoria ni sus
@@ -889,6 +896,21 @@ empresa. El listado permite filtrar por nombre, categoria y estado; muestra
 la clasificacion que hereda de la categoria, si requiere vencimiento y los
 articulos asociados aunque esten inhabilitados. Crear articulo se destaca con
 icono, mayor tamano y contraste; en pantallas estrechas ocupa el ancho disponible.
+Crear articulos sugeridos aparece cuando falta al menos un articulo de las
+categorias sugeridas habilitadas. El panel tiene un desplegable por categoria,
+casillas individuales y una casilla destacada para seleccionar todos los
+faltantes de cada grupo; permite cerrar sin crear y conserva la seleccion
+hasta recargar. Sin JavaScript se selecciona individualmente y se cierra con
+el boton superior. La disponibilidad ignora filtros y cuenta tambien articulos
+inhabilitados; si todos existen, el acceso desaparece hasta que haya nuevas
+categorias sugeridas habilitadas con articulos faltantes. Se reconocen por
+nombre y tipo las categorias del catalogo, no las personalizadas ni las
+renombradas. Las categorias antiguas no se modifican automaticamente.
+Cada articulo se registra sin descripcion, existencias ni requisito de
+vencimiento; este ultimo puede configurarse despues. Crear o renombrar un
+articulo en GESTALO no permite repetir su nombre dentro de la misma categoria,
+incluidos los inhabilitados; no modifica duplicados anteriores. Las escrituras del modulo
+se serializan por empresa y la seleccion completa se revalida bajo bloqueo.
 Para crear un articulo se requiere una categoria habilitada y un nombre de hasta
 150 caracteres; descripcion es opcional, de hasta
 1000 caracteres. Requiere fecha de vencimiento es una casilla independiente

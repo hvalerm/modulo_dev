@@ -1069,6 +1069,27 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'sinCambios' => $actual['habilitado'] === $estado,
                 'detalles' => $detallesCategoria,
             ];
+        case 'articulo_crear_sugeridos':
+            $seleccionArticulos = gestaloPrepararArticulosSugeridos(
+                $pdo,
+                $idEmpresa,
+                $_POST['articulosSugeridos'] ?? null
+            );
+            $detallesArticulos = [['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa]];
+            foreach ($seleccionArticulos['articulos'] as $articulo) {
+                $detallesArticulos[] = [
+                    'etiqueta' => $articulo['nombreCategoria'],
+                    'nuevo' => $articulo['nombreArticulo'],
+                ];
+            }
+            return [
+                'datos' => ['articulosSugeridos' => $seleccionArticulos['claves']],
+                'antes' => $seleccionArticulos['articulos'],
+                'titulo' => 'Crear artículos sugeridos',
+                'pregunta' => 'Se crearán solo los artículos seleccionados, sin existencias ni requisito de vencimiento. ¿Deseas continuar?',
+                'sinCambios' => false,
+                'detalles' => $detallesArticulos,
+            ];
         case 'articulo_crear':
             $idCategoria = $entero('idCategoria');
             $datosArticulo = gestaloValidarDatosArticulo(
@@ -1082,6 +1103,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($categoria === null || $categoria['habilitado'] !== '1') {
                 throw new DomainException('Selecciona una categoría habilitada de esta empresa.');
             }
+            gestaloComprobarNombreArticulo($pdo, $idEmpresa, $idCategoria, $datosArticulo['nombreArticulo']);
             return [
                 'datos' => $datosArticulo,
                 'antes' => null,
@@ -1114,6 +1136,9 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($categoria === null
                 || ($categoria['habilitado'] !== '1' && (string) $idCategoria !== $actual['idCategoria'])) {
                 throw new DomainException('Selecciona una categoría habilitada de esta empresa o conserva la categoría actual.');
+            }
+            if ((string) $idCategoria !== $actual['idCategoria'] || $datosArticulo['nombreArticulo'] !== $actual['nombreArticulo']) {
+                gestaloComprobarNombreArticulo($pdo, $idEmpresa, $idCategoria, $datosArticulo['nombreArticulo'], $idArticulo);
             }
             return [
                 'datos' => ['idArticulo' => (string) $idArticulo] + $datosArticulo,

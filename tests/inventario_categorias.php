@@ -32,7 +32,7 @@ $sugerenciasDuraderas = array_filter(
     static fn(array $categoria): bool => $categoria['tipoArticulo'] === 'duradero'
 );
 comprobarCategoria(
-    count($sugerenciasConsumibles) === 3 && count($sugerenciasDuraderas) === 4,
+    count($sugerenciasConsumibles) === 5 && count($sugerenciasDuraderas) === 6,
     'Las categorías sugeridas no están agrupadas por tipo de artículo.'
 );
 

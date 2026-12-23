@@ -768,7 +768,12 @@ nuevas.
 Configuracion > Mi Inventario > Articulos mantiene el catalogo de articulos
 oficial, incluidas descripcion, categoria, requisito de vencimiento y estado.
 Crear articulo se destaca con icono, mayor tamano y contraste, y ocupa el ancho
-disponible en pantallas estrechas. No gestiona compras, costos ni existencias.
+disponible en pantallas estrechas. Crear articulos sugeridos ofrece articulos
+faltantes por categoria sugerida habilitada, con seleccion individual o de
+todo el grupo; no crea existencias y el requisito de vencimiento se configura
+despues. Los nombres de articulos nuevos son unicos dentro de cada categoria.
+Las categorias anteriores no se modifican automaticamente. No gestiona compras,
+costos ni existencias.
 Configuracion > Mi Inventario > Almacenes administra el catalogo de ubicaciones
 compartidas por los inmuebles de la empresa. Permite buscar, crear, editar y
 habilitar/inhabilitar sin eliminar ni alterar compras, unidades o movimientos
