@@ -432,8 +432,10 @@ actual; Anteriores incluye aquellas cuya salida real, o prevista si falta la rea
 paso. Los filtros por huesped, alojamiento, inmueble, estado e ingreso local se aplican
 en el servidor a todos los resultados; se muestran hasta 25 reservas por
 pagina y la navegacion conserva filtros, empresa y modo embebido. Cada fila
-ofrece las acciones aplicables en un desplegable nativo que funciona sin
-JavaScript. Cancelar lleva a la revision del cargo; las acciones se revalidan
+ofrece accesos visibles para Modificar, Confirmar y Revisar cancelacion cuando
+corresponden. Revisar cancelacion queda fuera de «Información de acciones»;
+el desplegable nativo conserva explicaciones y las demas acciones y funciona
+sin JavaScript. Cancelar lleva a la revision del cargo; las acciones se revalidan
 y respetan la preferencia de confirmacion. Las pestanas son enlaces normales
 y tambien funcionan sin JavaScript.
 Crear exige nombres, apellidos, tipo y numero de documento. Tipo de documento
@@ -736,6 +738,9 @@ traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
 una conserva su propio movimiento y el cambio completo se guarda en una
 transaccion. La recepcion de compras se realiza desde Compras.
+El selector de articulo incluye un acceso directo a Crear articulo nuevo.
+Al crear desde Operaciones, el formulario devuelve a ese acceso y permite
+continuar con la compra y recepcion de unidades.
 Las marcas de tiempo de movimiento y confirmacion se registran en UTC. El
 formulario explica cada operacion: traslado cambia la ubicacion de una unidad,
 mientras que asignacion destina una unidad desde un almacen a un inmueble. Los

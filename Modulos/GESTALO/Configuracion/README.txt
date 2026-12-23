@@ -717,8 +717,11 @@ Todas muestra todas las reservas de la empresa y permite filtrar por huesped,
 alojamiento, inmueble, estado e ingreso en la zona del inmueble. Los filtros se envian al
 servidor y abarcan todos los resultados de la vista; se muestran hasta 25 filas
 por pagina. La paginacion conserva empresa, embed, vista y filtros.
-Cada fila ofrece las acciones aplicables en un desplegable nativo que funciona
-sin JavaScript. Modificar esta disponible para reservas, reservas en curso o
+Cada fila muestra Modificar, Confirmar y Revisar cancelacion como accesos
+visibles cuando corresponden; Revisar cancelacion queda fuera del desplegable.
+«Información de acciones» conserva las explicaciones y las demas acciones
+en un desplegable nativo que funciona sin JavaScript.
+Modificar esta disponible para reservas, reservas en curso o
 finalizadas; las anuladas permiten revertir su anulacion. Cancelar abre la
 revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
 revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
@@ -733,8 +736,8 @@ los filtros, paginacion y acciones del listado.
 Anteriores lista las reservas cuya salida real ya paso, o cuya
 salida prevista ya paso si no hay salida real; las que no tienen salida se
 contabilizan aparte. Los filtros se aplican en el servidor a todos los
-resultados. Las acciones aplicables se muestran en el desplegable nativo:
-Modificar, Confirmar para reservas y Anular para reservas en curso o
+resultados. Modificar y Confirmar para reservas son accesos visibles;
+«Información de acciones» conserva Anular para reservas en curso o
 finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
 Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
 lo que funcionan sin JavaScript; conservan empresa y embed.
@@ -883,6 +886,8 @@ Para crear un articulo se requiere una categoria habilitada y un nombre de hasta
 150 caracteres; descripcion es opcional, de hasta
 1000 caracteres. Requiere fecha de vencimiento es una casilla independiente
 de la clasificacion Consumible/Duradero, que se define en la categoria.
+El mismo formulario se abre desde Inventario > Operaciones mediante Crear
+articulo nuevo y al confirmar vuelve a Operaciones en lugar de al listado.
 Actualizar permite cambiar categoria, nombre, descripcion y requisito de
 vencimiento, sin cambiar el estado del articulo. Solo se puede asignar una
 categoria habilitada; si la categoria actual fue inhabilitada, se puede

@@ -23,6 +23,7 @@ $confirmacion = gestaloLeerDecision('articulo_crear', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_articulo_mensaje'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_articulo_mensaje'][$idEmpresa]);
+$volverOperaciones = ($_GET['return'] ?? null) === 'operaciones';
 $datos = [
     'idCategoria' => is_string($_POST['idCategoria'] ?? null) ? $_POST['idCategoria'] : '',
     'nombreArticulo' => is_string($_POST['nombreArticulo'] ?? null) ? $_POST['nombreArticulo'] : '',
@@ -55,7 +56,12 @@ try {
             if (($_GET['embed'] ?? null) === '1') {
                 $parametros['embed'] = '1';
             }
-            header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
+            if ($volverOperaciones) {
+                $_SESSION['gestalo_movimiento_mensaje'][$idEmpresa] = 'El artículo se creó correctamente. Ya puedes ordenar una compra para registrar sus unidades.';
+                header('Location: ../../../../Inventario/RegistrarMovimiento/registrarmovimiento.php?' . http_build_query($parametros), true, 303);
+            } else {
+                header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
+            }
             exit;
         }
     }
@@ -111,7 +117,13 @@ if (($_GET['embed'] ?? null) === '1') {
     <p class="empresa">Registrando un artículo para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
-    <p><a href="../Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a artículos</a></p>
+    <p>
+        <?php if ($volverOperaciones): ?>
+            <a href="../../../../Inventario/RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a operaciones</a>
+        <?php else: ?>
+            <a href="../Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a artículos</a>
+        <?php endif; ?>
+    </p>
     <?php if (!$categorias): ?>
         <p>No hay categorías habilitadas. Habilita una categoría o crea una antes de registrar artículos.</p>
         <p><a class="boton" href="../../Categorias/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar categorías</a></p>
@@ -119,6 +131,7 @@ if (($_GET['embed'] ?? null) === '1') {
         <form method="post">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+            <?php if ($volverOperaciones): ?><input type="hidden" name="return" value="operaciones"><?php endif; ?>
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <label for="idCategoria">Categoría</label>
             <select id="idCategoria" name="idCategoria" required>

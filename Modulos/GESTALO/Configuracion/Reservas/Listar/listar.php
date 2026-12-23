@@ -82,13 +82,18 @@ session_write_close();
         .error { color: #8c241d; }
         .acciones { min-width: 180px; }
         .acciones-rapidas { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+        .acciones-rapidas form { margin: 0; }
         .accion-acceso { display: inline-flex; align-items: center; min-height: 36px; padding: 8px 10px; border: 1px solid #a8c8d6; border-radius: 7px; background: #edf7fb; color: #175c78; font-size: .92rem; font-weight: 700; text-decoration: none; }
         .accion-acceso:hover { border-color: #77aabd; background: #dcecf3; }
         .accion-confirmar { border-color: #236d8e; background: #236d8e; color: #fff; }
         .accion-confirmar:hover { background: #175c78; }
         .acciones details { position: relative; }
-        .acciones summary { color: #17668a; cursor: pointer; font-weight: 600; }
-        .acciones-contenido { min-width: 210px; padding: 12px; border: 1px solid #d8e0e5; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        .acciones summary { display: inline-flex; align-items: center; min-height: 36px; padding: 7px 10px; border: 1px solid #d8e0e5; border-radius: 7px; background: #f8fafb; color: #405663; cursor: pointer; font-weight: 700; list-style: none; }
+        .acciones summary::-webkit-details-marker { display: none; }
+        .acciones summary::before { content: "i"; display: inline-grid; width: 19px; height: 19px; margin-right: 7px; place-items: center; border-radius: 50%; background: #dcecf3; color: #17668a; font-family: Georgia, serif; font-size: .78rem; }
+        .acciones details[open] summary { border-color: #77aabd; background: #edf7fb; color: #17668a; }
+        .acciones-contenido { min-width: 230px; max-width: 300px; margin-top: 7px; padding: 12px; border: 1px solid #d8e0e5; border-radius: 8px; background: #fff; box-shadow: 0 5px 14px rgba(30,65,82,.12); }
+        .acciones-contenido h3 { margin: 0 0 8px; color: #405663; font-size: .95rem; }
         .acciones-contenido p { margin: 8px 0; }
         .acciones-contenido a, .acciones-contenido button { display: inline-block; margin: 4px 0; padding: 8px 10px; }
         .acciones-contenido form { margin: 4px 0; }
@@ -186,19 +191,29 @@ session_write_close();
                                 <a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar fechas</a>
                             <?php endif; ?>
                             <?php if (in_array(true, $acciones, true)): ?>
-                                <?php if (!$historial && ($acciones['modificar'] || $acciones['confirmar'])): ?>
+                                <?php if ((!$historial && ($acciones['modificar'] || $acciones['confirmar'])) || $acciones['cancelar']): ?>
                                     <div class="acciones-rapidas" aria-label="Accesos principales">
-                                        <?php if ($acciones['modificar']): ?>
+                                        <?php if (!$historial && $acciones['modificar']): ?>
                                             <a class="accion-acceso" href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar</a>
                                         <?php endif; ?>
-                                        <?php if ($acciones['confirmar']): ?>
+                                        <?php if (!$historial && $acciones['confirmar']): ?>
                                             <a class="accion-acceso accion-confirmar" href="<?= $h('../Confirmar/confirmar.php?' . http_build_query($parametrosAccion)) ?>">Confirmar</a>
+                                        <?php endif; ?>
+                                        <?php if ($acciones['cancelar']): ?>
+                                            <form method="post" action="<?= $h('../Cancelar/cancelar.php?' . http_build_query($parametros)) ?>">
+                                                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                                                <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
+                                                <input type="hidden" name="idEstancia" value="<?= $id ?>">
+                                                <input type="hidden" name="paso" value="revisar">
+                                                <button type="submit" class="accion-acceso">Revisar cancelación</button>
+                                            </form>
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                                 <details>
-                                    <summary>Ver acciones</summary>
+                                    <summary>Información de acciones</summary>
                                     <div class="acciones-contenido">
+                                        <h3>Acciones disponibles</h3>
                                         <?php if ($acciones['confirmar']): ?><p>Confirmar registra las fechas previstas como entrada y salida y cambia el estado a «en curso».</p><?php endif; ?>
                                         <?php if ($acciones['cancelar']): ?><p>Revisar cancelación permite registrar un cargo; no realiza cobros ni devoluciones automáticos.</p><?php endif; ?>
                                         <?php if ($acciones['anular']): ?><p>Anular conserva el registro y deja de contar la reserva como ocupación activa.</p><?php endif; ?>
@@ -213,15 +228,6 @@ session_write_close();
                                                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                                                 <input type="hidden" name="idEstancia" value="<?= $id ?>">
                                                 <button type="submit">Anular</button>
-                                            </form>
-                                        <?php endif; ?>
-                                        <?php if ($acciones['cancelar']): ?>
-                                            <form method="post" action="<?= $h('../Cancelar/cancelar.php?' . http_build_query($parametros)) ?>">
-                                                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                                                <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
-                                                <input type="hidden" name="idEstancia" value="<?= $id ?>">
-                                                <input type="hidden" name="paso" value="revisar">
-                                                <button type="submit">Revisar cancelación</button>
                                             </form>
                                         <?php endif; ?>
                                     </div>

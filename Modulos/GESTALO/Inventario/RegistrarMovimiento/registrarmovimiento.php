@@ -194,6 +194,7 @@ if (($_GET['embed'] ?? null) === '1') {
         .selector, .formulario { display: grid; gap: 14px; margin: 22px 0; }
         .selector { grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto; align-items: end; }
         label { display: block; font-weight: 600; }
+        .crear-articulo { display: inline-block; margin-top: 9px; color: #175c78; font-size: .92rem; font-weight: 700; text-decoration: underline; }
         input, select, textarea { width: 100%; margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         textarea { min-height: 85px; resize: vertical; }
         input[type="search"] { border-style: dotted; }
@@ -241,6 +242,7 @@ if (($_GET['embed'] ?? null) === '1') {
                     </option>
                 <?php endforeach; ?>
             </select>
+            <a class="crear-articulo" href="../../Configuracion/Inventario/Articulos/Crear/crear.php?<?= $h(http_build_query($parametrosLista + ['return' => 'operaciones'])) ?>">Crear artículo nuevo</a>
         </label>
         <label for="tipoMovimiento">Tipo de operación
             <select id="tipoMovimiento" name="tipoMovimiento"
