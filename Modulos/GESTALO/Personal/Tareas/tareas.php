@@ -113,6 +113,7 @@ if ($metodo === 'POST' && $accion !== '' && !$confirmacion['cancelada'] && $erro
 
 $tareas = [];
 $personal = [];
+$personalAsignacion = [];
 $reservas = [];
 $alojamientos = [];
 $inmuebles = [];
@@ -123,6 +124,7 @@ if ($error === '') {
         $personal = $crear
             ? gestaloListarPersonal($pdo, $idEmpresa, trim($buscarPersonal), trim($documentoPersonal), false, $estadoPersonal)
             : gestaloListarPersonal($pdo, $idEmpresa);
+        $personalAsignacion = $crear ? gestaloListarPersonal($pdo, $idEmpresa) : $personal;
         $reservas = gestaloListarReservas($pdo, $idEmpresa);
         $alojamientos = gestaloListarAlojamientos($pdo, $idEmpresa);
         $inmuebles = gestaloListarInmueblesNoEliminados($pdo, $idEmpresa, true);
@@ -194,8 +196,14 @@ if ($error !== '') {
         .estado-eliminada { background: #e8ecef; color: #4c5d66; }
         .acciones-tarea { display: grid; gap: 8px; min-width: 260px; }
         .tabla-tareas .acciones-tarea { min-width: 0; }
-        .tabla-tareas .acciones-tarea select { min-width: 0; text-overflow: ellipsis; }
+        .acciones-tarea form, .acciones-tarea button { width: 100%; }
         .anular { background: #b52b2b; }
+        #dialogoReasignarTarea { width: min(620px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 12px; color: #1b2a35; box-shadow: 0 18px 50px rgba(21,48,65,.24); }
+        #dialogoReasignarTarea::backdrop { background: rgba(27,42,53,.48); }
+        #dialogoReasignarTarea p { color: #587080; }
+        #dialogoReasignarTarea select { min-width: 0; }
+        .dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .dialogo-acciones .secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         .vacio, .error { padding: 12px; border-radius: 7px; }
         .vacio { background: #f3f6f8; }
         .error { background: #fff0ef; color: #8c241d; }
@@ -218,6 +226,8 @@ if ($error !== '') {
             tbody tr td:not(:first-child) { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: start; column-gap: 10px; }
             tbody tr td:not(:first-child):before { content: attr(data-etiqueta) ":"; color: #587080; font-weight: 650; }
             .acciones-tarea { min-width: 0; }
+            .dialogo-acciones { flex-direction: column-reverse; }
+            .dialogo-acciones button { width: 100%; }
         }
     </style>
 </head>
@@ -310,24 +320,18 @@ if ($error !== '') {
                             <td data-etiqueta="Estado"><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoEtiqueta)) ?>"><?= $h(ucfirst($estadoEtiqueta)) ?></span></td>
                             <td data-etiqueta="Acciones">
                                 <?php if ($activo && !$completada): ?>
-                                    <form method="post" class="acciones-tarea">
-                                        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
-                                        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                                        <input type="hidden" name="accion" value="personal_tarea_asignar">
-                                        <input type="hidden" name="idTarea" value="<?= $h($tarea['idTarea']) ?>">
-                                        <label>Personal
-                                            <select name="idPersonal">
-                                                <option value="">Sin asignar</option>
-                                                <?php foreach ($personal as $persona): ?>
-                                                    <option value="<?= $h($persona['idPersonal']) ?>"<?= (string) $persona['idPersonal'] === (string) ($tarea['idPersonal'] ?? '') ? ' selected' : '' ?>>
-                                                        <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'] . ' — ' . $persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'] . ' — ' . ((int) $persona['habilitado'] === 1 ? 'HABILITADO' : 'INHABILITADO'))) ?>
-                                                    </option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </label>
-                                        <button type="submit">Asignar</button>
-                                        <button type="submit" name="accion" value="personal_tarea_anular" class="anular" formaction="">Anular</button>
-                                    </form>
+                                    <div class="acciones-tarea">
+                                        <button type="button" class="abrir-reasignar-tarea"
+                                            data-tarea="<?= $h($tarea['idTarea']) ?>"
+                                            data-personal="<?= $h($tarea['idPersonal'] ?? '') ?>">Reasignar</button>
+                                        <form method="post">
+                                            <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                                            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                                            <input type="hidden" name="accion" value="personal_tarea_anular">
+                                            <input type="hidden" name="idTarea" value="<?= $h($tarea['idTarea']) ?>">
+                                            <button type="submit" class="anular">Anular</button>
+                                        </form>
+                                    </div>
                                 <?php elseif ((int) $tarea['eliminado'] === 1): ?>
                                     Anulada
                                 <?php else: ?>
@@ -339,6 +343,51 @@ if ($error !== '') {
                     </tbody>
                 </table>
             </div>
+            <dialog id="dialogoReasignarTarea" aria-labelledby="tituloReasignarTarea" aria-describedby="ayudaReasignarTarea">
+                <form method="post">
+                    <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                    <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                    <input type="hidden" name="accion" value="personal_tarea_asignar">
+                    <input type="hidden" name="idTarea" id="reasignarIdTarea">
+                    <h2 id="tituloReasignarTarea">Reasignar tarea</h2>
+                    <p id="ayudaReasignarTarea">Selecciona la persona responsable o deja la tarea sin asignar.</p>
+                    <label>Personal
+                        <select name="idPersonal" id="reasignarIdPersonal">
+                            <option value="">Sin asignar</option>
+                            <?php foreach ($personalAsignacion as $persona): ?>
+                                <option value="<?= $h($persona['idPersonal']) ?>"><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'] . ' — ' . $persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'] . ' — ' . ((int) $persona['habilitado'] === 1 ? 'HABILITADO' : 'INHABILITADO'))) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <div class="dialogo-acciones">
+                        <button type="button" class="secundario" id="cancelarReasignarTarea">Cancelar</button>
+                        <button type="submit">Guardar cambio</button>
+                    </div>
+                </form>
+            </dialog>
+            <script>
+            (() => {
+                const dialogo = document.getElementById('dialogoReasignarTarea');
+                const tarea = document.getElementById('reasignarIdTarea');
+                const personal = document.getElementById('reasignarIdPersonal');
+                document.querySelectorAll('.abrir-reasignar-tarea').forEach(boton => {
+                    boton.addEventListener('click', () => {
+                        tarea.value = boton.dataset.tarea;
+                        personal.value = boton.dataset.personal;
+                        if (personal.selectedIndex === -1) personal.value = '';
+                        dialogo.showModal();
+                        personal.focus();
+                    });
+                });
+                document.getElementById('cancelarReasignarTarea').addEventListener('click', () => dialogo.close());
+                dialogo.addEventListener('keydown', evento => {
+                    if (evento.key === 'Escape') {
+                        evento.preventDefault();
+                        dialogo.close();
+                    }
+                });
+            })();
+            </script>
         <?php else: ?>
             <p class="vacio">No hay tareas que coincidan con los filtros seleccionados.</p>
         <?php endif; ?>

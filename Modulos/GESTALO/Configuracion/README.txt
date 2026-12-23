@@ -454,8 +454,9 @@ guardado existente conservando empresa y embed.
 
 Mi personal > Tareas es un acceso directo del menu principal. Lista tareas
 activas e historicas por filtros de titulo, descripcion, personal y estado. Dentro de
-cada fila permite seleccionar otro personal, usar Sin asignar o anular una
-tarea pendiente o en proceso. Las acciones requieren confirmacion y escriben
+cada fila ofrece Reasignar y Anular para tareas pendientes o en proceso.
+Reasignar abre un popup para seleccionar otro personal o usar Sin asignar y
+guardar el cambio. Las acciones requieren confirmacion y escriben
 mediante vw_gestalo_personal_tarea con revalidacion transaccional.
 Los filtros incluyen titulo, descripcion, personal, estado y un rango de fechas
 inclusive sobre fechaYHora.

@@ -282,7 +282,9 @@ Es una consulta de operacion y no administra ni modifica los datos personales.
 Menu principal > Mi personal > Tareas es un acceso directo que lista tareas
 pendientes, en proceso, completadas y anuladas de la empresa. Permite filtrar
 por titulo, descripcion o personal y cambiar la asignacion activa a otro personal
-habilitado o inhabilitado de la empresa, o dejarla sin asignar. Anular conserva
+habilitado o inhabilitado de la empresa, o dejarla sin asignar. Reasignar abre
+un popup para seleccionar el destino y guardar el cambio; Anular permanece
+como accion independiente. Anular conserva
 el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
 completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
 vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
