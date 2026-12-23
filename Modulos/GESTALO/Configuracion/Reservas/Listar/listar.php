@@ -80,7 +80,12 @@ session_write_close();
         tr[data-reserva-url] { cursor: pointer; }
         tr[data-reserva-url]:hover { background: #e8f3fa; }
         .error { color: #8c241d; }
-        .acciones { min-width: 120px; }
+        .acciones { min-width: 180px; }
+        .acciones-rapidas { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+        .accion-acceso { display: inline-flex; align-items: center; min-height: 36px; padding: 8px 10px; border: 1px solid #a8c8d6; border-radius: 7px; background: #edf7fb; color: #175c78; font-size: .92rem; font-weight: 700; text-decoration: none; }
+        .accion-acceso:hover { border-color: #77aabd; background: #dcecf3; }
+        .accion-confirmar { border-color: #236d8e; background: #236d8e; color: #fff; }
+        .accion-confirmar:hover { background: #175c78; }
         .acciones details { position: relative; }
         .acciones summary { color: #17668a; cursor: pointer; font-weight: 600; }
         .acciones-contenido { min-width: 210px; padding: 12px; border: 1px solid #d8e0e5; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
@@ -103,7 +108,7 @@ session_write_close();
     <p><?= $historial ? 'Consulta las reservas anteriores y selecciona una para modificar sus fechas.' : 'Consulta y filtra las reservas de la empresa.' ?> Las fechas se muestran según la zona horaria del inmueble; si no hay fechas reales, se usan las previstas.</p>
     <?php if (!$historial): ?>
     <nav class="pestanas" aria-label="Vistas de reservas">
-        <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
+        <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'futuras' => 'Futuras', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
             <?php $parametrosPestana = $parametros; $parametrosPestana['vista'] = $clave; $parametrosPestana['pagina'] = 1; ?>
             <a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosPestana)) ?>"<?= $vista === $clave ? ' aria-current="page"' : '' ?>><?= $h($etiqueta) ?></a>
         <?php endforeach; ?>
@@ -181,6 +186,16 @@ session_write_close();
                                 <a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar fechas</a>
                             <?php endif; ?>
                             <?php if (in_array(true, $acciones, true)): ?>
+                                <?php if (!$historial && ($acciones['modificar'] || $acciones['confirmar'])): ?>
+                                    <div class="acciones-rapidas" aria-label="Accesos principales">
+                                        <?php if ($acciones['modificar']): ?>
+                                            <a class="accion-acceso" href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar</a>
+                                        <?php endif; ?>
+                                        <?php if ($acciones['confirmar']): ?>
+                                            <a class="accion-acceso accion-confirmar" href="<?= $h('../Confirmar/confirmar.php?' . http_build_query($parametrosAccion)) ?>">Confirmar</a>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
                                 <details>
                                     <summary>Ver acciones</summary>
                                     <div class="acciones-contenido">
@@ -189,12 +204,6 @@ session_write_close();
                                         <?php if ($acciones['anular']): ?><p>Anular conserva el registro y deja de contar la reserva como ocupación activa.</p><?php endif; ?>
                                         <?php if ($acciones['revertir']): ?><p>Revertir permite recuperar el estado anterior de la reserva anulada.</p><?php endif; ?>
                                         <?php if (in_array(true, $acciones, true)): ?><p>Según las preferencias de la empresa, algunas acciones pueden ejecutarse sin confirmación adicional.</p><?php endif; ?>
-                                        <?php if ($acciones['modificar']): ?>
-                                            <p><a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar</a></p>
-                                        <?php endif; ?>
-                                        <?php if ($acciones['confirmar']): ?>
-                                            <p><a href="<?= $h('../Confirmar/confirmar.php?' . http_build_query($parametrosAccion)) ?>">Confirmar</a></p>
-                                        <?php endif; ?>
                                         <?php if ($acciones['revertir']): ?>
                                             <p><a href="<?= $h('../Revertir/revertir.php?' . http_build_query($parametrosAccion)) ?>">Revertir anulación</a></p>
                                         <?php endif; ?>

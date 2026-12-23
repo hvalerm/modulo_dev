@@ -69,7 +69,7 @@ function gestaloValidarFiltrosListadoReservas(array $entrada): array
     $desde = $entrada['desde'] ?? '';
     $hasta = $entrada['hasta'] ?? '';
     $pagina = $entrada['pagina'] ?? '1';
-    if (!is_string($vista) || !in_array($vista, ['todas', 'actuales', 'anteriores'], true)
+    if (!is_string($vista) || !in_array($vista, ['todas', 'actuales', 'futuras', 'anteriores'], true)
         || !is_string($buscar) || !mb_check_encoding($buscar, 'UTF-8') || mb_strlen($buscar, 'UTF-8') > 100
         || !is_string($estado) || !in_array($estado, ['', 'reservada', 'en curso', 'finalizada', 'cancelada', 'anulada'], true)
         || !is_string($desde) || !is_string($hasta)
@@ -143,6 +143,9 @@ function gestaloListarReservasPaginadas(
     } elseif ($filtros['vista'] === 'anteriores') {
         $condicionesVista[] = 'COALESCE(e.checkOut, e.previstoCheckOut) < ?';
         $parametrosVista[] = $ahoraSql;
+    } elseif ($filtros['vista'] === 'futuras') {
+        $condicionesVista[] = 'COALESCE(e.checkIn, e.previstoCheckIn) > ?';
+        $parametrosVista[] = $ahoraSql;
     }
     if ($filtros['estado'] !== '') {
         $condiciones[] = 'e.estado = ?';
@@ -208,6 +211,9 @@ function gestaloListarReservasPaginadas(
     $paginas = max(1, (int) ceil($total / $porPagina));
     $pagina = min($filtros['pagina'], $paginas);
     $offset = ($pagina - 1) * $porPagina;
+    $orden = $filtros['vista'] === 'futuras'
+        ? 'COALESCE(e.checkIn, e.previstoCheckIn) ASC, e.idEstancia ASC'
+        : 'COALESCE(e.previstoCheckIn, e.checkIn) DESC, e.idEstancia DESC';
     $consultaPagina = $pdo->prepare(
         'SELECT e.idEstancia, e.idAlojamiento, e.idHuespedTitular, e.previstoCheckIn,
                 e.previstoCheckOut, e.checkIn, e.checkOut, e.precioNoche, e.monedaReserva, e.totalReserva,
@@ -218,7 +224,7 @@ function gestaloListarReservasPaginadas(
                 COALESCE(h.nombres, \'\') AS nombres,
                 COALESCE(h.apellidos, \'\') AS apellidos'
         . $joins . ' WHERE ' . $where
-        . ' ORDER BY COALESCE(e.previstoCheckIn, e.checkIn) DESC, e.idEstancia DESC LIMIT ? OFFSET ?'
+        . ' ORDER BY ' . $orden . ' LIMIT ? OFFSET ?'
     );
     foreach ($parametrosConsulta as $indice => $parametro) {
         $consultaPagina->bindValue($indice + 1, $parametro, is_int($parametro) ? PDO::PARAM_INT : PDO::PARAM_STR);

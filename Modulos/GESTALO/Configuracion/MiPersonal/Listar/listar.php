@@ -135,6 +135,7 @@ foreach ($personal as $persona) {
         .resumen a.activo { border: 2px solid #236d8e; background: #edf7fb; }
         .resumen strong { display: block; margin-top: 4px; font-size: 1.65rem; }
         .resumen span { color: #587080; }
+        .separador-resumen { margin: 32px 0 18px; border: 0; border-top: 1px solid #dfe7ec; }
         .filtros { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(160px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
             .filtros .acciones-filtro { display: flex; gap: 8px; }
             .limpiar-filtros { min-height: 42px; padding: 10px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; color: #23566e; font-weight: 650; text-decoration: none; text-align: center; }
@@ -226,6 +227,7 @@ foreach ($personal as $persona) {
             </a>
         <?php endforeach; ?>
     </section>
+    <hr class="separador-resumen">
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
         <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>

@@ -142,10 +142,17 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
         input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
         button { margin-top: 20px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .guardar-superior { margin: 0 0 20px; }
+        .guardar-principal { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 14px 20px; border-radius: 9px; background: #175c78; box-shadow: 0 3px 8px rgba(23, 92, 120, .22); font-size: 1.05rem; font-weight: 750; }
+        .guardar-principal:hover { background: #104a62; box-shadow: 0 5px 12px rgba(23, 92, 120, .3); transform: translateY(-1px); filter: none; }
+        .guardar-principal svg { width: 21px; height: 21px; flex: 0 0 auto; }
         .cargar-guardadas { margin: 0 0 0 auto; background: #526977; }
         button:hover { filter: brightness(.9); }
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
-        @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
+        @media (max-width: 560px) {
+            body { padding: 12px; }
+            main { padding: 20px; }
+            .guardar-principal { width: 100%; }
+        }
     </style>
     <link rel="stylesheet" href="../../../Nucleo/pestanas.css">
 </head>
@@ -164,7 +171,12 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
         <form id="form-elegir" method="post" action="<?= $h($urlGuardar) ?>">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-            <button type="submit" class="guardar-superior">Guardar plataformas</button>
+            <button type="submit" class="guardar-principal guardar-superior">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="m5 12 4 4L19 6"></path>
+                </svg>
+                <span>Guardar plataformas</span>
+            </button>
             <div id="controles-filtro" hidden>
                 <label class="filtro-etiqueta" for="filtro-plataformas">Filtrar plataformas</label>
                 <div class="filtro-plataformas">
@@ -195,7 +207,12 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
                 </div>
                 <p id="sin-resultados-plataformas" role="status" hidden>No hay plataformas que coincidan con el filtro.</p>
             </fieldset>
-            <button type="submit">Guardar plataformas</button>
+            <button type="submit" class="guardar-principal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="m5 12 4 4L19 6"></path>
+                </svg>
+                <span>Guardar plataformas</span>
+            </button>
         </form>
     <?php endif; ?>
 </main>

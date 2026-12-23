@@ -86,6 +86,15 @@ $actualesListado = gestaloListarReservasPaginadas(
 );
 comprobarReserva($actualesListado['total'] === 1 && (int) $actualesListado['reservas'][0]['idEstancia'] === 3,
     'La pestaña Actuales no conserva el intervalo confirmado.');
+$futurasListado = gestaloListarReservasPaginadas(
+    $sqlite,
+    1,
+    ['vista' => 'futuras'],
+    25,
+    $ahoraListado
+);
+comprobarReserva($futurasListado['total'] === 1 && (int) $futurasListado['reservas'][0]['idEstancia'] === 5,
+    'La pestaña Futuras no clasifica entradas reales o previstas posteriores al instante actual.');
 $anterioresListado = gestaloListarReservasPaginadas(
     $sqlite,
     1,

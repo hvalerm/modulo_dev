@@ -266,13 +266,15 @@ plataformas tampoco pide confirmacion cuando la opcion esta desactivada.
 
 MisPropiedades/Inmuebles/Listar/listar.php es el acceso directo Mis inmuebles.
 Muestra los inmuebles de la empresa habilitados, deshabilitados y eliminados,
-con filtros por nombre, direccion, zona horaria y estado. Incluye Crear
-inmueble y cada fila abre acciones: habilitar o deshabilitar, actualizar y
-eliminar; los eliminados ofrecen Restaurar. La restauracion recupera todos los
-alojamientos eliminados aun asociados, incluidos los eliminados individualmente,
-conserva sus estados y no mueve alojamientos trasladados. Exige confirmacion
-segun la preferencia, valida CSRF y revalida los datos en una transaccion con
-bloqueo. Un inmueble completo necesita un unico alojamiento asociado.
+con filtros por nombre, direccion, zona horaria y estado. Crear inmueble se
+destaca como accion principal con icono, mayor tamano y contraste; en pantallas
+estrechas ocupa el ancho disponible. Cada fila abre acciones: habilitar o
+deshabilitar, actualizar y eliminar; los eliminados ofrecen Restaurar. La
+restauracion recupera todos los alojamientos eliminados aun asociados, incluidos
+los eliminados individualmente, conserva sus estados y no mueve alojamientos
+trasladados. Exige confirmacion segun la preferencia, valida CSRF y revalida
+los datos en una transaccion con bloqueo. Un inmueble completo necesita un
+unico alojamiento asociado.
 Los registros ya purgados fisicamente no se pueden restaurar; la purga
 existente puede ejecutarse despues de seis meses.
 
@@ -297,8 +299,10 @@ La cabecera se adapta al espacio disponible en pantallas estrechas.
 MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
 Mis alojamientos. Muestra los registros de la empresa, incluso eliminados y los
 de inmuebles eliminados, con nombre, inmueble, disponibilidad y estado.
-Permite filtrar por nombre, inmueble y estado, crear y seleccionar acciones
-por fila: habilitar o deshabilitar, actualizar y eliminar. Si el alojamiento
+Permite filtrar por nombre, inmueble y estado. Crear alojamiento se destaca
+como accion principal con icono, mayor tamano y contraste; en pantallas estrechas
+ocupa el ancho disponible. Las filas ofrecen acciones para habilitar o
+deshabilitar, actualizar y eliminar. Si el alojamiento
 esta eliminado y su inmueble no, se ofrece restaurarlo; si ambos estan
 eliminados, se puede restaurar el inmueble o trasladar el alojamiento a un
 inmueble no eliminado de la misma empresa. El destino puede estar
@@ -366,8 +370,10 @@ La casilla general muestra seleccion ninguna, parcial o total y permite marcar
 o desmarcar todas las plataformas modificables, incluidas las ocultas por el
 filtro. Directo no participa ni cambia. Si no hay opciones modificables, la
 casilla general queda deshabilitada.
-Los botones Guardar plataformas sobre el filtro y bajo el listado envian
-el mismo formulario y requieren la misma confirmacion.
+Los botones Guardar plataformas sobre el filtro y bajo el listado destacan
+como acciones principales con icono, mayor tamano y contraste; en pantallas
+estrechas ocupan el ancho disponible. Ambos envian el mismo formulario y
+requieren la misma confirmacion.
 En Elegir, Directo aparece con su estado actual y su casilla deshabilitada.
 Guardar otras plataformas conserva ese estado, aunque la casilla deshabilitada
 no se envie; el servidor rechaza intentos de incluir Directo en la seleccion.
@@ -524,8 +530,10 @@ Configuracion > Mi personal abre directamente el listado de la empresa, con
 filtros por nombre, documento y estado (habilitado, inhabilitado o eliminado)
 y un boton principal Crear personal, destacado en la cabecera con icono, mayor
 tamaño y contraste; en pantallas estrechas ocupa el ancho disponible. El listado
-muestra un resumen didactico y enlaces filtrables de los tres estados, conserva
-una accion Limpiar cuando hay filtros activos e indica cuantas personas coinciden.
+muestra un resumen didactico y enlaces filtrables de los tres estados; debajo
+de esas tarjetas hay 2rem de espacio y una linea divisora antes de los filtros.
+Conserva una accion Limpiar cuando hay filtros activos e indica cuantas personas
+coinciden.
 Las etiquetas de estado y la tabla se adaptan a pantallas estrechas: en ese
 formato cada dato conserva su etiqueta visible y las filas pueden gestionarse
 con clic, Enter o Espacio. Al seleccionar una fila se ofrecen Habilitar o
@@ -611,12 +619,13 @@ Nucleo/util/actualizar_solicitudes_personal.sql antes de habilitarla en bases
 existentes.
 
 Configuracion > Mis huespedes abre directamente el listado de la empresa,
-con filtros por nombre, documento y estado (vetado o permitido) y un boton
-Crear huesped. Cada fila abre un dialogo con Vetar o Permitir segun el estado
-y Actualizar datos en otra pagina; no se ofrece eliminar. Las acciones de
-estado respetan la preferencia de confirmacion, revalidan el estado bajo
-bloqueo y regresan al listado con sus filtros, empresa y embed incluso al
-cancelar. Las paginas siguen la jerarquia
+con filtros por nombre, documento y estado (vetado o permitido). Crear huesped
+se destaca como accion principal con icono, mayor tamano y contraste; en
+pantallas estrechas ocupa el ancho disponible. Cada fila abre un dialogo con
+Vetar o Permitir segun el estado y Actualizar datos en otra pagina; no se ofrece
+eliminar. Las acciones de estado respetan la preferencia de confirmacion,
+revalidan el estado bajo bloqueo y regresan al listado con sus filtros, empresa
+y embed incluso al cancelar. Las paginas siguen la jerarquia
 Configuracion/MisHuespedes/{Listar,Crear,Actualizar,Vetar}/.
 
 Crear huesped exige nombres, apellidos, tipo y numero de documento. Fecha de
@@ -700,7 +709,7 @@ Permite alternar vetado con confirmacion, sin borrar ni modificar otros datos.
 Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
 
-Configuracion > Mis reservas abre las pestanas Todas, Actuales y Anteriores.
+Configuracion > Mis reservas abre las pestanas Todas, Actuales, Futuras y Anteriores.
 El listado explica las vistas y sus acciones, incluidas las consecuencias de
 confirmar, cancelar o anular y la posibilidad de ejecutar acciones sin un
 dialogo adicional cuando las confirmaciones estan desactivadas.
@@ -718,6 +727,9 @@ Actuales muestra solo reservas en estado en curso cuya entrada confirmada
 no es posterior al instante actual y cuya salida confirmada es posterior;
 se excluyen entradas futuras y salidas alcanzadas. Las fechas incompletas o
 invalidas de una reserva en curso producen un aviso en esa pestana.
+Futuras muestra reservas cuya entrada real o prevista sea posterior al
+instante actual. Las presenta primero por la entrada mas cercana y conserva
+los filtros, paginacion y acciones del listado.
 Anteriores lista las reservas cuya salida real ya paso, o cuya
 salida prevista ya paso si no hay salida real; las que no tienen salida se
 contabilizan aparte. Los filtros se aplican en el servidor a todos los
@@ -834,8 +846,9 @@ articulos de la empresa. El listado filtra por nombre y estado, muestra el
 tipo (consumible o duradero), la cantidad de articulos asociados y permite
 crear, editar o habilitar/inhabilitar cada categoria. Crear exige un nombre
 de hasta 100 caracteres, unico dentro de la empresa, y el tipo de articulo.
-Cuando falten recomendaciones, el listado ofrece el boton verde "Crear
-categorias sugeridas", junto a "Crear categoria". Abre un panel accesible con
+El listado destaca "Crear categoria" y, cuando falten recomendaciones, "Crear
+categorias sugeridas" con icono, mayor tamano y contraste; en pantallas estrechas
+ocupan el ancho disponible. El segundo boton abre un panel accesible con
 opciones para consumibles y duraderos; la persona elige cuales crear y confirma
 la seleccion. Solo se crean las categorias marcadas; no se generan articulos
 ni existencias. El panel funciona sin JavaScript y desaparece cuando todas las
@@ -864,8 +877,10 @@ solo sobre vw_gestalo_categorias y SELECT sobre vw_gestalo_categoria_articulos.
 Configuracion > Mi Inventario > Articulos abre el catalogo de articulos de la
 empresa. El listado permite filtrar por nombre, categoria y estado; muestra
 la clasificacion que hereda de la categoria, si requiere vencimiento y los
-articulos asociados aunque esten inhabilitados. Crear exige categoria
-habilitada y nombre de hasta 150 caracteres; descripcion es opcional, de hasta
+articulos asociados aunque esten inhabilitados. Crear articulo se destaca con
+icono, mayor tamano y contraste; en pantallas estrechas ocupa el ancho disponible.
+Para crear un articulo se requiere una categoria habilitada y un nombre de hasta
+150 caracteres; descripcion es opcional, de hasta
 1000 caracteres. Requiere fecha de vencimiento es una casilla independiente
 de la clasificacion Consumible/Duradero, que se define en la categoria.
 Actualizar permite cambiar categoria, nombre, descripcion y requisito de
@@ -884,8 +899,10 @@ desde este catalogo.
 
 Configuracion > Mi Inventario > Almacenes administra las ubicaciones de
 almacenamiento de la empresa. El listado permite buscar por nombre o direccion
-y filtrar por estado. Crear exige un nombre de hasta 100 caracteres; la
-direccion es opcional y admite hasta 255. Actualizar solo cambia esos datos.
+y filtrar por estado. Crear almacen se destaca con icono, mayor tamano y
+contraste; en pantallas estrechas ocupa el ancho disponible. Para crear se
+exige un nombre de hasta 100 caracteres; la direccion es opcional y admite
+hasta 255. Actualizar solo cambia esos datos.
 Habilitar/inhabilitar cambia la disponibilidad, pero conserva el almacen y
 sus referencias en compras, unidades y movimientos. No existe eliminacion
 fisica ni logica en el esquema, y el nombre no tiene una restriccion de
@@ -898,9 +915,11 @@ administra el catalogo, no unidades ni existencias.
 
 Configuracion > Mi Inventario > Proveedores administra los contactos que
 abastecen a la empresa. El listado permite buscar por nombre, identificacion
-fiscal, correo o telefono, y filtrar por estado. Crear exige un nombre de
-hasta 150 caracteres; identificacion fiscal (40), correo (254) y telefono
-(30) son opcionales. Si se ingresa correo, se valida su formato. Actualizar
+fiscal, correo o telefono, y filtrar por estado. Crear proveedor se destaca
+con icono, mayor tamano y contraste; en pantallas estrechas ocupa el ancho
+disponible. Crear exige un nombre de hasta 150 caracteres; identificacion fiscal
+(40), correo (254) y telefono (30) son opcionales. Si se ingresa correo, se
+valida su formato. Actualizar
 edita esos datos y habilitar/inhabilitar cambia la disponibilidad, sin
 eliminar al proveedor ni las compras que ya lo referencian. El esquema no
 define eliminacion fisica/logica ni unicidad para el nombre. Nucleo/util/

@@ -130,6 +130,13 @@ $abrirSugerencias = $confirmacion['cancelada']
         .acciones-cabecera { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin: 20px 0; }
         .acciones-cabecera > p { margin: 0; }
         .boton-verde, .sugerencias-panel button { background: #24743b; }
+        .accion-principal { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 14px 20px; border-radius: 9px; box-shadow: 0 3px 8px rgba(23, 92, 120, .22); font-size: 1.05rem; font-weight: 750; transition: background .15s ease, box-shadow .15s ease, transform .15s ease; }
+        .acciones-cabecera > p .accion-principal { background: #175c78; }
+        .sugerencias > .accion-principal { box-shadow: 0 3px 8px rgba(36, 116, 59, .22); }
+        .acciones-cabecera .accion-principal:hover { transform: translateY(-1px); }
+        .acciones-cabecera > p .accion-principal:hover { background: #104a62; box-shadow: 0 5px 12px rgba(23, 92, 120, .3); }
+        .sugerencias > .accion-principal:hover { background: #1f6334; box-shadow: 0 5px 12px rgba(36, 116, 59, .3); }
+        .accion-principal svg { width: 21px; height: 21px; flex: 0 0 auto; }
         .sugerencias { position: relative; }
         .sugerencias summary { list-style: none; }
         .sugerencias summary::-webkit-details-marker { display: none; }
@@ -155,6 +162,9 @@ $abrirSugerencias = $confirmacion['cancelada']
             body { padding: 12px; }
             main { padding: 20px; }
             .filtros { grid-template-columns: 1fr; }
+            .acciones-cabecera { align-items: stretch; flex-direction: column; }
+            .acciones-cabecera > p, .acciones-cabecera .sugerencias { width: 100%; }
+            .acciones-cabecera .accion-principal { width: 100%; }
             .sugerencias-panel { position: fixed; inset: 20% 12px auto; width: auto; max-height: 70vh; }
         }
     </style>
@@ -170,10 +180,20 @@ $abrirSugerencias = $confirmacion['cancelada']
     <?php if ($mensaje !== ''): ?><p role="status"><?= $h($mensaje) ?></p><?php endif; ?>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <div class="acciones-cabecera">
-        <p><a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear categoría</a></p>
+        <p><a class="boton accion-principal" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            <span>Crear categoría</span>
+        </a></p>
         <?php if ($categoriasSugeridas): ?>
             <details class="sugerencias"<?= $abrirSugerencias ? ' open' : '' ?>>
-                <summary class="boton boton-verde">Crear categorías sugeridas</summary>
+                <summary class="boton boton-verde accion-principal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+                        <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                    <span>Crear categorías sugeridas</span>
+                </summary>
                 <div class="sugerencias-panel" role="region" aria-labelledby="titulo-sugerencias">
                     <h2 id="titulo-sugerencias">Elige categorías para tu empresa</h2>
                     <p class="nota">Son recomendaciones opcionales. Se crearán únicamente las que marques; no se agregarán artículos ni existencias.</p>

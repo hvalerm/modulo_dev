@@ -146,38 +146,54 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
-        main { max-width: 850px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
-        .empresa { margin: 18px 0; padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; color: #123f57; font-weight: 600; }
-        .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
+        body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 980px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
+        .migas { margin: 0 0 8px; color: #587080; }
+        h1 { margin: 0; }
+        .descripcion { max-width: 680px; margin: 10px 0 22px; color: #587080; line-height: 1.45; }
+        .volver { display: inline-flex; align-items: center; min-height: 42px; margin: 0 0 12px; color: #23566e; font-weight: 650; text-decoration: none; }
+        .volver:hover { text-decoration: underline; }
+        .empresa { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0; padding: 14px 16px; border: 1px solid #d7e8ef; border-radius: 9px; background: #edf7fb; color: #587080; }
+        .empresa strong { color: #123f57; font-size: 1.08em; }
         .cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-        label { display: block; margin-top: 12px; font-weight: 600; }
-        input, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
-        button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-        fieldset { margin: 18px 0; padding: 16px; border: 1px solid #c8d3d9; border-radius: 8px; }
-        legend { padding: 0 6px; font-weight: 700; }
+        label { display: block; color: #405663; font-weight: 650; }
+        input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
+        input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
+        button { min-height: 44px; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        button:hover { background: #175c78; }
+        fieldset { margin: 18px 0 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #f8fafb; }
+        legend { padding: 0 7px; color: #405663; font-weight: 750; }
         .opcion-noche { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 400; }
         .opcion-noche input { width: auto; margin: 0; }
-        .cargo-existente, .cargo-nuevo { margin: 12px 0; padding: 12px; border-radius: 7px; background: #f7f9fa; }
+        .cargo-existente, .cargo-nuevo { margin: 12px 0; padding: 12px; border: 1px solid #dfe7ec; border-radius: 8px; background: #fff; }
+        .seccion-confirmacion { margin-top: 18px; padding: 18px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
+        .seccion-confirmacion h2 { margin: 0 0 4px; font-size: 1.12rem; }
+        .acciones-formulario { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .acciones-formulario button { margin-top: 0; }
+        .boton-secundario { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; color: #23566e; font-weight: 650; text-decoration: none; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; background: #e8f3fa; }
-        .filtro { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+        .filtro { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
         .limpiar { margin: 0 0 1px; width: 44px; height: 44px; padding: 0; background: #526977; }
         .limpiar svg { width: 22px; height: 22px; }
-        .datos { margin: 18px 0; padding: 16px; border-radius: 8px; background: #f7f9fa; }
-        .datos dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 0; }
-        .datos dt { font-weight: 700; } .datos dd { margin: 0; }
+        .datos { margin: 18px 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #f8fafb; }
+        .datos dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0; }
+        .datos dt { color: #587080; font-size: .9rem; } .datos dd { margin: 3px 0 0; font-weight: 650; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) {
             body { padding: 12px; } main { padding: 20px; } .cuadricula, .datos dl { grid-template-columns: 1fr; }
+            .empresa { align-items: stretch; flex-direction: column; }
+            .acciones-formulario { flex-direction: column-reverse; }
+            .acciones-formulario button, .acciones-formulario .boton-secundario { width: 100%; }
         }
     </style>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
-    <p>Configuración › Mis reservas › Confirmar</p>
+    <a class="volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">← Volver a reservas</a>
+    <p class="migas">Configuración › Mis reservas › Confirmar</p>
     <h1>Confirmar reserva</h1>
+    <p class="descripcion">Revisa las fechas reales y el detalle de cobro antes de pasar la reserva a «en curso».</p>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <p>Puedes confirmar una reserva pendiente en cualquier momento. Revisa las fechas reales y el detalle de cobro antes de cambiar su estado a «en curso».</p>
@@ -238,6 +254,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
             <form id="form-confirmar" method="post" action="confirmar.php?<?= $h(http_build_query(
                 array_merge($parametrosRegreso, ['idEstancia' => (int) $idEstancia])
             )) ?>">
+                <section class="seccion-confirmacion">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                 <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
@@ -353,9 +370,12 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
                     </section>
                 </template>
                 <p class="aviso">El total seleccionado describe el cargo acordado, no el dinero recibido. Los cobros acumulados se registran por separado.</p>
-                <p><strong>Total seleccionado (<?= $h($seleccionada['monedaReserva']) ?>): <?= $h($planVista['totalSeleccionado']) ?></strong></p>
-                <button type="submit" name="accionFormulario" value="actualizarNoches">Actualizar selección</button>
-                <button type="submit" name="accionFormulario" value="confirmar">Revisar y confirmar reserva</button>
+                <p class="aviso"><strong>Total seleccionado (<?= $h($seleccionada['monedaReserva']) ?>): <?= $h($planVista['totalSeleccionado']) ?></strong></p>
+                </section>
+                <div class="acciones-formulario">
+                    <button type="submit" name="accionFormulario" value="actualizarNoches" class="boton-secundario">Actualizar selección</button>
+                    <button type="submit" name="accionFormulario" value="confirmar">Revisar y confirmar reserva</button>
+                </div>
             </form>
         <?php else: ?>
             <p class="aviso" role="status">No se pudo preparar una selección válida para esta reserva. Recarga sus datos antes de volver a intentarlo.</p>

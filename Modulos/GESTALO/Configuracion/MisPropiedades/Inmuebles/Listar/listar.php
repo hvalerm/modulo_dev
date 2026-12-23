@@ -99,11 +99,18 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         th { background: #f3f6f8; }
         tbody tr { cursor: pointer; }
         button, .boton { display: inline-block; padding: 10px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+        .boton-crear-inmueble { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 14px 20px; border-radius: 9px; background: #175c78; box-shadow: 0 3px 8px rgba(23, 92, 120, .22); font-size: 1.05rem; font-weight: 750; white-space: nowrap; }
+        .boton-crear-inmueble:hover { background: #104a62; box-shadow: 0 5px 12px rgba(23, 92, 120, .3); transform: translateY(-1px); }
+        .boton-crear-inmueble svg { width: 21px; height: 21px; flex: 0 0 auto; }
         .error { color: #8c241d; }
         dialog { max-width: 600px; width: calc(100% - 32px); padding: 24px; border: 0; border-radius: 12px; }
         dialog::backdrop { background: rgba(0,0,0,.6); }
         dialog .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
-        @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
+        @media (max-width: 650px) {
+            body { padding: 12px; }
+            main { padding: 20px; }
+            .boton-crear-inmueble { width: 100%; justify-content: center; }
+        }
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
     <script src="../../../../Nucleo/tablas.js" defer></script>
@@ -113,7 +120,12 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     <p>Configuración › Mis inmuebles</p>
     <h1>Inmuebles registrados</h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <p><a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear inmueble</a></p>
+    <p><a class="boton boton-crear-inmueble" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        <span>Crear inmueble</span>
+    </a></p>
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
         <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>

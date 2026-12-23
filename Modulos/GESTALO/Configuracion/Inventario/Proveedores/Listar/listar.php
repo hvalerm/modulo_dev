@@ -63,6 +63,9 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
         input, select { width: 100%; margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         input[type="search"] { border-style: dotted; }
         button, .boton { display: inline-block; padding: 10px 14px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .boton-crear-proveedor { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 14px 20px; border-radius: 9px; background: #175c78; box-shadow: 0 3px 8px rgba(23, 92, 120, .22); font-size: 1.05rem; font-weight: 750; transition: background .15s ease, box-shadow .15s ease, transform .15s ease; }
+        .boton-crear-proveedor:hover { background: #104a62; box-shadow: 0 5px 12px rgba(23, 92, 120, .3); transform: translateY(-1px); }
+        .boton-crear-proveedor svg { width: 21px; height: 21px; flex: 0 0 auto; }
         .deshabilitar { background: #b52b2b; } .habilitar { background: #24743b; }
         .tabla-contenedor { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
@@ -71,7 +74,12 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
         td form { display: inline; }
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         .nota, small { color: #425563; }
-        @media (max-width: 760px) { body { padding: 12px; } main { padding: 20px; } .filtros { grid-template-columns: 1fr; } }
+        @media (max-width: 760px) {
+            body { padding: 12px; }
+            main { padding: 20px; }
+            .filtros { grid-template-columns: 1fr; }
+            .boton-crear-proveedor { width: 100%; }
+        }
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
     <script src="../../../../Nucleo/tablas.js" defer></script>
@@ -84,7 +92,12 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
     <p class="nota">Inhabilitar un proveedor conserva sus datos y las compras que ya lo referencian. Los datos de contacto son opcionales.</p>
     <?php if ($mensaje !== ''): ?><p role="status"><?= $h($mensaje) ?></p><?php endif; ?>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p><a class="boton" href="../Crear/crear.php?<?= $h(http_build_query($parametros)) ?>">Crear proveedor</a></p>
+    <p><a class="boton boton-crear-proveedor" href="../Crear/crear.php?<?= $h(http_build_query($parametros)) ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        <span>Crear proveedor</span>
+    </a></p>
     <form method="get" class="filtros">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>

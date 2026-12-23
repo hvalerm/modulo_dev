@@ -111,8 +111,10 @@ Complementos/ElementosVistaBasica/img/SIM.png cuando se cambie el icono.
 
 Configuracion > Mis inmuebles es un acceso al listado de todos
 los inmuebles de la empresa, incluidos los eliminados. Permite filtrar por
-nombre, direccion, zona horaria y estado; ofrece Crear inmueble y, al
-seleccionar una fila, habilitar o deshabilitar, actualizar o eliminar.
+nombre, direccion, zona horaria y estado. Crear inmueble se destaca como accion
+principal con icono, mayor tamano y contraste, y ocupa el ancho disponible en
+pantallas estrechas. Al seleccionar una fila se puede habilitar o deshabilitar,
+actualizar o eliminar.
 En un inmueble eliminado ofrece Restaurar: recupera tambien todos los
 alojamientos eliminados que aun pertenezcan a el, incluso los eliminados por
 separado; los trasladados no cambian. Las operaciones usan las vistas y
@@ -121,7 +123,9 @@ despues de seis meses; no es posible restaurar lo que ya no existe.
 Configuracion > Mis alojamientos es un acceso directo a la
 tabla filtrable de la empresa. Incluye habilitados, deshabilitados y
 eliminados, tambien los de inmuebles eliminados; identifica estos inmuebles.
-Ofrece Crear alojamiento y acciones por fila. Un alojamiento eliminado de
+Crear alojamiento se destaca como accion principal con icono, mayor tamano y
+contraste, y ocupa el ancho disponible en pantallas estrechas. Ofrece acciones
+por fila. Un alojamiento eliminado de
 un inmueble no eliminado puede restaurarse conservando sus estados.
 Si el inmueble esta eliminado, se puede restaurar desde Inmuebles o trasladar
 el alojamiento eliminado a otro inmueble no eliminado de la empresa, salvo
@@ -195,6 +199,8 @@ El boton Cargar seleccion guardada permite descartar los cambios de casillas
 tras confirmarlos; con JavaScript restaura la seleccion cargada en el navegador,
 sin nueva consulta a la base. Cancelar conserva la seleccion y el filtro.
 Sin JavaScript, la confirmacion y recarga pasan por el servidor.
+Los dos botones Guardar plataformas usan un estilo principal destacado y se
+adaptan al ancho de pantalla; conservan el envio y la confirmacion.
 La casilla general muestra el estado total o parcial y marca o desmarca todas
 las plataformas modificables, incluso las ocultas por el filtro, excepto Directo.
 Al guardar, las plataformas que estaban deshabilitadas forman una cola de
@@ -369,7 +375,8 @@ con filtros por nombre, documento y estado, incluidos los eliminados. Permite
 mostrar un resumen visual de habilitados, inhabilitados y eliminados dentro
 del listado y distinguir cada estado con una etiqueta clara. Crear personal se
 destaca en la cabecera del listado con icono, mayor tamano y contraste, tambien
-en pantallas estrechas. Permite seleccionar una fila para habilitar,
+en pantallas estrechas. Debajo del resumen de estados hay 2rem de espacio y una
+linea divisora antes de los filtros. Permite seleccionar una fila para habilitar,
 inhabilitar, actualizar datos en otra pagina o eliminar; los eliminados ofrecen
 Restaurar. Restaurar conserva el estado de habilitacion y las asignaciones
 actuales de tareas; no devuelve tareas reasignadas o sin asignar. Las acciones
@@ -410,16 +417,18 @@ del esquema debe corregirlos y verificar la base instalada antes de escribir
 personal; este modulo no modifica triggers ni tablas.
 
 Configuracion > Mis huespedes abre directamente el listado de la empresa,
-con filtros por nombre, documento y estado vetado o permitido y un boton para
-crear. Cada fila permite Vetar o Permitir y abrir Actualizar datos en otra
-pagina. El estado se revalida bajo bloqueo y se respeta la preferencia de
-confirmacion; cancelar o guardar vuelve al listado con sus filtros. No se
-ofrece eliminar huespedes.
+con filtros por nombre, documento y estado vetado o permitido. Crear huesped se
+destaca como accion principal con icono, mayor tamano y contraste, y ocupa el
+ancho disponible en pantallas estrechas. Cada fila permite Vetar o Permitir y
+abrir Actualizar datos en otra pagina. El estado se revalida bajo bloqueo y se
+respeta la preferencia de confirmacion; cancelar o guardar vuelve al listado
+con sus filtros. No se ofrece eliminar huespedes.
 
-Configuracion > Mis reservas abre un listado con pestanas Todas, Actuales
-y Anteriores. Todas incluye las reservas de la empresa; Actuales muestra
+Configuracion > Mis reservas abre un listado con pestanas Todas, Actuales,
+Futuras y Anteriores. Todas incluye las reservas de la empresa; Actuales muestra
 las reservas en curso cuyo intervalo confirmado incluye el instante actual;
-Anteriores incluye aquellas cuya salida real, o prevista si falta la real, ya
+Futuras incluye aquellas cuya entrada real o prevista sea posterior al instante
+actual; Anteriores incluye aquellas cuya salida real, o prevista si falta la real, ya
 paso. Los filtros por huesped, alojamiento, inmueble, estado e ingreso local se aplican
 en el servidor a todos los resultados; se muestran hasta 25 reservas por
 pagina y la navegacion conserva filtros, empresa y modo embebido. Cada fila
@@ -745,19 +754,24 @@ consumibles o duraderos. Las categorias se administran desde Configuracion;
 el listado permite elegir categorias sugeridas faltantes, agrupadas por tipo,
 sin crear automaticamente articulos ni existencias. La creacion se realiza
 mediante las vistas autorizadas, en una transaccion con bloqueo de empresa.
+Los accesos Crear categoria y Crear categorias sugeridas se destacan con icono,
+mayor tamano y contraste; en pantallas estrechas ocupan el ancho disponible.
 No se usa el modelo anterior productos/kardex_movimientos para las paginas
 nuevas.
 Configuracion > Mi Inventario > Articulos mantiene el catalogo de articulos
 oficial, incluidas descripcion, categoria, requisito de vencimiento y estado.
-No gestiona compras, costos ni existencias.
+Crear articulo se destaca con icono, mayor tamano y contraste, y ocupa el ancho
+disponible en pantallas estrechas. No gestiona compras, costos ni existencias.
 Configuracion > Mi Inventario > Almacenes administra el catalogo de ubicaciones
 compartidas por los inmuebles de la empresa. Permite buscar, crear, editar y
 habilitar/inhabilitar sin eliminar ni alterar compras, unidades o movimientos
-que ya los referencian.
+que ya los referencian. Crear almacen se destaca con icono, mayor tamano y
+contraste, y ocupa el ancho disponible en pantallas estrechas.
 Configuracion > Mi Inventario > Proveedores mantiene los contactos de
 abastecimiento de la empresa, sin eliminar los que ya esten referenciados por
-compras. Las operaciones se realizan en Inventario > Compras, no
-desde este catalogo.
+compras. Crear proveedor se destaca con icono, mayor tamano y contraste, y
+ocupa el ancho disponible en pantallas estrechas. Las operaciones se realizan
+en Inventario > Compras, no desde este catalogo.
 
 Instalacion
 -----------

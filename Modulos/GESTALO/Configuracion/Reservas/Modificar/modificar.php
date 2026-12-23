@@ -160,35 +160,54 @@ if ($error !== '') {
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
-        main { max-width: 850px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; }
-        .empresa { margin: 18px 0; padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; color: #123f57; font-weight: 600; }
-        .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
+        body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
+        main { max-width: 980px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
+        .migas { margin: 0 0 8px; color: #587080; }
+        h1 { margin: 0; }
+        .encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+        .descripcion { max-width: 680px; margin: 10px 0 22px; color: #587080; line-height: 1.45; }
+        .empresa { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0; padding: 14px 16px; border: 1px solid #d7e8ef; border-radius: 9px; background: #edf7fb; color: #587080; }
+        .empresa strong { color: #123f57; font-size: 1.08em; }
+        .volver { display: inline-flex; align-items: center; min-height: 42px; margin: 0 0 12px; color: #23566e; font-weight: 650; text-decoration: none; }
+        .volver:hover { text-decoration: underline; }
+        .seccion, .datos, fieldset { margin-top: 18px; padding: 18px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
+        .seccion h2 { margin: 0 0 4px; font-size: 1.12rem; }
+        .seccion > p:first-of-type { margin-top: 6px; }
         .cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-        label { display: block; margin-top: 12px; font-weight: 600; }
-        input, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        label { display: block; color: #405663; font-weight: 650; }
+        input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
+        input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         input[type="radio"] { width: auto; margin: 0 6px 0 0; }
-        fieldset { margin-top: 18px; border: 1px solid #aebdc6; border-radius: 7px; }
+        fieldset { border: 1px solid #dfe7ec; background: #f8fafb; }
+        legend { padding: 0 7px; color: #405663; font-weight: 750; }
         #campoPrecioManual[hidden] { display: none; }
-        button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-        .filtro { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+        .acciones-formulario { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+        button { min-height: 44px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        button:hover { background: #175c78; }
+        .boton-secundario { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; color: #23566e; font-weight: 650; text-decoration: none; }
+        .filtro { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
         .limpiar { margin: 0 0 1px; width: 44px; height: 44px; padding: 0; background: #526977; }
         .limpiar svg { width: 22px; height: 22px; }
-        .datos { margin: 18px 0; padding: 16px; border-radius: 8px; background: #f7f9fa; }
-        .datos dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 0; }
-        .datos dt { font-weight: 700; } .datos dd { margin: 0; }
-        .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
-        .error { background: #fff0ef; color: #8c241d; }
+        .datos dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0; }
+        .datos dl div { min-width: 0; }
+        .datos dt { color: #587080; font-size: .9rem; } .datos dd { margin: 3px 0 0; font-weight: 650; }
+        .datos dd p { margin: 3px 0; font-weight: 400; }
+        .aviso { margin-top: 18px; padding: 13px 14px; border: 1px solid #b9d7e5; border-radius: 8px; background: #edf7fb; color: #405663; }
+        .error { border: 1px solid #efc8c4; background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) {
             body { padding: 12px; } main { padding: 20px; } .cuadricula, .datos dl { grid-template-columns: 1fr; }
+            .empresa, .encabezado { align-items: stretch; flex-direction: column; }
+            .acciones-formulario { flex-direction: column-reverse; }
+            .acciones-formulario button, .acciones-formulario .boton-secundario { width: 100%; justify-content: center; }
         }
     </style>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>"><?= ($parametrosRegreso['historial'] ?? '') === '1' ? 'Volver al historial' : 'Volver a reservas' ?></a></p>
-    <p>Configuración › Mis reservas › Modificar</p>
+    <a class="volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">← <?= ($parametrosRegreso['historial'] ?? '') === '1' ? 'Volver al historial' : 'Volver a reservas' ?></a>
+    <p class="migas">Configuración › Mis reservas › Modificar</p>
     <h1>Modificar reserva</h1>
+    <p class="descripcion">Actualiza las fechas previstas y reales manteniendo visibles los datos, acompañantes y cargos que forman parte de la reserva.</p>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <p>Selecciona una reserva o reserva para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
@@ -245,6 +264,8 @@ if ($error !== '') {
         <form method="post" id="modificarReserva" action="modificar.php?<?= $h(http_build_query(
             array_merge($parametrosRegreso, ['idEstancia' => $idEstancia])
         )) ?>">
+            <section class="seccion" aria-labelledby="titulo-fechas-modificar">
+            <h2 id="titulo-fechas-modificar">Fechas de la reserva</h2>
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
@@ -291,7 +312,11 @@ if ($error !== '') {
                     <noscript><p>Elige una tarifa solo si añades noches a la reserva.</p></noscript>
                 </fieldset>
             <?php endif; ?>
-            <button type="submit">Guardar datos</button>
+            </section>
+            <div class="acciones-formulario">
+                <a class="boton-secundario" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Cancelar</a>
+                <button type="submit">Guardar cambios</button>
+            </div>
         </form>
     <?php elseif ($idEstancia === null): ?>
         <p>Selecciona una reserva para editar sus fechas.</p>
