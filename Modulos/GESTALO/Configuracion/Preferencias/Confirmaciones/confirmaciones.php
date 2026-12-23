@@ -46,7 +46,7 @@ if (($_GET['embed'] ?? null) === '1') {
 try {
     $pdo = getGestaloPDO();
     $confirmarAcciones = gestaloConfirmacionesHabilitadas($pdo, $idEmpresa);
-    $vigenciaEnlacePersonal = gestaloVigenciaEnlacePersonal($idEmpresa);
+    $vigenciaEnlacePersonal = gestaloVigenciaEnlacePersonal($pdo, $idEmpresa);
     if ($metodo === 'POST') {
         if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'confirmarAcciones', 'vigenciaEnlacePersonal'])) {
             http_response_code(400);
@@ -74,7 +74,7 @@ try {
             throw new RuntimeException('No se pudo guardar la preferencia de confirmaciones. Inténtalo más tarde.');
         }
         try {
-            gestaloGuardarVigenciaEnlacePersonal($idEmpresa, (int) $horas);
+            gestaloGuardarVigenciaEnlacePersonal($pdo, $idEmpresa, (int) $horas);
         } catch (InvalidArgumentException $e) {
             throw $e;
         } catch (RuntimeException $e) {

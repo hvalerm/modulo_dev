@@ -36,6 +36,19 @@
 -- SELECT, INSERT y DELETE sobre las dos vistas de cargos extra.
 -- Reversion de anulaciones: conceder SELECT sobre
 -- vw_gestalo_estancias_cambios_estado; su DEFINER requiere SELECT en logs_gestalo.
+-- Cobros: requieren las tablas y triggers de actualizar_cobros_reservas.sql.
+-- En instalaciones existentes esa migracion ya crea estas trece vistas: no
+-- repetirlas mediante este archivo. Vease cobros_reservas.md en la referencia.
+-- Conceder SELECT e INSERT en vw_gestalo_cobro_versiones,
+-- vw_gestalo_cobro_noches, vw_gestalo_cobro_cargos,
+-- vw_gestalo_cobro_cargos_noches, vw_gestalo_cobro_versiones_cerradas,
+-- vw_gestalo_cobro_acumulados, vw_gestalo_cobro_resoluciones,
+-- vw_gestalo_cobro_resoluciones_historial, vw_gestalo_cobro_liquidaciones,
+-- vw_gestalo_cobro_liquidaciones_cerradas,
+-- vw_gestalo_cobro_liquidacion_cargos, vw_gestalo_cobro_liquidacion_noches y
+-- vw_gestalo_cobro_liquidacion_compromisos.
+-- No conceder UPDATE ni DELETE.
+-- La aplicacion debe aplicar el contrato transaccional y de autorizacion.
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas AS
 SELECT idEmpresa
@@ -71,6 +84,69 @@ FROM alojamientos;
 
 -- Requiere la tabla estancias_noches; en instalaciones existentes aplicar la
 -- migracion correspondiente, sin repetir esta vista.
+-- COBROS: INICIO VISTAS
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_versiones AS
+SELECT idEmpresa, idEstancia, version, clase, estado, detalleCompleto, idAlojamiento, nombreAlojamiento, zonaHoraria,
+       previstoCheckIn, previstoCheckOut, checkIn, checkOut, moneda,
+       precioReservado, totalReservado, baseCobro, tarifaNochesNuevas,
+       idCuenta, motivo, creadoEn
+FROM estancias_cobro_versiones;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_noches AS
+SELECT idEmpresa, idEstancia, version, numeroNoche, fecha, zonaHoraria, decisionZona,
+       precioBase, cobrarBase, versionOrigen, numeroNocheOrigen
+FROM estancias_cobro_noches;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_cargos AS
+SELECT idEmpresa, idEstancia, version, numeroCargo, idCargoExtraOriginal, descripcion, importeNoche
+FROM estancias_cobro_cargos;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_cargos_noches AS
+SELECT idEmpresa, idEstancia, version, numeroCargo, numeroNoche, cobrar
+FROM estancias_cobro_cargos_noches;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_versiones_cerradas AS
+SELECT idEmpresa, idEstancia, version, cerradoEn FROM estancias_cobro_versiones_cerradas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_acumulados AS
+SELECT idEmpresa, idEstancia, revision, importe, moneda, idCuenta, motivo, registradoEn
+FROM estancias_cobro_acumulados;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_resoluciones AS
+SELECT idResolucion, idEmpresa, idEstancia, tipo, moneda, revisionLiquidacion
+FROM estancias_cobro_resoluciones;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_resoluciones_historial AS
+SELECT idEmpresa, idEstancia, idResolucion, revision, importe, revisionCompromiso,
+       numeroCompromiso, tipoVinculoCompromiso, idCuenta, motivo, registradoEn
+FROM estancias_cobro_resoluciones_historial;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_liquidaciones AS
+SELECT idEmpresa, idEstancia, revision, tipoEvento, revisionAnterior, versionBase,
+       revisionAcumulado, moneda, cargoAplicable, cargoCubierto, donativoAcordado,
+       devolucionAcordada, importeSinAsignar, distribucionCompleta, idCuenta, motivo, creadoEn
+FROM estancias_cobro_liquidaciones;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_liquidaciones_cerradas AS
+SELECT idEmpresa, idEstancia, revision, cerradoEn
+FROM estancias_cobro_liquidaciones_cerradas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_liquidacion_cargos AS
+SELECT idEmpresa, idEstancia, revision, numeroCargo, descripcion
+FROM estancias_cobro_liquidacion_cargos;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_liquidacion_noches AS
+SELECT idEmpresa, idEstancia, revision, numeroCargo, numeroLinea, fecha, zonaHoraria,
+       versionOrigen, numeroNocheOrigen, tarifaFuente, precioReservado, importeNoche
+FROM estancias_cobro_liquidacion_noches;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_cobro_liquidacion_compromisos AS
+SELECT idEmpresa, idEstancia, revision, numeroCompromiso, tipoCompromiso,
+       revisionCargo, numeroCargo, revisionCompromisoOrigen, numeroCompromisoOrigen,
+       importeAcordado, decisionReversion
+FROM estancias_cobro_liquidacion_compromisos;
+-- COBROS: FIN VISTAS
+
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_noches AS
 SELECT idEmpresa, idEstancia, fecha, precioNoche
 FROM estancias_noches;
@@ -134,7 +210,7 @@ SELECT idPersonal, idEmpresa, correo, pwd, debeCambiarPwd, habilitado, eliminado
 FROM personal;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS
-SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, prioridad,
+SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, titulo, descripcion, prioridad,
        tipoDestino, idDestino, estado, eliminado, fechaEliminacion
 FROM personal_tarea;
 

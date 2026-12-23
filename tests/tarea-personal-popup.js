@@ -17,6 +17,9 @@ gestaloMostrarCrearTareaPersonal(1, 'csrf-prueba',
 assert.ok(html.includes('action="../Tareas/tareas.php?empresa=1&amp;crear=1&amp;embed=1"'));
 assert.ok(html.includes('name="accion" value="personal_tarea_crear"'));
 assert.ok(html.includes('type="date" name="fecha"'));
+assert.ok(html.includes('name="titulo" maxlength="150" required'));
+assert.ok(html.includes('name="descripcion" maxlength="500" required'));
+assert.ok(html.indexOf('name="titulo"') < html.indexOf('name="descripcion"'));
 for (const pagina of ['Situacion', 'Tareas']) {
     const fuente = fs.readFileSync(path.join(raiz, 'Personal', pagina, `${pagina.toLowerCase()}.php`), 'utf8');
     assert.ok(fuente.includes('gestaloMostrarCrearTareaPersonal('));

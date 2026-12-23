@@ -154,7 +154,7 @@ $estadoLabels = [
                         <tr class="acceso-personal abrir-tarea-personal" tabindex="0" role="button"
                             data-id="<?= $h($persona['idPersonal']) ?>"
                             data-nombre="<?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>"
-                            aria-label="Crear tarea para <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
+                            aria-label="Asignar tarea a <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
                             <td><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
                             <td><?= $h($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento']) ?></td>
                             <td><span class="estado estado-<?= $h(str_replace('_', '-', $situacionPersona)) ?>"><?= $h($estadoLabels[$situacionPersona]) ?></span>

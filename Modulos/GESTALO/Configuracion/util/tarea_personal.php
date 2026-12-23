@@ -37,7 +37,9 @@ function gestaloMostrarCrearTareaPersonal(
         #dialogoCrearTarea .opciones-vinculo label { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: start; margin: 0; padding: 12px; border: 1px solid #b4c3cb; border-radius: 8px; background: #fff; cursor: pointer; }
         #dialogoCrearTarea .opciones-vinculo label:has(input:checked) { border: 2px solid #236d8e; background: #edf7fb; }
         #dialogoCrearTarea .opciones-vinculo strong { display: block; }
+        #dialogoCrearTarea input[name="titulo"] { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         #dialogoCrearTarea textarea { width: 100%; min-height: 92px; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; resize: vertical; }
+        #dialogoCrearTarea input[name="titulo"]:focus,
         #dialogoCrearTarea textarea:focus { outline: 3px solid #77b8d5; outline-offset: 2px; }
         #dialogoCrearTarea .dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
         #dialogoCrearTarea .secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
@@ -55,7 +57,7 @@ function gestaloMostrarCrearTareaPersonal(
             <input type="hidden" name="idPersonal" id="crearIdPersonal">
             <input type="hidden" name="tipoDestino" id="crearTipoDestino" value="reserva">
             <input type="hidden" name="idDestino" id="crearIdDestino">
-            <h2 id="tituloCrearTarea">Crear tarea</h2>
+            <h2 id="tituloCrearTarea">Asignar tarea</h2>
             <p class="personal-seleccionado"><strong>Persona responsable</strong><span id="crearNombrePersonal"></span></p>
             <label>¿Cuándo debe hacerse?
                 <input type="date" name="fecha" value="<?= $h(date('Y-m-d')) ?>" required>
@@ -74,13 +76,17 @@ function gestaloMostrarCrearTareaPersonal(
                     <option value="">Primero elige Reserva, Alojamiento o Inmueble</option>
                 </select>
             </label>
+            <label>Título de la tarea
+                <input type="text" name="titulo" maxlength="150" required>
+                <span class="ayuda-campo">Resume en pocas palabras qué tarea se realizará.</span>
+            </label>
             <label>¿Qué debe hacer exactamente?
                 <textarea name="descripcion" maxlength="500" required></textarea>
                 <span class="ayuda-campo">Describe la tarea e incluye instrucciones, observaciones y materiales necesarios.</span>
             </label>
             <div class="dialogo-acciones">
                 <button type="button" class="secundario" id="cancelarCrearTarea">Cancelar</button>
-                <button type="submit">Crear tarea</button>
+                <button type="submit">Asignar tarea</button>
             </div>
         </form>
     </dialog>

@@ -58,10 +58,23 @@ session_write_close();
     <?php else: ?>
         <p>Si el inmueble se alquila completo, accederás directamente a su calendario.</p>
         <div class="tabla-contenedor">
+            <?php
+                $gruposTipo = ['inmuebles' => [], 'alojamientos' => []];
+                foreach ($inmuebles as $inmueble) {
+                    $grupo = (int) $inmueble['esAlojamiento'] === 1 ? 'alojamientos' : 'inmuebles';
+                    $gruposTipo[$grupo][] = $inmueble;
+                }
+            ?>
+            <?php foreach ([
+                'inmuebles' => 'Inmuebles',
+                'alojamientos' => 'Inmuebles-Alojamientos',
+            ] as $grupoTipo => $tituloGrupo): ?>
+            <?php if ($gruposTipo[$grupoTipo] !== []): ?>
+            <h2><?= $h($tituloGrupo) ?></h2>
             <table>
                 <thead><tr><th>Inmueble</th><th>Tipo</th></tr></thead>
                 <tbody>
-                <?php foreach ($inmuebles as $inmueble):
+                <?php foreach ($gruposTipo[$grupoTipo] as $inmueble):
                     $idInmueble = (int) $inmueble['idInmueble'];
                     $idUnico = $alojamientosUnicos[$idInmueble] ?? null;
                     $unico = (int) $inmueble['esAlojamiento'] === 1;
@@ -77,6 +90,8 @@ session_write_close();
                 <?php endforeach; ?>
                 </tbody>
             </table>
+            <?php endif; ?>
+            <?php endforeach; ?>
         </div>
     <?php endif; ?>
 </main>

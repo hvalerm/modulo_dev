@@ -22,6 +22,8 @@ Con varias empresas, la estructura visible es Modulo > Empresa >
 Configuracion > opciones.
 Configuracion pertenece a cada modulo y no existe un submenu general que
 agrupa las configuraciones de todos los modulos.
+Los menus y submenus desplegados y el acceso seleccionado aparecen en
+negrita y subrayados, sin cambiar sus colores ni la navegacion.
 
 Esta instalacion consulta las bases empresas y gestalo en el servidor
 configurado mediante variables de entorno. La conexion MySQL solicita TLS,

@@ -4,9 +4,17 @@ require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
 class ConsultaEnlacePersonal extends PDOStatement
 {
     private array|false $fila = false;
-    public function __construct(private DatosEnlacePersonal $pdo, private bool $validacion) {}
+    public function __construct(
+        private DatosEnlacePersonal $pdo,
+        private bool $validacion,
+        private bool $vigencia = false
+    ) {}
     public function execute(?array $params = null): bool
     {
+        if ($this->vigencia) {
+            $this->fila = ['vigenciaEnlacePersonal' => '48'];
+            return true;
+        }
         $persona = $this->pdo->persona;
         $coincide = $params === [(int) $persona['idEmpresa'], (int) $persona['idPersonal']];
         if ($this->validacion) {
@@ -19,6 +27,12 @@ class ConsultaEnlacePersonal extends PDOStatement
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         return $this->fila;
+    }
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return is_array($this->fila)
+            ? array_values($this->fila)[$column] ?? false
+            : false;
     }
 }
 
@@ -35,6 +49,9 @@ class DatosEnlacePersonal extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->consultas++;
+        if (str_contains($query, 'FROM vw_gestalo_vigencia_enlace_personal')) {
+            return new ConsultaEnlacePersonal($this, false, true);
+        }
         $validacion = str_contains($query, 'INNER JOIN vw_gestalo_personal');
         if ($validacion) {
             preg_match('/SELECT\s+([\s\S]+?)\s+FROM/', $query, $seleccion);

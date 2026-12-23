@@ -35,7 +35,21 @@ $grupos = [];
 $periodos = gestaloPeriodosReserva($estado === 'pendiente');
 try {
     $pdo = getGestaloPDO();
-    if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
+    if ($metodo === 'POST' && $estado === 'pendiente' && $error === '') {
+        $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
+        $idEstancia = filter_var($_POST['idEstancia'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (!hash_equals($csrf, $token) || $idEstancia === false) {
+            http_response_code(403);
+            throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
+        }
+        $destino = '../Configuracion/Reservas/Confirmar/confirmar.php?' . http_build_query(
+            ['empresa' => $idEmpresa, 'idEstancia' => $idEstancia]
+                + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : [])
+        );
+        header('Location: ' . $destino, true, 303);
+        exit;
+    }
+    if ($metodo === 'POST' && $estado === 'confirmada' && !$confirmacion['cancelada'] && $error === '') {
         $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
         if (!hash_equals($csrf, $token)) {
             http_response_code(403);
@@ -43,13 +57,8 @@ try {
         }
         if (gestaloConfirmarProcesamiento($confirmacion, $pdo, $accion, $idEmpresa, $nombreEmpresa, null, $estado === 'pendiente')) {
             $id = (int) $confirmacion['datos']['idEstancia'];
-            if ($estado === 'pendiente') {
-                gestaloConfirmarReserva($pdo, $idEmpresa, $id, $confirmacion['antes']);
-            } else {
-                gestaloCambiarEstadoReserva($pdo, $idEmpresa, $id, 'anulada');
-            }
-            $_SESSION['gestalo_panel_reservas'][$idEmpresa] = $estado === 'pendiente'
-                ? 'La reserva se confirmó correctamente.' : 'La reserva se anuló correctamente.';
+            gestaloCambiarEstadoReserva($pdo, $idEmpresa, $id, 'anulada');
+            $_SESSION['gestalo_panel_reservas'][$idEmpresa] = 'La reserva se anuló correctamente.';
             header('Location: reservas.php?' . http_build_query($parametros), true, 303);
             exit;
         }
@@ -87,6 +96,9 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
     $modificar = '../Configuracion/Reservas/Modificar/modificar.php?' . http_build_query([
         'empresa' => $idEmpresa, 'idEstancia' => (int) $reserva['idEstancia'],
     ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
+    $confirmar = '../Configuracion/Reservas/Confirmar/confirmar.php?' . http_build_query([
+        'empresa' => $idEmpresa, 'idEstancia' => (int) $reserva['idEstancia'],
+    ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
     ?>
     <div class="reserva">
         <?php if ($estado === 'confirmada'): ?><strong><?= $h($etiqueta) ?></strong><?php endif; ?>
@@ -94,14 +106,16 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         <?php if ($estado === 'confirmada'): ?>
             <a href="<?= $h($modificar) ?>">Ver datos y modificar</a>
         <?php endif; ?>
-        <?php if ($estado === 'confirmada' || gestaloReservaConfirmable($reserva)): ?>
+        <?php if ($estado === 'pendiente' && gestaloReservaConfirmable($reserva)): ?>
+            <p><a href="<?= $h($confirmar) ?>">Revisar fechas y cobros para confirmar</a></p>
+        <?php elseif ($estado === 'confirmada'): ?>
             <form method="post">
                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="idEstancia" value="<?= (int) $reserva['idEstancia'] ?>">
-                <button type="submit"><?= $estado === 'pendiente' ? $h($etiqueta) : 'Anular reserva' ?></button>
+                <button type="submit">Anular reserva</button>
             </form>
-        <?php else: ?>
+        <?php elseif ($estado === 'pendiente'): ?>
             <strong><?= $h($etiqueta) ?></strong>
             <span>Verifica que la reserva tenga fechas previstas válidas para poder confirmarla.</span>
         <?php endif; ?>
@@ -145,6 +159,7 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
     <p><?= $estado === 'pendiente'
         ? 'Puedes confirmar una reserva pendiente en cualquier momento. Sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».'
         : 'Consulta o modifica las reservas en curso, o anúlalas conservando su historial.' ?></p>
+    <p>El estado de la reserva no indica si hay cobros: puede haber un pago total, parcial o ninguno, tanto antes como después de confirmarla.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($grupos === [] && $error === ''): ?><p>No hay reservas en esta vista.</p><?php endif; ?>
     <?php if ($estado === 'pendiente' && $grupos !== []): ?>

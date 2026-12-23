@@ -106,16 +106,16 @@ comprobarAccesoFormulario(!str_contains($tokenVista, 'ana+turno@example.test')
 [$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista, null, false, $clavePrueba);
 $vista = formularioAcceso($html);
 comprobarAccesoFormulario($estado === 503 && $vista->query('//input[@name="correo"]')->item(0)->getAttribute('value') === 'ana+turno@example.test'
-    && $vista->query('//input[@name="empresa"]')->item(0)->getAttribute('value') === '123'
+    && $vista->query('//input[@name="empresa"]')->length === 0
     && $vista->query('//form')->item(0)->getAttribute('action') === 'acceso.php?vista=' . $tokenVista,
-    'El enlace cifrado debe precargar los datos y conservar el token al enviar.');
+    'El enlace cifrado debe precargar los datos, conservar el token y no enviar la empresa en claro.');
 [$estado, , $html] = solicitarAccesoFormulario('vista=' . $tokenVista, [
     'empresa' => '999', 'correo' => 'editado@example.test',
 ], false, $clavePrueba);
 $vista = formularioAcceso($html);
-comprobarAccesoFormulario($estado === 503 && $vista->query('//input[@name="empresa"]')->item(0)->getAttribute('value') === '123'
+comprobarAccesoFormulario($estado === 503 && $vista->query('//input[@name="empresa"]')->length === 0
     && $vista->query('//input[@name="correo"]')->item(0)->getAttribute('value') === 'editado@example.test',
-    'La empresa debe proceder del enlace cifrado y el correo enviado debe poder editarse.');
+    'La empresa debe proceder del enlace cifrado y no exponerse en el formulario; el correo enviado debe poder editarse.');
 $tokenAlterado = ($tokenVista[0] === 'A' ? 'B' : 'A') . substr($tokenVista, 1);
 foreach (['vista=' . $tokenAlterado, 'vista%5B%5D=incorrecto', 'vista=incorrecto', 'vista=' . str_repeat('a', 1025)] as $consulta) {
     [$estado, , $html] = solicitarAccesoFormulario($consulta, null, false, $clavePrueba);

@@ -19,8 +19,11 @@ $resultado = ['reservas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'si
 $error = '';
 $paginaSolicitada = 1;
 $ahora = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+$historial = ($_GET['historial'] ?? null) === '1';
 try {
-    $filtros = gestaloValidarFiltrosListadoReservas($_GET);
+    $entrada = $_GET;
+    if ($historial) $entrada['vista'] = 'anteriores';
+    $filtros = gestaloValidarFiltrosListadoReservas($entrada);
     $paginaSolicitada = $filtros['pagina'];
     $resultado = gestaloListarReservasPaginadas(getGestaloPDO(), $idEmpresa, $filtros, 25, $ahora);
 } catch (InvalidArgumentException $e) {
@@ -38,6 +41,7 @@ try {
 $vista = $filtros['vista'];
 $parametros = ['empresa' => $idEmpresa]
     + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : [])
+    + ($historial ? ['historial' => '1'] : [])
     + $filtros;
 $reservas = $resultado['reservas'];
 $total = $resultado['total'];
@@ -53,7 +57,7 @@ session_write_close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mis reservas | GESTALO</title>
+    <title><?= $historial ? 'Historial de reservas' : 'Mis reservas' ?> | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -75,6 +79,8 @@ session_write_close();
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; overflow-wrap: anywhere; }
         th { background: #f3f6f8; }
+        tr[data-reserva-url] { cursor: pointer; }
+        tr[data-reserva-url]:hover { background: #e8f3fa; }
         .error { color: #8c241d; }
         .acciones { min-width: 120px; }
         .acciones details { position: relative; }
@@ -90,16 +96,18 @@ session_write_close();
 </head>
 <body>
 <main>
-    <p>Configuración › Mis reservas</p>
-    <h1>Mis reservas</h1>
+    <p><?= $historial ? 'Reservas › Historial' : 'Configuración › Mis reservas' ?></p>
+    <h1><?= $historial ? 'Historial de reservas' : 'Mis reservas' ?></h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-    <p>Consulta y filtra las reservas de la empresa. Las fechas se muestran según la zona horaria del inmueble; si no hay fechas reales, se usan las previstas.</p>
+    <p><?= $historial ? 'Consulta las reservas anteriores y selecciona una para modificar sus fechas.' : 'Consulta y filtra las reservas de la empresa.' ?> Las fechas se muestran según la zona horaria del inmueble; si no hay fechas reales, se usan las previstas.</p>
+    <?php if (!$historial): ?>
     <nav class="pestanas" aria-label="Vistas de reservas">
         <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
             <?php $parametrosPestana = $parametros; $parametrosPestana['vista'] = $clave; $parametrosPestana['pagina'] = 1; ?>
             <a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosPestana)) ?>"<?= $vista === $clave ? ' aria-current="page"' : '' ?>><?= $h($etiqueta) ?></a>
         <?php endforeach; ?>
     </nav>
+    <?php endif; ?>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>
@@ -107,6 +115,7 @@ session_write_close();
         <form method="get" action="../Listar/listar.php" class="filtros">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+            <?php if ($historial): ?><input type="hidden" name="historial" value="1"><?php endif; ?>
             <input type="hidden" name="vista" value="<?= $h($vista) ?>">
             <label for="buscar">Buscar huésped, alojamiento o inmueble
                 <input id="buscar" name="buscar" type="search" maxlength="100" value="<?= $h($filtros['buscar']) ?>" autocomplete="off">
@@ -129,6 +138,7 @@ session_write_close();
                 <a class="boton boton-secundario" href="<?= $h('../Listar/listar.php?' . http_build_query(
                     ['empresa' => $idEmpresa]
                     + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : [])
+                    + ($historial ? ['historial' => '1'] : [])
                     + ['vista' => $vista]
                 )) ?>">Limpiar</a>
             </div>
@@ -159,13 +169,16 @@ session_write_close();
                     $acciones = gestaloAccionesListadoReserva($reserva, $ahora);
                     $parametrosAccion = array_merge($parametros, ['idEstancia' => $id]);
                 ?>
-                    <tr>
-                        <td><?= $h($nombre) ?></td>
+                    <tr<?= $historial ? ' data-reserva-url="' . $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) . '"' : '' ?>>
+                        <td><?php if ($historial): ?><a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>" aria-label="<?= $h('Modificar reserva de ' . $nombre . ' en ' . $reserva['nombreAlojamiento']) ?>"><?= $h($nombre) ?></a><?php else: ?><?= $h($nombre) ?><?php endif; ?></td>
                         <td><?= $h($reserva['nombreAlojamiento']) ?></td>
                         <td><?= $h($reserva['estado']) ?></td>
                         <td><?= $h(gestaloMostrarFechaReserva($ingreso, $reserva['zonaHoraria'])) ?></td>
                         <td><?= $h(gestaloMostrarFechaReserva($salida, $reserva['zonaHoraria'])) ?></td>
                         <td class="acciones">
+                            <?php if ($historial): ?>
+                                <a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar fechas</a>
+                            <?php endif; ?>
                             <?php if (in_array(true, $acciones, true)): ?>
                                 <details>
                                     <summary>Ver acciones</summary>
@@ -203,7 +216,7 @@ session_write_close();
                                         <?php endif; ?>
                                     </div>
                                 </details>
-                            <?php else: ?>
+                            <?php elseif (!$historial): ?>
                                 <span>No hay acciones disponibles.</span>
                             <?php endif; ?>
                         </td>
@@ -230,5 +243,15 @@ session_write_close();
 </main>
 <?php gestaloMostrarInteracciones(null, $mensaje); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
+<?php if ($historial): ?>
+<script>
+    document.querySelectorAll('tr[data-reserva-url]').forEach(fila => {
+        fila.addEventListener('click', evento => {
+            if (evento.target.closest('a, button, input, select, textarea, details') || window.getSelection().toString()) return;
+            window.location.href = fila.dataset.reservaUrl;
+        });
+    });
+</script>
+<?php endif; ?>
 </body>
 </html>

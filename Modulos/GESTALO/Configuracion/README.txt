@@ -169,27 +169,40 @@ Mantener GESTALO_ENC_KEY entre despliegues; cambiarla invalida los enlaces.
 Si falta o tiene longitud incorrecta, se informa error y no se crea el personal
 con acceso automatico ni se cambia su clave temporal desde Acceso.
 
-Personal > Tareas incluye Crear tarea dentro de la pagina que lista tareas.
-El popup exige seleccionar personal, descripcion, una fecha sin hora y un
+Personal > Tareas incluye Asignar tarea dentro de la pagina que lista tareas.
+El listado separa las tareas registradas con el titulo correspondiente antes
+de los filtros. En la vista de asignacion, la tabla de personal va seguida de
+una separacion y el titulo Tareas registradas antes de los filtros del listado.
+La vista presenta ademas el titulo Asignar tarea, una breve explicacion y sus
+filtros para seleccionar personal; conserva el boton Volver al listado de
+tareas. El popup
+exige seleccionar personal, titulo y descripcion, una fecha sin hora y un
 vinculo con una reserva, alojamiento o inmueble. La prioridad es un numero
 asignado automaticamente por empresa y fecha: inicia en 1 y aumenta cada vez
 que se crea una tarea para ese dia. El listado las ordena por fecha y prioridad.
-La descripcion incluye instrucciones, observaciones y materiales necesarios.
-La vista del personal muestra las tareas de hoy segun la zona horaria del
+El titulo de hasta 150 caracteres se guarda por separado y aparece encima de la
+descripcion, que incluye instrucciones, observaciones y materiales necesarios.
+Las tareas anteriores sin titulo conservan su descripcion y se muestran sin
+titulo. La vista del personal muestra las tareas de hoy segun la zona horaria del
 inmueble, con ubicacion y huespedes de la reserva o estancia activa vinculada.
 Permite confirmar la finalizacion y devolver tareas a pendiente con aviso
-previo; no permite cambiar su asignacion. Los telefonos internacionales con
-prefijo geografico asignado enlazan a WhatsApp; los demas se muestran sin
-enlace.
-En instalaciones existentes, el administrador debe aplicar la migracion
-Nucleo/util/actualizar_tareas_personal.sql con autorizacion y respaldo.
+previo; no permite cambiar su asignacion. Los huespedes con telefono tienen
+un enlace para llamar en lugar del numero visible; los internacionales con
+prefijo geografico asignado tambien enlazan a WhatsApp. Los accesos se presentan
+como botones adaptables. Si falta el telefono
+o su formato no permite llamar, se indica; si no permite WhatsApp, se solicita
+actualizarlo con codigo de pais.
+En instalaciones existentes, aplicar las migraciones que correspondan,
+incluidas Nucleo/util/actualizar_tareas_personal.sql y
+Nucleo/util/actualizar_titulo_tareas_personal.sql, con autorizacion y respaldo.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
-Nucleo/util/personal_acceso_preferencias.json.
-La vigencia se escribe mediante un archivo temporal y reemplazo para evitar
-archivos JSON parciales. Las confirmaciones se guardan independientemente:
-si falla la vigencia, conservan el nuevo valor y el usuario recibe un aviso
-especifico sin el mensaje generico de carga o guardado.
+configuracion_empresa.vigenciaEnlacePersonal, mediante la vista
+vw_gestalo_vigencia_enlace_personal y el procedimiento
+sp_gestalo_guardar_vigencia_enlace_personal. Para instalaciones existentes,
+agregar la columna y desplegar ambos objetos SQL antes de publicar el PHP que
+los utiliza. La preferencia de confirmaciones sigue usando su vista y
+procedimiento existentes.
 
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre
@@ -434,17 +447,17 @@ ocupado con tareas pendientes o en proceso, sin asignar cuando esta habilitado
 pero no tiene tareas activas e inhabilitado cuando no esta habilitado.
 Incluye filtros por nombre, documento y situacion, resumen por estado y una
 tabla responsive. Solo consulta vistas; no crea, actualiza ni elimina personal.
-Cada fila abre el popup compartido de Crear tarea con la persona seleccionada,
+Cada fila abre el popup compartido de Asignar tarea con la persona seleccionada,
 mediante clic o Enter/Espacio. Cancelar vuelve a la consulta sin guardar.
 El formulario envia la tarea a Personal > Tareas, que confirma y valida el
 guardado existente conservando empresa y embed.
 
 Mi personal > Tareas es un acceso directo del menu principal. Lista tareas
-activas e historicas por filtros de descripcion, personal y estado. Dentro de
+activas e historicas por filtros de titulo, descripcion, personal y estado. Dentro de
 cada fila permite seleccionar otro personal, usar Sin asignar o anular una
 tarea pendiente o en proceso. Las acciones requieren confirmacion y escriben
 mediante vw_gestalo_personal_tarea con revalidacion transaccional.
-Los filtros incluyen descripcion, personal, estado y un rango de fechas
+Los filtros incluyen titulo, descripcion, personal, estado y un rango de fechas
 inclusive sobre fechaYHora.
 
 Personal > Vacaciones es un acceso directo del menu principal para registrar
@@ -499,7 +512,8 @@ del portal con la empresa y el correo cifrados en un unico parametro; si falla
 el portapapeles permite copiarla manualmente. Sin correo valido o sin la clave
 GESTALO_ENC_KEY la accion se deshabilita y explica el motivo. El enlace debe
 compartirse solo con la persona indicada; no contiene contrasena ni sustituye
-la autenticacion. Cambiar la clave invalida estos enlaces. El ingreso requiere
+la autenticacion. El formulario conserva el token y no envia la empresa en claro.
+Cambiar la clave invalida estos enlaces. El ingreso requiere
 personal habilitado y acceso configurado. La restauracion conserva el
 estado de habilitacion y las asignaciones actuales: no recupera tareas
 reasignadas ni sin asignar. Las acciones respetan la preferencia de
@@ -687,10 +701,33 @@ Modificar, Confirmar para reservas y Anular para reservas en curso o
 finalizadas. Anular requiere CSRF y respeta la confirmacion configurada.
 Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
 lo que funcionan sin JavaScript; conservan empresa y embed.
+Reservas > Historial muestra las reservas anteriores con estos filtros; cada
+fila permite abrir la modificacion de fechas, incluidas canceladas y anuladas.
+El menu principal tambien ofrece un acceso directo «Cancelados», debajo de
+«Anulados», que abre Mis reservas filtrado por el estado cancelada.
+El estado y los cargos de cancelacion guardados no cambian al editar fechas.
+Si el total resultante no permite conservar el cargo de cancelacion segun las
+restricciones actuales del esquema, se explica el conflicto y no se guarda.
+Al volver se conservan los filtros y la pagina del historial.
 El acceso anterior Anteriores abre la misma pagina en esa pestana.
 Confirmar tambien se puede abrir desde Reservas. Se admite en cualquier
 momento para reservas pendientes con fechas previstas validas; el servidor
 revalida la reserva y la disponibilidad al guardar.
+La tabla del acceso Reservar agrupa primero los inmuebles y despues los
+inmuebles-alojamientos con sus nombres correspondientes.
+Las vistas Por confirmar y Confirmados aclaran que el estado no determina
+si hay cobros; puede haber un pago total, parcial o ninguno antes o despues
+de confirmar.
+En Por confirmar, la accion abre una pagina de revision. Antes de guardar,
+permite ajustar los instantes reales de entrada/salida, elegir si la tarifa base
+se calcula sobre noches previstas o confirmadas, decidir por cada noche y cargo
+extra, y agregar cargos nuevos. Los cambios de fechas requieren actualizar la
+seleccion para revisar las noches resultantes. El popup obligatorio muestra
+las fechas, cargos y total acordado y vuelve a comprobarlos bajo bloqueo; el
+total acordado no representa dinero recibido. La confirmacion guarda una
+version original comprobada y otra con la seleccion completa en la misma
+transaccion que cambia el estado a en curso. No se crean datos si el detalle
+legado de noches, cargos, moneda o total no puede comprobarse.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y
 convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.

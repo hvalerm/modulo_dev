@@ -4,13 +4,6 @@ Esta carpeta guarda un resumen por sesion de trabajo. Su proposito es que
 otro agente pueda entender los cambios realizados y continuar el proceso
 sin cargar todo el chat de la sesion anterior.
 
-Flujo obligatorio al iniciar una nueva sesion
----------------------------------------------
-1. Preguntar al usuario que submenu se va a desarrollar.
-2. Preguntar el nombre del archivo donde se guardara el resumen de la
-   sesion (dentro de esta carpeta).
-3. Actualizar ese archivo tras cada accion completada, no solo al final.
-
 Contenido esperado de cada resumen
 ----------------------------------
 - Submenu u objetivo en desarrollo y fecha de la sesion.
@@ -84,3 +77,31 @@ Continuacion - diagnostico de filtros - 2026-12-20
   navegador para validar sintaxis. Tests monedas.php, documentos.php y
   nacionalidades.php pasaron sin BD; git diff --check correcto.
 - Estado: causas corregidas y filtros interactivos revisados; sin acciones de BD.
+
+Continuacion - resaltado del menu - 2026-12-22
+------------------------------------------------
+- Objetivo: destacar en negrita menus y submenus desplegados o seleccionados.
+- Cambio: el CSS del anfitrion resalta los grupos abiertos y enlaces activos
+  en todos los niveles, incluidos los elementos dinamicos de GESTALO.
+- Documentacion: Complementos/README.txt actualizado. La vista previa fue
+  retirada; se modifica el anfitrion real.
+- Validaciones: php -l y git diff --check correctos. Prueba aislada con
+  Playwright reproduce el CSS: grupos abiertos y enlaces activos en 700;
+  grupos cerrados y enlaces inactivos en 400, tambien al cerrar un grupo.
+- Estado: implementado; sin comprobacion en el sitio desplegado ni uso de BD.
+
+Continuacion - instrucciones de inicio - 2026-12-22
+---------------------------------------------------
+- Solicitud: quitar las instrucciones de preguntar por el submenu y el archivo
+  del resumen al iniciar, y de actualizarlo tras cada accion.
+- Cambio: retiradas de AGENTS.md y de Desarrollo/README.txt.
+
+Continuacion - subrayado del menu - 2026-12-22
+------------------------------------------------
+- Objetivo: subrayar tambien los menus desplegados y accesos seleccionados.
+- Cambio: el CSS del anfitrion subraya sus etiquetas conservando la negrita.
+- Documentacion: Complementos/README.txt actualizado.
+- Validaciones: php -l y git diff --check correctos; prueba aislada con
+  Playwright confirma negrita y subrayado en abiertos y activos, y su ausencia
+  en cerrados e inactivos, incluso despues de cerrar un grupo.
+- Estado: implementado; sin comprobacion en el sitio desplegado ni uso de BD.

@@ -16,9 +16,14 @@ foreach ([false, true] as $multiempresa) {
     ], '');
     $accesos = $menu['principal'][2][1][1];
     if ($multiempresa) $accesos = paginasEmpresa($accesos, 7);
-    comprobarAccesoAnulados($accesos[5][0] === 'Confirmados' && $accesos[6][0] === 'Anulados'
-        && $accesos[6][1] === null && $accesos[6][3] === 'anulados' && $accesos[7] === '-',
-        'Anulados debe ser un acceso directo debajo de Confirmados.');
+    comprobarAccesoAnulados($accesos[5][0] === 'Confirmados'
+        && $accesos[6][0] === 'Anulados' && $accesos[6][1] === null
+        && $accesos[6][3] === 'anulados'
+        && $accesos[7][0] === 'Cancelados' && $accesos[7][1] === null
+        && $accesos[7][3] === 'cancelados'
+        && $accesos[8][0] === 'Historial' && $accesos[8][3] === 'historial'
+        && $accesos[9] === '-',
+        'Anulados y Cancelados deben ser accesos directos consecutivos debajo de Confirmados.');
     $ruta = parse_url($accesos[6][2], PHP_URL_PATH);
     parse_str((string) parse_url($accesos[6][2], PHP_URL_QUERY), $parametros);
     comprobarAccesoAnulados($ruta === '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php'
@@ -27,6 +32,26 @@ foreach ([false, true] as $multiempresa) {
     $filtros = gestaloValidarFiltrosListadoReservas($parametros);
     comprobarAccesoAnulados($filtros['vista'] === 'todas' && $filtros['estado'] === 'anulada',
         'El filtro del listado debe seleccionar las reservas anuladas.');
+    $rutaCancelados = parse_url($accesos[7][2], PHP_URL_PATH);
+    parse_str((string) parse_url($accesos[7][2], PHP_URL_QUERY), $parametrosCancelados);
+    comprobarAccesoAnulados($rutaCancelados === '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php'
+        && $parametrosCancelados === ['estado' => 'cancelada', 'empresa' => '7'],
+        'El acceso Cancelados debe abrir el listado de reservas canceladas para la empresa correcta.');
+    $filtrosCancelados = gestaloValidarFiltrosListadoReservas($parametrosCancelados);
+    comprobarAccesoAnulados($filtrosCancelados['vista'] === 'todas' && $filtrosCancelados['estado'] === 'cancelada',
+        'El filtro del listado debe seleccionar las reservas canceladas.');
+    $rutaHistorial = parse_url($accesos[8][2], PHP_URL_PATH);
+    parse_str((string) parse_url($accesos[8][2], PHP_URL_QUERY), $parametrosHistorial);
+    comprobarAccesoAnulados($rutaHistorial === '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php'
+        && $parametrosHistorial === ['historial' => '1', 'empresa' => '7'],
+        'Historial debe abrir el listado de la empresa correcta.');
+    $retorno = gestaloParametrosRetornoListadoReservas(
+        $parametrosHistorial + ['embed' => '1', 'vista' => 'anteriores', 'buscar' => 'Ana', 'pagina' => '2'],
+        7
+    );
+    comprobarAccesoAnulados($retorno['historial'] === '1' && $retorno['vista'] === 'anteriores'
+        && $retorno['buscar'] === 'Ana' && $retorno['pagina'] === '2' && $retorno['embed'] === '1',
+        'Volver al historial debe conservar los filtros y el modo integrado.');
 }
 
 $acciones = gestaloAccionesListadoReserva(['estado' => 'anulada']);

@@ -16,83 +16,36 @@ function gestaloValidarClaveNueva(string $clave, string $confirmacion): string
     return $hash;
 }
 
-function gestaloArchivoPreferenciasAccesoPersonal(): string
-{
-    return __DIR__ . '/personal_acceso_preferencias.json';
-}
-
-function gestaloVigenciaEnlacePersonal(int $idEmpresa): int
+function gestaloVigenciaEnlacePersonal(PDO $pdo, int $idEmpresa): int
 {
     if ($idEmpresa < 1) {
         throw new InvalidArgumentException('La empresa del enlace no es válida.');
     }
-    $archivo = gestaloArchivoPreferenciasAccesoPersonal();
-    if (!is_file($archivo)) {
+    $stmt = $pdo->prepare(
+        'SELECT vigenciaEnlacePersonal
+         FROM vw_gestalo_vigencia_enlace_personal
+         WHERE idEmpresa = ?'
+    );
+    $stmt->execute([$idEmpresa]);
+    $valor = $stmt->fetchColumn();
+    if ($valor === false) {
         return 48;
     }
-    $contenido = file_get_contents($archivo);
-    if (!is_string($contenido) || $contenido === '') {
-        return 48;
+    $horas = filter_var($valor, FILTER_VALIDATE_INT);
+    if ($horas === false || !in_array($horas, [24, 48, 72, 168], true)) {
+        throw new RuntimeException('La vigencia guardada para los enlaces temporales no es válida.');
     }
-    $preferencias = json_decode($contenido, true);
-    if (!is_array($preferencias)) {
-        return 48;
-    }
-    $horas = $preferencias[(string) $idEmpresa] ?? 48;
-    return in_array((int) $horas, [24, 48, 72, 168], true) ? (int) $horas : 48;
+    return $horas;
 }
 
-function gestaloGuardarVigenciaEnlacePersonal(int $idEmpresa, int $horas): void
+function gestaloGuardarVigenciaEnlacePersonal(PDO $pdo, int $idEmpresa, int $horas): void
 {
     if ($idEmpresa < 1 || !in_array($horas, [24, 48, 72, 168], true)) {
         throw new InvalidArgumentException('La vigencia del enlace no es válida.');
     }
-    $archivo = gestaloArchivoPreferenciasAccesoPersonal();
-    $directorio = dirname($archivo);
-    if (!is_dir($directorio) || !is_writable($directorio)) {
-        throw new RuntimeException('El directorio de preferencias no permite guardar la vigencia.');
-    }
-    $preferencias = [];
-    if (is_file($archivo)) {
-        $contenido = file_get_contents($archivo);
-        if (is_string($contenido) && $contenido !== '') {
-            $leidas = json_decode($contenido, true);
-            if (is_array($leidas)) {
-                $preferencias = $leidas;
-            }
-        }
-    }
-    $preferencias[(string) $idEmpresa] = $horas;
-    ksort($preferencias, SORT_NUMERIC);
-    $temporal = $archivo . '.tmp';
-    $json = json_encode($preferencias, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    if (!is_string($json) || file_put_contents($temporal, $json . PHP_EOL, LOCK_EX) === false) {
-        @unlink($temporal);
-        throw new RuntimeException('No se pudo guardar la vigencia del enlace.');
-    }
-    if (DIRECTORY_SEPARATOR === '\\' && is_file($archivo)) {
-        $backup = $archivo . '.bak';
-        if (!copy($archivo, $backup)) {
-            @unlink($temporal);
-            throw new RuntimeException('No se pudo preparar la vigencia del enlace.');
-        }
-        if (!@unlink($archivo)) {
-            @unlink($backup);
-            @unlink($temporal);
-            throw new RuntimeException('No se pudo actualizar la vigencia del enlace.');
-        }
-        if (!rename($temporal, $archivo)) {
-            @unlink($temporal);
-            @rename($backup, $archivo);
-            throw new RuntimeException('No se pudo actualizar la vigencia del enlace.');
-        }
-        @unlink($backup);
-        return;
-    }
-    if (!rename($temporal, $archivo)) {
-        @unlink($temporal);
-        throw new RuntimeException('No se pudo actualizar la vigencia del enlace.');
-    }
+    $stmt = $pdo->prepare('CALL sp_gestalo_guardar_vigencia_enlace_personal(?, ?)');
+    $stmt->execute([$idEmpresa, $horas]);
+    $stmt->closeCursor();
 }
 
 function gestaloFirmaEnlacePersonal(int $idEmpresa, int $idPersonal, int $expira, string $pwdHash): string
@@ -203,7 +156,7 @@ function gestaloCrearEnlaceTemporalPersonal(PDO $pdo, int $idEmpresa, int $idPer
         || filter_var($persona['correo'], FILTER_VALIDATE_EMAIL) === false) {
         return null;
     }
-    $expira = time() + gestaloVigenciaEnlacePersonal($idEmpresa) * 3600;
+    $expira = time() + gestaloVigenciaEnlacePersonal($pdo, $idEmpresa) * 3600;
     $token = gestaloFirmaEnlacePersonal($idEmpresa, $idPersonal, $expira, $persona['pwd']);
     $ruta = '/Modulos/GESTALO/Personal/Solicitudes/acceso.php?' . http_build_query([
         'empresa' => gestaloCifrarIdEnlacePersonal($idEmpresa, $clave, 'gestalo:empresa:' . $expira),

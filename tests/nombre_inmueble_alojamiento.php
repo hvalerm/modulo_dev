@@ -51,7 +51,7 @@ comprobarNombreUnidad(array_column(gestaloListarInmuebles($pdo, 1, '', '', '', t
     && array_column(gestaloListarInmuebles($pdo, 1, 'Casa', '', '', true, 'habilitado'), 'nombreInmueble') === ['Casa'],
     'Los filtros administrativos de inmuebles no respetan empresa, texto o estado.');
 $construirMenu = require __DIR__ . '/../Modulos/GESTALO/menuLateral.php';
-$menuConfiguracion = $construirMenu(['idModulo' => 1, 'nombreModulo' => 'GESTALO', 'idEmpresa' => 0], '');
+$menuConfiguracion = $construirMenu(['idModulo' => 1, 'nombreModulo' => 'GESTALO', 'idEmpresa' => 1], '');
 $menuPrincipalReservas = $menuConfiguracion['principal'][2][1];
 comprobarNombreUnidad($menuPrincipalReservas[0] === 'Reservas',
     'El menú principal debe llamarse Reservas.');
@@ -69,8 +69,11 @@ comprobarNombreUnidad($menuPropiedades[1][0] === 'Confirmar' && $menuPropiedades
     && str_contains($menuPropiedades[5][2], 'Nucleo/reservas.php?estado=confirmada')
     && $menuPropiedades[6][0] === 'Anulados' && $menuPropiedades[6][1] === null
     && str_contains($menuPropiedades[6][2], 'Configuracion/Reservas/Listar/listar.php?estado=anulada')
-    && $menuPropiedades[7] === '-',
-    'Reservas debe ofrecer accesos directos a disponibilidad, pendientes, confirmados y anulados.');
+    && $menuPropiedades[7][0] === 'Cancelados' && $menuPropiedades[7][1] === null
+    && str_contains($menuPropiedades[7][2], 'Configuracion/Reservas/Listar/listar.php?estado=cancelada')
+    && $menuPropiedades[8][0] === 'Historial'
+    && $menuPropiedades[9] === '-',
+    'Reservas debe ofrecer accesos directos a disponibilidad, pendientes, confirmados, anulados y cancelados.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);
@@ -347,6 +350,10 @@ comprobarNombreUnidad((int) $restauracion->query('SELECT eliminado FROM vw_gesta
     'No se restaura el inmueble con las confirmaciones desactivadas.');
 $alojamientosMenu = gestaloListarAlojamientos($pdo, 1);
 $menuInmuebles = gestaloInmueblesMenu(gestaloListarInmueblesNoEliminados($pdo, 1), 1, $alojamientosMenu);
+comprobarNombreUnidad(array_column(array_filter($menuInmuebles, 'is_array'), 0)
+        === ['Edificio', 'Sin habitaciones', 'Casa']
+        && $menuInmuebles[2] === '-',
+    'El menú de reservas no muestra primero los inmuebles y después los inmuebles-alojamientos.');
 $casaMenu = array_values(array_filter($menuInmuebles, static fn(array $item): bool => $item[0] === 'Casa'));
 comprobarNombreUnidad($casaMenu[0][1] === null && str_ends_with($casaMenu[0][2], 'calendario.php?id=1&empresa=1'),
     'El inmueble que es alojamiento no abre directamente su calendario.');

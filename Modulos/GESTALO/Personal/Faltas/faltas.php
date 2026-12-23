@@ -153,7 +153,8 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                     <?php endforeach; ?>
                     <?php if (!$seleccion['tareas']): ?><p>No hay tareas activas en estas fechas.</p><?php endif; ?>
                     <?php foreach ($seleccion['tareas'] as $tarea): ?>
-                        <label><?= $h($tarea['descripcion'] . ' — ' . substr($tarea['fechaYHora'], 0, 10)) ?>
+                        <?php $tituloTarea = trim((string) ($tarea['titulo'] ?? '')); ?>
+                        <label><?= $h(($tituloTarea !== '' ? $tituloTarea . ' — ' : '') . $tarea['descripcion'] . ' — ' . substr($tarea['fechaYHora'], 0, 10)) ?>
                             <select name="asignaciones[<?= $h($tarea['idTarea']) ?>]" required>
                                 <option value="">Selecciona un destino</option>
                                 <option value="sin_asignar">Sin asignar</option>

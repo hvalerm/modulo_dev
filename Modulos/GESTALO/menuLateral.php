@@ -69,6 +69,10 @@ return static function (array $modulo, string $nombreWeb): array {
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'confirmados', $iconoEstado],
                 ['Anulados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=anulada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'anulados', $iconoAnular],
+                ['Cancelados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=cancelada'
+                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'cancelados', $iconoCancelar],
+                ['Historial', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?historial=1'
+                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
                 '-',
             ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Personal', [

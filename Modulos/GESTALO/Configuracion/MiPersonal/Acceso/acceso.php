@@ -183,7 +183,7 @@ if (is_array($enlaceTemporalSesion)) {
             <?php if ($urlEnlaceTemporal !== null): ?>
                 <section class="enlace-temporal" aria-label="Enlace temporal de acceso">
                     <strong>Enlace de acceso temporal</strong>
-                    <p class="ayuda">El enlace abre el cambio de contraseña directamente. Caduca en <?= $h(gestaloVigenciaEnlacePersonal($idEmpresa)) ?> horas y deja de funcionar al cambiar la contraseña.</p>
+                    <p class="ayuda">El enlace abre el cambio de contraseña directamente. Caduca en <?= $h(gestaloVigenciaEnlacePersonal($pdo, $idEmpresa)) ?> horas y deja de funcionar al cambiar la contraseña.</p>
                     <code id="enlaceTemporal"><?= $h($urlEnlaceTemporal['ruta']) ?></code>
                     <div class="acciones">
                         <button type="button" id="copiarEnlaceTemporal">Copiar enlace</button>

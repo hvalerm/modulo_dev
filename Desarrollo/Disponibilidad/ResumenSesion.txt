@@ -1,0 +1,32 @@
+Resumen de sesion - Disponibilidad y Reservas - 2026-12-22
+----------------------------------------------------------
+- Submenu objetivo: Reservas.
+- Alcance actual: preparacion de contexto; no se ha recibido todavia una instruccion
+  concreta de mejora o correccion.
+- Lectura realizada: README.txt principal del modulo y README.txt de Configuracion,
+  ubicacion de las paginas de reservas y estado de la copia de vista previa.
+- Documentacion relevante: las rutas de reservas estan bajo
+  Modulos/GESTALO/Configuracion/Reservas y el nucleo bajo Modulos/GESTALO/Nucleo.
+- Estado de la vista previa: el README indica que fue retirada; el modulo real es
+  Modulos/GESTALO y se integra desde el anfitrion real.
+- Validaciones ejecutadas: ninguna modificacion ni prueba de codigo. Solo se reviso
+  el contexto y la documentacion existente.
+- Estado actual: listo para recibir el primer cambio especifico de Disponibilidad
+  y Reservas.
+
+Actualizacion - acceso Cancelados - 2026-12-22
+------------------------------------------------
+- Objetivo: agregar «Cancelados» inmediatamente debajo de «Anulados» en el menu
+  principal de Reservas.
+- Cambios: menuLateral.php incluye el acceso a
+  Configuracion/Reservas/Listar/listar.php con estado=cancelada y la clave
+  cancelados. Se actualizan las pruebas de posicion del menu y los README del
+  modulo y de Configuracion.
+- Decisiones: reutilizar el listado existente de Mis reservas y su filtro por
+  estado, sin crear una pagina nueva ni consultas a la base de datos.
+- Validaciones: php -l superado en menuLateral.php y las pruebas modificadas.
+  tests/reservas-menu-anulados.php supero su prueba aislada en modo de una y
+  varias empresas. git diff --check supero. Una prueba adicional con reservas
+  intento cargar la BD y fue detenida por falta de DB_NAME_GESTALO; no se hizo
+  ninguna accion sobre la base de datos.
+- Estado actual: acceso Cancelados implementado y probado sin base de datos.

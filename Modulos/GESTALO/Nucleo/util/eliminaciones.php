@@ -476,7 +476,7 @@ function gestaloListarTareasPersonal(
         throw new InvalidArgumentException('Los filtros de tareas no son válidos.');
     }
     $sql = 'SELECT t.idTarea, t.idEmpresa, t.idPersonal, t.idEstancia, t.fechaYHora,
-                   t.descripcion, t.prioridad, t.estado, t.eliminado,
+                   t.titulo, t.descripcion, t.prioridad, t.estado, t.eliminado,
                    p.nombres, p.apellidos, p.tipoDocumento, p.numeroDocumento, p.habilitado
             FROM vw_gestalo_personal_tarea t
             LEFT JOIN vw_gestalo_personal p
@@ -490,7 +490,8 @@ function gestaloListarTareasPersonal(
         $parametros[] = $estado;
     }
     if ($buscar !== '') {
-        $sql .= ' AND (t.descripcion LIKE ? OR p.nombres LIKE ? OR p.apellidos LIKE ?)';
+        $sql .= ' AND (t.titulo LIKE ? OR t.descripcion LIKE ? OR p.nombres LIKE ? OR p.apellidos LIKE ?)';
+        $parametros[] = '%' . $buscar . '%';
         $parametros[] = '%' . $buscar . '%';
         $parametros[] = '%' . $buscar . '%';
         $parametros[] = '%' . $buscar . '%';
@@ -517,14 +518,19 @@ function gestaloListarTareasPersonal(
 }
 
 function gestaloValidarDatosCrearTareaPersonal(
+    string $titulo,
     string $descripcion,
     string $tipoDestino,
     ?int $idDestino,
     string $fecha
 ): array
 {
+    $titulo = trim($titulo);
     $descripcion = trim($descripcion);
     $tipoDestino = trim($tipoDestino);
+    if ($titulo === '' || mb_strlen($titulo, 'UTF-8') > 150) {
+        throw new InvalidArgumentException('Indica un título de hasta 150 caracteres.');
+    }
     if ($descripcion === '' || mb_strlen($descripcion, 'UTF-8') > 500) {
         throw new InvalidArgumentException('Describe la tarea con un máximo de 500 caracteres.');
     }
@@ -538,6 +544,7 @@ function gestaloValidarDatosCrearTareaPersonal(
         throw new InvalidArgumentException('Indica una fecha válida.');
     }
     return [
+        'titulo' => $titulo,
         'descripcion' => $descripcion,
         'tipoDestino' => $tipoDestino,
         'idDestino' => $idDestino,
@@ -573,15 +580,16 @@ function gestaloCrearTareaPersonal(
         $idEstancia = $datos['tipoDestino'] === 'reserva' ? $datos['idDestino'] : null;
         $stmt = $pdo->prepare(
             'INSERT INTO vw_gestalo_personal_tarea
-             (idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, prioridad,
+             (idEmpresa, idPersonal, idEstancia, fechaYHora, titulo, descripcion, prioridad,
               tipoDestino, idDestino, estado, eliminado)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'pendiente\', 0)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'pendiente\', 0)'
         );
         $stmt->execute([
             $idEmpresa,
             $idPersonal,
             $idEstancia,
             $datos['fecha'] . ' 00:00:00',
+            $datos['titulo'],
             $datos['descripcion'],
             $prioridad,
             $datos['tipoDestino'],
@@ -600,7 +608,7 @@ function gestaloCrearTareaPersonal(
 
 function gestaloBuscarTareaPersonal(PDO $pdo, int $idEmpresa, int $idTarea, bool $bloquear = false): ?array
 {
-    $sql = 'SELECT idTarea, idPersonal, fechaYHora, descripcion, estado, eliminado
+    $sql = 'SELECT idTarea, idPersonal, fechaYHora, titulo, descripcion, estado, eliminado
             FROM vw_gestalo_personal_tarea
             WHERE idEmpresa = ? AND idTarea = ?';
     if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
@@ -892,7 +900,7 @@ function gestaloAnularVacacionPersonal(PDO $pdo, int $idEmpresa, int $idVacacion
 
 function gestaloTareasPendientesPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $bloquear = false): array
 {
-    $sql = "SELECT idTarea, idEstancia, fechaYHora, descripcion, estado
+    $sql = "SELECT idTarea, idEstancia, fechaYHora, titulo, descripcion, estado
             FROM vw_gestalo_personal_tarea
             WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0 AND estado IN ('pendiente', 'en proceso')
             ORDER BY idTarea";

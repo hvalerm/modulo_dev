@@ -61,16 +61,21 @@ function renderizarVista(string $estado, array $render, array $plantilla, string
 
 foreach (['pendiente', 'confirmada'] as $estado) {
     $vista = renderizarVista($estado, $render, $plantilla);
+    comprobarTarjeta($vista->query('//p[contains(., "El estado de la reserva no indica si hay cobros")]')->length === 1,
+        'La vista debe aclarar que el estado no determina si se ha cobrado.');
     $tarjeta = '//div[@class="tarjetas"]/div[@class="tarjeta"]';
     comprobarTarjeta($vista->query($tarjeta)->length === 1, 'Debe aparecer una tarjeta visible por reserva.');
     comprobarTarjeta($vista->query('//details[@class="tarjeta"]')->length === 0, 'La tarjeta no debe estar desplegable.');
     comprobarTarjeta($vista->query($tarjeta . '/p[normalize-space(.)="Hoy"]')->length === 1, 'Falta el período de la tarjeta.');
     comprobarTarjeta($vista->query('//section[@class="grupo-tabla"]//details')->length === 1, 'El inmueble con alojamientos debe conservar sus períodos desplegables.');
-    comprobarTarjeta($vista->query($tarjeta . '//input[@name="csrf" and @value="token-prueba"]')->length === 1, 'Falta la protección del formulario.');
-
     if ($estado === 'pendiente') {
-        comprobarTarjeta($vista->query($tarjeta . '//button[normalize-space(.)="Casa Azul - Ana Pérez"]')->length === 1, 'Falta la acción de confirmar.');
+        $enlaces = $vista->query($tarjeta . '//a[normalize-space(.)="Revisar fechas y cobros para confirmar"]');
+        comprobarTarjeta($enlaces->length === 1, 'Falta el acceso a revisar las fechas y cobros.');
+        parse_str((string) parse_url($enlaces->item(0)->getAttribute('href'), PHP_URL_QUERY), $parametros);
+        comprobarTarjeta($parametros === ['empresa' => '7', 'idEstancia' => '12', 'embed' => '1'],
+            'El enlace para confirmar no conserva el contexto.');
     } else {
+        comprobarTarjeta($vista->query($tarjeta . '//input[@name="csrf" and @value="token-prueba"]')->length === 1, 'Falta la protección del formulario.');
         comprobarTarjeta($vista->query($tarjeta . '//strong[normalize-space(.)="Casa Azul - Ana Pérez"]')->length === 1, 'Falta identificar la reserva confirmada.');
         comprobarTarjeta($vista->query($tarjeta . '//button[normalize-space(.)="Anular reserva"]')->length === 1, 'Falta la acción de anular.');
         $enlaces = $vista->query($tarjeta . '//a[normalize-space(.)="Ver datos y modificar"]');
@@ -90,8 +95,8 @@ foreach (['pendiente' => ['manana', 'Mañana'], 'confirmada' => ['ayer', 'Ayer']
 
 foreach (['anteriores', 'manana'] as $periodo) {
     $vista = renderizarVista('pendiente', $render, $plantilla, $periodo);
-    comprobarTarjeta($vista->query('//div[@class="reserva"]/form/button[normalize-space(.)="Casa Azul - Ana Pérez"]')->length === 2,
-        "Falta confirmar $periodo en la tarjeta o en la tabla.");
+    comprobarTarjeta($vista->query('//div[@class="reserva"]/p/a[normalize-space(.)="Revisar fechas y cobros para confirmar"]')->length === 2,
+        "Falta revisar la confirmación de $periodo en la tarjeta o en la tabla.");
 }
 
 echo "Tarjetas de reservas: presentacion y acciones correctas.\n";

@@ -176,8 +176,12 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
                         <div class="gestalo-lista-tareas">
                             <?php foreach ($seleccionPersonal['tareas'] as $tarea): ?>
                                 <div class="gestalo-tarea-personal">
-                                    <label for="gestalo-tarea-<?= $h($tarea['idTarea']) ?>"><strong><?= $h($tarea['descripcion']) ?></strong><br><span><?= $h(substr((string) $tarea['fechaYHora'], 0, 10) . ' — ' . $tarea['estado']) ?></span></label>
-                                    <select class="gestalo-destino-tarea" id="gestalo-tarea-<?= $h($tarea['idTarea']) ?>" name="asignaciones[<?= $h($tarea['idTarea']) ?>]" aria-label="<?= $h('Destino de ' . $tarea['descripcion']) ?>">
+                                    <label for="gestalo-tarea-<?= $h($tarea['idTarea']) ?>">
+                                        <strong><?= $h(trim((string) ($tarea['titulo'] ?? '')) !== '' ? $tarea['titulo'] : $tarea['descripcion']) ?></strong>
+                                        <?php if (trim((string) ($tarea['titulo'] ?? '')) !== ''): ?><br><span><?= $h($tarea['descripcion']) ?></span><?php endif; ?>
+                                        <br><span><?= $h(substr((string) $tarea['fechaYHora'], 0, 10) . ' — ' . $tarea['estado']) ?></span>
+                                    </label>
+                                    <select class="gestalo-destino-tarea" id="gestalo-tarea-<?= $h($tarea['idTarea']) ?>" name="asignaciones[<?= $h($tarea['idTarea']) ?>]" aria-label="<?= $h('Destino de ' . ($tarea['titulo'] ?: $tarea['descripcion'])) ?>">
                                         <option value="">Sin asignar</option>
                                         <?php foreach ($seleccionPersonal['destinos'] as $destino): ?>
                                             <?php $activo = (int) $destino['habilitado'] === 1; ?>

@@ -265,6 +265,8 @@ if (!isset($validas[$actual])) {
         .empresa-titulo strong { display: block; color: #fff; font-size: .85rem; }
         .sub a.active { background: rgba(58,143,183,.35); color: #fff; }
         a.item-btn.active { background: rgba(58,143,183,.35); color: #fff; }
+        nav .group.open > .item-btn, nav a.active { font-weight: 700; }
+        nav .group.open > .item-btn > .label, nav a.active > .label { text-decoration: underline; }
         .sep { height: 1px; margin: 6px 12px 6px 46px; background: rgba(255,255,255,.2); }
 
         .user { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.1); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

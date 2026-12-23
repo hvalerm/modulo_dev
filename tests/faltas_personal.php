@@ -22,10 +22,10 @@ class ConsultaFaltaSimulada extends PDOStatement
 class DatosFaltaSimulados extends PDO
 {
     public array $tareas = [
-        ['idTarea' => '10', 'idEmpresa' => 1, 'idPersonal' => 1, 'fechaYHora' => '2026-12-20 00:00:00', 'descripcion' => 'Limpiar', 'estado' => 'pendiente', 'eliminado' => 0],
-        ['idTarea' => '11', 'idEmpresa' => 1, 'idPersonal' => 1, 'fechaYHora' => '2026-12-21 00:00:00', 'descripcion' => 'Revisar', 'estado' => 'en proceso', 'eliminado' => 0],
-        ['idTarea' => '12', 'idEmpresa' => 1, 'idPersonal' => 1, 'fechaYHora' => '2026-12-20 00:00:00', 'descripcion' => 'Terminada', 'estado' => 'completada', 'eliminado' => 0],
-        ['idTarea' => '13', 'idEmpresa' => 2, 'idPersonal' => 1, 'fechaYHora' => '2026-12-20 00:00:00', 'descripcion' => 'Otra empresa', 'estado' => 'pendiente', 'eliminado' => 0],
+        ['idTarea' => '10', 'idEmpresa' => 1, 'idPersonal' => 1, 'fechaYHora' => '2026-12-20 00:00:00', 'titulo' => 'Aseo', 'descripcion' => 'Limpiar', 'estado' => 'pendiente', 'eliminado' => 0],
+        ['idTarea' => '11', 'idEmpresa' => 1, 'idPersonal' => 1, 'fechaYHora' => '2026-12-21 00:00:00', 'titulo' => 'Revisión', 'descripcion' => 'Revisar', 'estado' => 'en proceso', 'eliminado' => 0],
+        ['idTarea' => '12', 'idEmpresa' => 1, 'idPersonal' => 1, 'fechaYHora' => '2026-12-20 00:00:00', 'titulo' => null, 'descripcion' => 'Terminada', 'estado' => 'completada', 'eliminado' => 0],
+        ['idTarea' => '13', 'idEmpresa' => 2, 'idPersonal' => 1, 'fechaYHora' => '2026-12-20 00:00:00', 'titulo' => 'Otra', 'descripcion' => 'Otra empresa', 'estado' => 'pendiente', 'eliminado' => 0],
     ];
     public array $faltas = [];
     public bool $fallarInsert = false;
@@ -64,7 +64,7 @@ class DatosFaltaSimulados extends PDO
                 && $t['idPersonal'] === $p[1] && $t['eliminado'] === 0
                 && in_array($t['estado'], ['pendiente', 'en proceso'], true)
                 && substr($t['fechaYHora'], 0, 10) >= $p[2] && substr($t['fechaYHora'], 0, 10) <= $p[3]));
-            return [array_map(static fn($t) => array_intersect_key($t, array_flip(['idTarea', 'fechaYHora', 'descripcion', 'estado'])), $filas), 0];
+            return [array_map(static fn($t) => array_intersect_key($t, array_flip(['idTarea', 'fechaYHora', 'titulo', 'descripcion', 'estado'])), $filas), 0];
         }
         if (str_starts_with($sql, 'SELECT idTarea, idPersonal')) {
             $filas = array_values(array_filter($this->tareas, fn($t) => $t['idEmpresa'] === $p[0] && $t['idTarea'] === (string) $p[1]));
@@ -158,7 +158,7 @@ rechazarFalta(fn() => gestaloValidarPersonalSinFalta($pdo, 1, 1, '2026-12-21', '
 gestaloValidarPersonalSinFalta($pdo, 1, 1, '2026-12-22', '2026-12-22');
 gestaloValidarPersonalSinFalta($pdo, 2, 1, '2026-12-20', '2026-12-20');
 rechazarFalta(fn() => gestaloCrearTareaPersonal($pdo, 1, 1,
-    gestaloValidarDatosCrearTareaPersonal('Revisar', 'inmueble', 1, '2026-12-20')), DomainException::class);
+    gestaloValidarDatosCrearTareaPersonal('Revisión', 'Revisar', 'inmueble', 1, '2026-12-20')), DomainException::class);
 $tareaConfirmada = gestaloBuscarTareaPersonal($pdo, 1, 10);
 rechazarFalta(fn() => gestaloCambiarAsignacionTareaPersonal($pdo, 1, 10, 1, $tareaConfirmada), DomainException::class);
 rechazarFalta(fn() => gestaloValidarTurnoPersonal($pdo, 1, 1, null, '2026-12-20T08:00', '2026-12-20T12:00'), DomainException::class);

@@ -156,7 +156,7 @@ try {
     <?php if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null && (!$esVistaPersonal || $tokenVista !== null)): ?>
     <form method="post" action="acceso.php?<?= $h(http_build_query($tokenVista === null ? ['empresa' => $idEmpresa] : ['vista' => $tokenVista])) ?>">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+        <?php if ($tokenVista === null): ?><input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>"><?php endif; ?>
         <label for="correo">Correo
             <input id="correo" name="correo" type="email" maxlength="254" autocomplete="username" required value="<?= $h($correo) ?>">
         </label>

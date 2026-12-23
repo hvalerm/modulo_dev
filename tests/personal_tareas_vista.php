@@ -32,6 +32,7 @@ if ($caso !== '') {
         global $caso;
         return [
             'idTarea' => 12, 'fechaYHora' => '2026-12-21 00:00:00',
+            'titulo' => $caso === 'sin-titulo' ? null : 'Revisar <baño>',
             'descripcion' => 'Preparar <habitación>', 'prioridad' => 2,
             'tipoDestino' => 'alojamiento', 'idDestino' => 4, 'idEstancia' => null,
             'estado' => in_array($caso, ['revision-completada', 'aceptar-revertir'], true) ? 'completada' : 'pendiente',
@@ -41,6 +42,7 @@ if ($caso !== '') {
                 ['idEstancia' => 3, 'rol' => 'Titular', 'nombres' => 'Ana', 'apellidos' => 'Prueba', 'telefono' => '+51 999 123 456'],
                 ['idEstancia' => 3, 'rol' => 'Acompañante', 'nombres' => 'Beto', 'apellidos' => 'Prueba', 'telefono' => '999123456'],
                 ['idEstancia' => 3, 'rol' => 'Acompañante', 'nombres' => 'Cris', 'apellidos' => 'Prueba', 'telefono' => null],
+                ['idEstancia' => 3, 'rol' => 'Acompañante', 'nombres' => 'Dani', 'apellidos' => 'Prueba', 'telefono' => '123" onclick="alert(1)'],
             ],
         ];
     }
@@ -106,12 +108,12 @@ class ConsultaTareasVistaSimulada extends PDOStatement
     {
         if (str_contains($this->sql, 'UNION ALL')) return [];
         $filas = [
-            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 12, 'estado' => 'pendiente', 'zonaHoraria' => 'America/Lima', 'fechaYHora' => '2026-12-20 00:00:00'],
-            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 13, 'estado' => 'completada', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
-            ['idEmpresa' => 1, 'idPersonal' => 8, 'eliminado' => 0, 'idTarea' => 14, 'estado' => 'pendiente', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
-            ['idEmpresa' => 2, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 15, 'estado' => 'pendiente', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
-            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 1, 'idTarea' => 16, 'estado' => 'pendiente', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
-            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 17, 'estado' => 'pendiente', 'zonaHoraria' => 'America/Lima', 'fechaYHora' => '2026-12-21 00:00:00'],
+            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 12, 'titulo' => 'Revisar baño', 'estado' => 'pendiente', 'zonaHoraria' => 'America/Lima', 'fechaYHora' => '2026-12-20 00:00:00'],
+            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 13, 'titulo' => 'Inspección', 'estado' => 'completada', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
+            ['idEmpresa' => 1, 'idPersonal' => 8, 'eliminado' => 0, 'idTarea' => 14, 'titulo' => 'Otra', 'estado' => 'pendiente', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
+            ['idEmpresa' => 2, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 15, 'titulo' => 'Otra empresa', 'estado' => 'pendiente', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
+            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 1, 'idTarea' => 16, 'titulo' => 'Anulada', 'estado' => 'pendiente', 'zonaHoraria' => 'Asia/Tokyo', 'fechaYHora' => '2026-12-21 00:00:00'],
+            ['idEmpresa' => 1, 'idPersonal' => 7, 'eliminado' => 0, 'idTarea' => 17, 'titulo' => 'En otra zona', 'estado' => 'pendiente', 'zonaHoraria' => 'America/Lima', 'fechaYHora' => '2026-12-21 00:00:00'],
         ];
         return array_values(array_filter($filas, fn(array $fila): bool =>
             $fila['idEmpresa'] === $this->pdo->parametros[0]
@@ -176,14 +178,28 @@ comprobarTareasVista($vista->query('//nav[@aria-label="Secciones de la vista de 
     && $vista->query('//nav/a[@aria-current="page" and contains(@href,"seccion=tareas")]')->length === 1
     && $vista->query('//nav/a[contains(@href,"empresa=1")]')->length === 2
     && $vista->query('//form[@id="solicitud-form"]')->length === 0
+    && str_contains($html, 'Revisar &lt;baño&gt;')
     && str_contains($html, 'Preparar &lt;habitación&gt;')
     && !str_contains($html, '2026-12-21') && str_contains($html, 'Casa A') && str_contains($html, 'Habitación 4')
     && str_contains($html, 'https://wa.me/51999123456') && str_contains($html, 'actualiza el teléfono con código de país')
     && str_contains($html, 'No se agregó número de teléfono.')
     && str_contains($html, 'Pendiente') && str_contains($html, '<!-- codigo:200 -->'),
     'La pestaña de tareas debe mostrar los datos escapados de la sesión, sin el formulario de solicitudes.');
+comprobarTareasVista($vista->query('//a[@href="tel:+51999123456" and text()="Contactar por llamada"]')->length === 1
+    && $vista->query('//a[@href="tel:999123456" and text()="Contactar por llamada"]')->length === 1
+    && $vista->query('//a[@href="https://wa.me/51999123456" and text()="Contartar por WhatsApp" and @target="_blank" and @rel="noopener noreferrer"]')->length === 1
+    && $vista->query('//a[starts-with(@href,"tel:")]')->length === 2
+    && $vista->query('//a[starts-with(@href,"https://wa.me/")]')->length === 1
+    && !str_contains($vista->query('//h4[text()="Huéspedes relacionados"]/following-sibling::ul[1]')->item(0)->textContent, '999123456')
+    && !str_contains($vista->query('//h4[text()="Huéspedes relacionados"]/following-sibling::ul[1]')->item(0)->textContent, '+51 999 123 456')
+    && str_contains($html, 'No se puede llamar: actualiza el número de teléfono.')
+    && str_contains($html, 'No se agregó número de teléfono.'),
+    'Los contactos deben ofrecer llamada y WhatsApp cuando corresponda, sin mostrar números ni enlazar teléfonos inválidos.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('tareas'), 'Mis tareas de hoy'),
     'La selección explícita de tareas debe seguir funcionando.');
+comprobarTareasVista(str_contains(cargarPortalSimulado('sin-titulo'), 'Tarea #12')
+    && str_contains(cargarPortalSimulado('sin-titulo'), 'Preparar &lt;habitación&gt;'),
+    'Las tareas históricas sin título deben conservar su identificador y descripción.');
 
 $solicitudes = cargarPortalSimulado('solicitudes');
 comprobarTareasVista(str_contains($solicitudes, 'Presentar una solicitud')

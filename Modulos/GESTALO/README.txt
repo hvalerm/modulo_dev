@@ -281,7 +281,7 @@ Es una consulta de operacion y no administra ni modifica los datos personales.
 
 Menu principal > Mi personal > Tareas es un acceso directo que lista tareas
 pendientes, en proceso, completadas y anuladas de la empresa. Permite filtrar
-por descripcion o personal y cambiar la asignacion activa a otro personal
+por titulo, descripcion o personal y cambiar la asignacion activa a otro personal
 habilitado o inhabilitado de la empresa, o dejarla sin asignar. Anular conserva
 el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
 completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
@@ -292,12 +292,18 @@ Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
 fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
 y fecha, empezando en 1 y aumentando con cada tarea creada para ese día.
 El listado muestra las tareas de cada fecha en orden de prioridad.
-La descripcion incluye instrucciones, observaciones y materiales necesarios.
-Situacion actual permite abrir el mismo popup de Crear tarea desde cada fila
+Cada tarea nueva requiere un titulo de hasta 150 caracteres, guardado por
+separado y mostrado encima de la descripcion, que incluye instrucciones,
+observaciones y materiales necesarios. Las tareas anteriores conservan su
+descripcion y se muestran sin titulo. La vista del personal muestra el titulo
+antes de la descripcion.
+Situacion actual permite abrir el mismo popup de Asignar tarea desde cada fila
 del personal. Ambos accesos comparten el formulario y sus interacciones;
 la confirmacion y el guardado se procesan en Tareas.
 Las instalaciones existentes requieren la migracion preparada
-Nucleo/util/actualizar_tareas_personal.sql; no se ejecuta automaticamente.
+Nucleo/util/actualizar_tareas_personal.sql si aun no cuentan con esa interfaz y,
+despues, Nucleo/util/actualizar_titulo_tareas_personal.sql; no se ejecutan
+automaticamente.
 Menu principal > Personal > Vacaciones permite al administrador registrar
 periodos ya autorizados, anularlos y consultar su historial. Los registros
 nuevos se guardan como aprobada, con fechaRevision UTC, sin aprobacion posterior.
@@ -400,8 +406,11 @@ solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye los accesos «Disponibles sin ingreso hoy»,
-«Por confirmar», «Confirmados» y «Anulados». Anulados abre Mis reservas con
-el filtro de estado anulada y permite revertir la anulacion tras una revision.
+«Por confirmar», «Confirmados», «Anulados», «Cancelados» e «Historial». Anulados abre Mis reservas con
+el filtro de estado anulada y permite revertir la anulacion tras una revision. Cancelados abre
+Mis reservas con el filtro de estado cancelada.
+Historial abre las reservas anteriores con filtros y permite seleccionar cada
+fila para modificar fechas, tambien en reservas canceladas o anuladas.
 Disponibles muestra una tabla por inmueble
 y tarjetas para inmuebles-alojamientos, con precio por noche, dias desde hoy
 hasta el proximo ingreso activo y fecha de ese ingreso. Si no existe un ingreso
@@ -428,11 +437,17 @@ inmediato; las reservas no se duplican en los grupos de 7 dias. Los limites
 son inclusivos, con meses y
 años calendario ajustados al fin del mes. Las reservas pendientes se pueden
 confirmar en cualquier momento si tienen fechas previstas validas; se
-revalidan bajo bloqueo. Confirmar copia las fechas previstas a entrada y
-salida y cambia el estado a en curso, incluso antes de la fecha de ingreso.
-Confirmados permite consultar y modificar la reserva o anularla. Confirmar
-desde Por confirmar siempre presenta un popup de revision; las demas acciones
-respetan la preferencia de confirmaciones de la empresa.
+revalidan bajo bloqueo. Antes de confirmar, la pagina permite ajustar check-in
+y check-out reales, elegir noches de tarifa base previstas o confirmadas,
+seleccionar cada noche y cada cargo extra, y agregar cargos nuevos. El usuario
+revisa siempre el total acordado en un popup; ese total no se interpreta como
+dinero recibido. Confirmar registra las fechas reales elegidas y cambia el
+estado a en curso, incluso antes de la fecha de ingreso.
+Ambas vistas aclaran que el estado de la reserva no indica si hay cobros:
+puede haber un pago total, parcial o ninguno antes o despues de confirmar.
+Confirmados permite consultar y modificar la reserva o anularla. Para confirmar,
+Por confirmar enlaza a la revision de fechas y cobros; el popup de confirmacion
+es obligatorio aunque la preferencia general de la empresa este desactivada.
 Revertir anulacion recupera el ultimo estado anterior registrado; si no hay
 historial disponible, pide elegir entre en curso y finalizada. El historial
 se purga despues de seis meses. Antes de volver a en curso comprueba fechas,
@@ -462,7 +477,7 @@ lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Debajo de Reservar, Confirmar abre el acceso existente de Mis reservas para
 confirmar las reservas pendientes con fechas previstas validas.
-El menu incluye lineas divisoras despues de Confirmar y despues de Anulados,
+El menu incluye lineas divisoras despues de Confirmar y despues de Historial,
 y titulos para consultar y confirmar, disponibilidad y reservas, e inmuebles.
 Los titulos se conservan al actualizar el menu de propiedades. Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
@@ -470,6 +485,10 @@ que las reservas pueden ser futuras. Las paginas de inmueble
 y calendario permiten volver a Reservar conservando empresa y modo embebido.
 Las etiquetas de disponibilidad y reservas pueden ocupar varias lineas para
 que el menu no las recorte.
+En Reservar y en el menu lateral de Reservas, los inmuebles aparecen primero y
+los inmuebles-alojamientos despues. Cuando ambos tipos existen, el menu separa
+los grupos con un divisor y la pagina Reservar los presenta con encabezados
+"Inmuebles" e "Inmuebles-Alojamientos".
 
 Cada alojamiento abre un calendario: las noches de reservas reservadas o
 en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar
@@ -549,6 +568,21 @@ la modalidad, valor, importe y estado en la reserva y los muestra en el
 historial. El porcentaje se redondea a dos decimales; no se ejecutan cobros ni
 devoluciones automaticas. El alquiler, el desalojo, la simulacion de ingresos y el
 IGV aun no estan implementados.
+La estructura de referencia prepara ademas cargos de cancelacion/anulacion por
+noche, con tarifa reservada o manual, liquidaciones auditables y devoluciones
+fisicas parciales sin automatizacion. La aplicacion aun debe integrar ese
+contrato: para nuevas cancelaciones puede guardar la modalidad `por_noches`,
+seleccion y total por noche sin limitarse al total original; el total puede
+ser cero y no se cambia a `gratuita` por ese motivo. Para anulaciones
+usa la liquidacion porque el CHECK legado no admite importes en estado
+`anulada`. No inferir cobros del estado ni duplicar el cargo legado en el
+acumulado. La reversion exige registrar la decision por cada compromiso
+pendiente, sin resumir decisiones distintas en la cabecera. Si se desconoce
+el origen de una devolucion, el usuario puede imputarla a un compromiso; se
+conserva la revision sin enlace y la nueva `imputacion_autorizada`, contando
+solo la ultima revision del hecho. Revisar
+`NuevasBD/Produccion/cobros_reservas.md`; no activar hasta integrar las rutas,
+validar la reversion de anulaciones y probar concurrencia.
 Las fechas visualizadas proceden de previstos en reservas y fechas reales en
 reservas en curso mediante vw_gestalo_estancias. Una reserva activa sin fechas validas impide
 mostrar el calendario y genera un error, para no presentar dias como libres
@@ -582,14 +616,20 @@ conserva la empresa, el filtro y el modo embebido. Los titulos vacios muestran
 el numero de solicitud. El acceso es distinto del portal del personal.
 Las propuestas proceden del portal autenticado del personal.
 El portal del personal contiene las pestanas Tareas asignadas y Solicitudes,
-en ese orden. Tareas asignadas es la seccion inicial.
+en ese orden. Tareas asignadas es la seccion inicial. Ambas se distinguen como
+pestanas con fondo azul claro; la activa tiene un tono mas intenso y borde
+inferior azul oscuro.
 Tareas muestra solo las tareas no eliminadas de hoy segun la zona horaria del
-inmueble, asignadas a la empresa y persona de la sesion. Incluye descripcion,
-prioridad, estado, inmueble y alojamiento; la fecha no se repite en cada tarea.
-Muestra nombres y telefonos del titular y acompanantes de la reserva vinculada
-o de la estancia activa del alojamiento (tambien inmueble-alojamiento).
-Los telefonos con formato internacional y prefijo geografico asignado abren
-WhatsApp; si falta el numero se indica y, si no cumple, se muestra sin enlace.
+inmueble, asignadas a la empresa y persona de la sesion. Incluye titulo,
+descripcion, prioridad, estado, inmueble y alojamiento; la fecha no se repite
+en cada tarea.
+Muestra los nombres del titular y acompanantes de la reserva vinculada o de la
+estancia activa del alojamiento (tambien inmueble-alojamiento), con un enlace
+para llamar en lugar del numero visible. Los telefonos con formato internacional
+y prefijo geografico asignado tambien permiten contactar por WhatsApp. Ambos
+accesos tienen apariencia de boton y se adaptan al espacio disponible; si falta
+el numero o su formato no permite llamar, se indica. Si no permite WhatsApp,
+se solicita actualizarlo con codigo de pais.
 El personal puede
 confirmar la tarea completada o devolverla a pendiente, siempre con aviso previo,
 CSRF y revalidacion bajo bloqueo. No puede cambiar la asignacion. Cada pestana
@@ -741,8 +781,30 @@ Instalacion
    Respalda y revisa DEFINER, permisos y objetos existentes; detiene las
    escrituras, ya que el DDL no es atomico. No ejecutar dos veces ninguna
    migracion ni repetir sus vistas mediante interfaces.sql.
-   Para una base existente sin estas interfaces, instalar una sola vez
-   Nucleo/util/interfaces.sql en la base GESTALO, previa revision y respaldo.
+   Para el soporte de cobros de reservas se preparo
+   Nucleo/util/actualizar_cobros_reservas.sql. Agrega tablas y vistas de
+   liquidacion y el valor `por_noches`, reemplazando el CHECK de cancelacion
+   para permitir un cargo por noches superior a `totalReserva` sin cambiar
+   ese total; conserva las otras modalidades y sus validaciones. No se ha
+   ejecutado ni validado en MySQL. La confirmacion ya guarda versiones
+   originales y selecciones; falta integrar y probar modificaciones,
+   cancelaciones, anulaciones, reversiones y el registro/resolucion de saldos.
+   No habilitar el contrato en produccion hasta completar esas rutas.
+   Comparar objetos, respaldar, detener escrituras y verificar el DEFINER;
+   esta migracion tiene DDL no atomico y exige CREATE, ALTER, REFERENCES,
+   TRIGGER, CREATE VIEW y SELECT sobre las tablas referenciadas. No repetir
+   sus vistas mediante `interfaces.sql`.
+   Presupone que no existe ningun objeto `estancias_cobro_*`; si hay objetos
+   parciales, no ejecutar este archivo y preparar una migracion incremental
+   aprobada despues de comparar sus definiciones.
+   Revisar contrato, permisos, dependencias, pruebas y recuperacion en
+   `NuevasBD/Produccion/cobros_reservas.md`. Toda conexion, prueba, respaldo,
+   permiso o migracion requiere autorizacion especifica para accion y entorno.
+   En una base existente, comprobar primero las interfaces legadas requeridas.
+   Si faltan, instalar solo sus vistas aplicables desde interfaces.sql; no
+   ejecutar el archivo completo despues de la migracion de cobros, pues esta
+   crea sus trece vistas y duplicarlas falla. La migracion de cobros va despues
+   de las migraciones legadas de reservas, noches y extras.
    El script antiguo Nucleo/util/actualizar_vw_gestalo_estancias.sql no debe
    ejecutarse despues de actualizar_reservas_importes.sql, pues retiraria de
    la vista los campos nuevos. Antes de migrar, comprobar que existen
@@ -816,7 +878,8 @@ Instalacion
    es invalido, solicita un enlace valido. Al cerrar sesion conserva la empresa
    en la redireccion. Copiar enlace de vista de personal genera un enlace cuyo parametro vista
    cifra conjuntamente empresa y correo con GESTALO_ENC_KEY; el formulario lo
-   conserva y precarga el correo. No contiene contrasena ni inicia sesion y debe
+   conserva y precarga el correo; no envia la empresa en claro en el formulario.
+   No contiene contrasena ni inicia sesion y debe
    compartirse con su titular. Cambiar la clave invalida el enlace. Los enlaces
    anteriores con empresa numerica siguen funcionando por compatibilidad;
    otras paginas del portal conservan el parametro empresa numerico.

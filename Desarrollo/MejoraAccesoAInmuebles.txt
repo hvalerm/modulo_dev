@@ -1,0 +1,22 @@
+Resumen de sesion - mejora - Acceso a inmuebles / Reservas - 2026-12-22
+----------------------------------------------------------------------------
+- Objetivo: mejorar el submenu Reservas dentro de Acceso a inmuebles.
+- Punto de partida: Reservas ya incluye Listar, Confirmar, Modificar, Cancelar,
+  Anular y Revertir. El listado conserva filtros, paginacion, pestañas y acciones
+  segun el estado de cada reserva.
+- Contratos revisados: Modulos/GESTALO/README.txt,
+  Modulos/GESTALO/Configuracion/README.txt y Desarrollo/README.txt.
+- Primera mejora solicitada: listar primero los inmuebles y despues los
+  inmuebles-alojamientos.
+- Cambios realizados: gestaloInmueblesMenu separa ambos tipos y añade un divisor
+  entre ellos; Nucleo/listar.php muestra dos grupos con encabezados "Inmuebles"
+  e "Inmuebles-Alojamientos". Se añadió una comprobación al test existente.
+- Documentacion: se actualizaron los README del modulo y Configuracion.
+- Validacion: php -l paso para listar.php, consultas.php y el test enfocado;
+  git diff --check paso. La comprobacion sintetica sin base de datos retorno
+  primero el inmueble y despues el inmueble-alojamiento. El test completo
+  requiere DB_NAME_GESTALO y no pudo ejecutarse en este entorno sin
+  autorizacion para acciones de base de datos.
+- Estado: orden aplicado en el menu lateral y en la tabla Reservar; pendiente
+  una comprobacion final separada del montaje con empresa invalida. Sin acciones
+  sobre la base de datos.

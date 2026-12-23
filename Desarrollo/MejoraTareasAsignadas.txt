@@ -1,0 +1,22 @@
+Sesion: 2026-12-22
+Submenu: Tareas asignadas.
+Objetivo: sustituir el numero visible por una accion para llamar y renombrar
+la accion de WhatsApp en los huespedes relacionados.
+Hallazgos: el portal muestra telefonos internacionales con enlace a WhatsApp
+y numeros antiguos sin enlace. La vista previa fue retirada.
+Cambios: solicitudes.php ofrece enlaces de llamada y renombra el enlace de
+WhatsApp; oculta los numeros visibles y avisa si faltan o no permiten llamar.
+README de GESTALO y Configuracion actualizados. Se ampliaron las pruebas
+simuladas de la vista para telefonos internacionales, antiguos y no validos.
+Validaciones: sintaxis PHP correcta, prueba simulada de la vista aprobada con
+comprobacion de numeros ocultos y git diff --check correcto. Sin acciones sobre
+BD. Estado: implementado; no se verifico en el sitio desplegado.
+
+Continuacion: se aplico a llamada y WhatsApp una presentacion de botones con
+colores diferenciados, estados al pasar el cursor y distribucion adaptable.
+Se mantuvieron los destinos y avisos existentes; README actualizados.
+Validaciones: sintaxis PHP, prueba simulada personal_tareas_vista.php y
+git diff --check correctos. En navegador, una reproduccion aislada del estilo
+verifico alineacion en escritorio, ajuste sin desbordamiento a 320 px, areas
+de al menos 44 px y foco visible con teclado. Sin acciones sobre BD.
+Estado: implementado; no se verifico en el sitio desplegado.

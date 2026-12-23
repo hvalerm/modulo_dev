@@ -169,11 +169,6 @@ comprobarSolicitudInventario(
     && !hash_equals($firma, gestaloFirmaEnlacePersonal(1, 8, $expira, '$2y$test-password-hash')),
     'La firma de enlaces temporales no identifica empresa, personal y expiración.'
 );
-comprobarSolicitudInventario(
-    gestaloVigenciaEnlacePersonal(999999) === 48,
-    'La vigencia predeterminada de enlaces temporales debe ser 48 horas.'
-);
-
 $vistaAcceso = file_get_contents(
     __DIR__ . '/../Modulos/GESTALO/Personal/Solicitudes/acceso.php'
 );

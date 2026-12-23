@@ -763,14 +763,15 @@ function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null, array $a
             $accesos[(int) $alojamiento['idInmueble']][] = gestaloAccesoAlojamientoMenu($alojamiento, $idEmpresa);
         }
     }
-    $items = [];
+    $itemsInmuebles = [];
+    $itemsAlojamientos = [];
     foreach ($inmuebles as $inmueble) {
         if ((int) $inmueble['habilitado'] !== 1) {
             continue;
         }
         $idInmueble = (int) $inmueble['idInmueble'];
         if ((int) $inmueble['esAlojamiento'] !== 1) {
-            $items[] = [
+            $itemsInmuebles[] = [
                 $inmueble['nombreInmueble'], $accesos[$idInmueble] ?? [], null,
                 'inmueble-' . $idInmueble, GESTALO_ICONO_INMUEBLE,
                 'No hay alojamientos habilitados.', 'gestalo-inmueble-' . $idInmueble,
@@ -781,12 +782,17 @@ function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null, array $a
         $ruta = $idUnico !== null
             ? 'calendario.php?id=' . $idUnico
             : 'inmueble.php?id=' . $idInmueble;
-        $items[] = [
+        $itemsAlojamientos[] = [
             $inmueble['nombreInmueble'], null,
             '../Modulos/GESTALO/Nucleo/' . $ruta . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
             'inmueble-' . $idInmueble, GESTALO_ICONO_INMUEBLE,
         ];
     }
+    $items = $itemsInmuebles;
+    if ($itemsInmuebles !== [] && $itemsAlojamientos !== []) {
+        $items[] = '-';
+    }
+    array_push($items, ...$itemsAlojamientos);
     return $items;
 }
 

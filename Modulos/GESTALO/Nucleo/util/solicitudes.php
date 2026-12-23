@@ -358,7 +358,7 @@ function gestaloConsultarTareasPortal(
         ->setTimezone(new DateTimeZone('UTC'));
     $inicio = $ahora->setTime(0, 0)->modify('-1 day')->format('Y-m-d H:i:s');
     $fin = $ahora->setTime(0, 0)->modify('+2 days')->format('Y-m-d H:i:s');
-    $sql = 'SELECT t.idTarea, t.idEstancia, t.fechaYHora, t.descripcion, t.prioridad,
+    $sql = 'SELECT t.idTarea, t.idEstancia, t.fechaYHora, t.titulo, t.descripcion, t.prioridad,
                    t.tipoDestino, t.idDestino, t.estado,
                    a.nombreAlojamiento, i.nombreInmueble, i.esAlojamiento, i.zonaHoraria
             FROM vw_gestalo_personal_tarea t

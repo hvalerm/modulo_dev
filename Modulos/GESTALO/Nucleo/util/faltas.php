@@ -37,7 +37,7 @@ function gestaloPrepararFaltaPersonal(
         throw new DomainException('El personal no existe, fue eliminado o no pertenece a esta empresa.');
     }
     gestaloValidarPersonalSinFalta($pdo, $idEmpresa, $idPersonal, $datos['fechaInicio'], $datos['fechaFin']);
-    $sql = "SELECT idTarea, fechaYHora, descripcion, estado FROM vw_gestalo_personal_tarea
+    $sql = "SELECT idTarea, fechaYHora, titulo, descripcion, estado FROM vw_gestalo_personal_tarea
         WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0
           AND estado IN ('pendiente', 'en proceso')
           AND DATE(fechaYHora) >= ? AND DATE(fechaYHora) <= ? ORDER BY idTarea";

@@ -245,8 +245,8 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
         .barra, .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
         .barra { justify-content: space-between; }
         .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; border-bottom: 1px solid #cbd9e0; }
-        .pestanas a { padding: 10px 14px; color: #23566e; font-weight: 650; text-decoration: none; border-bottom: 3px solid transparent; }
-        .pestanas a[aria-current="page"] { color: #173c4d; border-bottom-color: #236d8e; }
+        .pestanas a { padding: 10px 14px; border-radius: 8px 8px 0 0; background: #e8f1f5; color: #23566e; font-weight: 650; text-decoration: none; border-bottom: 3px solid transparent; }
+        .pestanas a[aria-current="page"] { background: #d3e7f0; color: #173c4d; border-bottom-color: #236d8e; }
         .ayuda { color: #587080; font-size: .94rem; }
         label { display: block; margin: 14px 0 6px; font-weight: 650; }
         input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid #aebdc6; border-radius: 7px; color: inherit; font: inherit; }
@@ -269,6 +269,13 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
         .estado { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #e8f1f5; font-size: .9rem; font-weight: 650; }
         .detalle { padding-left: 20px; }
         .detalle li { margin: 6px 0; }
+        .huespedes { padding-left: 20px; }
+        .huespedes li { margin: 14px 0; line-height: 1.5; }
+        .contacto-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+        .contacto-acciones a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 14px; border: 1px solid #a9cad9; border-radius: 8px; background: #edf6fa; color: #174e67; font-weight: 650; text-align: center; text-decoration: none; }
+        .contacto-acciones a:hover { background: #dceef6; }
+        .contacto-acciones .contacto-whatsapp { border-color: #9dcdb1; background: #eaf7ef; color: #195e38; }
+        .contacto-acciones .contacto-whatsapp:hover { background: #d8efdf; }
         .modal-fondo { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
         .modal-fondo dialog { position: static; width: min(100%, 520px); margin: 0; padding: 22px; border: 0; border-radius: 12px; }
         @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } .campos { grid-template-columns: 1fr; } .ancho { grid-column: auto; } }
@@ -455,7 +462,10 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
                 <?php foreach ($tareas as $tarea): ?>
                     <article>
                         <div class="barra">
-                            <h3>Tarea #<?= (int) $tarea['idTarea'] ?></h3>
+                            <h3>
+                                <?= $h(trim((string) ($tarea['titulo'] ?? '')) !== '' ? $tarea['titulo'] : 'Tarea #' . (int) $tarea['idTarea']) ?>
+                                <?php if (trim((string) ($tarea['titulo'] ?? '')) !== ''): ?><small> · Tarea #<?= (int) $tarea['idTarea'] ?></small><?php endif; ?>
+                            </h3>
                             <span class="estado"><?= $h(ucfirst((string) $tarea['estado'])) ?></span>
                         </div>
                         <p><?= nl2br($h($tarea['descripcion'])) ?></p>
@@ -465,16 +475,24 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
                             <?php if ($tarea['idEstancia'] !== null): ?> · <strong>Reserva:</strong> #<?= (int) $tarea['idEstancia'] ?><?php endif; ?></p>
                         <?php if ($tarea['huespedes']): ?>
                             <h4>Huéspedes relacionados</h4>
-                            <ul>
+                            <ul class="huespedes">
                                 <?php foreach ($tarea['huespedes'] as $huesped):
                                     $telefono = trim((string) ($huesped['telefono'] ?? ''));
                                     $numeroWhatsapp = gestaloTelefonoInternacionalDigitos($telefono);
+                                    $numeroLlamada = preg_match('/\A\+?[0-9][0-9 ().-]*\z/', $telefono)
+                                        ? preg_replace('/[^0-9+]/', '', $telefono) : null;
                                 ?>
                                     <li><?= $h($huesped['rol']) ?> · <?= $h(trim($huesped['nombres'] . ' ' . $huesped['apellidos'])) ?>
-                                        · Reserva #<?= (int) $huesped['idEstancia'] ?> —
-                                        <?php if ($telefono === ''): ?>No se agregó número de teléfono.
-                                        <?php elseif ($numeroWhatsapp === null): ?><?= $h($telefono) ?> (actualiza el teléfono con código de país para usar WhatsApp).
-                                        <?php else: ?><a href="https://wa.me/<?= $h($numeroWhatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= $h($telefono) ?> · Abrir WhatsApp</a><?php endif; ?>
+                                        · Reserva #<?= (int) $huesped['idEstancia'] ?>
+                                        <div class="contacto-acciones">
+                                            <?php if ($telefono === ''): ?>No se agregó número de teléfono.
+                                            <?php else: ?>
+                                                <?php if ($numeroLlamada !== null): ?><a href="tel:<?= $h($numeroLlamada) ?>">Contactar por llamada</a>
+                                                <?php else: ?>No se puede llamar: actualiza el número de teléfono.<?php endif; ?>
+                                                <?php if ($numeroWhatsapp === null): ?> (actualiza el teléfono con código de país para usar WhatsApp).
+                                                <?php else: ?><a class="contacto-whatsapp" href="https://wa.me/<?= $h($numeroWhatsapp) ?>" target="_blank" rel="noopener noreferrer">Contartar por WhatsApp</a><?php endif; ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
@@ -503,7 +521,8 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
                     ? 'Confirmar indica que realizaste esta tarea y la marcará como completada. Podrás devolverla a pendiente si te equivocaste.'
                     : 'Confirmar devolverá esta tarea a pendiente para indicar que aún debe realizarse.' ?>
             </p>
-            <p><strong>Tarea:</strong> <?= $h($confirmacionTarea['tarea']['descripcion']) ?></p>
+            <p><strong><?= $h(trim((string) ($confirmacionTarea['tarea']['titulo'] ?? '')) !== '' ? $confirmacionTarea['tarea']['titulo'] : 'Tarea') ?>:</strong>
+                <?= $h($confirmacionTarea['tarea']['descripcion']) ?></p>
             <form method="post" class="acciones">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="accion" value="decidir_tarea">

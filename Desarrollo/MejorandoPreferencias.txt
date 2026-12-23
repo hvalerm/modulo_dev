@@ -62,3 +62,22 @@ Continuacion 2026-12-21
 - Pendiente adaptar PHP para leer y guardar la vigencia en la BD; actualmente
   sigue usando JSON. No se ha verificado el despliegue de estos objetos.
 
+Continuacion 2026-12-22
+-----------------------
+- Adaptado personal_acceso.php para leer vigencia mediante
+  vw_gestalo_vigencia_enlace_personal y guardarla mediante
+  sp_gestalo_guardar_vigencia_enlace_personal.
+- Actualizadas Preferencias y la generacion/visualizacion de enlaces del
+  personal para usar el PDO GESTALO.
+- Añadida prueba aislada de lectura, escritura, valor predeterminado y rechazo
+  de vigencias invalidas. Actualizado Configuracion/README.txt.
+- Actualizada la prueba del enlace temporal para simular la consulta de vigencia.
+- Validaciones: php -l en los archivos PHP afectados, tests/personal_acceso_preferencias.php
+  y tests/inventario_solicitudes.php correctos. tests/personal_enlace.php tambien
+  paso tras actualizar su mock. No se consulto ni modifico ninguna base de datos.
+- El SQL de referencia incluye el mismo objeto vista/procedimiento y conserva
+  la firma de dos parametros del procedimiento de confirmaciones.
+- Estado: implementacion local integrada y probada. Pendiente confirmar que el
+  usuario haya creado la vista/procedimiento en la BD y desplegar el PHP; no se
+  publico ni se verifico en Render.
+

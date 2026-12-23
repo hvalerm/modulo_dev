@@ -36,8 +36,8 @@ function lista(textos) {
         },
     }.iniciar();
 }
-const original = lista(['Reservar', 'Confirmar', '-', 'Disponibles sin ingreso hoy', 'Por confirmar', 'Confirmados', 'Anulados', '-', 'Casa']);
-const actualizada = lista(['Reservar', 'Confirmar', '-', 'Disponibles sin ingreso hoy', 'Por confirmar', 'Confirmados', 'Anulados', '-', 'Casa nueva']);
+const original = lista(['Reservar', 'Confirmar', '-', 'Disponibles sin ingreso hoy', 'Por confirmar', 'Confirmados', 'Anulados', 'Historial', '-', 'Casa']);
+const actualizada = lista(['Reservar', 'Confirmar', '-', 'Disponibles sin ingreso hoy', 'Por confirmar', 'Confirmados', 'Anulados', 'Historial', '-', 'Casa nueva']);
 const marco = { contentWindow: {} };
 const window = {
     location: { origin: 'https://localhost', href: 'https://localhost/panel' },
@@ -58,7 +58,7 @@ const contexto = { document, window, console, Map, Symbol, fetch: async () => ({
 vm.runInNewContext(codigo, contexto);
 const textos = () => original.hijos.map(hijo => hijo.textContent);
 const esperado = ['Consultar y confirmar', 'Reservar', 'Confirmar', '', 'Disponibilidad y reservas',
-    'Disponibles sin ingreso hoy', 'Por confirmar', 'Confirmados', 'Anulados', '', 'Acceso a inmuebles', 'Casa'];
+    'Disponibles sin ingreso hoy', 'Por confirmar', 'Confirmados', 'Anulados', 'Historial', '', 'Acceso a inmuebles', 'Casa'];
 assert.deepEqual(textos(), esperado);
 vm.runInNewContext('gestaloTitulosPropiedades(document.querySelector("lista"))', contexto);
 assert.deepEqual(textos(), esperado);

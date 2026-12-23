@@ -39,7 +39,7 @@ class PdoEstadoTareaSimulado extends PDO
     public int $rollbacks = 0;
     public array $tarea = [
         'idTarea' => 12, 'idEstancia' => null, 'fechaYHora' => '2026-12-20 00:00:00',
-        'descripcion' => 'Preparar habitación', 'prioridad' => 2, 'tipoDestino' => 'alojamiento',
+        'titulo' => 'Preparación', 'descripcion' => 'Preparar habitación', 'prioridad' => 2, 'tipoDestino' => 'alojamiento',
         'idDestino' => 4, 'estado' => 'pendiente', 'nombreAlojamiento' => 'Habitación',
         'nombreInmueble' => 'Casa', 'esAlojamiento' => 0, 'zonaHoraria' => 'America/Lima',
     ];
@@ -74,11 +74,12 @@ gestaloCambiarEstadoTareaPortal($pdo, 1, 7, $confirmada, 'pendiente', $ahora);
 comprobarEstadoTarea($pdo->tarea['estado'] === 'pendiente' && $pdo->commits === 2,
     'Debe permitir devolver una tarea completada a pendiente.');
 
-foreach (['reasignada', 'cambiada', 'otro-dia', 'conflicto'] as $caso) {
+foreach (['reasignada', 'cambiada', 'titulo-cambiado', 'otro-dia', 'conflicto'] as $caso) {
     $pdo = new PdoEstadoTareaSimulado();
     $confirmada = $pdo->tarea;
     if ($caso === 'reasignada') $pdo->personal = 8;
     if ($caso === 'cambiada') $pdo->tarea['descripcion'] = 'Otra tarea';
+    if ($caso === 'titulo-cambiado') $pdo->tarea['titulo'] = 'Otro título';
     if ($caso === 'otro-dia') $pdo->tarea['fechaYHora'] = '2026-12-21 00:00:00';
     if ($caso === 'conflicto') $pdo->conflicto = true;
     try {

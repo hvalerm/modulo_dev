@@ -68,20 +68,11 @@ $cargosExtra = [];
 try {
     $pdo = getGestaloPDO();
     $opciones = gestaloListarReservas($pdo, $idEmpresa);
-    $opciones = array_values(array_filter(
-        $opciones,
-        static fn(array $reserva): bool => !in_array($reserva['estado'], ['cancelada', 'anulada'], true)
-    ));
-
     if ($error === '' && $idEstancia !== null && $idEstancia !== false) {
         $seleccionada = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
         if ($seleccionada === null) {
             http_response_code(404);
             $error = 'La reserva no existe o no pertenece a esta empresa.';
-            $seleccionada = null;
-        } elseif (in_array($seleccionada['estado'], ['cancelada', 'anulada'], true)) {
-            http_response_code(409);
-            $error = 'Una reserva cancelada o anulada no puede modificarse.';
             $seleccionada = null;
         }
     }
@@ -195,7 +186,7 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>"><?= ($parametrosRegreso['historial'] ?? '') === '1' ? 'Volver al historial' : 'Volver a reservas' ?></a></p>
     <p>Configuración › Mis reservas › Modificar</p>
     <h1>Modificar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
@@ -203,8 +194,9 @@ if ($error !== '') {
     <p>Selecciona una reserva o reserva para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
 
     <form method="get" action="modificar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">
-        <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
-        <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+        <?php foreach ($parametrosRegreso as $nombreParametro => $valorParametro): ?>
+            <?php if (is_scalar($valorParametro)): ?><input type="hidden" name="<?= $h($nombreParametro) ?>" value="<?= $h($valorParametro) ?>"><?php endif; ?>
+        <?php endforeach; ?>
         <div class="filtro">
             <label for="filtro-reserva">Filtrar reservas
                 <input id="filtro-reserva" type="search" maxlength="100" autocomplete="off" placeholder="Hués­ped, alojamiento o estado" aria-controls="idEstancia">

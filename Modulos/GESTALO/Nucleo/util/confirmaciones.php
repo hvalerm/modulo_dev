@@ -20,6 +20,88 @@ function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, in
     return in_array('Administrador', $cargos, true) || in_array('Anfitrion', $cargos, true);
 }
 
+function gestaloEntradaCobrosConfirmacion(PDO $pdo, int $empresa, array $reserva): array
+{
+    if (isset($_POST['entradaCobros'])) {
+        if (!is_array($_POST['entradaCobros'])) {
+            throw new InvalidArgumentException('La selección financiera de la reserva no es válida.');
+        }
+        return $_POST['entradaCobros'];
+    }
+    $checkInLocal = $_POST['checkInConfirmado'] ?? null;
+    $checkOutLocal = $_POST['checkOutConfirmado'] ?? null;
+    if (!is_string($checkInLocal) || !is_string($checkOutLocal)) {
+        throw new InvalidArgumentException('Completa las fechas confirmadas de entrada y salida.');
+    }
+    $baseCobro = is_string($_POST['baseCobro'] ?? null) ? $_POST['baseCobro'] : '';
+    $checkIn = gestaloParsearFechaReserva(
+        $checkInLocal, 'check-in confirmado', $reserva['zonaHoraria'], $reserva['previstoCheckIn']
+    );
+    $checkOut = gestaloParsearFechaReserva(
+        $checkOutLocal, 'check-out confirmado', $reserva['zonaHoraria'], $reserva['previstoCheckOut']
+    );
+    if (isset($_POST['nochesBase']) && !is_array($_POST['nochesBase'])) {
+        throw new InvalidArgumentException('La selección de noches base no es válida.');
+    }
+    $nochesBase = $_POST['nochesBase'] ?? [];
+    foreach ($nochesBase as $fecha) {
+        if (!is_string($fecha)) throw new InvalidArgumentException('La selección de noches base no es válida.');
+    }
+    if (($_POST['accionFormulario'] ?? null) === 'actualizarNoches') {
+        $fechasElegibles = $baseCobro === 'previstas'
+            ? gestaloFechasNochesReserva($reserva['previstoCheckIn'], $reserva['previstoCheckOut'], $reserva['zonaHoraria'])
+            : gestaloFechasNochesReserva($checkIn, $checkOut, $reserva['zonaHoraria']);
+        $nochesBase = array_values(array_intersect($nochesBase, $fechasElegibles));
+    }
+    $cargosNuevos = $_POST['cargosNuevos'] ?? [];
+    if (!is_array($cargosNuevos)) {
+        throw new InvalidArgumentException('La cantidad de cargos nuevos no es válida.');
+    }
+    foreach ($cargosNuevos as $cargo) {
+        if (!is_array($cargo)
+            || !is_string($cargo['descripcion'] ?? null)
+            || !is_string($cargo['importe'] ?? null)
+            || (isset($cargo['noches']) && !is_array($cargo['noches']))) {
+            throw new InvalidArgumentException('Completa los datos de cada cargo nuevo.');
+        }
+        foreach ($cargo['noches'] ?? [] as $fecha) {
+            if (!is_string($fecha)) throw new InvalidArgumentException('Las noches de un cargo nuevo no son válidas.');
+        }
+    }
+    $cargosNuevos = array_values(array_filter($cargosNuevos, static function ($cargo): bool {
+        if (!is_array($cargo)) return true;
+        $sinDescripcion = trim((string) ($cargo['descripcion'] ?? '')) === '';
+        $sinImporte = trim((string) ($cargo['importe'] ?? '')) === '';
+        $sinNoches = !is_array($cargo['noches'] ?? null) || $cargo['noches'] === [];
+        return !($sinDescripcion && $sinImporte && $sinNoches);
+    }));
+    if (count($cargosNuevos) > 25) {
+        throw new InvalidArgumentException('La cantidad de cargos nuevos no es válida.');
+    }
+    $entrada = [
+        'baseCobro' => $baseCobro,
+        'checkIn' => $checkIn,
+        'checkOut' => $checkOut,
+        'tarifaNochesNuevas' => is_string($_POST['tarifaNochesNuevas'] ?? null) ? $_POST['tarifaNochesNuevas'] : '',
+        'precioManual' => is_string($_POST['precioManual'] ?? null) ? trim($_POST['precioManual']) : null,
+        'nochesBase' => $nochesBase,
+        'cargosNoches' => [],
+        'cargosNuevos' => $cargosNuevos,
+    ];
+    $seleccionesCargos = $_POST['cargosNoches'] ?? [];
+    if (!is_array($seleccionesCargos)) {
+        throw new InvalidArgumentException('La selección de cargos extra no es válida.');
+    }
+    foreach (gestaloCargosExtraReserva($pdo, $empresa, (int) $reserva['idEstancia']) as $cargo) {
+        $seleccion = $seleccionesCargos[(string) $cargo['id']] ?? [];
+        if (!is_array($seleccion)) {
+            throw new InvalidArgumentException('La selección de noches de un cargo extra no es válida.');
+        }
+        $entrada['cargosNoches'][(string) $cargo['id']] = $seleccion;
+    }
+    return $entrada;
+}
+
 function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): array
 {
     $estado = ['aceptada' => false, 'cancelada' => false, 'confirmacionOmitida' => false,
@@ -280,6 +362,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     'previstoCheckOut' => $fechas['previstoCheckOut'],
                     'opcionTarifa' => $datos['opcionTarifa'], 'precioManual' => $datos['precioManual'],
                 ]);
+                if ($planTarifas !== null) gestaloValidarCargoCancelacionConTotal($actual, $planTarifas['total']);
                 $despues = [
                     'idAlojamiento' => $actual['idAlojamiento'], 'estado' => $actual['estado'],
                     'previstoCheckIn' => $fechas['previstoCheckIn'],
@@ -325,6 +408,62 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             ];
             $configuracion = $acciones[$accion];
             $datos = ['idEstancia' => (string) $idEstancia];
+            if ($accion === 'reservas_confirmar') {
+                $entradaCobros = gestaloEntradaCobrosConfirmacion($pdo, $idEmpresa, $actual);
+                $planCobros = gestaloCobrosPrepararSeleccionConfirmacion(
+                    $pdo, $idEmpresa, $actual, $entradaCobros
+                );
+                $datos['entradaCobros'] = $entradaCobros;
+                $datos['planCobros'] = $planCobros;
+                $detallesConfirmacion = [
+                    ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
+                    ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                    ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ['etiqueta' => 'Check-in confirmado', 'nuevo' => gestaloMostrarFechaReserva($planCobros['checkIn'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Check-out confirmado', 'nuevo' => gestaloMostrarFechaReserva($planCobros['checkOut'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Noches base seleccionadas', 'nuevo' => (string) count(array_filter(
+                        $planCobros['noches'], static fn(array $noche): bool => $noche['cobrarBase'] === 1
+                    ))],
+                    ['etiqueta' => 'Total seleccionado (' . $actual['monedaReserva'] . ')', 'nuevo' => $planCobros['totalSeleccionado']],
+                    ['etiqueta' => 'Estado', 'anterior' => $actual['estado'], 'nuevo' => $configuracion['estado']],
+                ];
+                foreach ($planCobros['noches'] as $noche) {
+                    if ($noche['cobrarBase'] === 1) {
+                        $detallesConfirmacion[] = [
+                            'etiqueta' => 'Tarifa base · ' . $noche['fecha'],
+                            'nuevo' => $actual['monedaReserva'] . ' ' . $noche['precioBase'],
+                        ];
+                    }
+                }
+                foreach ($planCobros['cargos'] as $cargo) {
+                    $fechasCargo = [];
+                    foreach ($cargo['noches'] as $indice => $cobrar) {
+                        if ($cobrar === 1) $fechasCargo[] = $planCobros['noches'][$indice - 1]['fecha'];
+                    }
+                    if ($fechasCargo !== []) {
+                        $importeCargo = gestaloCentavos($cargo['importeNoche']) * count($fechasCargo);
+                        $detallesConfirmacion[] = [
+                            'etiqueta' => 'Cargo extra: ' . $cargo['descripcion'],
+                            'nuevo' => $actual['monedaReserva'] . ' ' . $cargo['importeNoche']
+                                . ' por noche · ' . count($fechasCargo) . ' noche(s) · '
+                                . implode(', ', $fechasCargo) . ' · total '
+                                . gestaloImporte($importeCargo),
+                        ];
+                    }
+                }
+                return [
+                    'datos' => $datos,
+                    'antes' => [
+                        'estado' => $actual['estado'], 'idAlojamiento' => $actual['idAlojamiento'],
+                        'idHuespedTitular' => $actual['idHuespedTitular'],
+                        'previstoCheckIn' => $actual['previstoCheckIn'],
+                        'previstoCheckOut' => $actual['previstoCheckOut'],
+                        'zonaHoraria' => $actual['zonaHoraria'],
+                    ],
+                    'titulo' => $configuracion['titulo'], 'sinCambios' => false,
+                    'detalles' => $detallesConfirmacion,
+                ];
+            }
             return [
                 'datos' => $datos,
                 'antes' => $accion === 'reservas_confirmar' ? [
@@ -477,7 +616,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $nombre = $destino === '' ? 'Sin asignar' : trim($preparacion['destinos'][$destino]['nombres']
                     . ' ' . $preparacion['destinos'][$destino]['apellidos']) . ' — '
                     . $preparacion['destinos'][$destino]['tipoDocumento'] . ' ' . $preparacion['destinos'][$destino]['numeroDocumento'];
-                $detalles[] = ['etiqueta' => 'Tarea: ' . $tarea['descripcion'],
+                $detalles[] = ['etiqueta' => 'Tarea: ' . ($tarea['titulo'] ?: 'Sin título') . ' — ' . $tarea['descripcion'],
                     'nuevo' => substr((string) $tarea['fechaYHora'], 0, 10)
                         . ' — ' . $tarea['estado'] . ' — destino: ' . $nombre];
             }
@@ -504,7 +643,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             foreach ($preparacion['tareas'] as $tarea) {
                 $idDestino = $preparacion['asignaciones'][$tarea['idTarea']];
                 $destino = $idDestino === '' ? null : $preparacion['destinos'][$idDestino];
-                $detalles[] = ['etiqueta' => 'Tarea: ' . $tarea['descripcion'], 'nuevo' => $destino === null
+                $detalles[] = ['etiqueta' => 'Tarea: ' . ($tarea['titulo'] ?: 'Sin título') . ' — ' . $tarea['descripcion'], 'nuevo' => $destino === null
                     ? 'Sin asignar' : trim($destino['nombres'] . ' ' . $destino['apellidos'])];
             }
             $asignacionesConfirmadas = array_map(
@@ -532,14 +671,16 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($personal === null) {
                 throw new DomainException('El personal seleccionado no existe, fue eliminado o no pertenece a esta empresa.');
             }
+            $titulo = $_POST['titulo'] ?? null;
             $descripcion = $_POST['descripcion'] ?? null;
             $tipoDestino = $_POST['tipoDestino'] ?? null;
             $idDestino = $entero('idDestino');
             $fecha = $_POST['fecha'] ?? null;
-            if (!is_string($descripcion) || !is_string($tipoDestino) || !is_string($fecha)) {
+            if (!is_string($titulo) || !is_string($descripcion) || !is_string($tipoDestino) || !is_string($fecha)) {
                 throw new InvalidArgumentException('Los datos de la tarea no son válidos.');
             }
             $datos = gestaloValidarDatosCrearTareaPersonal(
+                $titulo,
                 $descripcion,
                 $tipoDestino,
                 $idDestino,
@@ -563,10 +704,11 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'datos' => ['idPersonal' => (string) $idPersonal] + $datos,
                 'antes' => null,
                 'accion' => 'personal_tarea_crear',
-                'titulo' => 'Crear tarea',
+                'titulo' => 'Asignar tarea',
                 'sinCambios' => false,
                 'detalles' => [
                     ['etiqueta' => 'Personal', 'nuevo' => trim($personal['nombres'] . ' ' . $personal['apellidos'])],
+                    ['etiqueta' => 'Título', 'nuevo' => $datos['titulo']],
                     ['etiqueta' => 'Descripción', 'nuevo' => $datos['descripcion']],
                     ['etiqueta' => 'Prioridad', 'nuevo' => 'Se numerará desde 1 entre las tareas de la empresa para esa fecha.'],
                     ['etiqueta' => 'Vínculo', 'nuevo' => ucfirst($datos['tipoDestino']) . ': ' . $nombreDestino],
@@ -609,7 +751,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'sinCambios' => (string) ($tarea['idPersonal'] ?? '') === ($idPersonal === null ? '' : (string) $idPersonal),
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
-                    ['etiqueta' => 'Tarea', 'nuevo' => $tarea['descripcion']],
+                    ['etiqueta' => 'Tarea', 'nuevo' => (trim((string) ($tarea['titulo'] ?? '')) !== '' ? $tarea['titulo'] . ' — ' : '') . $tarea['descripcion']],
                     ['etiqueta' => 'Fecha', 'nuevo' => substr((string) $tarea['fechaYHora'], 0, 10)],
                     ['etiqueta' => 'Asignación', 'anterior' => $anterior, 'nuevo' => $nombrePersonal],
                 ],
@@ -628,7 +770,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'sinCambios' => false,
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
-                    ['etiqueta' => 'Tarea', 'nuevo' => $tarea['descripcion']],
+                    ['etiqueta' => 'Tarea', 'nuevo' => (trim((string) ($tarea['titulo'] ?? '')) !== '' ? $tarea['titulo'] . ' — ' : '') . $tarea['descripcion']],
                     ['etiqueta' => 'Fecha', 'nuevo' => substr((string) $tarea['fechaYHora'], 0, 10)],
                     ['etiqueta' => 'Estado', 'nuevo' => 'Anulada; se conserva el registro y deja de aparecer como activa.'],
                 ],

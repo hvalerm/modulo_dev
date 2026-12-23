@@ -52,7 +52,7 @@ class DatosConfirmacionTarea extends PDO
         if (str_contains($query, 'FROM vw_gestalo_personal_tarea')) {
             return new ConsultaConfirmacionTarea([
                 'idTarea' => '1', 'idPersonal' => '1', 'fechaYHora' => '2026-12-20 00:00:00',
-                'descripcion' => 'Revisar ducha', 'estado' => 'pendiente', 'eliminado' => '0',
+                'titulo' => 'Mantenimiento', 'descripcion' => 'Revisar ducha', 'estado' => 'pendiente', 'eliminado' => '0',
             ]);
         }
         throw new RuntimeException('Consulta inesperada en la prueba: ' . $query);
@@ -78,7 +78,7 @@ $_SESSION = ['csrf' => $csrf];
 $idEmpresa = 1;
 $casos = [
     'personal_tarea_crear' => [
-        'idPersonal' => '1', 'descripcion' => 'Revisar ducha', 'fecha' => '2026-12-20',
+        'idPersonal' => '1', 'titulo' => 'Mantenimiento', 'descripcion' => 'Revisar ducha', 'fecha' => '2026-12-20',
         'tipoDestino' => 'inmueble', 'idDestino' => '1',
     ],
     'personal_tarea_asignar' => ['idTarea' => '1', 'idPersonal' => '2'],

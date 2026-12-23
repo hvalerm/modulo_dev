@@ -152,6 +152,10 @@ if ($error !== '') {
         main { max-width: 1180px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
         .migas { margin: 0 0 8px; color: #587080; }
         h1 { margin: 0; }
+        h2 { margin: 0 0 12px; }
+        h2 + .filtros { margin-top: 0; }
+        hr { margin: 18px 0; border: 0; border-top: 1px solid #dfe7ec; }
+        hr.separador-listado { margin-top: 36px; }
         .empresa { margin: 12px 0 20px; color: #587080; }
         .empresa strong { color: #1b2a35; }
         .filtros { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
@@ -166,6 +170,16 @@ if ($error !== '') {
         .boton-volver { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         .tabla-contenedor { overflow-x: auto; border: 1px solid #dfe7ec; border-radius: 10px; }
         table { width: 100%; border-collapse: collapse; }
+        .tabla-tareas { table-layout: fixed; }
+        .tabla-tareas th:nth-child(1), .tabla-tareas td:nth-child(1) { width: 26%; }
+        .tabla-tareas th:nth-child(2), .tabla-tareas td:nth-child(2) { width: 8%; }
+        .tabla-tareas th:nth-child(3), .tabla-tareas td:nth-child(3) { width: 12%; }
+        .tabla-tareas th:nth-child(4), .tabla-tareas td:nth-child(4) { width: 18%; }
+        .tabla-tareas th:nth-child(5), .tabla-tareas td:nth-child(5) { width: 11%; }
+        .tabla-tareas th:nth-child(6), .tabla-tareas td:nth-child(6) { width: 25%; }
+        .tabla-tareas th:nth-child(2), .tabla-tareas td:nth-child(2),
+        .tabla-tareas th:nth-child(3), .tabla-tareas td:nth-child(3),
+        .tabla-tareas th:nth-child(5), .tabla-tareas td:nth-child(5) { white-space: nowrap; }
         th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
         th { background: #f1f5f7; color: #405663; }
         tbody tr:hover { background: #f7fafb; }
@@ -179,6 +193,8 @@ if ($error !== '') {
         .estado-completada { background: #dff1e5; color: #1f6635; }
         .estado-eliminada { background: #e8ecef; color: #4c5d66; }
         .acciones-tarea { display: grid; gap: 8px; min-width: 260px; }
+        .tabla-tareas .acciones-tarea { min-width: 0; }
+        .tabla-tareas .acciones-tarea select { min-width: 0; text-overflow: ellipsis; }
         .anular { background: #b52b2b; }
         .vacio, .error { padding: 12px; border-radius: 7px; }
         .vacio { background: #f3f6f8; }
@@ -189,6 +205,19 @@ if ($error !== '') {
             .filtros { grid-template-columns: 1fr; }
             .barra-tareas { align-items: stretch; flex-direction: column; }
             th, td { padding: 11px 10px; }
+            .tabla-contenedor { border: 0; overflow: visible; }
+            table, tbody, tr, td { display: block; width: 100%; }
+            .tabla-tareas { table-layout: auto; }
+            .tabla-tareas th:nth-child(n), .tabla-tareas td:nth-child(n) { width: 100%; white-space: normal; }
+            thead { display: none; }
+            tbody { display: grid; gap: 10px; }
+            tbody tr { border: 1px solid #dfe7ec; border-radius: 10px; background: #fff; }
+            tbody tr td { border: 0; border-bottom: 1px solid #edf1f3; }
+            tbody tr td:last-child { border-bottom: 0; }
+            tbody tr td:first-child { padding: 14px 12px; font-size: 1.05rem; font-weight: 700; }
+            tbody tr td:not(:first-child) { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: start; column-gap: 10px; }
+            tbody tr td:not(:first-child):before { content: attr(data-etiqueta) ":"; color: #587080; font-weight: 650; }
+            .acciones-tarea { min-width: 0; }
         }
     </style>
 </head>
@@ -201,6 +230,9 @@ if ($error !== '') {
     <?php if ($error === ''): ?>
         <?php if ($crear): ?>
             <p><a class="boton-volver" href="tareas.php?<?= $h(http_build_query(['empresa' => $idEmpresa] + (isset($parametros['embed']) ? ['embed' => '1'] : []))) ?>">Volver al listado de tareas</a></p>
+            <hr>
+            <h2>Asignar tarea</h2>
+            <p class="empresa">Selecciona el personal al que deseas asignar la tarea.</p>
             <form method="get" class="filtros">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                 <input type="hidden" name="crear" value="1">
@@ -222,10 +254,10 @@ if ($error !== '') {
                         <tr class="acceso-personal abrir-tarea-personal" tabindex="0" role="button"
                             data-id="<?= $h($persona['idPersonal']) ?>"
                             data-nombre="<?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>"
-                            aria-label="Crear tarea para <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
-                            <td><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
-                            <td><?= $h(trim($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'])) ?></td>
-                            <td><?= (int) $persona['habilitado'] === 1 ? 'HABILITADO' : 'INHABILITADO' ?></td>
+                            aria-label="Asignar tarea a <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>">
+                            <td data-etiqueta="Personal"><?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?></td>
+                            <td data-etiqueta="Documento"><?= $h(trim($persona['tipoDocumento'] . ' ' . $persona['numeroDocumento'])) ?></td>
+                            <td data-etiqueta="Estado"><?= (int) $persona['habilitado'] === 1 ? 'HABILITADO' : 'INHABILITADO' ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -235,12 +267,14 @@ if ($error !== '') {
         <?php else: ?>
             <div class="barra-tareas">
                 <p><?= count($tareas) ?> tarea<?= count($tareas) === 1 ? '' : 's' ?> en esta consulta.</p>
-                <a class="boton" href="tareas.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'crear' => '1'] + (isset($parametros['embed']) ? ['embed' => '1'] : []))) ?>">Crear tarea</a>
+                <a class="boton" href="tareas.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'crear' => '1'] + (isset($parametros['embed']) ? ['embed' => '1'] : []))) ?>">Asignar tarea</a>
             </div>
         <?php endif; ?>
         <?php if ($crear): ?>
             <?php gestaloMostrarCrearTareaPersonal($idEmpresa, $csrf, $reservas, $alojamientos, $inmuebles); ?>
         <?php endif; ?>
+        <hr class="separador-listado">
+        <h2>Tareas registradas</h2>
         <form method="get" class="filtros">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -256,7 +290,7 @@ if ($error !== '') {
         </form>
         <?php if ($tareas): ?>
             <div class="tabla-contenedor">
-                <table>
+                <table class="tabla-tareas">
                     <thead><tr><th>Tarea</th><th>Prioridad</th><th>Fecha</th><th>Asignación</th><th>Estado</th><th>Acciones</th></tr></thead>
                     <tbody>
                     <?php foreach ($tareas as $tarea):
@@ -266,12 +300,15 @@ if ($error !== '') {
                         $estadoEtiqueta = (int) $tarea['eliminado'] === 1 ? 'eliminada' : $tarea['estado'];
                     ?>
                         <tr>
-                            <td><?= $h($tarea['descripcion']) ?></td>
-                            <td><?= $h($tarea['prioridad']) ?></td>
-                            <td><?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?></td>
-                            <td><?= $h($nombrePersonal !== '' ? $nombrePersonal : 'Sin asignar') ?></td>
-                            <td><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoEtiqueta)) ?>"><?= $h(ucfirst($estadoEtiqueta)) ?></span></td>
-                            <td>
+                            <td data-etiqueta="Tarea">
+                                <?php if (trim((string) ($tarea['titulo'] ?? '')) !== ''): ?><strong><?= $h($tarea['titulo']) ?></strong><br><?php endif; ?>
+                                <?= $h($tarea['descripcion']) ?>
+                            </td>
+                            <td data-etiqueta="Prioridad"><?= $h($tarea['prioridad']) ?></td>
+                            <td data-etiqueta="Fecha"><?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?></td>
+                            <td data-etiqueta="Asignación"><?= $h($nombrePersonal !== '' ? $nombrePersonal : 'Sin asignar') ?></td>
+                            <td data-etiqueta="Estado"><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoEtiqueta)) ?>"><?= $h(ucfirst($estadoEtiqueta)) ?></span></td>
+                            <td data-etiqueta="Acciones">
                                 <?php if ($activo && !$completada): ?>
                                     <form method="post" class="acciones-tarea">
                                         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">

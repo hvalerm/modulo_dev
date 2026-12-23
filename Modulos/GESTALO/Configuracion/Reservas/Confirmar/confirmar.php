@@ -30,6 +30,8 @@ unset($_SESSION['gestalo_reserva_confirmada'][$idEmpresa]);
 
 $reservas = [];
 $seleccionada = null;
+$entradaVista = null;
+$planVista = null;
 $idEstancia = isset($_POST['idEstancia'])
     ? filter_var($_POST['idEstancia'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
     : (isset($_GET['idEstancia'])
@@ -75,13 +77,47 @@ try {
         }
     }
 
-    if ($metodo === 'POST' && $seleccionada !== null && !$confirmacion['cancelada'] && $error === '') {
-        if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'reservas_confirmar', $idEmpresa, $nombreEmpresa)) {
-            gestaloConfirmarReserva($pdo, $idEmpresa, $idEstancia, $confirmacion['antes']);
+    if ($metodo === 'POST' && $seleccionada !== null
+        && ($_POST['accionFormulario'] ?? null) === 'actualizarNoches' && $error === '') {
+        $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
+        if (!hash_equals($csrf, $token)) {
+            http_response_code(403);
+            throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
+        }
+        $entradaVista = gestaloEntradaCobrosConfirmacion($pdo, $idEmpresa, $seleccionada);
+        $planVista = gestaloCobrosPrepararSeleccionConfirmacion($pdo, $idEmpresa, $seleccionada, $entradaVista);
+    }
+
+    if ($metodo === 'POST' && $seleccionada !== null
+        && ($_POST['accionFormulario'] ?? null) !== 'actualizarNoches'
+        && !$confirmacion['cancelada'] && $error === '') {
+        if (gestaloConfirmarProcesamiento(
+            $confirmacion, $pdo, 'reservas_confirmar', $idEmpresa, $nombreEmpresa, null, true
+        )) {
+            gestaloConfirmarReserva(
+                $pdo, $idEmpresa, $idEstancia, $confirmacion['antes'],
+                $confirmacion['datos']['entradaCobros'], $confirmacion['datos']['planCobros']
+            );
             $_SESSION['gestalo_reserva_confirmada'][$idEmpresa] = 'La reserva se confirmó correctamente.';
             header('Location: confirmar.php?' . http_build_query($parametrosRegreso), true, 303);
             exit;
         }
+    }
+
+    if ($seleccionada !== null && $planVista === null) {
+        if (isset($_POST['entradaCobros']) || isset($_POST['checkInConfirmado'])) {
+            $entradaVista = gestaloEntradaCobrosConfirmacion($pdo, $idEmpresa, $seleccionada);
+        } else {
+            $entradaVista = [
+                'baseCobro' => 'previstas',
+                'checkIn' => $seleccionada['previstoCheckIn'],
+                'checkOut' => $seleccionada['previstoCheckOut'],
+                'tarifaNochesNuevas' => 'reservada',
+                'precioManual' => null, 'nochesBase' => null,
+                'cargosNoches' => [], 'cargosNuevos' => [],
+            ];
+        }
+        $planVista = gestaloCobrosPrepararSeleccionConfirmacion($pdo, $idEmpresa, $seleccionada, $entradaVista);
     }
 } catch (InvalidArgumentException | DomainException $e) {
     http_response_code($e instanceof DomainException ? 409 : 422);
@@ -118,6 +154,12 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
         label { display: block; margin-top: 12px; font-weight: 600; }
         input, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        fieldset { margin: 18px 0; padding: 16px; border: 1px solid #c8d3d9; border-radius: 8px; }
+        legend { padding: 0 6px; font-weight: 700; }
+        .opcion-noche { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 400; }
+        .opcion-noche input { width: auto; margin: 0; }
+        .cargo-existente, .cargo-nuevo { margin: 12px 0; padding: 12px; border-radius: 7px; background: #f7f9fa; }
+        .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; background: #e8f3fa; }
         .filtro { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
         .limpiar { margin: 0 0 1px; width: 44px; height: 44px; padding: 0; background: #526977; }
         .limpiar svg { width: 22px; height: 22px; }
@@ -138,7 +180,7 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
     <h1>Confirmar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p>Puedes confirmar una reserva pendiente en cualquier momento. Al confirmarla, sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».</p>
+    <p>Puedes confirmar una reserva pendiente en cualquier momento. Revisa las fechas reales y el detalle de cobro antes de cambiar su estado a «en curso».</p>
 
     <?php if (count($reservas) === 0): ?>
         <p>No hay reservas pendientes con fechas previstas válidas.</p>
@@ -181,16 +223,146 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
                 <div><dt>Previsto check-out</dt><dd><?= $h(gestaloMostrarFechaReserva($seleccionada['previstoCheckOut'], $seleccionada['zonaHoraria'])) ?></dd></div>
             </dl>
         </section>
-        <form method="post" action="confirmar.php?<?= $h(http_build_query(
-            array_merge($parametrosRegreso, ['idEstancia' => (int) $idEstancia])
-        )) ?>">
-            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-            <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
-            <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
-            <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
-            <p>Verifica las fechas antes de continuar. Según las preferencias de la empresa, puede no aparecer una confirmación adicional.</p>
-            <button type="submit">Confirmar reserva</button>
-        </form>
+        <?php if ($planVista !== null && $entradaVista !== null):
+            $fechasBaseVista = gestaloFechasNochesReserva(
+                $entradaVista['baseCobro'] === 'previstas' ? $seleccionada['previstoCheckIn'] : $planVista['checkIn'],
+                $entradaVista['baseCobro'] === 'previstas' ? $seleccionada['previstoCheckOut'] : $planVista['checkOut'],
+                $seleccionada['zonaHoraria']
+            );
+            $fechaForm = static fn(string $utc): string => gestaloFechaReservaLocal($utc, $seleccionada['zonaHoraria'], 'Y-m-d\TH:i');
+            $nochesDisponibles = $planVista['noches'];
+            $cargosExistentes = array_values(array_filter(
+                $planVista['cargos'], static fn(array $cargo): bool => $cargo['idCargoExtraOriginal'] !== null
+            ));
+        ?>
+            <form id="form-confirmar" method="post" action="confirmar.php?<?= $h(http_build_query(
+                array_merge($parametrosRegreso, ['idEstancia' => (int) $idEstancia])
+            )) ?>">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
+                <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
+                <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+                <h2>Fechas confirmadas</h2>
+                <p>Confirma las fechas reales de entrada y salida. Si cambian las noches, actualiza la selección antes de confirmar.</p>
+                <div class="cuadricula">
+                    <label for="checkInConfirmado">Check-in
+                        <input id="checkInConfirmado" type="datetime-local" name="checkInConfirmado" required
+                            value="<?= $h($fechaForm($entradaVista['checkIn'])) ?>">
+                    </label>
+                    <label for="checkOutConfirmado">Check-out
+                        <input id="checkOutConfirmado" type="datetime-local" name="checkOutConfirmado" required
+                            value="<?= $h($fechaForm($entradaVista['checkOut'])) ?>">
+                    </label>
+                </div>
+                <label for="baseCobro">Noches de tarifa base
+                    <select id="baseCobro" name="baseCobro" required>
+                        <option value="previstas" <?= $entradaVista['baseCobro'] === 'previstas' ? 'selected' : '' ?>>Fechas previstas</option>
+                        <option value="confirmadas" <?= $entradaVista['baseCobro'] === 'confirmadas' ? 'selected' : '' ?>>Fechas confirmadas</option>
+                    </select>
+                </label>
+                <p>Esta elección define qué noches pueden llevar tarifa base; puedes marcar o desmarcar cada una. Los cargos extra se seleccionan por separado.</p>
+                <label for="tarifaNochesNuevas">Tarifa para noches confirmadas nuevas
+                    <select id="tarifaNochesNuevas" name="tarifaNochesNuevas" required>
+                        <option value="reservada" <?= $entradaVista['tarifaNochesNuevas'] === 'reservada' ? 'selected' : '' ?>>Conservar la tarifa reservada</option>
+                        <option value="actual" <?= $entradaVista['tarifaNochesNuevas'] === 'actual' ? 'selected' : '' ?>>Usar tarifa actual del alojamiento</option>
+                        <option value="manual" <?= $entradaVista['tarifaNochesNuevas'] === 'manual' ? 'selected' : '' ?>>Ingresar tarifa manual</option>
+                    </select>
+                </label>
+                <label for="precioManual">Tarifa manual por noche (<?= $h($seleccionada['monedaReserva']) ?>)
+                    <input id="precioManual" name="precioManual" inputmode="decimal" maxlength="24"
+                        value="<?= $h($entradaVista['precioManual'] ?? '') ?>" placeholder="Ej.: 125.00">
+                </label>
+
+                <fieldset class="seleccion-noches">
+                    <legend>Tarifa base por noche</legend>
+                    <?php foreach ($nochesDisponibles as $indice => $noche):
+                        $elegible = in_array($noche['fecha'], $fechasBaseVista, true);
+                    ?>
+                        <label class="opcion-noche">
+                            <input type="checkbox" name="nochesBase[]" value="<?= $h($noche['fecha']) ?>"
+                                <?= (int) $noche['cobrarBase'] === 1 ? 'checked' : '' ?> <?= $elegible ? '' : 'disabled' ?>>
+                            <span><?= $h($noche['fecha']) ?> · <?= $h($seleccionada['monedaReserva']) ?>
+                                <?= $noche['precioBase'] === null ? 'Tarifa por definir' : $h($noche['precioBase']) ?>
+                                <?= $elegible ? '' : ' · Fuera del período elegido' ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
+
+                <fieldset class="seleccion-noches">
+                    <legend>Cargos extra por noche</legend>
+                    <?php foreach ($cargosExistentes as $cargo):
+                        $idCargoOriginal = (string) $cargo['idCargoExtraOriginal'];
+                    ?>
+                        <section class="cargo-existente">
+                            <strong><?= $h($cargo['descripcion']) ?> · <?= $h($seleccionada['monedaReserva']) ?> <?= $h($cargo['importeNoche']) ?></strong>
+                            <?php foreach ($nochesDisponibles as $indice => $noche): ?>
+                                <label class="opcion-noche">
+                                    <input type="checkbox" name="cargosNoches[<?= $h($idCargoOriginal) ?>][]"
+                                        value="<?= $h($noche['fecha']) ?>"
+                                        <?= (string) ($cargo['noches'][$indice + 1] ?? '0') === '1' ? 'checked' : '' ?>>
+                                    <span><?= $h($noche['fecha']) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </section>
+                    <?php endforeach; ?>
+                </fieldset>
+
+                <fieldset class="seleccion-noches">
+                    <legend>Cargos extra nuevos</legend>
+                    <p>Opcional. Ingresa una descripción y una tarifa, y elige las noches a las que se aplica cada cargo.</p>
+                    <div id="cargos-nuevos">
+                        <?php foreach ($entradaVista['cargosNuevos'] as $indice => $cargoNuevo): ?>
+                            <section class="cargo-nuevo">
+                                <label>Descripción
+                                    <input name="cargosNuevos[<?= (int) $indice ?>][descripcion]" maxlength="255"
+                                        value="<?= $h($cargoNuevo['descripcion'] ?? '') ?>">
+                                </label>
+                                <label>Importe por noche (<?= $h($seleccionada['monedaReserva']) ?>)
+                                    <input name="cargosNuevos[<?= (int) $indice ?>][importe]" inputmode="decimal" maxlength="24"
+                                        value="<?= $h($cargoNuevo['importe'] ?? '') ?>">
+                                </label>
+                                <?php foreach ($nochesDisponibles as $noche): ?>
+                                    <label class="opcion-noche">
+                                        <input type="checkbox" name="cargosNuevos[<?= (int) $indice ?>][noches][]"
+                                            value="<?= $h($noche['fecha']) ?>"
+                                            <?= in_array($noche['fecha'], $cargoNuevo['noches'] ?? [], true) ? 'checked' : '' ?>>
+                                        <span><?= $h($noche['fecha']) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </section>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" id="agregar-cargo">Agregar cargo</button>
+                </fieldset>
+
+                <template id="plantilla-cargo">
+                    <section class="cargo-nuevo">
+                        <label>Descripción
+                            <input name="cargosNuevos[__INDICE__][descripcion]" maxlength="255">
+                        </label>
+                        <label>Importe por noche (<?= $h($seleccionada['monedaReserva']) ?>)
+                            <input name="cargosNuevos[__INDICE__][importe]" inputmode="decimal" maxlength="24">
+                        </label>
+                        <?php foreach ($nochesDisponibles as $noche): ?>
+                            <label class="opcion-noche">
+                                <input type="checkbox" name="cargosNuevos[__INDICE__][noches][]"
+                                    value="<?= $h($noche['fecha']) ?>">
+                                <span><?= $h($noche['fecha']) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </section>
+                </template>
+                <p class="aviso">El total seleccionado describe el cargo acordado, no el dinero recibido. Los cobros acumulados se registran por separado.</p>
+                <p><strong>Total seleccionado (<?= $h($seleccionada['monedaReserva']) ?>): <?= $h($planVista['totalSeleccionado']) ?></strong></p>
+                <button type="submit" name="accionFormulario" value="actualizarNoches">Actualizar selección</button>
+                <button type="submit" name="accionFormulario" value="confirmar">Revisar y confirmar reserva</button>
+            </form>
+        <?php else: ?>
+            <p class="aviso" role="status">No se pudo preparar una selección válida para esta reserva. Recarga sus datos antes de volver a intentarlo.</p>
+            <p><a href="confirmar.php?<?= $h(http_build_query(
+                array_merge($parametrosRegreso, ['idEstancia' => (int) $idEstancia])
+            )) ?>">Volver a cargar la reserva</a></p>
+        <?php endif; ?>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
@@ -209,6 +381,28 @@ if ($confirmacion['aceptada'] === false && $error !== '') {
             filtro.dispatchEvent(new Event('input', { bubbles: true }));
             filtro.focus();
         });
+    }
+    const cargosNuevos = document.getElementById('cargos-nuevos');
+    const plantillaCargo = document.getElementById('plantilla-cargo');
+    const agregarCargo = document.getElementById('agregar-cargo');
+    if (cargosNuevos && plantillaCargo && agregarCargo) {
+        agregarCargo.addEventListener('click', () => {
+            const indice = cargosNuevos.querySelectorAll('.cargo-nuevo').length;
+            const fragmento = plantillaCargo.content.cloneNode(true);
+            fragmento.querySelectorAll('[name]').forEach(control => {
+                control.name = control.name.replace(/__INDICE__/g, String(indice));
+            });
+            cargosNuevos.append(fragmento);
+        });
+    }
+    const tarifaNuevasNoches = document.getElementById('tarifaNochesNuevas');
+    const precioManual = document.getElementById('precioManual');
+    if (tarifaNuevasNoches && precioManual) {
+        const actualizarTarifaManual = () => {
+            precioManual.disabled = tarifaNuevasNoches.value !== 'manual';
+        };
+        tarifaNuevasNoches.addEventListener('change', actualizarTarifaManual);
+        actualizarTarifaManual();
     }
 </script>
 </body>

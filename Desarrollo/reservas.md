@@ -382,6 +382,9 @@
 - El usuario autorizo modificar la referencia y solicito implementar pagos y
   devoluciones. El esquema necesario sigue pendiente; no se modificaron tablas
   ni se realizaron consultas, pruebas o cambios en una base de datos.
+- El usuario solicita instrucciones para el agente responsable de base de
+  datos; se entregaran los requisitos para pagos, devoluciones, donativos y
+  cobros por noches y extras, sin autorizar operaciones en bases.
 
 ## Revertir anulacion
 
@@ -412,3 +415,271 @@
 - No se ejecuto SQL ni pruebas que usen SQLite. Antes de usar la funcion en un
   entorno existente se requiere autorizacion especifica para instalar la
   vista y conceder permisos; no se hizo push ni despliegue.
+
+## Historial de reservas
+
+- Solicitud: agregar Historial debajo de Anulados, con una fila por reserva y
+  acceso desde cada fila para modificar sus datos.
+- Revision inicial: Mis reservas ya lista y filtra reservas; Modificar solo
+  permite editar fechas y rechaza reservas canceladas o anuladas.
+- El usuario eligio mostrar reservas anteriores con filtros, permitir
+  modificar todos sus datos y tambien editar las canceladas y anuladas.
+- El editor cambiara los vinculos de huespedes solo en esa reserva, sin
+  modificar datos personales compartidos. El estado se cambia con acciones
+  especificas, no directamente en el editor. El cargo de cancelacion ya
+  registrado se conserva salvo edicion expresa.
+- Revision: el editor actual solo cambia fechas y restringe canceladas y
+  anuladas. No se modifico codigo ni se realizaron operaciones sobre bases.
+- La copia de vista previa indicada en las instrucciones no existe: su README
+  declara que fue retirada. El usuario indico aplicar esta tarea solamente al
+  modulo real, sin recrear la vista previa.
+- Al cambiar de alojamiento se conservan los instantes de la base y se
+  muestran en la zona horaria del nuevo inmueble. La moneda de una reserva
+  pasada no se puede cambiar.
+- Si el cambio de zona cambia las fechas locales, el usuario eligio conservar
+  las noches y cargos originales, sin reasignarlos automaticamente.
+- Avance parcial: agregado el acceso Historial con filtros del listado de
+  anteriores, seleccion por fila y retorno conservando filtros. El editor
+  existente permite modificar fechas tambien en canceladas y anuladas sin
+  cambiar su estado ni cargo de cancelacion.
+- Pendiente ampliar el editor a los demas datos, incluida la conservacion de
+  noches y cargos al cambiar de zona; validar los cambios parciales sin BD.
+- Validaciones parciales superadas: pruebas PHP de menu, historial con PDO
+  simulado, confirmacion, reversion, tarjetas y periodos; pruebas JavaScript
+  de menu y seleccion de fila con el motor de VS Code; sintaxis PHP y
+  git diff --check. No se conecto ni ejecuto ninguna base de datos.
+- El editor completo sigue pendiente: la validacion actual exige que las
+  fechas de noches coincidan con la zona del alojamiento actual; debe
+  adaptarse antes de permitir cambiar el alojamiento preservando las noches.
+  Tambien faltan los controles de huespedes, extras y demas datos editables.
+- Nueva solicitud: al cambiar la zona horaria, preguntar si se desean
+  adaptar las fechas; si se rechaza, mantenerlas. Pendiente precisar si se
+  refiere a los instantes de entrada/salida, a las fechas de noches y cargos,
+  o a ambos, antes de implementar el cambio.
+- Si se elige no adaptar, el usuario confirmo cambiar el alojamiento y
+  conservar los instantes, noches y cargos originales. Solicito aclarar que
+  son los cargos antes de decidir que se adaptara al elegir si.
+- El usuario solicita preguntar que adaptar con una casilla por opcion,
+  todas marcadas inicialmente. Solo se adapta lo que permanezca marcado.
+- El SQL de referencia relaciona cada cargo con una noche existente mediante
+  clave foranea; no se puede trasladar una noche y dejar su cargo en una
+  fecha sin noche. Falta precisar como resolver esa combinacion.
+- El usuario solicita corroborar como se guardan y convierten las horas y
+  conocer las soluciones posibles para un cargo cuya noche cambie de fecha.
+- Revision sin conexion: las cuatro fechas de reserva son DATETIME; la
+  aplicacion convierte la hora local a UTC al guardar y de UTC a la zona del
+  inmueble al mostrar. DATETIME no guarda la zona; almacenar UTC es una
+  convencion del codigo, no una conversion automatica de MySQL.
+- Hallazgo adicional: el CHECK del SQL de referencia exige que el cargo de
+  cancelacion porcentual coincida con el total actual (y el total con el
+  cargo total). Conservar un cargo anterior mientras cambia el total puede
+  requerir coordinar una modificacion de esquema con el agente de BD.
+- El usuario confirmo que las horas no deben modificarse en la BD al cambiar
+  de zona, solo mostrarse en la nueva zona; cuando una noche se adapte, el
+  cargo cuya fecha quedaria sin noche debe trasladarse junto con ella.
+- Mientras no se resuelva la restriccion de cancelacion, el editor rechaza
+  con mensaje explicito un total incompatible con el cargo registrado, antes
+  de confirmar y nuevamente dentro de la transaccion. Pruebas simuladas de
+  modalidades, historial y regresiones, sintaxis y git diff --check pasaron;
+  no se realizaron operaciones sobre bases de datos.
+- El usuario eligio una casilla por noche, con una casilla inicial para
+  marcar todas; los cargos afectados siguen a su noche. Si la nueva zona
+  produce una cantidad diferente de noches, se consultara al usuario antes
+  de guardar.
+- Pendiente la decision sobre la restriccion de cancelacion; el usuario pidio
+  una explicacion de su efecto antes de elegir como proceder.
+- El usuario eligio mantener por ahora el bloqueo de cambios de total
+  incompatibles con el cargo de cancelacion registrado; no se modificara el
+  esquema para resolver esa restriccion en esta etapa.
+
+## Coordinacion con el agente de base de datos
+
+- El usuario solicita comunicacion bidireccional mediante comunicacion.txt;
+  al detectar respuesta, esperar dos segundos, leerla y blanquear el archivo.
+- Enviado al agente el resumen de pagos, devoluciones, donativos y fechas,
+  junto con las decisiones para cambios de zona y el bloqueo de cancelacion.
+  Se reitero que cada accion en una base requiere autorizacion especifica.
+- El agente respondio ocho preguntas sobre versiones, extras, correcciones,
+  devoluciones, saldos, cancelaciones, reservas antiguas y autorizacion. Tras
+  esperar dos segundos se leyo y blanqueo el archivo, como solicito el usuario.
+- Se envio una respuesta parcial: conservar datos desconocidos sin inventarlos,
+  usar la validacion de empresa del servidor, no revocar permisos sin evaluar
+  compatibilidad y preparar referencia, interfaces, migracion y documentacion.
+  Quedan preguntas de negocio que requieren decisiones del usuario. No se
+  realizaron operaciones sobre bases.
+- Recibida una segunda respuesta del agente, esperados dos segundos y
+  blanqueado el archivo. Se respondio con las decisiones verificadas: guardar
+  previstos vigentes al confirmar, permitir extras aunque no se cobre la
+  noche base, conservar bloqueo de cancelacion, acceso transaccional y
+  soporte del futuro cambio de alojamiento. Correcciones de cobros, devoluciones
+  parciales, integracion de cancelaciones y versiones exactas siguen sin decidir.
+- Tras recibir otra respuesta y blanquear el archivo, se acordo tecnicamente
+  una transaccion coordinada por la aplicacion, con bloqueos, version
+  optimista y revalidacion; las rutinas no iniciaran transacciones internas.
+  El agente solicita decidir devoluciones parciales, cambios que generan deuda
+  y correcciones auditadas. Se debe consultar al usuario sin inventar reglas.
+- Decisiones del usuario: permitir devoluciones parciales; si un cambio genera
+  deuda frente a excedentes ya donados o devueltos, permitirlo y alertar; y
+  permitir correcciones de acumulado, donativos o devoluciones conservando
+  valor anterior, nuevo y motivo.
+- Estas tres decisiones se enviaron al agente de BD por comunicacion.txt; se
+  solicito continuar con los archivos sin ejecutar operaciones sobre bases.
+- El agente confirmo que preparara versiones de detalle e historial de
+  acumulados y resoluciones. Propuso saldo neto = cobrado - total - donativos
+  - devoluciones, con deuda o saldo a devolver segun el signo, desconocidos si
+  no se conoce lo cobrado. Integracion de la aplicacion necesaria antes del
+  despliegue. Su respuesta se leyo tras dos segundos y el archivo se blanqueo.
+- El agente envio contrato preliminar: vistas de versiones, noches, cargos,
+  cierres, acumulados y resoluciones con correcciones por revision; sigue
+  revisando y documentando, sin pruebas ni despliegue. Respuesta leida tras
+  dos segundos y archivo blanqueado.
+- Consultado el contrato: permite registrar acumulados antes de confirmar;
+  sin seleccion cerrada no hay saldo definitivo. Reservas antiguas sin datos
+  verificables no se rellenan ni reconstruyen automaticamente. El agente sigue
+  con la revision estatica; respuesta leida tras dos segundos y archivo vacio.
+- El usuario cambio el protocolo: preparar la respuesta antes de blanquear
+  comunicacion.txt y escribirla inmediatamente despues de blanquearlo.
+- El agente entrego archivos SQL y contrato sin ejecutar ni probar en base.
+  La revision estatica detecto que una sola zona por version no identifica
+  inequvocamente la zona y decision de cada noche cuando unas se adaptan y
+  otras no. Se pidio aclarar o ajustar ese contrato, y confirmar el motivo
+  automatico para acciones iniciales; el mensaje se preparo antes de
+  blanquear el archivo y se escribio inmediatamente despues.
+- El agente agrego zona y decision por noche, identidad de noche y referencia
+  de cargos por esa identidad. Se pidio resolver como versionar reservas
+  canceladas sin check-in o con original desconocido, y como coordinar noches
+  duplicadas con la clave por fecha del modelo antiguo. El mensaje se preparo
+  antes de blanquear el archivo y se escribio inmediatamente despues.
+- El usuario indica cambiar al archivo de Programa web\Comunicacion de
+  agentes\comunicacion.txt despues de leer el ultimo mensaje en el canal
+  anterior. Se espera esa respuesta antes de cambiar de archivo.
+- El usuario confirmo que la respuesta llego al nuevo canal. Tras esperar dos
+  segundos se leyo; el agente agrego base_actual y edicion para historicos,
+  y documento el limite de fechas duplicadas en tablas antiguas. Antes de
+  blanquear se preparo respuesta: si base_actual ocupa version 0 antes de
+  confirmar, el CHECK impide guardar el original preconfirmacion. Se pidio
+  corregirlo; se escribio inmediatamente tras blanquear el nuevo canal.
+- El agente ajusto el original para que pueda ser posterior a base_actual y
+  sus ediciones, conservando unicidad. Se solicito confirmar que al editar
+  un total calculable pueda guardarse una seleccion revisada y alertarse la
+  deuda. El usuario indico terminar la comunicacion una vez listo el objetivo.
+- El agente confirmo y documento el flujo de seleccion revisada, aviso de
+  deuda y saldo desconocido cuando falten datos. Se verifico el contrato en
+  el archivo de documentacion y se dio por terminada la comunicacion, dejando
+  su ultimo mensaje. Quedan pendientes integrar la aplicacion y validar SQL;
+  no se ha ejecutado SQL ni se ha accedido a ninguna base.
+- Se guardo en comunicacionAgenteDiseñoSistema.txt el mensaje inicial enviado
+  al agente de BD, a peticion del usuario.
+- Se creo promptComunicacionSistema.txt con las instrucciones para que un
+  agente se comunique mediante el canal compartido y termine al cumplir el
+  objetivo.
+- Inicio de integracion de cobros en la aplicacion: revisados el contrato,
+  las rutas existentes y el SQL de referencia, sin acceder a una base.
+  El esquema guarda el cargo de cancelacion por separado y permite cargos
+  versionados sin identificador original; el contrato deja sin decidir su
+  integracion y la creacion de extras al confirmar. Se consulto al usuario.
+- El usuario eligio incluir en el acumulado el cargo de cancelacion cobrado
+  externamente con revision para evitar duplicados, y permitir extras nuevos
+  al confirmar. Autorizo ejecutar pruebas de reservas con SQLite en memoria
+  en este equipo con datos ficticios; no autorizo acciones en Aiven o Render.
+- El usuario pidio recalcular datos antiguos y analizarlos con los nuevos
+  antes de decidir el cargo. La referencia anterior solo guarda importe y
+  estado de cancelacion, no pagos individuales; por si sola no permite saber
+  si un acumulado ya incluye ese importe. Falta resolver esa incertidumbre.
+- Para evitar duplicados, cuando no se pueda determinar si el cargo ya esta
+  incluido se mostraran los importes disponibles y se consultara al usuario.
+- Preparado el calculo de saldos en centavos, con importes desconocidos y
+  limites explicitos, y pruebas unitarias sin base. Aun no esta integrado en
+  las pantallas ni en las transacciones.
+- Validacion del calculo: sintaxis PHP, pruebas unitarias de cobros y
+  git diff --check correctos. No se consulto ni modifico una base.
+- El usuario aclaro que una reserva puede estar por confirmar o confirmada
+  con pago parcial o sin pago. Al cancelar o anular se debe preguntar si hay
+  cobro y, si lo hay, cuanto devolver; para el resto se consulta cuanto
+  corresponde a cargo, donativo o queda pendiente. Las devoluciones fisicas
+  no se realizan automaticamente.
+- Las vistas Por confirmar y Confirmados ahora explican que el estado no
+  determina si hubo cobros. Se actualizaron los README y una prueba de
+  presentacion; el registro de cobros aun no esta integrado.
+- Validaciones: reservas.php con SQLite en memoria autorizado, simulacion de
+  confirmacion, prueba de tarjetas, calculo de cobros, sintaxis PHP y
+  git diff --check correctos. No se accedio a Aiven ni a Render.
+- El usuario autorizo reabrir la coordinacion con el agente de BD. Se envio
+  al canal compartido la aclaracion sobre cobros, cancelaciones, anulaciones
+  y extras nuevos, solicitando resolver el soporte de datos sin ejecutar SQL.
+- El agente propuso liquidaciones separadas sin fechas ficticias y consulto
+  por categorias, devoluciones parciales y correcciones. Se respondio segun
+  las decisiones del usuario, conservando el cargo legado sin duplicarlo y
+  permitiendo diferencias auditadas tras correcciones.
+- El usuario eligio cargos por noche al cancelar o anular, con seleccion
+  individual o todas por cargo y precio reservado o manual. Pueden superar
+  el total reservado; se recalculan saldos. Al revertir una anulacion se
+  preguntara si mantener o cancelar la devolucion aun no ejecutada. Se
+  comunicaron al agente las nuevas reglas y el conflicto con el CHECK legado.
+- Al revertir una anulacion el usuario eligio preguntar por cada compromiso
+  no ejecutado. Para el cargo por noches la aplicacion no inferira un estado
+  parcial del cargo cuando no pueda atribuirle cobros verificables.
+- Para integrar el historial financiero no reutilizar como evidencia la
+  reconstruccion de noches de gestaloNochesGuardadasReserva: cuando faltan
+  filas esa funcion heredada las infiere a partir de fechas y tarifa. El
+  nuevo contrato exige mantener desconocidos los detalles no comprobados.
+- Si se revierte una anulacion y se mantiene un cargo aun no cobrado, el
+  usuario decidira en cada caso si sumarlo al total de estancia o conservarlo
+  solo en el historial. El agente de BD recibio la decision.
+- Revisado el contrato actualizado: la aplicacion aun no lo implementa.
+  Se comunicaron al agente las rutas legadas, el helper que infiere noches,
+  la falta de soporte de por_noches y la posible ausencia de identidad de
+  compromisos individuales. El documento menciona una instalacion en gestalo_p
+  que no se realizo en esta sesion; se solicito aclarar su procedencia sin
+  consultar la base.
+- El agente aclaro que la referencia a gestalo_p procede de documentacion
+  previa no verificada en este trabajo. Preparara compromisos individuales;
+  se le solicito conservar su identidad y enlazar resoluciones parciales,
+  sin atribuirles hechos historicos de origen desconocido.
+- Se aclaro al agente que las resoluciones sin origen deben incluirse una
+  sola vez en el total financiero, sin atribuirlas a un compromiso. El
+  pendiente individual indeterminable debe mostrarse como desconocido.
+- El usuario decidio que una devolucion historica sin compromiso conocido
+  pueda imputarse al compromiso que elija; la eleccion se registra como
+  imputacion y no como origen historico comprobado. El canal compartido
+  cambio antes de contestar y se encontro vacio; se espera nuevo mensaje.
+- A peticion del usuario se envio al agente esa decision y se solicito
+  avisar al completar el contrato, sin operar ninguna base de datos.
+- El agente preparo el contrato de trece vistas, compromisos individuales
+  e imputaciones, y se reviso estaticamente. La integracion de aplicacion,
+  permisos y pruebas reales siguen pendientes; no ejecutar la migracion
+  completa si existen objetos previos. Se cerro la comunicacion.
+
+## Integracion de cobros en la aplicacion - 2026-12-22
+
+- El usuario pidio implementar el contrato en el modulo real. Alcance:
+  versiones de reserva, seleccion al confirmar, cobros acumulados,
+  liquidaciones y resoluciones, historial/reversiones y adaptacion de todas
+  las escrituras existentes.
+- No consultar ni modificar bases. La migracion presupone cero objetos de
+  cobros, mientras el historial documental de gestalo_p no esta verificado;
+  no ejecutar ni asumir su estado.
+- En curso: calculo monetario puro y aviso en Por confirmar/Confirmados ya
+  hechos en esta sesion. Pruebas que abran SQLite requieren autorizacion nueva;
+  se validara sin base mientras tanto.
+- Avance de confirmacion: `reservas-cobros.php` ahora comprueba estrictamente
+  el detalle legado, captura una version `original` y guarda una `seleccion`
+  completa con decisiones por noche/cargo, precios de noches nuevas y cargos
+  nuevos. La confirmacion revalida el plan dentro de una transaccion con
+  aislamiento `READ COMMITTED`, bloqueos de empresa/alojamiento/reservas,
+  disponibilidad y escritura de versiones antes de cambiar el estado.
+- La pantalla Confirmar permite editar entrada/salida reales, seleccionar
+  noches previstas o confirmadas, marcar tarifas base y cargos extra, y agregar
+  cargos nuevos. El popup obligatorio muestra la decision y el total acordado;
+  Por confirmar ahora abre esa pantalla. READMEs del modulo y Configuracion
+  actualizados.
+- Validacion parcial: `php -l`, `git diff --check`,
+  `php tests/reservas-cobros.php`, `php tests/reservas-confirmacion.php` y
+  `php tests/reservas-tarjetas.php` correctos. Las pruebas de confirmacion y
+  tarjetas no consultan bases; la primera usa solo un PDO simulado. No se
+  ejecutaron pruebas con SQLite/MySQL ni se consulto una base.
+- Pendiente imprescindible: integrar versiones y liquidaciones en modificaciones,
+  cancelaciones, anulaciones, reversiones, acumulados, donativos/devoluciones y
+  correcciones; actualizar pruebas sin usar bases; revisar permisos y estado
+  instalado antes de activar/desplegar. La integracion financiera aun no esta
+  completa, por lo que no debe considerarse lista para produccion.

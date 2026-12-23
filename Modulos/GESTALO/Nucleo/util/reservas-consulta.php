@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/importes.php';
+require_once __DIR__ . '/reservas-cobros.php';
 
 function gestaloMensajeErrorInterfazReservas(PDOException $error): string
 {
@@ -238,6 +239,7 @@ function gestaloParametrosRetornoListadoReservas(array $entrada, int $idEmpresa)
 {
     $parametros = ['empresa' => $idEmpresa];
     if (($entrada['embed'] ?? null) === '1') $parametros['embed'] = '1';
+    if (($entrada['historial'] ?? null) === '1') $parametros['historial'] = '1';
     foreach (['vista', 'buscar', 'estado', 'desde', 'hasta', 'pagina'] as $campo) {
         if (array_key_exists($campo, $entrada)) {
             $parametros[$campo] = $entrada[$campo];
@@ -743,6 +745,28 @@ function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array 
     ];
 }
 
+function gestaloValidarCargoCancelacionConTotal(array $reserva, ?string $total): void
+{
+    $modalidad = $reserva['modalidadCancelacion'] ?? null;
+    if (($reserva['estado'] ?? null) !== 'cancelada' || $modalidad === null) return;
+    try {
+        $calculado = gestaloCalcularCancelacion(
+            array_replace($reserva, ['totalReserva' => $total]),
+            [
+                'modalidadCancelacion' => $modalidad,
+                'valorCancelacion' => $reserva['valorCancelacion'] ?? '',
+                'estadoCobro' => $reserva['estadoCobroCancelacion'] ?? null,
+            ]
+        );
+    } catch (InvalidArgumentException $e) {
+        throw new DomainException('El total propuesto no permite conservar el cargo de cancelación registrado. Contacta al administrador.', 0, $e);
+    }
+    if (gestaloCentavos((string) $calculado['montoCancelacion'])
+        !== gestaloCentavos((string) $reserva['montoCancelacion'])) {
+        throw new DomainException('El total propuesto no permite conservar el cargo de cancelación registrado. Contacta al administrador.');
+    }
+}
+
 function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, array $datos, ?array $confirmados = null): void
 {
     $pdo->beginTransaction();
@@ -760,9 +784,6 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
                 }
             }
         }
-        if (in_array($actual['estado'], ['cancelada', 'anulada'], true)) {
-            throw new DomainException('Una reserva cancelada o anulada no puede modificarse.');
-        }
         if (in_array($actual['estado'], ['reservada', 'en curso'], true)) {
             $inicio = $actual['estado'] === 'reservada' ? $datos['previstoCheckIn'] : $datos['checkIn'];
             $fin = $actual['estado'] === 'reservada' ? $datos['previstoCheckOut'] : $datos['checkOut'];
@@ -772,6 +793,7 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
             gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'], $inicio, $fin, $idEstancia);
         }
         $plan = gestaloPlanTarifasReserva($pdo, $idEmpresa, $actual, $datos);
+        if ($plan !== null) gestaloValidarCargoCancelacionConTotal($actual, $plan['total']);
         if ($confirmados === null && ($plan['cargosRetirados'] ?? []) !== []) {
             throw new DomainException('Confirma los cargos extra afectados antes de modificar las fechas.');
         }
@@ -825,15 +847,18 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
     }
 }
 
-function gestaloConfirmarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, ?array $confirmados = null): void
+function gestaloConfirmarReserva(
+    PDO $pdo,
+    int $idEmpresa,
+    int $idEstancia,
+    ?array $confirmados = null,
+    ?array $entradaCobros = null,
+    ?array $seleccionEsperada = null
+): void
 {
-    $pdo->beginTransaction();
+    gestaloCobrosIniciarTransaccion($pdo);
     try {
-        gestaloBloquearEmpresa($pdo, $idEmpresa);
-        $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia, true);
-        if ($actual === null) {
-            throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
-        }
+        $actual = gestaloCobrosBloquearReserva($pdo, $idEmpresa, $idEstancia);
         if ($confirmados !== null) {
             $antes = [];
             foreach (['estado', 'idAlojamiento', 'idHuespedTitular', 'previstoCheckIn', 'previstoCheckOut', 'zonaHoraria'] as $campo) {
@@ -853,14 +878,25 @@ function gestaloConfirmarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, ?arr
         if (!gestaloReservaConfirmable($actual)) {
             throw new DomainException('La reserva debe tener fechas previstas válidas.');
         }
-        gestaloComprobarDisponibilidadReserva($pdo, $idEmpresa, (int) $actual['idAlojamiento'],
-            $actual['previstoCheckIn'], $actual['previstoCheckOut'], $idEstancia);
+        $seleccion = gestaloCobrosPrepararSeleccionConfirmacion(
+            $pdo, $idEmpresa, $actual, $entradaCobros ?? []
+        );
+        if ($seleccionEsperada !== null && $seleccion !== $seleccionEsperada) {
+            throw new DomainException('El detalle de cobro cambió desde su revisión. Vuelve a revisar la selección.');
+        }
+        gestaloComprobarDisponibilidadReserva(
+            $pdo, $idEmpresa, (int) $actual['idAlojamiento'],
+            $seleccion['checkIn'], $seleccion['checkOut'], $idEstancia
+        );
+        gestaloCobrosVersionOriginal($pdo, $idEmpresa, $actual);
+        gestaloCobrosGuardarSeleccion($pdo, $idEmpresa, $idEstancia, $seleccion);
         $stmt = $pdo->prepare(
-            'UPDATE vw_gestalo_estancias
-             SET checkIn = previstoCheckIn, checkOut = previstoCheckOut, estado = ?
+            'UPDATE vw_gestalo_estancias SET checkIn = ?, checkOut = ?, estado = ?
              WHERE idEmpresa = ? AND idEstancia = ?'
         );
-        $stmt->execute(['en curso', $idEmpresa, $idEstancia]);
+        $stmt->execute([
+            $seleccion['checkIn'], $seleccion['checkOut'], 'en curso', $idEmpresa, $idEstancia,
+        ]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {

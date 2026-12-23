@@ -15,6 +15,45 @@ function gestaloImporte(int $centavos): string
     return intdiv($centavos, 100) . '.' . str_pad((string) ($centavos % 100), 2, '0', STR_PAD_LEFT);
 }
 
+function gestaloSaldoCobroReserva(?string $cobrado, ?string $total, array $donativos, array $devoluciones): array
+{
+    $sumar = static function (array $importes): int {
+        $suma = 0;
+        foreach ($importes as $importe) {
+            if (!is_string($importe)) {
+                throw new InvalidArgumentException('El importe de la resolución no es válido.');
+            }
+            $centavos = gestaloCentavos($importe);
+            if ($centavos > PHP_INT_MAX - $suma) {
+                throw new InvalidArgumentException('La suma de resoluciones supera el máximo permitido.');
+            }
+            $suma += $centavos;
+        }
+        return $suma;
+    };
+    $donado = $sumar($donativos);
+    $devuelto = $sumar($devoluciones);
+    $centavosCobrado = $cobrado === null ? null : gestaloCentavos($cobrado);
+    $centavosTotal = $total === null ? null : gestaloCentavos($total);
+    $pendiente = null;
+    $deuda = null;
+    if ($centavosCobrado !== null && $centavosTotal !== null) {
+        if ($donado > PHP_INT_MAX - $centavosTotal
+            || $devuelto > PHP_INT_MAX - $centavosTotal - $donado) {
+            throw new InvalidArgumentException('El saldo supera el máximo permitido.');
+        }
+        $diferencia = $centavosCobrado - ($centavosTotal + $donado + $devuelto);
+        $pendiente = gestaloImporte(max($diferencia, 0));
+        $deuda = gestaloImporte(max(-$diferencia, 0));
+    }
+    return [
+        'donativos' => gestaloImporte($donado),
+        'devoluciones' => gestaloImporte($devuelto),
+        'pendienteDevolucion' => $pendiente,
+        'deuda' => $deuda,
+    ];
+}
+
 function gestaloTotalReserva(string $precio, string $entrada, string $salida): array
 {
     $inicio = DateTimeImmutable::createFromFormat('!Y-m-d', $entrada, new DateTimeZone('UTC'));

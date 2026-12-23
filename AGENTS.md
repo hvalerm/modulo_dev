@@ -2,10 +2,6 @@
 
 ## Al iniciar la sesion
 
-- Preguntar al usuario que submenu se va a desarrollar y en que archivo de
-  Desarrollo/ se guardara el resumen de la sesion. Actualizar ese resumen
-  tras cada accion completada, no solo al final, para que otro agente pueda
-  continuar sin leer el chat. Ver Desarrollo/README.txt.
 - Leer los README del area que se va a tocar antes de modificar codigo:
   son el contrato de comportamiento del sistema y deben mantenerse
   actualizados junto con el codigo.
@@ -19,6 +15,10 @@
 
 ## Experiencia y comunicacion
 
+- Cuando se hayan completado todas las ordenes de la sesion y no quede
+  ninguna pendiente en cola, reproducir una vez el audio
+  `C:\Users\hecto\OneDrive\Documentos\orden_completada.wav` antes de la
+  respuesta final.
 - Disenar GESTALO para que sea didactico y facilite que las personas
   comprendan sus opciones y tareas, con nombres claros y ayuda contextual.
 - Aplicar principios de marketing social para atraer y mantener clientes:
