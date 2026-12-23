@@ -305,7 +305,9 @@ completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
 vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
 El popup conserva la accion de crear, asignar o anular al aceptar o cancelar.
 El apartado Tareas registradas agrupa filtros y resultados en un desplegable
-que aparece cerrado y puede expandirse o contraerse. Al aplicar sus filtros,
+que aparece cerrado y puede expandirse o contraerse. Al abrirlo, la pagina
+se desplaza para situar su encabezado en la parte superior de la pantalla.
+Al aplicar sus filtros,
 permanece abierto para mostrar los resultados y conserva la vista de asignacion
 y sus filtros de personal cuando corresponda. Las tareas permiten ademas filtrar
 por rango de fechas inclusivo.
@@ -365,12 +367,13 @@ del mismo personal. No requiere cambiar el esquema ni ejecutar una migracion.
 Configuracion > Mi personal es un acceso directo al listado de la empresa,
 con filtros por nombre, documento y estado, incluidos los eliminados. Permite
 mostrar un resumen visual de habilitados, inhabilitados y eliminados dentro
-del listado y distinguir cada estado con una etiqueta clara. Permite
-crear personal y seleccionar una fila para habilitar, inhabilitar, actualizar
-datos en otra pagina o eliminar; los eliminados ofrecen Restaurar. Restaurar
-conserva el estado de habilitacion y las asignaciones actuales de tareas, sin
-devolver tareas reasignadas o sin asignar. Las acciones usan confirmacion
-cuando esta habilitada en la configuracion de la empresa.
+del listado y distinguir cada estado con una etiqueta clara. Crear personal se
+destaca en la cabecera del listado con icono, mayor tamano y contraste, tambien
+en pantallas estrechas. Permite seleccionar una fila para habilitar,
+inhabilitar, actualizar datos en otra pagina o eliminar; los eliminados ofrecen
+Restaurar. Restaurar conserva el estado de habilitacion y las asignaciones
+actuales de tareas; no devuelve tareas reasignadas o sin asignar. Las acciones
+usan confirmacion cuando esta habilitada en la configuracion de la empresa.
 Crear registra nombres, apellidos, tipo y
 numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
 correo y direccion son opcionales. Usa los catalogos y controles de
@@ -671,10 +674,10 @@ El personal puede
 confirmar la tarea completada o devolverla a pendiente, siempre con aviso previo,
 CSRF y revalidacion bajo bloqueo. No puede cambiar la asignacion. Cada pestana
 carga sus propios datos para que un fallo no impida consultar la otra.
-El formulario del personal solicita titulo y descripcion obligatorios; el
-desplegable opcional de inventario conserva las acciones estructuradas. Al
-cargar sus opciones conserva el texto escrito y no crea solicitudes. Sin datos
-de inventario se registra una propuesta de tipo otra para la revision existente.
+El formulario del personal solicita titulo y descripcion obligatorios, sin
+opciones de inventario, y registra una propuesta de tipo otra para la revision
+existente. Si se intenta cargar opciones desde una pestana anterior, se informa
+que ya no estan disponibles y se conservan el titulo y la descripcion escritos.
 El titulo usa motivo y la descripcion datosPropuestos de las vistas existentes;
 los registros anteriores se siguen mostrando como titulo o motivo. No requiere
 cambios de esquema ni altera solicitudes historicas.

@@ -12,7 +12,7 @@ if (in_array($argv[1] ?? '', ['cargar-simulado', 'crear-simulado', 'cancelar-sim
     function gestaloCrearSolicitudInventario(PDO $pdo, int $empresa, string $correo, array $entrada): int
     {
         global $argv;
-        if ($argv[1] === 'crear-simulado') return 42;
+        if ($argv[1] === 'crear-simulado' && $entrada['tipoAccion'] === 'sin_inventario') return 42;
         throw new LogicException('Cargar opciones no debe crear solicitudes.');
     }
     function gestaloCancelarSolicitudPersonal(PDO $pdo, int $empresa, string $correo, int $solicitud): void {}
@@ -22,16 +22,16 @@ if (in_array($argv[1] ?? '', ['cargar-simulado', 'crear-simulado', 'cancelar-sim
     }
     function gestaloListarArticulosSolicitud(PDO $pdo, int $empresa): array
     {
-        return [['idArticulo' => 8, 'nombreArticulo' => 'Carro']];
+        throw new LogicException('El formulario simple no debe cargar artículos.');
     }
     function gestaloListarSolicitudesPersonal(PDO $pdo, int $empresa, string $correo): array { return []; }
     function gestaloListarUnidadesSolicitud(PDO $pdo, int $empresa, int $articulo, string $tipo, string $movimiento = ''): array
     {
-        return [['idUnidad' => 14, 'estado' => 'en_almacen', 'nombreAlmacen' => 'Principal']];
+        throw new LogicException('El formulario simple no debe cargar unidades.');
     }
     function gestaloListarDestinosMovimiento(PDO $pdo, int $empresa): array
     {
-        return ['almacenes' => [], 'inmuebles' => []];
+        throw new LogicException('El formulario simple no debe cargar destinos.');
     }
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_GET = ['empresa' => '1', 'seccion' => 'solicitudes'];
@@ -40,13 +40,19 @@ if (in_array($argv[1] ?? '', ['cargar-simulado', 'crear-simulado', 'cancelar-sim
         'idArticulo' => '8', 'tipoMovimiento' => 'inicio_mantenimiento',
         'motivo' => 'Título conservado', 'descripcionPropuesta' => 'Descripción conservada',
     ];
-    if ($argv[1] === 'crear-simulado') $_POST['accion'] = 'crear';
+    if ($argv[1] === 'crear-simulado') {
+        $_POST = [
+            'csrf' => 'csrf-prueba', 'accion' => 'crear', 'tipoAccion' => 'sin_inventario',
+            'motivo' => 'Título conservado', 'descripcionPropuesta' => 'Descripción conservada',
+        ];
+    }
     if ($argv[1] === 'cancelar-simulado') {
         $_POST['accion'] = 'cancelar';
         $_POST['idSolicitud'] = '42';
     }
     register_shutdown_function(static function (): void {
         if (isset($GLOBALS['cabeceraSimulada'])) echo $GLOBALS['cabeceraSimulada'];
+        if (($GLOBALS['argv'][1] ?? '') === 'cargar-simulado') echo ' estado-http=' . http_response_code();
     });
     $fuenteCarga = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Personal/Solicitudes/solicitudes.php');
     $fuenteCarga = preg_replace('/^require_once .*;\r?$/m', '', $fuenteCarga);
@@ -132,6 +138,8 @@ $inicio = strpos($fuente, '<!DOCTYPE html>');
 comprobarFormularioPersonal($inicio !== false, 'No se encontró la vista del formulario.');
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $persona = ['nombres' => 'Ana', 'apellidos' => 'Prueba'];
+$nombrePersonal = 'Ana Prueba';
+$tituloVistaPersonal = 'Mi vista de ' . $nombrePersonal;
 $idEmpresa = 1;
 $tokenEmpresa = 'empresa-protegida';
 $seccion = 'solicitudes';
@@ -142,19 +150,8 @@ $mensajeTarea = '';
 $creada = $cancelada = false;
 $motivoFormulario = 'Título conservado';
 $descripcionFormulario = "Descripción conservada\ncon detalle";
-$inventarioAbierto = true;
-$tipoAccion = 'movimiento';
-$tipoMovimiento = 'inicio_mantenimiento';
-$articuloSeleccionado = '8';
-$cantidadFormulario = '1';
-$destinoFormulario = $unidadFormulario = '';
-$unidadesFormulario = ['14'];
 $tiposAccion = ['movimiento' => 'Movimiento'];
-$tiposFormulario = ['sin_inventario' => 'Sin datos de inventario'] + $tiposAccion;
 $tiposMovimiento = ['inicio_mantenimiento' => 'Mantenimiento'];
-$articulos = [['idArticulo' => 8, 'nombreArticulo' => 'Carro']];
-$unidades = [['idUnidad' => 14, 'estado' => 'en_almacen', 'nombreAlmacen' => 'Principal']];
-$destinos = ['almacenes' => [], 'inmuebles' => []];
 $estados = ['pendiente' => 'Pendiente'];
 $solicitudes = [[
     'idSolicitud' => 17, 'fechaSolicitud' => '2026-01-01', 'estado' => 'pendiente',
@@ -179,26 +176,15 @@ $descripcion = $vista->query('//form[@id="solicitud-form"]//textarea[@name="desc
 comprobarFormularioPersonal($formulario->getAttribute('method') === 'post'
     && $titulo->getAttribute('value') === 'Título conservado' && $titulo->hasAttribute('required')
     && $descripcion->textContent === $descripcionFormulario && $descripcion->hasAttribute('required'),
-    'El formulario debe conservar título y descripción al cargar opciones.');
-comprobarFormularioPersonal($vista->query('//form[@id="solicitud-form"]/details[@open]//select[@name="tipoAccion"]')->length === 1
+    'El formulario debe conservar título y descripción.');
+comprobarFormularioPersonal($vista->query('//form[@id="solicitud-form"]//input[@type="hidden" and @name="tipoAccion" and @value="sin_inventario"]')->length === 1
     && $vista->query('//form[@id="solicitud-form"]//button[@name="accion"]')->item(0)->getAttribute('value') === 'crear'
-    && $vista->query('//button[@id="cargarOpciones" and @value="cargar" and @formnovalidate]')->length === 1,
-    'Los datos de inventario deben ser desplegables y cargar opciones no debe enviar una solicitud.');
+    && $vista->query('//form[@id="solicitud-form"]//details | //form[@id="solicitud-form"]//select | //button[@id="cargarOpciones"]')->length === 0
+    && !str_contains($html, 'Datos de inventario (opcional)'),
+    'El formulario debe enviar una solicitud simple sin controles de inventario.');
 comprobarFormularioPersonal(str_contains($html, 'Título histórico') && str_contains($html, 'Detalle conservado')
     && str_contains($html, 'Pendiente') && str_contains($html, '2026-01-01'),
     'El historial debe conservar título o motivo, descripción, estado y fecha.');
-
-$inventarioAbierto = false;
-$tipoAccion = 'sin_inventario';
-ob_start();
-eval('?>' . substr($fuente, $inicio));
-$htmlSimple = ob_get_clean();
-$documentoSimple = new DOMDocument();
-$documentoSimple->loadHTML('<?xml encoding="UTF-8">' . $htmlSimple, LIBXML_NOERROR | LIBXML_NOWARNING);
-$vistaSimple = new DOMXPath($documentoSimple);
-comprobarFormularioPersonal($vistaSimple->query('//form[@id="solicitud-form"]/details[not(@open)]')->length === 1
-    && $vistaSimple->query('//select[@name="tipoAccion"]/option[@value="sin_inventario" and @selected]')->length === 1,
-    'La solicitud debe empezar sin datos de inventario y con el desplegable cerrado.');
 
 $proceso = proc_open([PHP_BINARY, __FILE__, 'cargar-simulado'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $tuberias);
 comprobarFormularioPersonal(is_resource($proceso), 'No se pudo iniciar la prueba de carga.');
@@ -215,8 +201,9 @@ $documentoCarga->loadHTML('<?xml encoding="UTF-8">' . $htmlCarga, LIBXML_NOERROR
 $vistaCarga = new DOMXPath($documentoCarga);
 comprobarFormularioPersonal($vistaCarga->query('//input[@name="motivo"]')->item(0)->getAttribute('value') === 'Título conservado'
     && $vistaCarga->query('//textarea[@name="descripcionPropuesta"]')->item(0)->textContent === 'Descripción conservada'
-    && $vistaCarga->query('//details[@open]//input[@name="idUnidades[]"][@value="14"]')->length === 1,
-    'Cargar opciones debe conservar título y descripción y mostrar las unidades sin guardar.');
+    && str_contains($htmlCarga, 'Las opciones de inventario ya no están disponibles')
+    && str_contains($htmlCarga, 'estado-http=409'),
+    'Una carga desde una pestaña antigua debe avisar y conservar el texto sin guardar.');
 foreach (['crear-simulado' => 'creada=42', 'cancelar-simulado' => 'cancelada=42'] as $caso => $resultado) {
     $proceso = proc_open([PHP_BINARY, __FILE__, $caso], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $tuberias);
     comprobarFormularioPersonal(is_resource($proceso), 'No se pudo iniciar la prueba de redirección.');

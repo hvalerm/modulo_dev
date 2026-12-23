@@ -522,12 +522,13 @@ realiza escrituras ni permite exportar o cambiar registros.
 
 Configuracion > Mi personal abre directamente el listado de la empresa, con
 filtros por nombre, documento y estado (habilitado, inhabilitado o eliminado)
-y boton Crear personal. El listado muestra un resumen didactico y enlaces
-filtrables de los tres estados, conserva una accion Limpiar cuando hay filtros
-activos e indica cuantas personas coinciden. Las etiquetas de estado y la tabla
-se adaptan a pantallas estrechas: en ese formato cada dato conserva su etiqueta
-visible y las filas pueden gestionarse con clic, Enter o Espacio. Al seleccionar
-una fila se ofrecen Habilitar o
+y un boton principal Crear personal, destacado en la cabecera con icono, mayor
+tamaño y contraste; en pantallas estrechas ocupa el ancho disponible. El listado
+muestra un resumen didactico y enlaces filtrables de los tres estados, conserva
+una accion Limpiar cuando hay filtros activos e indica cuantas personas coinciden.
+Las etiquetas de estado y la tabla se adaptan a pantallas estrechas: en ese
+formato cada dato conserva su etiqueta visible y las filas pueden gestionarse
+con clic, Enter o Espacio. Al seleccionar una fila se ofrecen Habilitar o
 Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
 para los eliminados se ofrece Restaurar. Copiar enlace de vista de personal copia la URL completa
 del portal con la empresa y el correo cifrados en un unico parametro; si falla

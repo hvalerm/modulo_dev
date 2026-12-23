@@ -161,6 +161,9 @@ foreach ($personal as $persona) {
         .estado-inhabilitado { background: #fde2df; color: #9a2d25; }
         .estado-eliminado { background: #e8ecef; color: #4c5d66; }
         button, .boton { display: inline-block; min-height: 42px; padding: 10px 14px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        .boton-crear-personal { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 14px 20px; border-radius: 9px; background: #175c78; box-shadow: 0 3px 8px rgba(23, 92, 120, .22); font-size: 1.05rem; font-weight: 750; white-space: nowrap; }
+        .boton-crear-personal:hover { background: #104a62; box-shadow: 0 5px 12px rgba(23, 92, 120, .3); transform: translateY(-1px); }
+        .boton-crear-personal svg { width: 21px; height: 21px; flex: 0 0 auto; }
         button:disabled { opacity: .55; cursor: not-allowed; }
         label[data-enlace-manual][hidden] { display: none; }
         .boton-secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
@@ -180,6 +183,7 @@ foreach ($personal as $persona) {
             main { padding: 18px; }
             .encabezado { align-items: stretch; flex-direction: column; }
             .encabezado .boton { text-align: center; }
+            .encabezado .boton-crear-personal { justify-content: center; }
             .resumen { grid-template-columns: 1fr; }
             .filtros { grid-template-columns: 1fr; }
             .filtros .acciones-filtro { align-items: stretch; }
@@ -208,7 +212,12 @@ foreach ($personal as $persona) {
             <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
             <p class="descripcion">Consulta quién está habilitado, quién necesita revisión y quién fue eliminado. Selecciona una persona para actualizar sus datos o gestionar su acceso.</p>
         </div>
-        <a class="boton" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">Crear personal</a>
+        <a class="boton boton-crear-personal" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            <span>Crear personal</span>
+        </a>
     </div>
     <section class="resumen" aria-label="Resumen del personal">
         <?php foreach (['habilitado' => 'Habilitado', 'inhabilitado' => 'Inhabilitado', 'eliminado' => 'Eliminado'] as $valor => $etiqueta): ?>

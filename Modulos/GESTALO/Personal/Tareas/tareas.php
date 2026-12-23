@@ -373,6 +373,16 @@ if ($error !== '') {
                 <?php endif; ?>
             </div>
         </details>
+        <script>
+        (() => {
+            const registradas = document.querySelector('.tareas-registradas');
+            registradas.addEventListener('toggle', () => {
+                if (registradas.open) {
+                    registradas.querySelector('summary').scrollIntoView({ block: 'start' });
+                }
+            });
+        })();
+        </script>
         <?php if ($tareas): ?>
             <dialog id="dialogoReasignarTarea" aria-labelledby="tituloReasignarTarea" aria-describedby="ayudaReasignarTarea">
                 <form method="post">

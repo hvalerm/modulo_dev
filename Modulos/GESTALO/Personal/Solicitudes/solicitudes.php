@@ -20,7 +20,6 @@ $tiposAccion = [
     'perdida' => 'Reportar una pérdida',
     'otra' => 'Otra solicitud',
 ];
-$tiposFormulario = ['sin_inventario' => 'Sin datos de inventario'] + $tiposAccion;
 $tiposMovimiento = [
     'traslado' => 'Traslado entre ubicaciones',
     'asignacion_inmueble' => 'Asignación a un inmueble',
@@ -28,7 +27,6 @@ $tiposMovimiento = [
     'fin_mantenimiento' => 'Finalizar mantenimiento',
     'consumo' => 'Registrar consumo',
 ];
-$entradaFormulario = $metodo === 'POST' ? $_POST : $_GET;
 $estados = [
     'pendiente' => 'Pendiente',
     'parcial' => 'Parcial: algunas acciones ya tienen decisión',
@@ -44,30 +42,12 @@ $mensajeTarea = '';
 $seccionEntrada = $_GET['seccion'] ?? 'tareas';
 $seccion = is_string($seccionEntrada) && in_array($seccionEntrada, ['solicitudes', 'tareas'], true)
     ? $seccionEntrada : '';
-$articulos = [];
-$unidades = [];
-$destinos = ['almacenes' => [], 'inmuebles' => []];
 $persona = null;
 $idEmpresa = 0;
 $tokenEmpresa = '';
-$tipoAccionEntrada = $entradaFormulario['tipoAccion'] ?? null;
-$tipoAccion = is_string($tipoAccionEntrada) && isset($tiposFormulario[$tipoAccionEntrada])
-    ? $tipoAccionEntrada : 'sin_inventario';
-$tipoMovimientoEntrada = $entradaFormulario['tipoMovimiento'] ?? null;
-$tipoMovimiento = is_string($tipoMovimientoEntrada) && isset($tiposMovimiento[$tipoMovimientoEntrada])
-    ? $tipoMovimientoEntrada : 'traslado';
-$articuloEntrada = $entradaFormulario['idArticulo'] ?? null;
-$articuloSeleccionado = is_string($articuloEntrada) ? $articuloEntrada : '';
 $motivoFormulario = is_string($_POST['motivo'] ?? null) ? $_POST['motivo'] : '';
 $descripcionFormulario = is_string($_POST['descripcionPropuesta'] ?? null)
     ? $_POST['descripcionPropuesta'] : '';
-$cantidadFormulario = is_string($_POST['cantidadSolicitada'] ?? null)
-    ? $_POST['cantidadSolicitada'] : '1';
-$destinoFormulario = is_string($_POST['destino'] ?? null) ? $_POST['destino'] : '';
-$unidadFormulario = is_string($_POST['idUnidad'] ?? null) ? $_POST['idUnidad'] : '';
-$unidadesFormulario = is_array($_POST['idUnidades'] ?? null)
-    ? array_map('strval', array_filter($_POST['idUnidades'], static fn($valor): bool => is_string($valor) || is_int($valor)))
-    : [];
 
 try {
     $pdo = getGestaloPDO();
@@ -210,26 +190,15 @@ try {
                     'cancelada' => $idSolicitud,
                 ]), true, 303);
                 exit;
-            } elseif ($_POST['accion'] !== 'cargar') {
+            } elseif ($_POST['accion'] === 'cargar') {
+                http_response_code(409);
+                $error = 'Las opciones de inventario ya no están disponibles en este formulario. Revisa la solicitud antes de enviarla.';
+            } else {
                 http_response_code(400);
                 $error = 'La acción solicitada no está disponible.';
             }
         }
-        $articulos = gestaloListarArticulosSolicitud($pdo, $idEmpresa);
         $solicitudes = gestaloListarSolicitudesPersonal($pdo, $idEmpresa, (string) $persona['correo']);
-        $articuloId = filter_var($articuloSeleccionado, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($articuloId !== false && $articuloId !== null) {
-            if ($tipoAccion === 'ajuste') {
-                $unidades = gestaloObtenerUnidadesArticulo($pdo, $idEmpresa, $articuloId);
-            } elseif ($tipoAccion === 'movimiento') {
-                $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion, $tipoMovimiento);
-            } elseif (in_array($tipoAccion, ['baja', 'perdida'], true)) {
-                $unidades = gestaloListarUnidadesSolicitud($pdo, $idEmpresa, $articuloId, $tipoAccion);
-            }
-        }
-        if ($tipoAccion === 'movimiento') {
-            $destinos = gestaloListarDestinosMovimiento($pdo, $idEmpresa);
-        }
     }
 } catch (InvalidArgumentException $e) {
     http_response_code(422);
@@ -250,8 +219,6 @@ $creada = filter_var($_GET['creada'] ?? null, FILTER_VALIDATE_INT, ['options' =>
 $cancelada = filter_var($_GET['cancelada'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $etiquetaAccion = static fn(string $tipo): string => $tiposAccion[$tipo] ?? ucfirst($tipo);
 $etiquetaMovimiento = static fn(string $tipo): string => $tiposMovimiento[$tipo] ?? ucfirst($tipo);
-$inventarioAbierto = $tipoAccion !== 'sin_inventario'
-    || ($metodo === 'POST' && ($_POST['accion'] ?? null) === 'cargar');
 $nombrePersonal = trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''));
 $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal : 'Mi vista de personal';
 $gruposTareas = [];
@@ -301,14 +268,6 @@ foreach ($tareas as $tarea) {
         .secundario { background: #e8f1f5; color: #1b4d63; }
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         .exito { padding: 12px; border-radius: 7px; background: #e8f5ed; color: #205b36; }
-        .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }
-        .ancho { grid-column: 1 / -1; }
-        .unidades { max-height: 230px; overflow: auto; margin: 8px 0; padding: 10px; border: 1px solid #dfe7ec; border-radius: 8px; }
-        .unidad { display: flex; align-items: flex-start; gap: 9px; margin: 8px 0; font-weight: 400; }
-        .unidad input { width: auto; margin-top: 4px; }
-        details { margin-top: 18px; padding: 14px; border: 1px solid #dfe7ec; border-radius: 8px; }
-        summary { color: #23566e; cursor: pointer; font-weight: 650; }
-        details:not([open]) + .acciones-formulario #cargarOpciones { display: none; }
         .lista { display: grid; gap: 14px; }
         article { padding: 18px; }
         .estado { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #e8f1f5; font-size: .9rem; font-weight: 650; }
@@ -336,7 +295,7 @@ foreach ($tareas as $tarea) {
         .instruccion-portal input:checked + span { text-decoration: line-through; }
         .guardar-progreso { background: #20743d; }
         .cancelar-progreso { background: #b52b2b; }
-        @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } .campos { grid-template-columns: 1fr; } .ancho { grid-column: auto; } }
+        @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } }
     </style>
     <link rel="stylesheet" href="../../Nucleo/pestanas.css">
 </head>
@@ -370,9 +329,10 @@ foreach ($tareas as $tarea) {
     <?php if ($seccion === 'solicitudes'): ?>
     <section>
         <h2>Presentar una solicitud</h2>
-        <p class="ayuda">Describe lo que necesitas. Añadir datos de inventario es opcional; enviarlos no modifica las existencias.</p>
+        <p class="ayuda">Describe lo que necesitas para que la persona responsable revise tu solicitud.</p>
         <form method="post" id="solicitud-form">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <input type="hidden" name="tipoAccion" value="sin_inventario">
             <div>
                 <label for="motivo">Título</label>
                 <input id="motivo" name="motivo" type="text" maxlength="500" required value="<?= $h($motivoFormulario) ?>">
@@ -382,84 +342,8 @@ foreach ($tareas as $tarea) {
                 <textarea id="descripcionPropuesta" name="descripcionPropuesta" maxlength="500" required><?= $h($descripcionFormulario) ?></textarea>
                 <span class="ayuda">Explica lo que necesitas. No incluyas contraseñas ni datos sensibles.</span>
             </div>
-            <details<?= $inventarioAbierto ? ' open' : '' ?>>
-                <summary>Datos de inventario (opcional)<?= $tipoAccion !== 'sin_inventario' ? ' · ' . $h($tiposFormulario[$tipoAccion]) : '' ?></summary>
-                <p class="ayuda">Selecciona una acción solo si deseas incluir un artículo o unidades concretas. Cerrar el desplegable no elimina la selección; elige «Sin datos de inventario» para retirarla.</p>
-                <div class="campos">
-                <div>
-                    <label for="tipoAccion">¿Qué necesitas proponer?</label>
-                    <select id="tipoAccion" name="tipoAccion">
-                        <?php foreach ($tiposFormulario as $valor => $etiqueta): ?>
-                            <option value="<?= $h($valor) ?>" <?= $tipoAccion === $valor ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div id="articuloCampo">
-                    <label for="idArticulo">Artículo</label>
-                    <select id="idArticulo" name="idArticulo">
-                        <option value="">Selecciona un artículo</option>
-                        <?php foreach ($articulos as $articulo): ?>
-                            <option value="<?= (int) $articulo['idArticulo'] ?>" <?= $articuloSeleccionado === (string) $articulo['idArticulo'] ? 'selected' : '' ?>>
-                                <?= $h($articulo['nombreArticulo']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div id="tipoMovimientoCampo">
-                    <label for="tipoMovimiento">Tipo de movimiento</label>
-                    <select id="tipoMovimiento" name="tipoMovimiento">
-                        <?php foreach ($tiposMovimiento as $valor => $etiqueta): ?>
-                            <option value="<?= $h($valor) ?>" <?= $tipoMovimiento === $valor ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div id="cantidadCampo">
-                    <label for="cantidadSolicitada">Cantidad solicitada</label>
-                    <input id="cantidadSolicitada" name="cantidadSolicitada" type="number" min="1" step="1" value="<?= $h($cantidadFormulario) ?>">
-                </div>
-                <div id="destinoCampo">
-                    <label for="destino">Destino</label>
-                    <select id="destino" name="destino">
-                        <option value="">Selecciona el destino</option>
-                        <?php foreach ($destinos['almacenes'] as $almacen): ?>
-                            <?php $destino = 'almacen:' . (int) $almacen['idAlmacen']; ?>
-                            <option data-tipo="almacen" value="<?= $h($destino) ?>" <?= $destinoFormulario === $destino ? 'selected' : '' ?>>Almacén: <?= $h($almacen['nombreAlmacen']) ?></option>
-                        <?php endforeach; ?>
-                        <?php foreach ($destinos['inmuebles'] as $inmueble): ?>
-                            <?php $destino = 'inmueble:' . (int) $inmueble['idInmueble']; ?>
-                            <option data-tipo="inmueble" value="<?= $h($destino) ?>" <?= $destinoFormulario === $destino ? 'selected' : '' ?>>Inmueble: <?= $h($inmueble['nombreInmueble']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div id="unidadesCampo" class="ancho">
-                    <label>Unidades disponibles</label>
-                    <p class="ayuda">Selecciona hasta 100 unidades del mismo artículo. La persona responsable comprobará su disponibilidad antes de decidir.</p>
-                    <div class="unidades">
-                        <?php foreach ($unidades as $unidad):
-                            $ubicacion = $unidad['nombreAlmacen'] ?? $unidad['nombreInmueble'] ?? 'Sin ubicación';
-                        ?>
-                            <label class="unidad">
-                                <input type="checkbox" name="idUnidades[]" value="<?= (int) $unidad['idUnidad'] ?>" <?= in_array((string) $unidad['idUnidad'], $unidadesFormulario, true) ? 'checked' : '' ?>>
-                                <span>Unidad #<?= (int) $unidad['idUnidad'] ?> · <?= $h($unidad['estado']) ?> · <?= $h($ubicacion) ?></span>
-                            </label>
-                        <?php endforeach; ?>
-                        <?php if (!$unidades): ?><p class="ayuda">No hay unidades que cumplan los criterios seleccionados.</p><?php endif; ?>
-                    </div>
-                </div>
-                <div id="unidadAjusteCampo" class="ancho">
-                    <label for="idUnidad">Unidad que propones ajustar</label>
-                    <select id="idUnidad" name="idUnidad">
-                        <option value="">Selecciona una unidad</option>
-                        <?php foreach ($unidades as $unidad): ?>
-                            <option value="<?= (int) $unidad['idUnidad'] ?>" <?= $unidadFormulario === (string) $unidad['idUnidad'] ? 'selected' : '' ?>>Unidad #<?= (int) $unidad['idUnidad'] ?> · <?= $h($unidad['estado']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                </div>
-            </details>
             <p class="acciones-formulario">
                 <button type="submit" name="accion" value="crear">Enviar solicitud para revisión</button>
-                <button class="secundario" type="submit" id="cargarOpciones" name="accion" value="cargar" formnovalidate>Cargar opciones de inventario</button>
             </p>
         </form>
     </section>
@@ -722,48 +606,9 @@ foreach ($tareas as $tarea) {
 <?php endif; ?>
 <?php if ($seccion === 'solicitudes'): ?>
 <script>
-    const tipo = document.getElementById('tipoAccion');
-    const movimiento = document.getElementById('tipoMovimiento');
-    const articulo = document.getElementById('idArticulo');
-    const articuloCampo = document.getElementById('articuloCampo');
-    const unidades = document.getElementById('unidadesCampo');
-    const cantidad = document.getElementById('cantidadCampo');
-    const destino = document.getElementById('destinoCampo');
-    const unidadAjuste = document.getElementById('unidadAjusteCampo');
-    const movimientoCampo = document.getElementById('tipoMovimientoCampo');
-    const idUnidad = document.getElementById('idUnidad');
-    const cantidadInput = document.getElementById('cantidadSolicitada');
-    const destinoInput = document.getElementById('destino');
-    function actualizarCampos() {
-        const accion = tipo.value;
-        articuloCampo.hidden = accion === 'sin_inventario';
-        const requiereUnidades = accion === 'movimiento' || accion === 'baja' || accion === 'perdida';
-        const requiereDestino = accion === 'movimiento' && ['traslado', 'asignacion_inmueble'].includes(movimiento.value);
-        cantidad.hidden = accion !== 'alta';
-        cantidadInput.required = accion === 'alta';
-        unidades.hidden = !requiereUnidades;
-        document.querySelectorAll('input[name="idUnidades[]"]').forEach(input => { input.required = false; });
-        unidadAjuste.hidden = accion !== 'ajuste';
-        idUnidad.required = accion === 'ajuste';
-        destino.hidden = !requiereDestino;
-        destinoInput.required = requiereDestino;
-        Array.from(destinoInput.options).forEach(opcion => {
-            opcion.hidden = accion === 'movimiento' && movimiento.value === 'asignacion_inmueble'
-                && opcion.dataset.tipo === 'almacen';
-        });
-        if (destinoInput.selectedOptions[0]?.hidden) destinoInput.value = '';
-        movimientoCampo.hidden = accion !== 'movimiento';
-    }
-    const formulario = document.getElementById('solicitud-form');
-    const cargarOpciones = document.getElementById('cargarOpciones');
-    [tipo, movimiento, articulo].forEach(campo => campo.addEventListener('change', () => {
-        actualizarCampos();
-        formulario.requestSubmit(cargarOpciones);
-    }));
     document.querySelectorAll('.cancelar-form').forEach(form => form.addEventListener('submit', event => {
         if (!window.confirm('¿Cancelar esta solicitud pendiente? Esta acción no se puede deshacer.')) event.preventDefault();
     }));
-    actualizarCampos();
 </script>
 <?php endif; ?>
 </body>
