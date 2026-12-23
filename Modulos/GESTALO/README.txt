@@ -304,7 +304,15 @@ el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
 completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
 vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
 El popup conserva la accion de crear, asignar o anular al aceptar o cancelar.
-Las tareas permiten ademas filtrar por rango de fechas inclusivo.
+El apartado Tareas registradas agrupa filtros y resultados en un desplegable
+que aparece cerrado y puede expandirse o contraerse. Al aplicar sus filtros,
+permanece abierto para mostrar los resultados y conserva la vista de asignacion
+y sus filtros de personal cuando corresponda. Las tareas permiten ademas filtrar
+por rango de fechas inclusivo.
+En Asignar tarea los filtros de personal se distribuyen en columnas,
+adaptandose al espacio disponible.
+En la vista de asignacion, la linea divisoria deja mas espacio despues del
+ultimo elemento de personal.
 Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
 fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
 y fecha, empezando en 1 y aumentando con cada tarea creada para ese día.
@@ -890,17 +898,19 @@ Instalacion
    una base activa sin autorizacion explicita.
    El portal exige correo unico y valido por empresa, personal habilitado y una
    clave temporal definida por Administrador/Anfitrion. El personal cambia la
-   clave al primer acceso. El acceso normal recibe el identificador de empresa
-   en el parametro empresa de la URL y lo envia en un campo oculto; si falta o
-   es invalido, solicita un enlace valido. Al cerrar sesion conserva la empresa
-   en la redireccion. Copiar enlace de vista de personal genera un enlace cuyo parametro vista
+   clave al primer acceso. El acceso normal recibe la empresa cifrada en el
+   parametro empresa de la URL y la conserva cifrada en el formulario. La
+   navegacion del portal y la redireccion al cerrar sesion tambien usan este
+   identificador cifrado; si falta o es invalido, solicita un enlace valido.
+   Copiar enlace de vista de personal genera un enlace cuyo parametro vista
    cifra conjuntamente empresa y correo con GESTALO_ENC_KEY; el formulario lo
    conserva y precarga el correo; no envia la empresa en claro en el formulario.
    No contiene contrasena ni inicia sesion y debe
    compartirse con su titular. Cambiar la clave invalida el enlace. Los enlaces
-   anteriores con empresa numerica siguen funcionando por compatibilidad;
-   otras paginas del portal conservan el parametro empresa numerico.
-   El identificador oculto no sustituye la autenticacion.
+   anteriores con empresa numerica siguen funcionando por compatibilidad, pero
+   se redirigen a URL cifradas y sus formularios usan identificadores cifrados. El
+   identificador cifrado no sustituye la autenticacion; la empresa de las
+   operaciones se obtiene de la sesion autenticada.
    Dar SELECT y UPDATE sobre vw_gestalo_personal_acceso;
    SELECT y UPDATE sobre vw_gestalo_personal_tarea; SELECT sobre
    vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_estancias,

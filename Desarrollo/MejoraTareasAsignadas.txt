@@ -20,3 +20,17 @@ git diff --check correctos. En navegador, una reproduccion aislada del estilo
 verifico alineacion en escritorio, ajuste sin desbordamiento a 320 px, areas
 de al menos 44 px y foco visible con teclado. Sin acciones sobre BD.
 Estado: implementado; no se verifico en el sitio desplegado.
+
+Continuacion: se revisan los enlaces y redirecciones del portal de personal
+para ocultar el identificador de empresa. Se conservara la entrada de enlaces
+numericos antiguos por compatibilidad; las nuevas salidas seran cifradas.
+Cambios: el portal genera identificadores de empresa cifrados para el acceso,
+la navegacion, los formularios y el cierre de sesion; el enlace compartido
+desde Configurar acceso tambien se cifra. La identidad autenticada sigue
+procediendo de la sesion, no del parametro.
+Validaciones: sintaxis PHP y git diff --check correctos. Aprobadas las pruebas
+personal_acceso_formulario, personal_tareas_vista, solicitudes_personal_formulario,
+personal_enlace e inventario_solicitudes: incluyen enlaces antiguos, valores
+alterados, navegacion, cambio de clave y cierre de sesion sin BD.
+Estado: implementado; pendiente verificar en el despliegue. Los enlaces
+numericos antiguos siguen aceptandose y se redirigen a URL cifradas.

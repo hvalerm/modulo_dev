@@ -18,13 +18,18 @@ try {
     $pdo = getGestaloPDO();
     $persona = gestaloSesionPersonalActual($pdo);
     if ($persona === null) {
-        $idEmpresa = filter_var($_GET['empresa'] ?? $_POST['empresa'] ?? null, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-        header('Location: acceso.php' . ($idEmpresa === false ? '' : '?' . http_build_query(['empresa' => $idEmpresa])), true, 303);
+        $idEmpresa = gestaloLeerEmpresaPortal($_GET['empresa'] ?? $_POST['empresa'] ?? null);
+        header('Location: acceso.php' . ($idEmpresa === null ? '' : '?' . http_build_query(['empresa' => gestaloCrearTokenEmpresaPortal($idEmpresa)])), true, 303);
         exit;
     }
     $idEmpresa = (int) $persona['idEmpresa'];
+    $tokenEmpresa = gestaloCrearTokenEmpresaPortal($idEmpresa);
+    if ($metodo === 'GET' && is_string($_GET['empresa'] ?? null) && ctype_digit($_GET['empresa'])) {
+        $parametrosClave = $_GET;
+        $parametrosClave['empresa'] = $tokenEmpresa;
+        header('Location: clave.php?' . http_build_query($parametrosClave), true, 303);
+        exit;
+    }
     if (!is_string($_SESSION['csrf'] ?? null)) {
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }
@@ -46,7 +51,7 @@ try {
                 $_POST['confirmarClave']
             );
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
-            header('Location: solicitudes.php?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+            header('Location: solicitudes.php?' . http_build_query(['empresa' => $tokenEmpresa]), true, 303);
             exit;
         }
     }

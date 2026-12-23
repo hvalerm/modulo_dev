@@ -3,6 +3,7 @@ if (in_array($argv[1] ?? '', ['cargar-simulado', 'crear-simulado', 'cancelar-sim
     class ConexionCargaSimulada extends PDO { public function __construct() {} }
     function gestaloIniciarSesionPersonal(): void { $_SESSION = ['csrf' => 'csrf-prueba']; }
     function getGestaloPDO(): PDO { return new ConexionCargaSimulada(); }
+    function gestaloCrearTokenEmpresaPortal(int $empresa): string { return 'empresa-protegida'; }
     function gestaloSesionPersonalActual(PDO $pdo): ?array
     {
         return ['idEmpresa' => 1, 'correo' => 'personal@example.test', 'nombres' => 'Ana',
@@ -132,6 +133,7 @@ comprobarFormularioPersonal($inicio !== false, 'No se encontró la vista del for
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $persona = ['nombres' => 'Ana', 'apellidos' => 'Prueba'];
 $idEmpresa = 1;
+$tokenEmpresa = 'empresa-protegida';
 $seccion = 'solicitudes';
 $csrf = 'prueba';
 $error = '';
@@ -225,7 +227,8 @@ foreach (['crear-simulado' => 'creada=42', 'cancelar-simulado' => 'cancelada=42'
     fclose($tuberias[2]);
     $codigo = proc_close($proceso);
     comprobarFormularioPersonal($codigo === 0 && $errores === ''
-        && str_contains($ubicacion, 'seccion=solicitudes') && str_contains($ubicacion, $resultado),
+        && str_contains($ubicacion, 'seccion=solicitudes') && str_contains($ubicacion, $resultado)
+        && str_contains($ubicacion, 'empresa=empresa-protegida'),
         'Al crear o cancelar debe volver a Solicitudes: ' . $errores);
 }
 echo "Solicitud de personal: formulario y escritura simulada correctos. Sin BD.\n";

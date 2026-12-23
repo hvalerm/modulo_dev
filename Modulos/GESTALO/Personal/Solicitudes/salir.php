@@ -17,5 +17,12 @@ if (isset($_SESSION['idPersonal'])
 }
 $idEmpresa = filter_var($_SESSION['idEmpresa'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 gestaloCerrarSesionPersonal();
-header('Location: acceso.php' . ($idEmpresa === false || $idEmpresa === null ? '' : '?' . http_build_query(['empresa' => $idEmpresa])), true, 303);
+try {
+    $tokenEmpresa = $idEmpresa === false || $idEmpresa === null ? null : gestaloCrearTokenEmpresaPortal($idEmpresa);
+} catch (RuntimeException $e) {
+    error_log('GESTALO: no se pudo generar el enlace de salida del personal: ' . $e->getMessage());
+    http_response_code(503);
+    exit('Se cerró la sesión, pero no se pudo preparar el acceso. Comunícate con el administrador del sistema.');
+}
+header('Location: acceso.php' . ($tokenEmpresa === null ? '' : '?' . http_build_query(['empresa' => $tokenEmpresa])), true, 303);
 exit;

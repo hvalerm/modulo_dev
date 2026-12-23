@@ -113,6 +113,26 @@ function gestaloDescifrarIdEnlacePersonal(string $valor, string $clave, string $
     return $entero === false ? null : $entero;
 }
 
+function gestaloCrearTokenEmpresaPortal(int $idEmpresa): string
+{
+    if ($idEmpresa < 1) {
+        throw new InvalidArgumentException('La empresa del enlace no es válida.');
+    }
+    return gestaloCifrarIdEnlacePersonal($idEmpresa, gestaloClaveCifradoPersonal(), 'gestalo:empresa-portal');
+}
+
+function gestaloLeerEmpresaPortal(mixed $valor): ?int
+{
+    if (!is_string($valor) || $valor === '') {
+        return null;
+    }
+    if (strlen($valor) < 39 && preg_match('/\A[1-9][0-9]*\z/', $valor)) {
+        $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $id === false ? null : $id;
+    }
+    return gestaloDescifrarIdEnlacePersonal($valor, gestaloClaveCifradoPersonal(), 'gestalo:empresa-portal');
+}
+
 function gestaloCrearTokenVistaPersonal(int $idEmpresa, string $correo): string
 {
     $correo = trim($correo);

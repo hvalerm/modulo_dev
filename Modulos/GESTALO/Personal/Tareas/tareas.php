@@ -157,12 +157,23 @@ if ($error !== '') {
         h2 { margin: 0 0 12px; }
         h2 + .filtros { margin-top: 0; }
         hr { margin: 18px 0; border: 0; border-top: 1px solid #dfe7ec; }
-        hr.separador-listado { margin-top: 36px; }
+        hr.separador-asignacion { margin-bottom: 10px; }
+        hr.separador-listado { margin-top: 60px; }
+        hr.separador-personal { margin-top: 72px; }
         .empresa { margin: 12px 0 20px; color: #587080; }
         .empresa strong { color: #1b2a35; }
         .filtros { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 0 0 18px; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
+        .filtros-personal { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+        .filtros-personal label, .filtros-personal input, .filtros-personal select { min-width: 0; }
+        .titulo-seleccionar-personal { margin: 24px 0 16px; text-align: center; font-size: 1.5rem; font-weight: 700; }
         .barra-tareas { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 12px; }
         .barra-tareas p { margin: 0; color: #587080; }
+        .tareas-registradas { border: 1px solid #dfe7ec; border-radius: 10px; }
+        .tareas-registradas > summary { padding: 16px; color: #23566e; cursor: pointer; font-size: 1.2rem; font-weight: 700; }
+        .tareas-registradas > summary:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
+        .tareas-registradas[open] > summary { border-bottom: 1px solid #dfe7ec; }
+        .contenido-tareas-registradas { padding: 16px; }
+        .contenido-tareas-registradas .filtros { margin-bottom: 18px; }
         label { display: block; color: #405663; font-weight: 650; }
         input, select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
         input[type="search"] { border-style: dotted; }
@@ -201,6 +212,8 @@ if ($error !== '') {
             body { padding: 12px; }
             main { padding: 18px; }
             .filtros { grid-template-columns: 1fr; }
+            .filtros-personal { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .filtros-personal > button { grid-column: 1 / -1; }
             .barra-tareas { align-items: stretch; flex-direction: column; }
             th, td { padding: 11px 10px; }
             .tabla-contenedor { border: 0; overflow: visible; }
@@ -219,6 +232,9 @@ if ($error !== '') {
             .dialogo-acciones { flex-direction: column-reverse; }
             .dialogo-acciones button { width: 100%; }
         }
+        @media (max-width: 400px) {
+            .filtros-personal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
     </style>
     <link rel="stylesheet" href="../../Nucleo/tablas.css">
     <script src="../../Nucleo/tablas.js" defer></script>
@@ -232,10 +248,10 @@ if ($error !== '') {
     <?php if ($error === ''): ?>
         <?php if ($crear): ?>
             <p><a class="boton-volver" href="tareas.php?<?= $h(http_build_query(['empresa' => $idEmpresa] + (isset($parametros['embed']) ? ['embed' => '1'] : []))) ?>">Volver al listado de tareas</a></p>
-            <hr>
+            <hr class="separador-asignacion">
             <h2>Asignar tarea</h2>
             <p class="empresa">Selecciona el personal al que deseas asignar la tarea.</p>
-            <form method="get" class="filtros">
+            <form method="get" class="filtros filtros-personal">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                 <input type="hidden" name="crear" value="1">
                 <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -248,6 +264,7 @@ if ($error !== '') {
                 </select></label>
                 <button type="submit">Aplicar filtros</button>
             </form>
+            <h3 class="titulo-seleccionar-personal">Escoge un personal</h3>
             <div class="tabla-contenedor">
                 <table>
                     <thead><tr><th>Personal</th><th>Documento</th><th>Estado</th></tr></thead>
@@ -275,66 +292,80 @@ if ($error !== '') {
         <?php if ($crear): ?>
             <?php gestaloMostrarCrearTareaPersonal($idEmpresa, $csrf, $reservas, $alojamientos, $inmuebles); ?>
         <?php endif; ?>
-        <hr class="separador-listado">
-        <h2>Tareas registradas</h2>
-        <form method="get" class="filtros">
-            <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
-            <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
-            <label>Descripción o personal<input name="buscar" type="search" maxlength="100" value="<?= $h($buscar) ?>"></label>
-            <label>Estado<select name="estado">
-                <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes', 'en proceso' => 'En proceso', 'completada' => 'Completadas', 'eliminada' => 'Anuladas'] as $clave => $etiqueta): ?>
-                    <option value="<?= $h($clave) ?>"<?= $estado === $clave ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
-                <?php endforeach; ?>
-            </select></label>
-            <label>Desde<input name="desde" type="date" value="<?= $h($desde) ?>"></label>
-            <label>Hasta<input name="hasta" type="date" value="<?= $h($hasta) ?>"></label>
-            <button type="submit">Aplicar filtros</button>
-        </form>
-        <?php if ($tareas): ?>
-            <div class="tabla-contenedor">
-                <table class="tabla-tareas">
-                    <thead><tr><th>Tarea</th><th>Prioridad</th><th>Fecha</th><th>Asignación</th><th>Estado</th><th>Acciones</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($tareas as $tarea):
-                        $activo = (int) $tarea['eliminado'] === 0;
-                        $completada = $tarea['estado'] === 'completada';
-                        $nombrePersonal = trim(($tarea['nombres'] ?? '') . ' ' . ($tarea['apellidos'] ?? ''));
-                        $estadoEtiqueta = (int) $tarea['eliminado'] === 1 ? 'eliminada' : $tarea['estado'];
-                    ?>
-                        <tr>
-                            <td data-etiqueta="Tarea">
-                                <?php if (trim((string) ($tarea['titulo'] ?? '')) !== ''): ?><strong><?= $h($tarea['titulo']) ?></strong><br><?php endif; ?>
-                                <?= $h($tarea['descripcion']) ?>
-                            </td>
-                            <td data-etiqueta="Prioridad"><?= $h($tarea['prioridad']) ?></td>
-                            <td data-etiqueta="Fecha"><?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?></td>
-                            <td data-etiqueta="Asignación"><?= $h($nombrePersonal !== '' ? $nombrePersonal : 'Sin asignar') ?></td>
-                            <td data-etiqueta="Estado"><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoEtiqueta)) ?>"><?= $h(ucfirst($estadoEtiqueta)) ?></span></td>
-                            <td data-etiqueta="Acciones">
-                                <?php if ($activo && !$completada): ?>
-                                    <div class="acciones-tarea">
-                                        <button type="button" class="abrir-reasignar-tarea"
-                                            data-tarea="<?= $h($tarea['idTarea']) ?>"
-                                            data-personal="<?= $h($tarea['idPersonal'] ?? '') ?>">Reasignar</button>
-                                        <form method="post">
-                                            <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
-                                            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                                            <input type="hidden" name="accion" value="personal_tarea_anular">
-                                            <input type="hidden" name="idTarea" value="<?= $h($tarea['idTarea']) ?>">
-                                            <button type="submit" class="anular">Anular</button>
-                                        </form>
-                                    </div>
-                                <?php elseif ((int) $tarea['eliminado'] === 1): ?>
-                                    Anulada
-                                <?php else: ?>
-                                    Completada
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
+        <hr class="separador-listado<?= $crear ? ' separador-personal' : '' ?>">
+        <details class="tareas-registradas"<?= isset($_GET['buscar']) ? ' open' : '' ?>>
+            <summary>Tareas registradas</summary>
+            <div class="contenido-tareas-registradas">
+                <form method="get" class="filtros">
+                    <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                    <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+                    <?php if ($crear): ?>
+                        <input type="hidden" name="crear" value="1">
+                        <input type="hidden" name="buscarPersonal" value="<?= $h(trim($buscarPersonal)) ?>">
+                        <input type="hidden" name="documentoPersonal" value="<?= $h(trim($documentoPersonal)) ?>">
+                        <input type="hidden" name="estadoPersonal" value="<?= $h($estadoPersonal) ?>">
+                    <?php endif; ?>
+                    <label>Descripción o personal<input name="buscar" type="search" maxlength="100" value="<?= $h($buscar) ?>"></label>
+                    <label>Estado<select name="estado">
+                        <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes', 'en proceso' => 'En proceso', 'completada' => 'Completadas', 'eliminada' => 'Anuladas'] as $clave => $etiqueta): ?>
+                            <option value="<?= $h($clave) ?>"<?= $estado === $clave ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
+                        <?php endforeach; ?>
+                    </select></label>
+                    <label>Desde<input name="desde" type="date" value="<?= $h($desde) ?>"></label>
+                    <label>Hasta<input name="hasta" type="date" value="<?= $h($hasta) ?>"></label>
+                    <button type="submit">Aplicar filtros</button>
+                </form>
+                <?php if ($tareas): ?>
+                    <div class="tabla-contenedor">
+                        <table class="tabla-tareas">
+                            <thead><tr><th>Tarea</th><th>Prioridad</th><th>Fecha</th><th>Asignación</th><th>Estado</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($tareas as $tarea):
+                                $activo = (int) $tarea['eliminado'] === 0;
+                                $completada = $tarea['estado'] === 'completada';
+                                $nombrePersonal = trim(($tarea['nombres'] ?? '') . ' ' . ($tarea['apellidos'] ?? ''));
+                                $estadoEtiqueta = (int) $tarea['eliminado'] === 1 ? 'eliminada' : $tarea['estado'];
+                            ?>
+                                <tr>
+                                    <td data-etiqueta="Tarea">
+                                        <?php if (trim((string) ($tarea['titulo'] ?? '')) !== ''): ?><strong><?= $h($tarea['titulo']) ?></strong><br><?php endif; ?>
+                                        <?= $h($tarea['descripcion']) ?>
+                                    </td>
+                                    <td data-etiqueta="Prioridad"><?= $h($tarea['prioridad']) ?></td>
+                                    <td data-etiqueta="Fecha"><?= $h(substr((string) $tarea['fechaYHora'], 0, 10)) ?></td>
+                                    <td data-etiqueta="Asignación"><?= $h($nombrePersonal !== '' ? $nombrePersonal : 'Sin asignar') ?></td>
+                                    <td data-etiqueta="Estado"><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoEtiqueta)) ?>"><?= $h(ucfirst($estadoEtiqueta)) ?></span></td>
+                                    <td data-etiqueta="Acciones">
+                                        <?php if ($activo && !$completada): ?>
+                                            <div class="acciones-tarea">
+                                                <button type="button" class="abrir-reasignar-tarea"
+                                                    data-tarea="<?= $h($tarea['idTarea']) ?>"
+                                                    data-personal="<?= $h($tarea['idPersonal'] ?? '') ?>">Reasignar</button>
+                                                <form method="post">
+                                                    <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                                                    <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                                                    <input type="hidden" name="accion" value="personal_tarea_anular">
+                                                    <input type="hidden" name="idTarea" value="<?= $h($tarea['idTarea']) ?>">
+                                                    <button type="submit" class="anular">Anular</button>
+                                                </form>
+                                            </div>
+                                        <?php elseif ((int) $tarea['eliminado'] === 1): ?>
+                                            Anulada
+                                        <?php else: ?>
+                                            Completada
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else: ?>
+                    <p class="vacio">No hay tareas que coincidan con los filtros seleccionados.</p>
+                <?php endif; ?>
             </div>
+        </details>
+        <?php if ($tareas): ?>
             <dialog id="dialogoReasignarTarea" aria-labelledby="tituloReasignarTarea" aria-describedby="ayudaReasignarTarea">
                 <form method="post">
                     <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
@@ -380,8 +411,6 @@ if ($error !== '') {
                 });
             })();
             </script>
-        <?php else: ?>
-            <p class="vacio">No hay tareas que coincidan con los filtros seleccionados.</p>
         <?php endif; ?>
     <?php endif; ?>
 </main>

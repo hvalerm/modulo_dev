@@ -18,8 +18,16 @@ if ($caso !== '') {
         }
     }
     function getGestaloPDO(): PDO { return new ConexionPortalPersonalSimulada(); }
+    function gestaloCrearTokenEmpresaPortal(int $empresa): string { return 'empresa-protegida'; }
+    function gestaloLeerEmpresaPortal(mixed $valor): ?int { return $valor === '999' ? 999 : null; }
+    function cabeceraPortalSimulada(string $valor, bool $reemplazar = true, int $codigo = 0): void
+    {
+        $GLOBALS['cabeceraPortalSimulada'] = $valor;
+    }
     function gestaloSesionPersonalActual(PDO $pdo): ?array
     {
+        global $caso;
+        if ($caso === 'sin-sesion') return null;
         return ['idEmpresa' => 1, 'idPersonal' => 7, 'correo' => 'ana@example.test',
             'nombres' => 'Ana', 'apellidos' => 'Prueba', 'debeCambiarPwd' => 0];
     }
@@ -58,6 +66,10 @@ if ($caso !== '') {
     {
         $GLOBALS['acciones'][] = [$empresa, $personal, $tarea['idTarea'], $nuevo];
     }
+    function gestaloCambiarClavePersonal(PDO $pdo, array $persona, string $actual, string $nueva, string $confirmacion): void
+    {
+        $GLOBALS['acciones'][] = ['clave', $persona['idEmpresa']];
+    }
     function gestaloListarArticulosSolicitud(PDO $pdo, int $empresa): array
     {
         global $caso;
@@ -68,9 +80,10 @@ if ($caso !== '') {
     $acciones = [];
     register_shutdown_function(static function () use (&$acciones): void {
         echo '<!-- acciones:' . json_encode($acciones) . ' -->';
+        if (isset($GLOBALS['cabeceraPortalSimulada'])) echo '<!-- ' . $GLOBALS['cabeceraPortalSimulada'] . ' -->';
     });
     $_SERVER['REQUEST_METHOD'] = in_array($caso, ['post-tareas', 'revision', 'revision-completada',
-        'aceptar', 'aceptar-revertir', 'cancelar', 'otro-actor', 'csrf-malo', 'ajena', 'expirada'], true) ? 'POST' : 'GET';
+        'aceptar', 'aceptar-revertir', 'cancelar', 'otro-actor', 'csrf-malo', 'ajena', 'expirada', 'clave-cambio'], true) ? 'POST' : 'GET';
     $_POST = [];
     if ($caso === 'post-tareas') $_POST = ['csrf' => 'csrf-prueba', 'accion' => 'no-valida'];
     if (in_array($caso, ['revision', 'revision-completada', 'ajena'], true)) {
@@ -82,12 +95,17 @@ if ($caso !== '') {
             'token' => str_repeat('a', 64), 'decision' => $caso === 'cancelar' ? 'cancelar' : 'aceptar',
         ];
     }
-    $_GET = ['empresa' => '999', 'idPersonal' => '999'];
+    if ($caso === 'clave-cambio') {
+        $_POST = ['csrf' => 'csrf-prueba', 'claveActual' => 'actual', 'claveNueva' => 'nueva', 'confirmarClave' => 'nueva'];
+    }
+    $_GET = ['empresa' => in_array($caso, ['sin-sesion', 'antigua', 'clave-antigua'], true) ? '999' : 'empresa-ajena', 'idPersonal' => '999'];
     if ($caso !== 'inicio') {
         $_GET['seccion'] = $caso === 'invalida' ? 'invalida' : ($caso === 'solicitudes' ? 'solicitudes' : 'tareas');
     }
-    $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Personal/Solicitudes/solicitudes.php');
+    $pagina = str_starts_with($caso, 'clave-') ? 'clave.php' : 'solicitudes.php';
+    $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Personal/Solicitudes/' . $pagina);
     $fuente = preg_replace('/^require_once .*;\r?$/m', '', $fuente);
+    $fuente = str_replace('header(', 'cabeceraPortalSimulada(', $fuente);
     eval(substr($fuente, strlen('<?php')));
     echo '<!-- codigo:' . (http_response_code() ?: 200) . ' -->';
     exit;
@@ -176,7 +194,8 @@ comprobarTareasVista($vista->query('//nav[@aria-label="Secciones de la vista de 
     && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->item(0)->textContent === 'Tareas asignadas'
     && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->item(1)->textContent === 'Solicitudes'
     && $vista->query('//nav/a[@aria-current="page" and contains(@href,"seccion=tareas")]')->length === 1
-    && $vista->query('//nav/a[contains(@href,"empresa=1")]')->length === 2
+    && $vista->query('//nav/a[contains(@href,"empresa=empresa-protegida")]')->length === 2
+    && $vista->query('//a[contains(@href,"empresa=empresa-ajena")]')->length === 0
     && $vista->query('//form[@id="solicitud-form"]')->length === 0
     && str_contains($html, 'Revisar &lt;baño&gt;')
     && str_contains($html, 'Preparar &lt;habitación&gt;')
@@ -197,6 +216,16 @@ comprobarTareasVista($vista->query('//a[@href="tel:+51999123456" and text()="Con
     'Los contactos deben ofrecer llamada y WhatsApp cuando corresponda, sin mostrar números ni enlazar teléfonos inválidos.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('tareas'), 'Mis tareas de hoy'),
     'La selección explícita de tareas debe seguir funcionando.');
+comprobarTareasVista(str_contains(cargarPortalSimulado('sin-sesion'), '<!-- Location: acceso.php?empresa=empresa-protegida -->'),
+    'Sin sesión debe volver al acceso sin exponer la empresa numérica del enlace antiguo.');
+comprobarTareasVista(str_contains(cargarPortalSimulado('antigua'), 'Location: solicitudes.php?empresa=empresa-protegida'),
+    'Una URL antigua con sesión debe redirigirse a la empresa cifrada de la sesión.');
+comprobarTareasVista(str_contains(cargarPortalSimulado('clave-antigua'), 'Location: clave.php?empresa=empresa-protegida'),
+    'La página de contraseña debe reemplazar la empresa numérica de enlaces antiguos.');
+$cambioClave = cargarPortalSimulado('clave-cambio');
+comprobarTareasVista(str_contains($cambioClave, '<!-- acciones:[["clave",1]] -->')
+    && str_contains($cambioClave, '<!-- Location: solicitudes.php?empresa=empresa-protegida -->'),
+    'Al cambiar la contraseña debe regresar con la empresa de la sesión cifrada.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('sin-titulo'), 'Tarea #12')
     && str_contains(cargarPortalSimulado('sin-titulo'), 'Preparar &lt;habitación&gt;'),
     'Las tareas históricas sin título deben conservar su identificador y descripción.');
@@ -223,7 +252,8 @@ $revisionPendiente = cargarPortalSimulado('revision-completada');
 comprobarTareasVista(str_contains($revisionPendiente, 'Confirmar devolverá esta tarea a pendiente')
     && str_contains($revisionPendiente, '<!-- acciones:[] -->'), 'Debe explicarse el efecto de volver a pendiente.');
 $aceptar = cargarPortalSimulado('aceptar');
-comprobarTareasVista(str_contains($aceptar, '<!-- acciones:[[1,7,12,"completada"]] -->'),
+comprobarTareasVista(str_contains($aceptar, '<!-- acciones:[[1,7,12,"completada"]] -->')
+    && str_contains($aceptar, '<!-- Location: solicitudes.php?empresa=empresa-protegida&seccion=tareas -->'),
     'Solo la confirmación aceptada debe procesar la tarea.');
 $revertir = cargarPortalSimulado('aceptar-revertir');
 comprobarTareasVista(str_contains($revertir, '<!-- acciones:[[1,7,12,"pendiente"]] -->'),

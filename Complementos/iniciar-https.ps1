@@ -131,6 +131,9 @@ DocumentRoot "$root"
 <LocationMatch "^/Modulos/GESTALO/img/SIM\.png$">
     Require all granted
 </LocationMatch>
+<LocationMatch "^/Modulos/GESTALO/menuLateral\.js$">
+    Require all granted
+</LocationMatch>
 <LocationMatch "^/Modulos/[^/]+/(?:Nucleo|Configuracion|Inventario|Personal)/(?!(?i:util)(?:/|$)|.*/(?i:util)(?:/|$))(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:php|css|js|png|jpg|svg)$">
     Require all granted
 </LocationMatch>

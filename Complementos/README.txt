@@ -74,6 +74,8 @@ y Personal de los modulos. Personal incluye el Portal de solicitudes de GESTALO,
 que mantiene su propia sesion de acceso y requiere HTTPS. Al agregar un acceso
 nuevo, conservar restringidas las utilidades internas y volver a iniciar el
 servidor local.
+El script complementario Modulos/GESTALO/menuLateral.js tiene una ruta
+explícita en el allowlist HTTPS porque se carga desde la raíz del módulo.
 
 El Dockerfile no usa Composer porque este proyecto no tiene dependencias
 de Composer. Instala PDO MySQL y mbstring y bloquea el acceso HTTP a util,

@@ -174,11 +174,14 @@ Si falta o tiene longitud incorrecta, se informa error y no se crea el personal
 con acceso automatico ni se cambia su clave temporal desde Acceso.
 
 Personal > Tareas incluye Asignar tarea dentro de la pagina que lista tareas.
-El listado separa las tareas registradas con el titulo correspondiente antes
-de los filtros. En la vista de asignacion, la tabla de personal va seguida de
-una separacion y el titulo Tareas registradas antes de los filtros del listado.
+Tareas registradas agrupa sus filtros y resultados en un panel contraible,
+cerrado inicialmente. Al aplicar sus filtros queda abierto; en la vista de
+asignacion conserva tambien los filtros de personal.
 La vista presenta ademas el titulo Asignar tarea, una breve explicacion y sus
-filtros para seleccionar personal; conserva el boton Volver al listado de
+filtros para seleccionar personal, distribuidos en columnas y adaptados a
+pantallas estrechas. Antes de la lista aparece centrado el titulo
+Escoge un personal y la linea divisoria mantiene espacio tras la lista;
+conserva el boton Volver al listado de
 tareas. El popup
 exige seleccionar personal, titulo y descripcion, una fecha sin hora y un
 vinculo con una reserva, alojamiento o inmueble. La prioridad es un numero
@@ -585,6 +588,8 @@ Desde el listado, Configurar acceso permite a Administrador/Anfitrion definir
 una contraseña temporal para personal no eliminado con correo valido y unico
 dentro de la empresa. Se muestra el enlace al Portal de solicitudes para
 compartirlo por un canal confiable; nunca se incluye la contraseña en el enlace.
+El identificador de empresa del enlace general y de la navegacion del portal
+viaja cifrado; los enlaces numericos anteriores siguen admitiendose.
 Tras definir la contraseña, la pagina conserva y muestra el enlace temporal
 de primer acceso y ofrece Copiar enlace y Compartir por WhatsApp.
 Las claves se almacenan como hash. El personal debe cambiar la clave temporal

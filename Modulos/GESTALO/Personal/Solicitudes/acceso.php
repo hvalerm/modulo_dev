@@ -13,9 +13,8 @@ if (!in_array($metodo, ['GET', 'POST'], true)) {
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $empresaEntrada = $metodo === 'POST' ? ($_POST['empresa'] ?? '') : ($_GET['empresa'] ?? '');
-$idEmpresa = is_string($empresaEntrada)
-    ? filter_var($empresaEntrada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
-    : false;
+$idEmpresa = null;
+$tokenEmpresa = null;
 $correoEntrada = $metodo === 'POST' ? ($_POST['correo'] ?? '') : ($_GET['correo'] ?? '');
 $correo = is_string($correoEntrada) ? trim($correoEntrada) : '';
 if ($metodo === 'GET' && strlen($correo) > 254) $correo = '';
@@ -40,6 +39,8 @@ try {
         $tokenVista = $_GET['vista'];
         $idEmpresa = $datosVista['empresa'];
         if ($metodo === 'GET') $correo = $datosVista['correo'];
+    } elseif (!$esEnlace) {
+        $idEmpresa = gestaloLeerEmpresaPortal($empresaEntrada);
     }
     if (!$esEnlace && ($idEmpresa === false || $idEmpresa === null)) {
         throw new InvalidArgumentException('El enlace de acceso no incluye una empresa válida. Solicita un enlace válido a Administrador o Anfitrión.');
@@ -47,6 +48,15 @@ try {
     if (!$esEnlace && !$esVistaPersonal && $metodo === 'GET' && array_key_exists('correo', $_GET)
         && ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false)) {
         throw new InvalidArgumentException('El correo del enlace no es válido. Solicita un enlace válido a Administrador o Anfitrión.');
+    }
+    if (!$esEnlace && !$esVistaPersonal) {
+        $tokenEmpresa = gestaloCrearTokenEmpresaPortal($idEmpresa);
+        if ($metodo === 'GET' && is_string($empresaEntrada) && ctype_digit($empresaEntrada)) {
+            $parametrosAcceso = $_GET;
+            $parametrosAcceso['empresa'] = $tokenEmpresa;
+            header('Location: acceso.php?' . http_build_query($parametrosAcceso), true, 303);
+            exit;
+        }
     }
     if ($esEnlace) gestaloClaveCifradoPersonal();
     $pdo = getGestaloPDO();
@@ -62,8 +72,9 @@ try {
             $tokenEnlace
         );
         if ($personaEnlace !== null) {
+            $tokenEmpresa = gestaloCrearTokenEmpresaPortal((int) $personaEnlace['idEmpresa']);
             gestaloIniciarSesionAutenticadaPersonal($personaEnlace);
-            header('Location: clave.php?' . http_build_query(['empresa' => $personaEnlace['idEmpresa']]), true, 303);
+            header('Location: clave.php?' . http_build_query(['empresa' => $tokenEmpresa]), true, 303);
             exit;
         }
         http_response_code(410);
@@ -73,7 +84,8 @@ try {
         $actual = gestaloSesionPersonalActual($pdo);
         if ($actual !== null && gestaloSesionCoincideConAccesoPersonal($actual, (int) $idEmpresa, $correo)) {
             $destino = (int) $actual['debeCambiarPwd'] === 1 ? 'clave.php' : 'solicitudes.php';
-            header('Location: ' . $destino . '?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+            $tokenEmpresa = $tokenEmpresa ?? gestaloCrearTokenEmpresaPortal((int) $idEmpresa);
+            header('Location: ' . $destino . '?' . http_build_query(['empresa' => $tokenEmpresa]), true, 303);
             exit;
         }
     }
@@ -108,10 +120,11 @@ try {
                         ? 'No se pudo iniciar sesión. Espera unos minutos antes de volver a intentarlo.'
                         : 'El correo, la contraseña o la empresa no coinciden, o el acceso está inhabilitado.';
                 } else {
+                    $tokenEmpresa = $tokenEmpresa ?? gestaloCrearTokenEmpresaPortal((int) $idEmpresa);
                     unset($_SESSION['gestalo_fallos_acceso_personal'][$claveKey]);
                     gestaloIniciarSesionAutenticadaPersonal($persona);
                     $destino = (int) $persona['debeCambiarPwd'] === 1 ? 'clave.php' : 'solicitudes.php';
-                    header('Location: ' . $destino . '?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+                    header('Location: ' . $destino . '?' . http_build_query(['empresa' => $tokenEmpresa]), true, 303);
                     exit;
                 }
             }
@@ -153,10 +166,10 @@ try {
     <h1>Portal de solicitudes</h1>
     <p>Ingresa con el correo registrado en tu ficha de personal. Si tienes una contraseña temporal, el sistema te pedirá cambiarla antes de continuar.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <?php if (!$esEnlace && $idEmpresa !== false && $idEmpresa !== null && (!$esVistaPersonal || $tokenVista !== null)): ?>
-    <form method="post" action="acceso.php?<?= $h(http_build_query($tokenVista === null ? ['empresa' => $idEmpresa] : ['vista' => $tokenVista])) ?>">
+    <?php if (!$esEnlace && ($tokenEmpresa !== null || $tokenVista !== null)): ?>
+    <form method="post" action="acceso.php?<?= $h(http_build_query($tokenVista === null ? ['empresa' => $tokenEmpresa] : ['vista' => $tokenVista])) ?>">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-        <?php if ($tokenVista === null): ?><input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>"><?php endif; ?>
+        <?php if ($tokenVista === null): ?><input type="hidden" name="empresa" value="<?= $h($tokenEmpresa) ?>"><?php endif; ?>
         <label for="correo">Correo
             <input id="correo" name="correo" type="email" maxlength="254" autocomplete="username" required value="<?= $h($correo) ?>">
         </label>

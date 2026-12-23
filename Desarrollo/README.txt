@@ -90,6 +90,17 @@ Continuacion - resaltado del menu - 2026-12-22
   grupos cerrados y enlaces inactivos en 400, tambien al cerrar un grupo.
 - Estado: implementado; sin comprobacion en el sitio desplegado ni uso de BD.
 
+Continuacion - error 403 en menuLateral.js - 2026-12-22
+--------------------------------------------------------
+- Hallazgo: el allowlist de HTTPS local permitia archivos JavaScript solo
+  dentro de Nucleo, Configuracion, Inventario y Personal; no incluia
+  Modulos/GESTALO/menuLateral.js en la raiz del modulo.
+- Cambio: se permitio unicamente esa ruta exacta en iniciar-https.ps1.
+- Documentacion: Complementos/README.txt actualizado.
+- Validacion: sintaxis PowerShell correcta, comprobacion de la ruta exacta y
+  exclusion de menuLateral.php correctas; git diff --check sin errores.
+- Para aplicar: reiniciar el servidor HTTPS local para regenerar su configuracion.
+
 Continuacion - instrucciones de inicio - 2026-12-22
 ---------------------------------------------------
 - Solicitud: quitar las instrucciones de preguntar por el submenu y el archivo

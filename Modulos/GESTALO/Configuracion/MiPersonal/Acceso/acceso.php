@@ -32,12 +32,14 @@ $enlaceTemporalSesion = $_SESSION['gestalo_personal_acceso_enlace'][$idEmpresa] 
 unset($_SESSION['gestalo_personal_acceso_enlace'][$idEmpresa]);
 $persona = null;
 $opciones = [];
+$urlPortal = null;
 
 try {
     if (!cuentaPuedeAdministrarConfirmacionesGestalo(getPDO(), $idCuenta, $idEmpresa)) {
         http_response_code(403);
         exit('Solo Administrador y Anfitrión pueden configurar el acceso del personal.');
     }
+    $urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['empresa' => gestaloCrearTokenEmpresaPortal($idEmpresa)]);
     $pdo = getGestaloPDO();
     $opciones = gestaloListarPersonal($pdo, $idEmpresa);
     if ($idPersonal === false || ($metodo === 'POST' && $idPersonal === null)) {
@@ -92,7 +94,6 @@ try {
     http_response_code(503);
     $error = 'No se pudo configurar el acceso. Inténtalo más tarde.';
 }
-$urlPortal = '../../../Personal/Solicitudes/acceso.php?' . http_build_query(['empresa' => $idEmpresa]);
 $urlEnlaceTemporal = null;
 if (is_array($enlaceTemporalSesion)) {
     $urlEnlaceTemporal = $enlaceTemporalSesion;
@@ -196,7 +197,7 @@ if (is_array($enlaceTemporalSesion)) {
             <p class="aviso error">Registra primero un correo único en los datos de esta persona.</p>
         <?php endif; ?>
     <?php endif; ?>
-    <p>Comparte con el personal este acceso: <a href="<?= $h($urlPortal) ?>">Portal de solicitudes</a></p>
+    <?php if ($urlPortal !== null): ?><p>Comparte con el personal este acceso: <a href="<?= $h($urlPortal) ?>">Portal de solicitudes</a></p><?php endif; ?>
     <div class="acciones"><a class="boton secundario" href="../Listar/listar.php?<?= $h(http_build_query($parametros)) ?>">Volver al personal</a></div>
 </main>
 <script>

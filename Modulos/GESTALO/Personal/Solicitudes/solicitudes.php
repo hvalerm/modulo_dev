@@ -49,6 +49,7 @@ $unidades = [];
 $destinos = ['almacenes' => [], 'inmuebles' => []];
 $persona = null;
 $idEmpresa = 0;
+$tokenEmpresa = '';
 $tipoAccionEntrada = $entradaFormulario['tipoAccion'] ?? null;
 $tipoAccion = is_string($tipoAccionEntrada) && isset($tiposFormulario[$tipoAccionEntrada])
     ? $tipoAccionEntrada : 'sin_inventario';
@@ -72,15 +73,20 @@ try {
     $pdo = getGestaloPDO();
     $persona = gestaloSesionPersonalActual($pdo);
     if ($persona === null) {
-        $idEmpresaEntrada = filter_var($_GET['empresa'] ?? $_POST['empresa'] ?? null, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-        header('Location: acceso.php' . ($idEmpresaEntrada === false ? '' : '?' . http_build_query(['empresa' => $idEmpresaEntrada])), true, 303);
+        $idEmpresaEntrada = gestaloLeerEmpresaPortal($_GET['empresa'] ?? $_POST['empresa'] ?? null);
+        header('Location: acceso.php' . ($idEmpresaEntrada === null ? '' : '?' . http_build_query(['empresa' => gestaloCrearTokenEmpresaPortal($idEmpresaEntrada)])), true, 303);
         exit;
     }
     $idEmpresa = (int) $persona['idEmpresa'];
+    $tokenEmpresa = gestaloCrearTokenEmpresaPortal($idEmpresa);
+    if ($metodo === 'GET' && is_string($_GET['empresa'] ?? null) && ctype_digit($_GET['empresa'])) {
+        $parametrosPortal = $_GET;
+        $parametrosPortal['empresa'] = $tokenEmpresa;
+        header('Location: solicitudes.php?' . http_build_query($parametrosPortal), true, 303);
+        exit;
+    }
     if ((int) $persona['debeCambiarPwd'] === 1) {
-        header('Location: clave.php?' . http_build_query(['empresa' => $idEmpresa]), true, 303);
+        header('Location: clave.php?' . http_build_query(['empresa' => $tokenEmpresa]), true, 303);
         exit;
     }
     if (!is_string($_SESSION['csrf'] ?? null)) {
@@ -136,7 +142,7 @@ try {
                     );
                     $_SESSION['gestalo_portal_tarea_mensaje'][$idEmpresa] = $guardada['nuevo'] === 'completada'
                         ? 'La tarea se marcó como completada.' : 'La tarea volvió a estar pendiente.';
-                    header('Location: solicitudes.php?' . http_build_query(['empresa' => $idEmpresa, 'seccion' => 'tareas']), true, 303);
+                    header('Location: solicitudes.php?' . http_build_query(['empresa' => $tokenEmpresa, 'seccion' => 'tareas']), true, 303);
                     exit;
                 }
             } else {
@@ -165,7 +171,7 @@ try {
                     $entrada
                 );
                 header('Location: solicitudes.php?' . http_build_query([
-                    'empresa' => $idEmpresa,
+                    'empresa' => $tokenEmpresa,
                     'seccion' => 'solicitudes',
                     'creada' => $idSolicitud,
                 ]), true, 303);
@@ -179,7 +185,7 @@ try {
                 }
                 gestaloCancelarSolicitudPersonal($pdo, $idEmpresa, (string) $persona['correo'], $idSolicitud);
                 header('Location: solicitudes.php?' . http_build_query([
-                    'empresa' => $idEmpresa,
+                    'empresa' => $tokenEmpresa,
                     'seccion' => 'solicitudes',
                     'cancelada' => $idSolicitud,
                 ]), true, 303);
@@ -289,7 +295,7 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
                 <p>Hola <?= $h(trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''))) ?>. Consulta tus tareas asignadas y presenta o revisa tus solicitudes.</p>
             </div>
             <div class="acciones">
-                <a class="boton secundario" href="clave.php?<?= $h(http_build_query(['empresa' => $idEmpresa])) ?>">Cambiar contraseña</a>
+                <a class="boton secundario" href="clave.php?<?= $h(http_build_query(['empresa' => $tokenEmpresa])) ?>">Cambiar contraseña</a>
                 <form method="post" action="salir.php">
                     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                     <button class="secundario" type="submit">Cerrar sesión</button>
@@ -297,8 +303,8 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
             </div>
         </div>
         <nav class="pestanas" aria-label="Secciones de la vista de personal">
-            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'tareas'])) ?>"<?= $seccion === 'tareas' ? ' aria-current="page"' : '' ?>>Tareas asignadas</a>
-            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $idEmpresa, 'seccion' => 'solicitudes'])) ?>"<?= $seccion === 'solicitudes' ? ' aria-current="page"' : '' ?>>Solicitudes</a>
+            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $tokenEmpresa, 'seccion' => 'tareas'])) ?>"<?= $seccion === 'tareas' ? ' aria-current="page"' : '' ?>>Tareas asignadas</a>
+            <a href="solicitudes.php?<?= $h(http_build_query(['empresa' => $tokenEmpresa, 'seccion' => 'solicitudes'])) ?>"<?= $seccion === 'solicitudes' ? ' aria-current="page"' : '' ?>>Solicitudes</a>
         </nav>
     </header>
 
