@@ -214,6 +214,8 @@ if (($_GET['embed'] ?? null) === '1') {
         .cancelar { background: #596c77; }
         @media (max-width: 760px) { body { padding: 12px; } main { padding: 20px; } .selector { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

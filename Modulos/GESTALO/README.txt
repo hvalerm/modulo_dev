@@ -1,5 +1,14 @@
 GESTALO - menu y calendario
 
+Las tablas de datos usan Nucleo/tablas.css y Nucleo/tablas.js. En escritorio
+conservan columnas y desplazamiento horizontal cuando no caben; en pantallas
+de hasta 760 px presentan cada fila como tarjeta, con el primer dato destacado
+y los demas en dos columnas: etiqueta y valor. Se conservan acciones, campos
+y filtros. Sin JavaScript se mantiene la tabla original.
+php tests\tablas_responsive.php comprueba los enlaces de todas las paginas con
+tablas; tests\tablas_responsive.html permite comprobar el diseno y los
+controles en el navegador, sin base de datos.
+
 Contenido de esta etapa
 ----------------------
 El menu declara los accesos solicitados. Los accesos sin pagina propia se

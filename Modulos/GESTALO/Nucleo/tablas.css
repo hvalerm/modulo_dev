@@ -1,0 +1,70 @@
+table.gestalo-tabla-adaptada {
+    width: 100%;
+    min-width: calc(120px * var(--gestalo-columnas));
+    table-layout: auto;
+}
+table.gestalo-tabla-adaptada th,
+table.gestalo-tabla-adaptada td {
+    overflow-wrap: break-word;
+}
+.gestalo-valor-celda { display: contents; }
+
+@media (max-width: 760px) {
+    table.gestalo-tabla-adaptada {
+        display: block;
+        min-width: 0;
+        table-layout: auto;
+    }
+    table.gestalo-tabla-adaptada > thead { display: none; }
+    table.gestalo-tabla-adaptada > tbody {
+        display: grid;
+        width: 100%;
+        gap: 10px;
+    }
+    table.gestalo-tabla-adaptada > tbody > tr {
+        display: block;
+        width: 100%;
+        border: 1px solid #dfe7ec;
+        border-radius: 10px;
+        background: #fff;
+    }
+    table.gestalo-tabla-adaptada > tbody > tr[hidden] { display: none !important; }
+    table.gestalo-tabla-adaptada > tbody > tr > td:nth-child(n) {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        padding: 11px 10px;
+        border: 0;
+        border-bottom: 1px solid #edf1f3;
+        white-space: normal;
+    }
+    table.gestalo-tabla-adaptada > tbody > tr > td:first-child {
+        padding: 14px 12px;
+        font-weight: 700;
+    }
+    table.gestalo-tabla-adaptada[data-gestalo-una-columna] > tbody > tr > td:first-child {
+        font-weight: inherit;
+    }
+    table.gestalo-tabla-adaptada > tbody > tr > td:not(:first-child):not([colspan]) {
+        display: grid;
+        grid-template-columns: minmax(0, 110px) minmax(0, 1fr);
+        align-items: start;
+        gap: 10px;
+    }
+    table.gestalo-tabla-adaptada > tbody > tr > td:not(:first-child):not([colspan])::before {
+        content: attr(data-etiqueta) ":";
+        display: block;
+        min-width: 0;
+        color: #587080;
+        font-weight: 650;
+    }
+    table.gestalo-tabla-adaptada > tbody > tr > td:last-child { border-bottom: 0; }
+    table.gestalo-tabla-adaptada .gestalo-valor-celda {
+        display: block;
+        min-width: 0;
+    }
+    table.gestalo-tabla-adaptada .gestalo-valor-celda :is(input, select, textarea, button) {
+        max-width: 100%;
+    }
+    table.gestalo-tabla-adaptada .acciones-contenido { min-width: 0; }
+}

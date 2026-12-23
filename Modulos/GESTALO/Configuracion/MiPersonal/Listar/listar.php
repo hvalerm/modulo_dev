@@ -196,6 +196,8 @@ foreach ($personal as $persona) {
             tbody tr td:not(:first-child):before { content: attr(data-etiqueta) ": "; display: inline-block; min-width: 110px; color: #587080; font-weight: 650; }
         }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/tablas.css">
+    <script src="../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

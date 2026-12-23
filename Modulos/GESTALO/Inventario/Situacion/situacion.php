@@ -117,6 +117,8 @@ $estadoLabels = [
         @media (max-width: 1050px) { .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } .resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .filtros { grid-template-columns: 1fr; } .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main>

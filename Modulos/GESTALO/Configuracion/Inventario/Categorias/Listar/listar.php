@@ -158,6 +158,8 @@ $abrirSugerencias = $confirmacion['cancelada']
             .sugerencias-panel { position: fixed; inset: 20% 12px auto; width: auto; max-height: 70vh; }
         }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
+    <script src="../../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

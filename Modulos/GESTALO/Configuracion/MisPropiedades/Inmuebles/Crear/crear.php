@@ -176,6 +176,8 @@ if ($error !== '' || $errorTabla !== '') {
         th { background: #f5f8fa; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
+    <script src="../../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

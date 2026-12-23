@@ -77,6 +77,8 @@ if ($error === '') {
         dialog .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/tablas.css">
+    <script src="../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main>

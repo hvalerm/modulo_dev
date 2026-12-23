@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prueba de tablas responsive</title>
+    <link rel="stylesheet" href="../Modulos/GESTALO/Nucleo/tablas.css">
+    <script src="../Modulos/GESTALO/Nucleo/tablas.js" defer></script>
+    <style>
+        * { box-sizing: border-box; }
+        .contenedor { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+    </style>
+</head>
+<body>
+<p id="resultado">Ejecutando pruebas...</p>
+<div class="contenedor">
+    <table id="datos">
+        <thead><tr><th>Seleccionar</th><th>Ubicación actual</th><th>Acciones</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><label><input id="unidad" type="checkbox"> Unidad</label></td>
+                <td>Almacén central</td>
+                <td><form id="formulario"><button type="submit">Guardar</button></form></td>
+            </tr>
+            <tr id="oculta" hidden><td>A</td><td>B</td><td>C</td></tr>
+            <tr id="vacia"><td colspan="3">Sin resultados</td></tr>
+        </tbody>
+    </table>
+</div>
+<div class="contenedor">
+    <table id="una-columna">
+        <thead><tr><th>Período y reservas</th></tr></thead>
+        <tbody><tr><td><details><summary>Hoy</summary>Reserva</details></td></tr></tbody>
+    </table>
+</div>
+<script>
+    const formulario = document.getElementById('formulario');
+    let enviado = false;
+    formulario.addEventListener('submit', evento => { evento.preventDefault(); enviado = true; });
+    window.addEventListener('load', () => {
+        const comprobar = (condicion, mensaje) => { if (!condicion) throw new Error(mensaje); };
+        try {
+            const tabla = document.getElementById('datos');
+            const celda = tabla.tBodies[0].rows[0].cells[1];
+            const valor = celda.querySelector('.gestalo-valor-celda');
+            comprobar(tabla.classList.contains('gestalo-tabla-adaptada'), 'No se adaptó la tabla.');
+            comprobar(valor?.textContent === 'Almacén central', 'Cambió el contenido de la celda.');
+            comprobar(getComputedStyle(document.getElementById('oculta')).display === 'none', 'La fila filtrada se muestra.');
+            comprobar(document.getElementById('vacia').textContent.trim() === 'Sin resultados', 'Cambió el mensaje vacío.');
+            comprobar(document.getElementById('una-columna').classList.contains('gestalo-tabla-adaptada'), 'No se adaptó la tabla de una columna.');
+            document.getElementById('unidad').click();
+            formulario.querySelector('button').click();
+            comprobar(document.getElementById('unidad').checked && enviado, 'Los controles dejaron de funcionar.');
+            if (innerWidth <= 760) {
+                comprobar(getComputedStyle(celda).display === 'grid', 'El dato no tiene dos columnas.');
+                comprobar(getComputedStyle(celda, '::before').content === '"Ubicación actual:"', 'Falta la etiqueta.');
+                comprobar(valor.getBoundingClientRect().width > 0, 'El valor no tiene espacio.');
+            } else {
+                comprobar(getComputedStyle(celda).display === 'table-cell', 'No se conserva la tabla de escritorio.');
+            }
+            document.getElementById('resultado').textContent = 'Pruebas correctas';
+        } catch (error) {
+            document.getElementById('resultado').textContent = 'Error: ' + error.message;
+            throw error;
+        }
+    });
+</script>
+</body>
+</html>

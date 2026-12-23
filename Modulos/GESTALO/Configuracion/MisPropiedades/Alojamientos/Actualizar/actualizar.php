@@ -164,6 +164,8 @@ if ($error !== '') {
         .exito { background: #eaf6ed; color: #245c31; }
         @media (max-width: 700px) { .seleccion { grid-template-columns: 1fr; } body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
+    <script src="../../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

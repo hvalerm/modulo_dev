@@ -147,6 +147,8 @@ $mostrarAcciones = $error === '' && $inmueble !== null && (int) $inmueble['elimi
         @media (max-width: 800px) { .datos-y-alojamientos { grid-template-columns: minmax(0, 1fr); } }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
+    <script src="../../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null || $seleccionEliminacion !== null ? ' inert' : '' ?>>

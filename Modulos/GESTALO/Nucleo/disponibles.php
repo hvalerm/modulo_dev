@@ -60,6 +60,8 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
         .error { color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .grupo-tabla { padding: 12px; } }
     </style>
+    <link rel="stylesheet" href="./tablas.css">
+    <script src="./tablas.js" defer></script>
 </head>
 <body>
 <main>

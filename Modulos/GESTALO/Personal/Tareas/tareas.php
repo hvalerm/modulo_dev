@@ -172,16 +172,6 @@ if ($error !== '') {
         .boton-volver { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         .tabla-contenedor { overflow-x: auto; border: 1px solid #dfe7ec; border-radius: 10px; }
         table { width: 100%; border-collapse: collapse; }
-        .tabla-tareas { table-layout: fixed; }
-        .tabla-tareas th:nth-child(1), .tabla-tareas td:nth-child(1) { width: 26%; }
-        .tabla-tareas th:nth-child(2), .tabla-tareas td:nth-child(2) { width: 8%; }
-        .tabla-tareas th:nth-child(3), .tabla-tareas td:nth-child(3) { width: 12%; }
-        .tabla-tareas th:nth-child(4), .tabla-tareas td:nth-child(4) { width: 18%; }
-        .tabla-tareas th:nth-child(5), .tabla-tareas td:nth-child(5) { width: 11%; }
-        .tabla-tareas th:nth-child(6), .tabla-tareas td:nth-child(6) { width: 25%; }
-        .tabla-tareas th:nth-child(2), .tabla-tareas td:nth-child(2),
-        .tabla-tareas th:nth-child(3), .tabla-tareas td:nth-child(3),
-        .tabla-tareas th:nth-child(5), .tabla-tareas td:nth-child(5) { white-space: nowrap; }
         th, td { padding: 13px 14px; border-bottom: 1px solid #dfe7ec; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
         th { background: #f1f5f7; color: #405663; }
         tbody tr:hover { background: #f7fafb; }
@@ -230,6 +220,8 @@ if ($error !== '') {
             .dialogo-acciones button { width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

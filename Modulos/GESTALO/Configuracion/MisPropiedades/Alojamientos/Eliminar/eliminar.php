@@ -66,6 +66,8 @@ if ($error === '') {
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
+    <script src="../../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main>

@@ -315,6 +315,8 @@ $totalSolicitado = $compra === null ? 0
             .filtros, .campos-compra, .linea-compra { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
@@ -693,7 +695,7 @@ $totalSolicitado = $compra === null ? 0
             <?php else: ?>
                 <div class="tabla-contenedor">
                     <table>
-                        <thead><tr><th>Compra</th><th>Fecha</th><th>Proveedor</th><th>Almacén</th><th>Estado</th><th>Recepción</th><th></th></tr></thead>
+                        <thead><tr><th>Compra</th><th>Fecha</th><th>Proveedor</th><th>Almacén</th><th>Estado</th><th>Recepción</th><th>Acciones</th></tr></thead>
                         <tbody>
                         <?php foreach ($listado['compras'] as $fila): ?>
                             <tr>

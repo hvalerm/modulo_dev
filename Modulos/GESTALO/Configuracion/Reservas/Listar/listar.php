@@ -93,6 +93,8 @@ session_write_close();
         .paginacion a { color: #17668a; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .paginacion { align-items: flex-start; flex-direction: column; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/tablas.css">
+    <script src="../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main>

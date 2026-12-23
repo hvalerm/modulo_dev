@@ -138,6 +138,8 @@ if ($error !== '') {
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; } .error { background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .filtros { grid-template-columns: 1fr; } th, td { padding: 11px 10px; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/tablas.css">
+    <script src="../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

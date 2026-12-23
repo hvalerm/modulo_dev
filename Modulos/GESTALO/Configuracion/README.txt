@@ -139,6 +139,10 @@ coinciden. Los filtros y el boton de actualizacion del servidor se mantienen
 para consultar otros registros o cambios recientes. Con mas de 500 filas o sin
 JavaScript se conservan solo los controles del servidor. El filtro local tambien
 oculta las filas correctamente en la vista responsive.
+Las tablas de Configuracion comparten el diseno de GESTALO: en pantallas de
+hasta 760 px cada registro se presenta como tarjeta, con etiquetas a la
+izquierda y valores a la derecha; las acciones y campos siguen operativos.
+Sin JavaScript se conserva la tabla original.
 Los campos de busqueda de filtros del modulo tienen borde punteado, incluidos
 los filtros de listas, selectores y dialogos. Los demas campos conservan su
 estilo. Al enfocar un filtro, su contorno es negro discontinuo; los demas

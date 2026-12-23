@@ -151,6 +151,8 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         .error { color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .grupo-tabla { padding: 12px; } .tarjetas { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" href="./tablas.css">
+    <script src="./tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

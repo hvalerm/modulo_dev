@@ -109,6 +109,8 @@ $ubicacion = static function (array $movimiento, string $extremo) use ($h): stri
         @media (max-width: 1000px) { .filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .filtros { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main>

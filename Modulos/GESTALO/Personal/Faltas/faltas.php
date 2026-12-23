@@ -127,6 +127,8 @@ if ($error !== '') $confirmacion['pendiente'] = null;
             .fechas, .filtros { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

@@ -128,6 +128,8 @@ if ($error !== '') {
             th, td { padding: 9px; } .datos dl { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/tablas.css">
+    <script src="../../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

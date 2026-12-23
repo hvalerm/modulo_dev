@@ -118,6 +118,8 @@ $estadoLabels = [
             th, td { padding: 11px 10px; }
         }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/tablas.css">
+    <script src="../../Nucleo/tablas.js" defer></script>
 </head>
 <body>
 <main>
