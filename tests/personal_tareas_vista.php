@@ -45,9 +45,9 @@ if ($caso !== '') {
             'descripcion' => 'Preparar <habitación>', 'prioridad' => 2,
             'tipoDestino' => 'alojamiento', 'idDestino' => 4, 'idEstancia' => null,
             'estado' => in_array($caso, ['revision-completada', 'aceptar-revertir'], true) ? 'completada' : 'pendiente',
-            'nombreInmueble' => 'Casa A', 'nombreAlojamiento' => 'Habitación 4', 'esAlojamiento' => 0,
+            'idInmueble' => 2, 'idAlojamiento' => 4, 'nombreInmueble' => 'Casa A', 'nombreAlojamiento' => 'Habitación 4', 'esAlojamiento' => 0,
             'zonaHoraria' => 'America/Lima',
-            'instrucciones' => [['descripcion' => 'Limpiar <ducha>', 'estado' => 0]],
+            'instrucciones' => [['idInstruccion' => 20, 'descripcion' => 'Limpiar <ducha>', 'estado' => 0]],
             'huespedes' => [
                 ['idEstancia' => 3, 'rol' => 'Titular', 'nombres' => 'Ana', 'apellidos' => 'Prueba', 'telefono' => '+51 999 123 456'],
                 ['idEstancia' => 3, 'rol' => 'Acompañante', 'nombres' => 'Beto', 'apellidos' => 'Prueba', 'telefono' => '999123456'],
@@ -62,11 +62,25 @@ if ($caso !== '') {
         if ($empresa !== 1 || $personal !== 7) throw new LogicException('La identidad debe proceder de la sesión.');
         if ($caso === 'solicitudes') throw new LogicException('No debe consultar tareas.');
         if ($caso === 'fallo') throw new PDOException('Fallo simulado de tareas');
+        if (in_array($caso, ['revision', 'revision-completada', 'ajena'], true)) {
+            return [array_replace(tareaPortalSimulada(), ['instrucciones' => []])];
+        }
+        if ($caso === 'grupos') {
+            $base = tareaPortalSimulada();
+            $general = array_replace($base, ['idTarea' => 13, 'tipoDestino' => 'inmueble', 'idAlojamiento' => null, 'nombreAlojamiento' => null, 'instrucciones' => []]);
+            $unidad = array_replace($base, ['idTarea' => 14, 'idInmueble' => 3, 'idAlojamiento' => 5, 'nombreInmueble' => 'Casa completa', 'esAlojamiento' => 1,
+                'instrucciones' => [['idInstruccion' => 22, 'descripcion' => 'Terminado', 'estado' => 1]]]);
+            return [$base, $general, $unidad];
+        }
         return $caso === 'vacio' ? [] : [tareaPortalSimulada()];
     }
     function gestaloCambiarEstadoTareaPortal(PDO $pdo, int $empresa, int $personal, array $tarea, string $nuevo): void
     {
         $GLOBALS['acciones'][] = [$empresa, $personal, $tarea['idTarea'], $nuevo];
+    }
+    function gestaloGuardarProgresoTareasPortal(PDO $pdo, int $empresa, int $personal, array $cambios): void
+    {
+        $GLOBALS['acciones'][] = ['progreso', $empresa, $personal, $cambios];
     }
     function gestaloCambiarClavePersonal(PDO $pdo, array $persona, string $actual, string $nueva, string $confirmacion): void
     {
@@ -90,7 +104,8 @@ if ($caso !== '') {
         if (isset($GLOBALS['cabeceraPortalSimulada'])) echo '<!-- ' . $GLOBALS['cabeceraPortalSimulada'] . ' -->';
     });
     $_SERVER['REQUEST_METHOD'] = in_array($caso, ['post-tareas', 'revision', 'revision-completada',
-        'aceptar', 'aceptar-revertir', 'cancelar', 'otro-actor', 'csrf-malo', 'ajena', 'expirada', 'clave-cambio'], true) ? 'POST' : 'GET';
+        'aceptar', 'aceptar-revertir', 'cancelar', 'otro-actor', 'csrf-malo', 'ajena', 'expirada', 'clave-cambio',
+        'progreso-guardar', 'progreso-csrf', 'progreso-invalido'], true) ? 'POST' : 'GET';
     $_POST = [];
     if ($caso === 'post-tareas') $_POST = ['csrf' => 'csrf-prueba', 'accion' => 'no-valida'];
     if (in_array($caso, ['revision', 'revision-completada', 'ajena'], true)) {
@@ -104,6 +119,10 @@ if ($caso !== '') {
     }
     if ($caso === 'clave-cambio') {
         $_POST = ['csrf' => 'csrf-prueba', 'claveActual' => 'actual', 'claveNueva' => 'nueva', 'confirmarClave' => 'nueva'];
+    }
+    if (str_starts_with($caso, 'progreso-')) {
+        $_POST = ['csrf' => $caso === 'progreso-csrf' ? 'mal' : 'csrf-prueba', 'accion' => 'guardar_progreso',
+            'cambios' => $caso === 'progreso-invalido' ? '{' : '[{"id":12}]'];
     }
     $_GET = ['empresa' => in_array($caso, ['sin-sesion', 'antigua', 'clave-antigua'], true) ? '999' : 'empresa-ajena', 'idPersonal' => '999'];
     if ($caso !== 'inicio') {
@@ -208,7 +227,7 @@ comprobarTareasVista($vista->query('//h1[text()="Mi vista de Ana Prueba"]')->len
     && $vista->query('//form[@id="solicitud-form"]')->length === 0
     && str_contains($html, 'Revisar &lt;baño&gt;')
     && str_contains($html, 'Preparar &lt;habitación&gt;')
-    && str_contains($html, 'Limpiar &lt;ducha&gt; — No completada')
+    && str_contains($html, 'Limpiar &lt;ducha&gt;')
     && !str_contains($html, '2026-12-21') && str_contains($html, 'Casa A') && str_contains($html, 'Habitación 4')
     && str_contains($html, 'https://wa.me/51999123456') && str_contains($html, 'actualiza el teléfono con código de país')
     && str_contains($html, 'No se agregó número de teléfono.')
@@ -226,6 +245,28 @@ comprobarTareasVista($vista->query('//a[@href="tel:+51999123456" and text()="Con
     'Los contactos deben ofrecer llamada y WhatsApp cuando corresponda, sin mostrar números ni enlazar teléfonos inválidos.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('tareas'), 'Mis tareas de hoy'),
     'La selección explícita de tareas debe seguir funcionando.');
+$htmlGrupos = cargarPortalSimulado('grupos');
+$documentoGrupos = new DOMDocument();
+$documentoGrupos->loadHTML('<?xml encoding="UTF-8">' . $htmlGrupos, LIBXML_NOERROR | LIBXML_NOWARNING);
+$grupos = new DOMXPath($documentoGrupos);
+comprobarTareasVista($grupos->query('//table/caption[text()="Casa A"]')->length === 1
+    && $grupos->query('//table//button[text()="Habitación 4"]')->length === 1
+    && $grupos->query('//table//button[text()="GENERAL - Casa A"]')->length === 1
+    && $grupos->query('//button[contains(@class,"completado") and contains(text(),"Casa completa")]')->length === 1
+    && $grupos->query('//dialog[contains(@class,"dialogo-tareas")]')->length === 3
+    && $grupos->query('//input[contains(@class,"estado-manual")]')->length === 1
+    && $grupos->query('//input[contains(@class,"estado-instruccion") and @checked]')->length === 1,
+    'Debe agrupar alojamientos y tareas generales, destacando la unidad completada y permitiendo el estado manual.');
+$progreso = cargarPortalSimulado('progreso-guardar');
+comprobarTareasVista(str_contains($progreso, '<!-- acciones:[["progreso",1,7,[{"id":12}]]] -->')
+    && str_contains($progreso, 'Location: solicitudes.php?'),
+    'Guardar debe procesar el progreso de la sesión y redirigir.');
+foreach (['progreso-csrf', 'progreso-invalido'] as $casoProgreso) {
+    $respuestaProgreso = cargarPortalSimulado($casoProgreso);
+    comprobarTareasVista(str_contains($respuestaProgreso, '<!-- acciones:[] -->')
+        && str_contains($respuestaProgreso, $casoProgreso === 'progreso-csrf' ? '<!-- codigo:403 -->' : '<!-- codigo:422 -->'),
+        'Un progreso sin CSRF o con datos inválidos no debe guardarse.');
+}
 $nombreEscapado = cargarPortalSimulado('nombre-escapado');
 comprobarTareasVista(str_contains($nombreEscapado, '<h1>Mi vista de Ana &lt;prueba&gt; Prueba</h1>')
     && str_contains($nombreEscapado, '<title>Mi vista de Ana &lt;prueba&gt; Prueba | GESTALO</title>'),

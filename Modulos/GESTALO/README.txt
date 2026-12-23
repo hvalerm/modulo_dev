@@ -322,8 +322,14 @@ Entre ambos, Instrucciones permite agregar filas de hasta 500 caracteres con
 el boton +. Cada fila empieza marcada; al desmarcarla se tacha y se excluye
 del guardado. Las filas vacias tampoco se guardan. Las instrucciones elegidas
 se guardan en orden y en la misma transaccion que la tarea, inicialmente no
-completadas. El listado y el portal del personal muestran su texto y estado;
-esta version no permite editar ni cambiar individualmente su estado.
+completadas. El listado y el portal del personal muestran su texto y estado.
+En el portal, las tareas de hoy se agrupan por inmueble y alojamiento; los
+inmuebles-alojamiento tienen un acceso propio y las tareas generales usan un
+acceso GENERAL. El popup permite marcar instrucciones, confirmar antes de
+desmarcarlas y guardar todos los cambios al salir o descartarlos. Un acceso
+aparece tachado si todas sus tareas estan completadas. Las tareas sin
+instrucciones se completan manualmente; las demas se completan cuando todas
+sus instrucciones estan completadas.
 Las tareas anteriores conservan su descripcion, sin instrucciones estructuradas.
 Situacion actual permite abrir el mismo popup de Asignar tarea desde cada fila
 del personal. Ambos accesos comparten el formulario y sus interacciones;

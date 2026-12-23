@@ -103,6 +103,23 @@ try {
             if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
                 http_response_code(403);
                 $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
+            } elseif (($_POST['accion'] ?? null) === 'guardar_progreso') {
+                $entradaCambios = $_POST['cambios'] ?? null;
+                if (!is_string($entradaCambios)) {
+                    throw new InvalidArgumentException('Los cambios de tareas no son válidos.');
+                }
+                try {
+                    $cambios = json_decode($entradaCambios, true, 512, JSON_THROW_ON_ERROR);
+                } catch (JsonException $e) {
+                    throw new InvalidArgumentException('Los cambios de tareas no son válidos.', 0, $e);
+                }
+                if (!is_array($cambios)) {
+                    throw new InvalidArgumentException('Los cambios de tareas no son válidos.');
+                }
+                gestaloGuardarProgresoTareasPortal($pdo, $idEmpresa, (int) $persona['idPersonal'], $cambios);
+                $_SESSION['gestalo_portal_tarea_mensaje'][$idEmpresa] = 'Se guardaron los cambios de las tareas.';
+                header('Location: solicitudes.php?' . http_build_query(['empresa' => $tokenEmpresa, 'seccion' => 'tareas']), true, 303);
+                exit;
             } elseif (($_POST['accion'] ?? null) === 'revisar_tarea') {
                 $idTarea = filter_var($_POST['idTarea'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                 $seleccionadas = array_values(array_filter(
@@ -113,6 +130,9 @@ try {
                     throw new DomainException('La tarea no está asignada o no corresponde a hoy.');
                 }
                 $tarea = $seleccionadas[0];
+                if ($tarea['instrucciones']) {
+                    throw new DomainException('Actualiza las instrucciones desde el acceso del alojamiento o inmueble.');
+                }
                 unset($tarea['huespedes'], $tarea['instrucciones']);
                 $nuevo = $tarea['estado'] === 'completada' ? 'pendiente' : 'completada';
                 $token = bin2hex(random_bytes(32));
@@ -234,6 +254,25 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     || ($metodo === 'POST' && ($_POST['accion'] ?? null) === 'cargar');
 $nombrePersonal = trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''));
 $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal : 'Mi vista de personal';
+$gruposTareas = [];
+foreach ($tareas as $tarea) {
+    $idInmueble = (int) $tarea['idInmueble'];
+    $esInmuebleAlojamiento = (int) $tarea['esAlojamiento'] === 1;
+    $clave = $esInmuebleAlojamiento ? 'unidad' : ($tarea['idAlojamiento'] !== null ? 'alojamiento-' . (int) $tarea['idAlojamiento'] : 'general');
+    if (!isset($gruposTareas[$idInmueble])) {
+        $gruposTareas[$idInmueble] = ['nombre' => $tarea['nombreInmueble'], 'unidad' => $esInmuebleAlojamiento, 'accesos' => []];
+    }
+    if (!isset($gruposTareas[$idInmueble]['accesos'][$clave])) {
+        $nombreAcceso = $esInmuebleAlojamiento ? $tarea['nombreInmueble']
+            : ($clave === 'general' ? 'GENERAL - ' . $tarea['nombreInmueble'] : $tarea['nombreAlojamiento']);
+        $gruposTareas[$idInmueble]['accesos'][$clave] = ['nombre' => $nombreAcceso, 'tareas' => [], 'completado' => true];
+    }
+    $completada = $tarea['instrucciones']
+        ? !array_filter($tarea['instrucciones'], static fn(array $i): bool => (int) $i['estado'] !== 1)
+        : $tarea['estado'] === 'completada';
+    $gruposTareas[$idInmueble]['accesos'][$clave]['tareas'][] = $tarea;
+    $gruposTareas[$idInmueble]['accesos'][$clave]['completado'] = $gruposTareas[$idInmueble]['accesos'][$clave]['completado'] && $completada;
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -284,6 +323,19 @@ $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal
         .contacto-acciones .contacto-whatsapp:hover { background: #d8efdf; }
         .modal-fondo { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
         .modal-fondo dialog { position: static; width: min(100%, 520px); margin: 0; padding: 22px; border: 0; border-radius: 12px; }
+        .tabla-inmueble { width: 100%; border-collapse: collapse; margin: 12px 0 20px; }
+        .tabla-inmueble caption { text-align: left; font-size: 1.2rem; font-weight: 700; padding-bottom: 10px; }
+        .tabla-inmueble td { padding: 6px 0; }
+        .acceso-tareas { width: 100%; text-align: left; }
+        .acceso-tareas.completado { text-decoration: line-through; }
+        .dialogo-tareas, .dialogo-confirmacion { width: min(720px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 22px; border: 0; border-radius: 12px; color: #1b2a35; }
+        .dialogo-tareas::backdrop, .dialogo-confirmacion::backdrop { background: rgba(0, 0, 0, .55); }
+        .dialogo-tareas article { margin: 12px 0; }
+        .instruccion-portal { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
+        .instruccion-portal input { width: auto; margin: 3px 0 0; }
+        .instruccion-portal input:checked + span { text-decoration: line-through; }
+        .guardar-progreso { background: #20743d; }
+        .cancelar-progreso { background: #b52b2b; }
         @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } .campos { grid-template-columns: 1fr; } .ancho { grid-column: auto; } }
     </style>
     <link rel="stylesheet" href="../../Nucleo/pestanas.css">
@@ -461,13 +513,39 @@ $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal
     <?php elseif ($seccion === 'tareas'): ?>
     <section>
         <h2>Mis tareas de hoy</h2>
-        <p class="ayuda">Se muestran las tareas de hoy según la zona horaria del inmueble. Puedes marcar una tarea como completada o devolverla a pendiente si te equivocaste.</p>
+        <p class="ayuda">Abre un alojamiento para revisar sus tareas y guardar el avance de sus instrucciones.</p>
         <?php if ($error === '' && !$tareas): ?>
             <p>No tienes tareas asignadas para hoy.</p>
         <?php elseif ($tareas): ?>
-            <div class="lista">
-                <?php foreach ($tareas as $tarea): ?>
-                    <article>
+            <noscript><p class="error">Activa JavaScript para abrir las tareas y guardar su avance.</p></noscript>
+            <?php $numeroAcceso = 0; ?>
+            <?php foreach ($gruposTareas as $grupo): ?>
+                <?php if (!$grupo['unidad']): ?>
+                    <table class="tabla-inmueble">
+                        <caption><?= $h($grupo['nombre']) ?></caption>
+                        <tbody>
+                        <?php foreach ($grupo['accesos'] as $acceso): $numeroAcceso++; ?>
+                            <tr><td><button type="button" class="acceso-tareas<?= $acceso['completado'] ? ' completado' : '' ?>" data-dialogo="tareas-acceso-<?= $numeroAcceso ?>"><?= $h($acceso['nombre']) ?><?= $acceso['completado'] ? ' — Completado' : '' ?></button></td></tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php else: ?>
+                    <?php foreach ($grupo['accesos'] as $acceso): $numeroAcceso++; ?>
+                        <p><button type="button" class="acceso-tareas<?= $acceso['completado'] ? ' completado' : '' ?>" data-dialogo="tareas-acceso-<?= $numeroAcceso ?>"><?= $h($acceso['nombre']) ?><?= $acceso['completado'] ? ' — Completado' : '' ?></button></p>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?php $numeroAcceso = 0; ?>
+            <?php foreach ($gruposTareas as $grupo): ?>
+                <?php foreach ($grupo['accesos'] as $acceso): $numeroAcceso++; ?>
+                <dialog class="dialogo-tareas" id="tareas-acceso-<?= $numeroAcceso ?>" aria-labelledby="titulo-acceso-<?= $numeroAcceso ?>">
+                    <h2 id="titulo-acceso-<?= $numeroAcceso ?>"><?= $h($acceso['nombre']) ?></h2>
+                    <form method="post" class="formulario-progreso">
+                        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                        <input type="hidden" name="accion" value="guardar_progreso">
+                        <input type="hidden" name="cambios" value="">
+                        <?php foreach ($acceso['tareas'] as $tarea): ?>
+                    <article class="tarea-progreso" data-id="<?= (int) $tarea['idTarea'] ?>" data-inmueble="<?= (int) $tarea['idInmueble'] ?>" data-alojamiento="<?= (int) ($tarea['idAlojamiento'] ?? 0) ?>" data-estado="<?= $h($tarea['estado']) ?>">
                         <div class="barra">
                             <h3>
                                 <?= $h(trim((string) ($tarea['titulo'] ?? '')) !== '' ? $tarea['titulo'] : 'Tarea #' . (int) $tarea['idTarea']) ?>
@@ -477,11 +555,14 @@ $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal
                         </div>
                         <?php if ($tarea['instrucciones']): ?>
                             <h4>Instrucciones</h4>
-                            <ol>
+                            <div>
                                 <?php foreach ($tarea['instrucciones'] as $instruccion): ?>
-                                    <li><?= $h($instruccion['descripcion']) ?> — <?= (int) $instruccion['estado'] === 1 ? 'Completada' : 'No completada' ?></li>
+                                    <label class="instruccion-portal"><input type="checkbox" class="estado-instruccion" data-id="<?= (int) $instruccion['idInstruccion'] ?>" data-inicial="<?= (int) $instruccion['estado'] ?>"<?= (int) $instruccion['estado'] === 1 ? ' checked' : '' ?>><span><?= $h($instruccion['descripcion']) ?></span></label>
                                 <?php endforeach; ?>
-                            </ol>
+                            </div>
+                        <?php else: ?>
+                            <p class="ayuda">Esta tarea no tiene instrucciones individuales.</p>
+                            <label class="instruccion-portal"><input type="checkbox" class="estado-manual"<?= $tarea['estado'] === 'completada' ? ' checked' : '' ?>><span>Marcar tarea como completada</span></label>
                         <?php endif; ?>
                         <p><?= nl2br($h($tarea['descripcion'])) ?></p>
                         <p><strong>Prioridad:</strong> <?= (int) $tarea['prioridad'] ?></p>
@@ -514,15 +595,23 @@ $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal
                         <?php else: ?>
                             <p class="ayuda">No hay huéspedes vinculados a esta tarea o a una estancia activa del alojamiento.</p>
                         <?php endif; ?>
-                        <form method="post">
-                            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                            <input type="hidden" name="accion" value="revisar_tarea">
-                            <input type="hidden" name="idTarea" value="<?= (int) $tarea['idTarea'] ?>">
-                            <button type="submit"><?= $tarea['estado'] === 'completada' ? 'Volver a pendiente' : 'Marcar como completada' ?></button>
-                        </form>
                     </article>
+                        <?php endforeach; ?>
+                        <button type="button" class="salir-tareas">Salir</button>
+                    </form>
+                </dialog>
                 <?php endforeach; ?>
-            </div>
+            <?php endforeach; ?>
+            <dialog class="dialogo-confirmacion" id="confirmar-destachar" aria-labelledby="titulo-destachar">
+                <h2 id="titulo-destachar">¿Volver a marcar como no completada?</h2>
+                <p>La instrucción volverá a estar pendiente al guardar los cambios.</p>
+                <div class="acciones"><button type="button" id="aceptar-destachar">Confirmar</button><button type="button" class="secundario" id="volver-destachar">Volver</button></div>
+            </dialog>
+            <dialog class="dialogo-confirmacion" id="confirmar-guardar" aria-labelledby="titulo-guardar">
+                <h2 id="titulo-guardar">¿Guardar los cambios?</h2>
+                <p>Guardar actualiza las tareas; cancelar descarta los cambios.</p>
+                <div class="acciones"><button type="button" class="guardar-progreso" id="guardar-progreso">Guardar</button><button type="button" class="cancelar-progreso" id="cancelar-progreso">Cancelar</button></div>
+            </dialog>
         <?php endif; ?>
     </section>
     <?php endif; ?>
@@ -547,6 +636,89 @@ $tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal
             </form>
         </dialog>
     </div>
+<?php endif; ?>
+<?php if ($seccion === 'tareas' && $tareas): ?>
+<script>
+(() => {
+    const confirmarDestachar = document.getElementById('confirmar-destachar');
+    const confirmarGuardar = document.getElementById('confirmar-guardar');
+    let dialogoActivo = null;
+    let casillaPendiente = null;
+    document.querySelectorAll('.acceso-tareas').forEach(boton => {
+        boton.addEventListener('click', () => {
+            dialogoActivo = document.getElementById(boton.dataset.dialogo);
+            dialogoActivo.showModal();
+        });
+    });
+    document.querySelectorAll('.dialogo-tareas').forEach(dialogo => {
+        const formulario = dialogo.querySelector('.formulario-progreso');
+        dialogo.addEventListener('change', evento => {
+            const casilla = evento.target;
+            if (casilla.matches('.estado-instruccion, .estado-manual') && !casilla.checked) {
+                casilla.checked = true;
+                casillaPendiente = casilla;
+                confirmarDestachar.showModal();
+            }
+        });
+        const salir = () => confirmarGuardar.showModal();
+        dialogo.querySelector('.salir-tareas').addEventListener('click', salir);
+        dialogo.addEventListener('cancel', evento => { evento.preventDefault(); salir(); });
+        formulario.addEventListener('submit', evento => {
+            if (formulario.dataset.confirmado !== '1') {
+                evento.preventDefault();
+                salir();
+                return;
+            }
+            const cambios = Array.from(dialogo.querySelectorAll('.tarea-progreso'), tarea => {
+                const instrucciones = Array.from(tarea.querySelectorAll('.estado-instruccion'), campo => ({
+                    id: Number(campo.dataset.id),
+                    antes: Number(campo.dataset.inicial),
+                    ahora: campo.checked ? 1 : 0,
+                }));
+                const manual = tarea.querySelector('.estado-manual');
+                return {
+                    id: Number(tarea.dataset.id),
+                    inmueble: Number(tarea.dataset.inmueble),
+                    alojamiento: Number(tarea.dataset.alojamiento),
+                    estado: tarea.dataset.estado,
+                    instrucciones,
+                    manual: manual ? (manual.checked ? 1 : 0) : null,
+                };
+            });
+            formulario.elements.cambios.value = JSON.stringify(cambios);
+        });
+    });
+    document.getElementById('aceptar-destachar').addEventListener('click', () => {
+        casillaPendiente.checked = false;
+        confirmarDestachar.close();
+        casillaPendiente.focus();
+        casillaPendiente = null;
+    });
+    const volverDestachar = () => {
+        confirmarDestachar.close();
+        if (casillaPendiente) casillaPendiente.focus();
+        casillaPendiente = null;
+    };
+    document.getElementById('volver-destachar').addEventListener('click', volverDestachar);
+    confirmarDestachar.addEventListener('cancel', evento => { evento.preventDefault(); volverDestachar(); });
+    document.getElementById('guardar-progreso').addEventListener('click', () => {
+        const formulario = dialogoActivo.querySelector('.formulario-progreso');
+        formulario.dataset.confirmado = '1';
+        confirmarGuardar.close();
+        formulario.requestSubmit();
+    });
+    const cancelarProgreso = () => {
+        confirmarGuardar.close();
+        const formulario = dialogoActivo.querySelector('.formulario-progreso');
+        formulario.reset();
+        delete formulario.dataset.confirmado;
+        dialogoActivo.close();
+        dialogoActivo = null;
+    };
+    document.getElementById('cancelar-progreso').addEventListener('click', cancelarProgreso);
+    confirmarGuardar.addEventListener('cancel', evento => { evento.preventDefault(); confirmarGuardar.close(); });
+})();
+</script>
 <?php endif; ?>
 <?php if ($seccion === 'solicitudes'): ?>
 <script>

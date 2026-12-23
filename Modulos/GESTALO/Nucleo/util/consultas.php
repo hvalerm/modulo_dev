@@ -25,7 +25,7 @@ function gestaloAdjuntarInstruccionesTareas(PDO $pdo, int $idEmpresa, array $tar
     foreach (array_chunk(array_keys($indices), 500) as $ids) {
         $marcadores = implode(', ', array_fill(0, count($ids), '?'));
         $stmt = $pdo->prepare(
-            'SELECT idTarea, descripcion, estado FROM vw_gestalo_personal_tarea_instrucciones
+            'SELECT idInstruccion, idTarea, descripcion, estado FROM vw_gestalo_personal_tarea_instrucciones
              WHERE idEmpresa = ? AND idTarea IN (' . $marcadores . ') ORDER BY idTarea, orden'
         );
         $stmt->execute(array_merge([$idEmpresa], $ids));

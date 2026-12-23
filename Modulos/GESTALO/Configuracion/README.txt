@@ -191,14 +191,18 @@ El titulo de hasta 150 caracteres se guarda por separado. Entre el titulo y la
 descripcion hay instrucciones opcionales: + agrega una fila marcada;
 desmarcarla tacha su texto y la excluye. Se guardan en orden solo las filas
 marcadas y no vacias, hasta 500 caracteres por instruccion, junto con la tarea
-en una transaccion. El listado y el portal muestran sus estados iniciales como
-no completadas; no se editan ni cambian individualmente en esta version.
+en una transaccion. Las instrucciones empiezan no completadas.
 Las tareas anteriores conservan su descripcion sin instrucciones estructuradas.
 El portal identifica su vista con el nombre y apellidos de la persona de la
-sesion. La vista del personal muestra las tareas de hoy segun la zona horaria del
-inmueble, con ubicacion y huespedes de la reserva o estancia activa vinculada.
-Permite confirmar la finalizacion y devolver tareas a pendiente con aviso
-previo; no permite cambiar su asignacion. Los huespedes con telefono tienen
+sesion. La vista del personal agrupa las tareas de hoy por inmueble y
+alojamiento segun la zona horaria del inmueble. Cada inmueble-alojamiento
+tiene un acceso propio; las tareas generales aparecen en GENERAL. Los accesos
+completados se tachan. Cada popup muestra tareas, instrucciones y huespedes;
+al desmarcar una instruccion solicita confirmacion y regresa al popup.
+Salir permite guardar todos los cambios juntos o cancelarlos sin guardarlos.
+Una tarea con instrucciones queda completada solo si todas lo estan; una tarea
+sin instrucciones se completa manualmente. El portal no cambia la asignacion.
+Los huespedes con telefono tienen
 un enlace para llamar en lugar del numero visible; los internacionales con
 prefijo geografico asignado tambien enlazan a WhatsApp. Los accesos se presentan
 como botones adaptables. Si falta el telefono

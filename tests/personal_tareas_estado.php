@@ -24,6 +24,11 @@ class ConsultaEstadoTareaSimulada extends PDOStatement
         }
         return [$this->pdo->tarea];
     }
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return str_contains($this->sql, 'vw_gestalo_personal_tarea_instrucciones') && $this->pdo->tieneInstrucciones
+            ? 40 : false;
+    }
     public function rowCount(): int { return $this->pdo->filasActualizadas; }
 }
 
@@ -34,6 +39,7 @@ class PdoEstadoTareaSimulado extends PDO
     public int $personal = 7;
     public bool $activa = false;
     public bool $conflicto = false;
+    public bool $tieneInstrucciones = false;
     public int $filasActualizadas = 0;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -66,15 +72,15 @@ $confirmada = $pdo->tarea;
 gestaloCambiarEstadoTareaPortal($pdo, 1, 7, $confirmada, 'completada', $ahora);
 comprobarEstadoTarea($pdo->tarea['estado'] === 'completada' && $pdo->commits === 1
     && str_contains($pdo->consultas[0][0], 'FOR UPDATE')
-    && str_contains($pdo->consultas[1][0], 'WHERE idEmpresa = ? AND idPersonal = ? AND idTarea = ? AND eliminado = 0 AND estado = ?')
-    && $pdo->consultas[1][1] === ['completada', 1, 7, 12, 'pendiente'],
+    && str_contains($pdo->consultas[2][0], 'WHERE idEmpresa = ? AND idPersonal = ? AND idTarea = ? AND eliminado = 0 AND estado = ?')
+    && $pdo->consultas[2][1] === ['completada', 1, 7, 12, 'pendiente'],
     'Debe completar solo la tarea propia y revalidada dentro de una transacción.');
 $confirmada = $pdo->tarea;
 gestaloCambiarEstadoTareaPortal($pdo, 1, 7, $confirmada, 'pendiente', $ahora);
 comprobarEstadoTarea($pdo->tarea['estado'] === 'pendiente' && $pdo->commits === 2,
     'Debe permitir devolver una tarea completada a pendiente.');
 
-foreach (['reasignada', 'cambiada', 'titulo-cambiado', 'otro-dia', 'conflicto'] as $caso) {
+foreach (['reasignada', 'cambiada', 'titulo-cambiado', 'otro-dia', 'conflicto', 'con-instrucciones'] as $caso) {
     $pdo = new PdoEstadoTareaSimulado();
     $confirmada = $pdo->tarea;
     if ($caso === 'reasignada') $pdo->personal = 8;
@@ -82,6 +88,7 @@ foreach (['reasignada', 'cambiada', 'titulo-cambiado', 'otro-dia', 'conflicto'] 
     if ($caso === 'titulo-cambiado') $pdo->tarea['titulo'] = 'Otro título';
     if ($caso === 'otro-dia') $pdo->tarea['fechaYHora'] = '2026-12-21 00:00:00';
     if ($caso === 'conflicto') $pdo->conflicto = true;
+    if ($caso === 'con-instrucciones') $pdo->tieneInstrucciones = true;
     try {
         gestaloCambiarEstadoTareaPortal($pdo, 1, 7, $confirmada, 'completada', $ahora);
         throw new RuntimeException('Aceptó una tarea ' . $caso);

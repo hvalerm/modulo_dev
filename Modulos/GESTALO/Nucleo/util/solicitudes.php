@@ -360,7 +360,7 @@ function gestaloConsultarTareasPortal(
     $fin = $ahora->setTime(0, 0)->modify('+2 days')->format('Y-m-d H:i:s');
     $sql = 'SELECT t.idTarea, t.idEstancia, t.fechaYHora, t.titulo, t.descripcion, t.prioridad,
                    t.tipoDestino, t.idDestino, t.estado,
-                   a.nombreAlojamiento, i.nombreInmueble, i.esAlojamiento, i.zonaHoraria
+                   a.idAlojamiento, a.nombreAlojamiento, i.idInmueble, i.nombreInmueble, i.esAlojamiento, i.zonaHoraria
             FROM vw_gestalo_personal_tarea t
             LEFT JOIN vw_gestalo_estancias r
               ON r.idEmpresa = t.idEmpresa AND t.tipoDestino = \'reserva\' AND r.idEstancia = t.idEstancia
@@ -470,12 +470,115 @@ function gestaloCambiarEstadoTareaPortal(
             throw new DomainException('La tarea cambió, ya no está asignada o no corresponde a hoy. Revísala nuevamente.');
         }
         $stmt = $pdo->prepare(
+            'SELECT idInstruccion FROM vw_gestalo_personal_tarea_instrucciones
+             WHERE idEmpresa = ? AND idTarea = ? LIMIT 1 FOR UPDATE'
+        );
+        $stmt->execute([$idEmpresa, $idTarea]);
+        if ($stmt->fetchColumn() !== false) {
+            throw new DomainException('Actualiza las instrucciones desde el acceso del alojamiento o inmueble.');
+        }
+        $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_personal_tarea SET estado = ?
              WHERE idEmpresa = ? AND idPersonal = ? AND idTarea = ? AND eliminado = 0 AND estado = ?'
         );
         $stmt->execute([$nuevo, $idEmpresa, $idPersonal, $idTarea, $estadoAnterior]);
         if ($stmt->rowCount() !== 1) {
             throw new DomainException('No se pudo actualizar la tarea porque cambió. Revísala nuevamente.');
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+function gestaloGuardarProgresoTareasPortal(PDO $pdo, int $idEmpresa, int $idPersonal, array $cambios): void
+{
+    if ($idEmpresa < 1 || $idPersonal < 1 || !$cambios || !array_is_list($cambios)) {
+        throw new InvalidArgumentException('Los cambios de tareas no son válidos.');
+    }
+    $tareasVistas = [];
+    foreach ($cambios as $cambio) {
+        if (!is_array($cambio) || !is_int($cambio['id'] ?? null) || $cambio['id'] < 1
+            || isset($tareasVistas[$cambio['id']])
+            || !is_int($cambio['inmueble'] ?? null) || $cambio['inmueble'] < 1
+            || !is_int($cambio['alojamiento'] ?? null) || $cambio['alojamiento'] < 0
+            || !in_array($cambio['estado'] ?? null, ['pendiente', 'en proceso', 'completada'], true)
+            || !is_array($cambio['instrucciones'] ?? null) || !array_is_list($cambio['instrucciones'])
+            || !array_key_exists('manual', $cambio) || !in_array($cambio['manual'], [0, 1, null], true)) {
+            throw new InvalidArgumentException('Los cambios de tareas no son válidos.');
+        }
+        $tareasVistas[$cambio['id']] = true;
+        $instruccionesVistas = [];
+        foreach ($cambio['instrucciones'] as $instruccion) {
+            if (!is_array($instruccion) || !is_int($instruccion['id'] ?? null) || $instruccion['id'] < 1
+                || isset($instruccionesVistas[$instruccion['id']])
+                || !in_array($instruccion['antes'] ?? null, [0, 1], true)
+                || !in_array($instruccion['ahora'] ?? null, [0, 1], true)) {
+                throw new InvalidArgumentException('Los cambios de instrucciones no son válidos.');
+            }
+            $instruccionesVistas[$instruccion['id']] = true;
+        }
+        if (($cambio['instrucciones'] === []) !== ($cambio['manual'] !== null)) {
+            throw new InvalidArgumentException('El estado manual de la tarea no es válido.');
+        }
+    }
+    $pdo->beginTransaction();
+    try {
+        foreach ($cambios as $cambio) {
+            $actual = gestaloConsultarTareasPortal($pdo, $idEmpresa, $idPersonal, $cambio['id'], true)[0] ?? null;
+            if ($actual === null || $actual['estado'] !== $cambio['estado']
+                || (int) $actual['idInmueble'] !== $cambio['inmueble']
+                || (int) ($actual['idAlojamiento'] ?? 0) !== $cambio['alojamiento']) {
+                throw new DomainException('Una tarea cambió o ya no está asignada. Recarga y revisa los cambios.');
+            }
+            $stmt = $pdo->prepare(
+                'SELECT idInstruccion, estado FROM vw_gestalo_personal_tarea_instrucciones
+                 WHERE idEmpresa = ? AND idTarea = ? ORDER BY orden FOR UPDATE'
+            );
+            $stmt->execute([$idEmpresa, $cambio['id']]);
+            $actuales = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (count($actuales) !== count($cambio['instrucciones'])) {
+                throw new DomainException('Las instrucciones cambiaron. Recarga y revisa los cambios.');
+            }
+            $porId = [];
+            foreach ($actuales as $instruccion) {
+                $porId[(int) $instruccion['idInstruccion']] = (int) $instruccion['estado'];
+            }
+            $completada = true;
+            foreach ($cambio['instrucciones'] as $instruccion) {
+                if (!array_key_exists($instruccion['id'], $porId)
+                    || $porId[$instruccion['id']] !== $instruccion['antes']) {
+                    throw new DomainException('Una instrucción cambió. Recarga y revisa los cambios.');
+                }
+                if ($instruccion['ahora'] !== $instruccion['antes']) {
+                    $stmt = $pdo->prepare(
+                        'UPDATE vw_gestalo_personal_tarea_instrucciones SET estado = ?
+                         WHERE idEmpresa = ? AND idTarea = ? AND idInstruccion = ? AND estado = ?'
+                    );
+                    $stmt->execute([$instruccion['ahora'], $idEmpresa, $cambio['id'], $instruccion['id'], $instruccion['antes']]);
+                    if ($stmt->rowCount() !== 1) {
+                        throw new DomainException('Una instrucción cambió. Recarga y revisa los cambios.');
+                    }
+                }
+                $completada = $completada && $instruccion['ahora'] === 1;
+            }
+            if (!$cambio['instrucciones']) {
+                $completada = $cambio['manual'] === 1;
+            }
+            $nuevoEstado = $completada ? 'completada' : ($actual['estado'] === 'en proceso' ? 'en proceso' : 'pendiente');
+            if ($nuevoEstado !== $actual['estado']) {
+                $stmt = $pdo->prepare(
+                    'UPDATE vw_gestalo_personal_tarea SET estado = ?
+                     WHERE idEmpresa = ? AND idPersonal = ? AND idTarea = ? AND eliminado = 0 AND estado = ?'
+                );
+                $stmt->execute([$nuevoEstado, $idEmpresa, $idPersonal, $cambio['id'], $actual['estado']]);
+                if ($stmt->rowCount() !== 1) {
+                    throw new DomainException('Una tarea cambió. Recarga y revisa los cambios.');
+                }
+            }
         }
         $pdo->commit();
     } catch (Throwable $e) {
