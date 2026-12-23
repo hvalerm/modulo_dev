@@ -463,3 +463,14 @@ Portal de personal: solicitudes y tareas
   que la empresa se recupere solo del token, y se reforzaron las pruebas.
 - Validacion: pruebas del formulario de acceso, popup/cifrado, copia del enlace,
   sintaxis PHP y git diff --check correctos. Sin acceso a base de datos.
+- El usuario pidio replicar el diseno de las pestanas en todo GESTALO. Se
+  centralizo en Nucleo/pestanas.css y se aplico a Portal e Historial del
+  personal, Mis reservas y Seleccionar/Configurar plataformas. No existe
+  actualmente copia de vista previa del modulo.
+- Documentacion actualizada en README del modulo y Configuracion. Nueva prueba
+  tests/pestanas_diseno.php confirma rutas y estilos compartidos. Sintaxis PHP,
+  prueba nueva, plataformas_pendientes, personal_tareas_vista y git diff
+  --check correctos; pruebas JavaScript de plataformas y copia del portal
+  correctas. reservas-tabs.js falla porque espera seleccionar
+  tr[data-reserva-url] aunque la vista actual es la lista normal; no se modifico
+  ese script ni el comportamiento de reservas. Sin acciones sobre bases.

@@ -1,0 +1,66 @@
+.pestanas,
+.gestalo-pestanas-plataformas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid #cbd9e0;
+}
+
+.pestanas a,
+.gestalo-pestanas-plataformas a,
+.gestalo-pestanas-plataformas span {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    margin-bottom: -1px;
+    padding: 10px 14px;
+    border: 1px solid #cbd9e0;
+    border-bottom: 3px solid transparent;
+    border-radius: 8px 8px 0 0;
+    background: #e8f1f5;
+    color: #23566e;
+    font-weight: 650;
+    line-height: 1.25;
+    text-decoration: none;
+}
+
+.pestanas a:hover,
+.gestalo-pestanas-plataformas a:hover {
+    background: #dcebf1;
+    color: #173c4d;
+}
+
+.pestanas a[aria-current="page"],
+.pestanas a.activa,
+.gestalo-pestanas-plataformas [aria-current="page"] {
+    border-color: #a9cad9;
+    border-bottom-color: #236d8e;
+    background: #d3e7f0;
+    color: #173c4d;
+    font-weight: 700;
+}
+
+.gestalo-pestanas-plataformas [aria-disabled="true"] {
+    background: #f3f6f8;
+    color: #6a7378;
+    cursor: not-allowed;
+}
+
+.pestanas a:focus-visible,
+.gestalo-pestanas-plataformas a:focus-visible {
+    outline: 3px solid #77b8d5;
+    outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+    .pestanas,
+    .gestalo-pestanas-plataformas {
+        gap: 6px;
+    }
+
+    .pestanas a,
+    .gestalo-pestanas-plataformas a,
+    .gestalo-pestanas-plataformas span {
+        padding: 9px 11px;
+    }
+}

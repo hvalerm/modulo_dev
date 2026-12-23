@@ -326,6 +326,9 @@ pestana recarga la pagina. Con JavaScript se pregunta antes de descartar
 cambios sin guardar; sin JavaScript se advierte de esa perdida. El cambio
 de pestana esta deshabilitado durante el recorrido hasta terminarlo o usar
 Omitir por ahora en cada plataforma.
+Las pestanas comparten el estilo accesible y responsive de
+Nucleo/pestanas.css, tambien usado en el historial del personal y en Mis
+reservas.
 Mis plataformas > Seleccionar usa Plataformas/Elegir/elegir.php, muestra el catalogo
 global y permite marcar o
 desmarcar varias plataformas para la empresa. Guardar exige confirmacion;

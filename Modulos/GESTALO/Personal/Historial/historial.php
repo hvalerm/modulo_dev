@@ -76,9 +76,7 @@ $operaciones = [
         h1 { margin: 0; }
         .empresa { margin: 12px 0 20px; color: #587080; }
         .empresa strong { color: #1b2a35; }
-        .pestanas { display: flex; gap: 8px; margin: 18px 0 0; border-bottom: 1px solid #dfe7ec; }
-        .pestanas a { margin-bottom: -1px; padding: 11px 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: #405663; font-weight: 700; text-decoration: none; }
-        .pestanas a.activa { border-color: #dfe7ec; background: #fff; color: #236d8e; }
+        .pestanas { margin: 18px 0 0; }
         .filtros { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; margin: 18px 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
         label { display: block; color: #405663; font-weight: 650; }
         input { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; font: inherit; }
@@ -100,12 +98,12 @@ $operaciones = [
         @media (max-width: 760px) {
             body { padding: 12px; }
             main { padding: 18px; }
-            .pestanas { overflow-x: auto; }
             .filtros { grid-template-columns: 1fr; }
             article { grid-template-columns: 1fr; }
             dl { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/pestanas.css">
 </head>
 <body>
 <main>
@@ -115,7 +113,7 @@ $operaciones = [
     <nav class="pestanas" aria-label="Categorías del historial">
         <?php foreach ($pestanas as $clave => $etiqueta): ?>
             <?php $ruta = $parametros; $ruta['pestana'] = $clave; ?>
-            <a class="<?= $pestana === $clave ? 'activa' : '' ?>" href="historial.php?<?= $h(http_build_query($ruta)) ?>">
+            <a class="<?= $pestana === $clave ? 'activa' : '' ?>" href="historial.php?<?= $h(http_build_query($ruta)) ?>"<?= $pestana === $clave ? ' aria-current="page"' : '' ?>>
                 <?= $h($etiqueta) ?>
             </a>
         <?php endforeach; ?>

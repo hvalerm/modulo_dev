@@ -244,9 +244,7 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
         p { line-height: 1.5; }
         .barra, .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
         .barra { justify-content: space-between; }
-        .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; border-bottom: 1px solid #cbd9e0; }
-        .pestanas a { padding: 10px 14px; border-radius: 8px 8px 0 0; background: #e8f1f5; color: #23566e; font-weight: 650; text-decoration: none; border-bottom: 3px solid transparent; }
-        .pestanas a[aria-current="page"] { background: #d3e7f0; color: #173c4d; border-bottom-color: #236d8e; }
+        .pestanas { margin-top: 20px; }
         .ayuda { color: #587080; font-size: .94rem; }
         label { display: block; margin: 14px 0 6px; font-weight: 650; }
         input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid #aebdc6; border-radius: 7px; color: inherit; font: inherit; }
@@ -280,6 +278,7 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
         .modal-fondo dialog { position: static; width: min(100%, 520px); margin: 0; padding: 22px; border: 0; border-radius: 12px; }
         @media (max-width: 680px) { body { padding: 12px; } header, section { padding: 17px; } .campos { grid-template-columns: 1fr; } .ancho { grid-column: auto; } }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/pestanas.css">
 </head>
 <body>
 <main<?= $confirmacionTarea !== null ? ' inert' : '' ?>>

@@ -147,6 +147,7 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/pestanas.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>

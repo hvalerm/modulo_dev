@@ -9,12 +9,6 @@ function gestaloMostrarPestanasPlataformas(int $idEmpresa, bool $embed, string $
         'configurar' => ['Configurar', '../Configurar/configurar.php?' . http_build_query($parametros)],
     ];
     ?>
-    <style>
-        .gestalo-pestanas-plataformas { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; border-bottom: 1px solid #aebdc6; }
-        .gestalo-pestanas-plataformas a, .gestalo-pestanas-plataformas span { padding: 10px 14px; color: #17668a; text-decoration: none; border-bottom: 3px solid transparent; }
-        .gestalo-pestanas-plataformas [aria-current="page"] { border-color: #236d8e; color: #1b2a35; font-weight: 700; }
-        .gestalo-pestanas-plataformas [aria-disabled="true"] { color: #6a7378; }
-    </style>
     <nav class="gestalo-pestanas-plataformas" aria-label="Vistas de plataformas">
         <?php foreach ($enlaces as $clave => [$etiqueta, $url]): ?>
             <?php if ($clave === $actual): ?>

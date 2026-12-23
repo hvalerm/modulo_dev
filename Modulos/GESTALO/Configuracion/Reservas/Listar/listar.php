@@ -65,9 +65,7 @@ session_write_close();
         main { max-width: 1100px; margin: auto; padding: 28px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
         .empresa { padding: 16px 18px; border-left: 5px solid #236d8e; background: #e8f3fa; }
         .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
-        .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; border-bottom: 1px solid #aebdc6; }
-        .pestanas a { padding: 10px 14px; color: #17668a; text-decoration: none; border-bottom: 3px solid transparent; }
-        .pestanas a[aria-current="page"] { border-color: #236d8e; color: #1b2a35; font-weight: 700; }
+        .pestanas { margin: 20px 0; }
         .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 18px 0; align-items: end; }
         label { display: block; font-weight: 600; }
         .filtros input, .filtros select { display: block; width: 100%; padding: 9px; margin-top: 6px; border: 1px solid #aebdc6; border-radius: 6px; font: inherit; }
@@ -93,6 +91,7 @@ session_write_close();
         .paginacion a { color: #17668a; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .paginacion { align-items: flex-start; flex-direction: column; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/pestanas.css">
     <link rel="stylesheet" href="../../../Nucleo/tablas.css">
     <script src="../../../Nucleo/tablas.js" defer></script>
 </head>

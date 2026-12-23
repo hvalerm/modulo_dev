@@ -9,6 +9,12 @@ php tests\tablas_responsive.php comprueba los enlaces de todas las paginas con
 tablas; tests\tablas_responsive.html permite comprobar el diseno y los
 controles en el navegador, sin base de datos.
 
+Las pestanas de navegacion de GESTALO comparten Nucleo/pestanas.css: fondo
+azul claro para las opciones, azul un poco mas intenso y borde inferior oscuro
+para la activa, foco visible y ajuste responsive. Se aplica al portal e
+historial del personal, a las vistas de reservas y a las plataformas.
+php tests\pestanas_diseno.php verifica que las vistas utilicen esta hoja comun.
+
 Contenido de esta etapa
 ----------------------
 El menu declara los accesos solicitados. Los accesos sin pagina propia se

@@ -177,6 +177,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         .gestalo-mensaje-bienvenida strong { display: block; margin-bottom: 4px; color: #236d8e; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/pestanas.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
