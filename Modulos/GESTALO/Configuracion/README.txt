@@ -853,8 +853,15 @@ El listado destaca "Crear categoria" y, cuando falten recomendaciones, "Crear
 categorias sugeridas" con icono, mayor tamano y contraste; en pantallas estrechas
 ocupan el ancho disponible. El segundo boton abre un panel accesible con
 opciones para consumibles y duraderos; la persona elige cuales crear y confirma
-la seleccion. Solo se crean las categorias marcadas; no se generan articulos
-ni existencias. El panel funciona sin JavaScript y desaparece cuando todas las
+la seleccion. Cada grupo ofrece con JavaScript una casilla independiente para
+seleccionar o desmarcar todas sus categorias disponibles, que refleja tambien
+la seleccion parcial y se destaca en un bloque separado de las categorias.
+Un acceso Cerrar junto a Crear seleccionadas permite
+salir sin crear categorias y conserva la seleccion mientras no se recargue la
+pagina. El texto se ajusta al ancho del panel. Solo se crean las
+categorias marcadas; no se generan articulos ni existencias. El panel permite
+seleccionar categorias individualmente y cerrarlo con el boton superior sin
+JavaScript; desaparece cuando todas las
 categorias sugeridas ya existen, incluso si alguna esta inhabilitada. La
 disponibilidad se calcula sobre el catalogo completo, no sobre las filas que
 queden visibles por los filtros.

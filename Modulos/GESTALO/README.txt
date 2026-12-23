@@ -757,7 +757,9 @@ La configuracion de categorias de inventario se inicia usando el modelo
 oficial de Produccion: categorias_articulo clasifica articulos como
 consumibles o duraderos. Las categorias se administran desde Configuracion;
 el listado permite elegir categorias sugeridas faltantes, agrupadas por tipo,
-sin crear automaticamente articulos ni existencias. La creacion se realiza
+con seleccion completa independiente por grupo cuando JavaScript esta activo
+y texto ajustado al panel, sin crear automaticamente articulos ni existencias.
+La creacion se realiza
 mediante las vistas autorizadas, en una transaccion con bloqueo de empresa.
 Los accesos Crear categoria y Crear categorias sugeridas se destacan con icono,
 mayor tamano y contraste; en pantallas estrechas ocupan el ancho disponible.

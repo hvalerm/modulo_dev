@@ -144,12 +144,22 @@ $abrirSugerencias = $confirmacion['cancelada']
         .sugerencias-panel h2 { margin: 0 0 8px; font-size: 1.2em; }
         .sugerencias-panel h3 { margin: 18px 0 6px; font-size: 1em; }
         .sugerencias-panel .nota { margin-top: 0; }
+        .sugerencias-panel fieldset { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+        .sugerencias-panel legend { max-width: 100%; }
         .sugerencia { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; }
-        .sugerencia input { width: auto; margin: 4px 0 0; }
-        .sugerencia label { font-weight: 400; }
+        .sugerencia[hidden] { display: none; }
+        .sugerencia input { flex: 0 0 auto; width: auto; margin: 4px 0 0; }
+        .sugerencia label { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
+        .sugerencia-seleccionar-todas { align-items: center; margin: 12px 0 16px; padding: 11px 12px; border: 1px solid #9bbfce; border-radius: 8px; background: #e8f3fa; color: #174e67; }
+        .sugerencia-seleccionar-todas:focus-within { outline: 2px solid #236d8e; outline-offset: 2px; }
+        .sugerencia-seleccionar-todas input { width: 18px; height: 18px; margin: 0; accent-color: #175c78; }
+        .sugerencia-seleccionar-todas label { font-weight: 700; cursor: pointer; }
         .sugerencia strong { display: block; }
         .sugerencias-panel .botones-sugerencias { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
         .sugerencias-panel .botones-sugerencias button { margin: 0; }
+        .sugerencias-panel .botones-sugerencias .cerrar-sugerencias { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #175c78; text-decoration: underline; }
+        .sugerencias-panel .botones-sugerencias .cerrar-sugerencias[hidden] { display: none; }
+        .cerrar-sugerencias svg { width: 18px; height: 18px; flex: 0 0 auto; }
         .deshabilitar { background: #b52b2b; } .habilitar { background: #24743b; }
         .tabla-contenedor { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
@@ -211,8 +221,12 @@ $abrirSugerencias = $confirmacion['cancelada']
                                 continue;
                             }
                             ?>
-                            <fieldset>
+                            <fieldset class="grupo-sugerencias">
                                 <legend><?= $h($tituloTipo) ?></legend>
+                                <div class="sugerencia sugerencia-seleccionar-todas" hidden>
+                                    <input id="seleccionar-todas-<?= $h($tipo) ?>" type="checkbox">
+                                    <label for="seleccionar-todas-<?= $h($tipo) ?>">Seleccionar todas</label>
+                                </div>
                                 <?php foreach ($sugerenciasTipo as $clave => $categoria): ?>
                                     <div class="sugerencia">
                                         <input
@@ -233,6 +247,12 @@ $abrirSugerencias = $confirmacion['cancelada']
                         <p class="nota">Selecciona al menos una categoría. Podrás agregar artículos después.</p>
                         <div class="botones-sugerencias">
                             <button type="submit">Crear seleccionadas</button>
+                            <button type="button" class="cerrar-sugerencias" hidden>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                                    <path d="M18 6 6 18M6 6l12 12"></path>
+                                </svg>
+                                Cerrar
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -286,5 +306,33 @@ $abrirSugerencias = $confirmacion['cancelada']
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<script>
+    document.querySelectorAll('.grupo-sugerencias').forEach(grupo => {
+        const control = grupo.querySelector('.sugerencia-seleccionar-todas');
+        const seleccionarTodas = control.querySelector('input');
+        const categorias = Array.from(grupo.querySelectorAll('input[name="categoriasSugeridas[]"]'));
+        const actualizarSeleccion = () => {
+            const cantidad = categorias.filter(categoria => categoria.checked).length;
+            seleccionarTodas.checked = cantidad === categorias.length;
+            seleccionarTodas.indeterminate = cantidad > 0 && cantidad < categorias.length;
+        };
+        seleccionarTodas.addEventListener('change', () => {
+            categorias.forEach(categoria => { categoria.checked = seleccionarTodas.checked; });
+            actualizarSeleccion();
+        });
+        categorias.forEach(categoria => categoria.addEventListener('change', actualizarSeleccion));
+        actualizarSeleccion();
+        control.hidden = false;
+    });
+    const panelSugerencias = document.querySelector('.sugerencias');
+    if (panelSugerencias) {
+        const cerrarSugerencias = panelSugerencias.querySelector('.cerrar-sugerencias');
+        cerrarSugerencias.addEventListener('click', () => {
+            panelSugerencias.open = false;
+            panelSugerencias.querySelector('summary').focus();
+        });
+        cerrarSugerencias.hidden = false;
+    }
+</script>
 </body>
 </html>
