@@ -329,6 +329,14 @@ if ($error !== '') {
                                 <tr>
                                     <td data-etiqueta="Tarea">
                                         <?php if (trim((string) ($tarea['titulo'] ?? '')) !== ''): ?><strong><?= $h($tarea['titulo']) ?></strong><br><?php endif; ?>
+                                        <?php if ($tarea['instrucciones']): ?>
+                                            <strong>Instrucciones</strong>
+                                            <ol>
+                                                <?php foreach ($tarea['instrucciones'] as $instruccion): ?>
+                                                    <li><?= $h($instruccion['descripcion']) ?> — <?= (int) $instruccion['estado'] === 1 ? 'Completada' : 'No completada' ?></li>
+                                                <?php endforeach; ?>
+                                            </ol>
+                                        <?php endif; ?>
                                         <?= $h($tarea['descripcion']) ?>
                                     </td>
                                     <td data-etiqueta="Prioridad"><?= $h($tarea['prioridad']) ?></td>

@@ -28,6 +28,9 @@
 -- Conceder SELECT, INSERT y UPDATE sobre vw_gestalo_personal_faltas.
 -- Solicitudes: conceder SELECT, INSERT y UPDATE sobre
 -- vw_gestalo_solicitudes_inventario y vw_gestalo_solicitudes_inventario_detalle.
+-- Instrucciones de tareas: despues de ejecutar actualizar_instrucciones_tareas_personal.sql,
+-- conceder SELECT, INSERT y UPDATE (solo columna estado) sobre
+-- vw_gestalo_personal_tarea_instrucciones.
 -- Antes de desplegar devoluciones, ejecutar actualizar_devolucion_proveedor.sql
 -- para agregar el tipo de movimiento a instalaciones existentes.
 -- Reservas: instalar primero las tablas y auditoria de cargos extra mediante
@@ -213,6 +216,10 @@ CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS
 SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, titulo, descripcion, prioridad,
        tipoDestino, idDestino, estado, eliminado, fechaEliminacion
 FROM personal_tarea;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea_instrucciones AS
+SELECT idInstruccion, idEmpresa, idTarea, orden, descripcion, estado
+FROM personal_tarea_instrucciones;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_vacaciones AS
 SELECT idVacacion, idEmpresa, idPersonal, fechaInicio, fechaFin, motivo, estado,

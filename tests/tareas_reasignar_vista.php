@@ -12,7 +12,8 @@ if ($caso !== '') {
     function gestaloListarTareasPersonal(PDO $pdo, int $empresa, string $buscar, string $estado, string $desde, string $hasta): array
     {
         $base = ['descripcion' => 'Preparar habitación', 'prioridad' => 1, 'fechaYHora' => '2026-12-22 00:00:00',
-            'nombres' => 'Ana', 'apellidos' => 'Prueba', 'idPersonal' => 7, 'eliminado' => 0];
+            'nombres' => 'Ana', 'apellidos' => 'Prueba', 'idPersonal' => 7, 'eliminado' => 0,
+            'instrucciones' => [['descripcion' => 'Revisar <ducha>', 'estado' => 0]]];
         return [
             ['idTarea' => 12, 'estado' => 'pendiente'] + $base,
             ['idTarea' => 13, 'estado' => 'en proceso'] + $base,
@@ -77,6 +78,8 @@ foreach (['listado', 'crear'] as $caso) {
         && $vista->query('//button[@data-tarea="12" and @data-personal="7" and text()="Reasignar"]')->length === 1
         && $vista->query('//form[input[@name="accion" and @value="personal_tarea_anular"]]/button[text()="Anular"]')->length === 2,
         'Solo las tareas activas deben ofrecer Reasignar y Anular.');
+    comprobarReasignacion($vista->query('//td[strong[text()="Instrucciones"]]/ol/li[text()="Revisar <ducha> — No completada"]')->length === 4,
+        'El listado debe mostrar las instrucciones y su estado como texto seguro.');
     comprobarReasignacion($vista->query('//dialog[@id="dialogoReasignarTarea"]/form[input[@name="accion" and @value="personal_tarea_asignar"] and input[@name="csrf" and @value="csrf-prueba"]]')->length === 1
         && $vista->query('//dialog[@id="dialogoReasignarTarea"]//select[@name="idPersonal"]/option[@value=""]')->length === 1
         && $vista->query('//dialog[@id="dialogoReasignarTarea"]//select[@name="idPersonal"]/option[@value="7"]')->length === 1

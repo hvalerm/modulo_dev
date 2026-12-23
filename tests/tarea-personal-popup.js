@@ -20,6 +20,9 @@ assert.ok(html.includes('type="date" name="fecha"'));
 assert.ok(html.includes('name="titulo" maxlength="150" required'));
 assert.ok(html.includes('name="descripcion" maxlength="500" required'));
 assert.ok(html.indexOf('name="titulo"') < html.indexOf('name="descripcion"'));
+assert.ok(html.indexOf('name="titulo"') < html.indexOf('name="instrucciones[0][descripcion]"'));
+assert.ok(html.indexOf('name="instrucciones[0][descripcion]"') < html.indexOf('name="descripcion"'));
+assert.match(html, /name="instrucciones\[0\]\[incluida\]" value="1" checked/);
 for (const pagina of ['Situacion', 'Tareas']) {
     const fuente = fs.readFileSync(path.join(raiz, 'Personal', pagina, `${pagina.toLowerCase()}.php`), 'utf8');
     assert.ok(fuente.includes('gestaloMostrarCrearTareaPersonal('));
@@ -39,7 +42,7 @@ filas[1].dataset = { id: '2', nombre: 'Luis Prueba' };
 const radios = ['reserva', 'alojamiento', 'inmueble'].map(value => ({ ...elemento(), value }));
 const ids = Object.fromEntries([
     'dialogoCrearTarea', 'crearIdPersonal', 'crearNombrePersonal', 'crearTipoDestino',
-    'crearIdDestino', 'crearSeleccionDestino', 'cancelarCrearTarea',
+    'crearIdDestino', 'crearSeleccionDestino', 'cancelarCrearTarea', 'crearInstrucciones',
 ].map(id => [id, elemento()]));
 const dialogo = ids.dialogoCrearTarea;
 dialogo.showModal = () => { dialogo.abierto = true; };

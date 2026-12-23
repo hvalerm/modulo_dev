@@ -8,6 +8,36 @@ require_once __DIR__ . '/reservas-consulta.php';
 const GESTALO_ICONO_INMUEBLE = 'M2 11 12 3l10 8-1.3 1.6L20 12v9h-6v-6h-4v6H4v-9l-.7.6z';
 const GESTALO_ICONO_CALENDARIO = 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14zM7 11h3v3H7zm5 0h3v3h-3z';
 
+function gestaloAdjuntarInstruccionesTareas(PDO $pdo, int $idEmpresa, array $tareas): array
+{
+    if ($idEmpresa < 1) {
+        throw new InvalidArgumentException('La empresa de las tareas no es válida.');
+    }
+    $indices = [];
+    foreach ($tareas as $indice => $tarea) {
+        $idTarea = (int) $tarea['idTarea'];
+        if ($idTarea < 1) {
+            throw new InvalidArgumentException('La tarea no es válida.');
+        }
+        $tareas[$indice]['instrucciones'] = [];
+        $indices[$idTarea][] = $indice;
+    }
+    foreach (array_chunk(array_keys($indices), 500) as $ids) {
+        $marcadores = implode(', ', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare(
+            'SELECT idTarea, descripcion, estado FROM vw_gestalo_personal_tarea_instrucciones
+             WHERE idEmpresa = ? AND idTarea IN (' . $marcadores . ') ORDER BY idTarea, orden'
+        );
+        $stmt->execute(array_merge([$idEmpresa], $ids));
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $instruccion) {
+            foreach ($indices[(int) $instruccion['idTarea']] as $indice) {
+                $tareas[$indice]['instrucciones'][] = $instruccion;
+            }
+        }
+    }
+    return $tareas;
+}
+
 function gestaloModuloHabilitado(PDO $pdo, int $idEmpresa): bool
 {
     $stmt = $pdo->prepare(

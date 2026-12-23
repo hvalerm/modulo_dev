@@ -317,18 +317,24 @@ Al crear una tarea no se elige urgencia ni tipo de trabajo. Se captura una
 fecha sin hora y la prioridad numerica se asigna automáticamente por empresa
 y fecha, empezando en 1 y aumentando con cada tarea creada para ese día.
 El listado muestra las tareas de cada fecha en orden de prioridad.
-Cada tarea nueva requiere un titulo de hasta 150 caracteres, guardado por
-separado y mostrado encima de la descripcion, que incluye instrucciones,
-observaciones y materiales necesarios. Las tareas anteriores conservan su
-descripcion y se muestran sin titulo. La vista del personal muestra el titulo
-antes de la descripcion.
+Cada tarea nueva requiere un titulo de hasta 150 caracteres y una descripcion.
+Entre ambos, Instrucciones permite agregar filas de hasta 500 caracteres con
+el boton +. Cada fila empieza marcada; al desmarcarla se tacha y se excluye
+del guardado. Las filas vacias tampoco se guardan. Las instrucciones elegidas
+se guardan en orden y en la misma transaccion que la tarea, inicialmente no
+completadas. El listado y el portal del personal muestran su texto y estado;
+esta version no permite editar ni cambiar individualmente su estado.
+Las tareas anteriores conservan su descripcion, sin instrucciones estructuradas.
 Situacion actual permite abrir el mismo popup de Asignar tarea desde cada fila
 del personal. Ambos accesos comparten el formulario y sus interacciones;
 la confirmacion y el guardado se procesan en Tareas.
 Las instalaciones existentes requieren la migracion preparada
 Nucleo/util/actualizar_tareas_personal.sql si aun no cuentan con esa interfaz y,
 despues, Nucleo/util/actualizar_titulo_tareas_personal.sql; no se ejecutan
-automaticamente.
+automaticamente. Antes de publicar esta version tambien requiere
+Nucleo/util/actualizar_instrucciones_tareas_personal.sql y los permisos de
+la vista de instrucciones; la migracion requiere autorizacion, respaldo y
+revision del estado previo, pues contiene DDL no atomico.
 Menu principal > Personal > Vacaciones permite al administrador registrar
 periodos ya autorizados, anularlos y consultar su historial. Los registros
 nuevos se guardan como aprobada, con fechaRevision UTC, sin aprobacion posterior.

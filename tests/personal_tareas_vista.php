@@ -8,7 +8,7 @@ if ($caso !== '') {
         $_SESSION = ['csrf' => 'csrf-prueba'];
         if (in_array($caso, ['aceptar', 'aceptar-revertir', 'cancelar', 'otro-actor', 'csrf-malo', 'expirada'], true)) {
             $tarea = tareaPortalSimulada();
-            unset($tarea['huespedes']);
+            unset($tarea['huespedes'], $tarea['instrucciones']);
             $_SESSION['gestalo_portal_tarea_confirmacion'] = [
                 'token' => str_repeat('a', 64), 'empresa' => 1,
                 'personal' => $caso === 'otro-actor' ? 8 : 7,
@@ -29,7 +29,8 @@ if ($caso !== '') {
         global $caso;
         if ($caso === 'sin-sesion') return null;
         return ['idEmpresa' => 1, 'idPersonal' => 7, 'correo' => 'ana@example.test',
-            'nombres' => 'Ana', 'apellidos' => 'Prueba', 'debeCambiarPwd' => 0];
+            'nombres' => $caso === 'nombre-escapado' ? 'Ana <prueba>' : 'Ana',
+            'apellidos' => 'Prueba', 'debeCambiarPwd' => 0];
     }
     function gestaloTelefonoInternacionalDigitos(?string $telefono): ?string
     {
@@ -46,6 +47,7 @@ if ($caso !== '') {
             'estado' => in_array($caso, ['revision-completada', 'aceptar-revertir'], true) ? 'completada' : 'pendiente',
             'nombreInmueble' => 'Casa A', 'nombreAlojamiento' => 'Habitación 4', 'esAlojamiento' => 0,
             'zonaHoraria' => 'America/Lima',
+            'instrucciones' => [['descripcion' => 'Limpiar <ducha>', 'estado' => 0]],
             'huespedes' => [
                 ['idEstancia' => 3, 'rol' => 'Titular', 'nombres' => 'Ana', 'apellidos' => 'Prueba', 'telefono' => '+51 999 123 456'],
                 ['idEstancia' => 3, 'rol' => 'Acompañante', 'nombres' => 'Beto', 'apellidos' => 'Prueba', 'telefono' => '999123456'],
@@ -80,6 +82,11 @@ if ($caso !== '') {
     $acciones = [];
     register_shutdown_function(static function () use (&$acciones): void {
         echo '<!-- acciones:' . json_encode($acciones) . ' -->';
+        if (isset($_SESSION['gestalo_portal_tarea_confirmacion']['tarea'])) {
+            echo '<!-- instrucciones-confirmacion:'
+                . (array_key_exists('instrucciones', $_SESSION['gestalo_portal_tarea_confirmacion']['tarea']) ? 'presentes' : 'ausentes')
+                . ' -->';
+        }
         if (isset($GLOBALS['cabeceraPortalSimulada'])) echo '<!-- ' . $GLOBALS['cabeceraPortalSimulada'] . ' -->';
     });
     $_SERVER['REQUEST_METHOD'] = in_array($caso, ['post-tareas', 'revision', 'revision-completada',
@@ -190,7 +197,9 @@ $html = cargarPortalSimulado('inicio');
 $documento = new DOMDocument();
 $documento->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
 $vista = new DOMXPath($documento);
-comprobarTareasVista($vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->length === 2
+comprobarTareasVista($vista->query('//h1[text()="Mi vista de Ana Prueba"]')->length === 1
+    && $vista->query('//title[text()="Mi vista de Ana Prueba | GESTALO"]')->length === 1
+    && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->length === 2
     && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->item(0)->textContent === 'Tareas asignadas'
     && $vista->query('//nav[@aria-label="Secciones de la vista de personal"]/a')->item(1)->textContent === 'Solicitudes'
     && $vista->query('//nav/a[@aria-current="page" and contains(@href,"seccion=tareas")]')->length === 1
@@ -199,6 +208,7 @@ comprobarTareasVista($vista->query('//nav[@aria-label="Secciones de la vista de 
     && $vista->query('//form[@id="solicitud-form"]')->length === 0
     && str_contains($html, 'Revisar &lt;baño&gt;')
     && str_contains($html, 'Preparar &lt;habitación&gt;')
+    && str_contains($html, 'Limpiar &lt;ducha&gt; — No completada')
     && !str_contains($html, '2026-12-21') && str_contains($html, 'Casa A') && str_contains($html, 'Habitación 4')
     && str_contains($html, 'https://wa.me/51999123456') && str_contains($html, 'actualiza el teléfono con código de país')
     && str_contains($html, 'No se agregó número de teléfono.')
@@ -216,6 +226,10 @@ comprobarTareasVista($vista->query('//a[@href="tel:+51999123456" and text()="Con
     'Los contactos deben ofrecer llamada y WhatsApp cuando corresponda, sin mostrar números ni enlazar teléfonos inválidos.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('tareas'), 'Mis tareas de hoy'),
     'La selección explícita de tareas debe seguir funcionando.');
+$nombreEscapado = cargarPortalSimulado('nombre-escapado');
+comprobarTareasVista(str_contains($nombreEscapado, '<h1>Mi vista de Ana &lt;prueba&gt; Prueba</h1>')
+    && str_contains($nombreEscapado, '<title>Mi vista de Ana &lt;prueba&gt; Prueba | GESTALO</title>'),
+    'El nombre del personal debe escaparse en el título y el encabezado.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('sin-sesion'), '<!-- Location: acceso.php?empresa=empresa-protegida -->'),
     'Sin sesión debe volver al acceso sin exponer la empresa numérica del enlace antiguo.');
 comprobarTareasVista(str_contains(cargarPortalSimulado('antigua'), 'Location: solicitudes.php?empresa=empresa-protegida'),
@@ -247,7 +261,9 @@ comprobarTareasVista(str_contains(cargarPortalSimulado('invalida'), '<!-- codigo
     'Una pestaña inválida debe rechazarse.');
 $revision = cargarPortalSimulado('revision');
 comprobarTareasVista(str_contains($revision, 'Confirmar indica que realizaste esta tarea')
-    && str_contains($revision, '<!-- acciones:[] -->'), 'Revisar debe explicar la acción sin modificar la tarea.');
+    && str_contains($revision, '<!-- acciones:[] -->')
+    && str_contains($revision, '<!-- instrucciones-confirmacion:ausentes -->'),
+    'Revisar debe conservar la confirmación de tarea sin incluir datos adicionales.');
 $revisionPendiente = cargarPortalSimulado('revision-completada');
 comprobarTareasVista(str_contains($revisionPendiente, 'Confirmar devolverá esta tarea a pendiente')
     && str_contains($revisionPendiente, '<!-- acciones:[] -->'), 'Debe explicarse el efecto de volver a pendiente.');

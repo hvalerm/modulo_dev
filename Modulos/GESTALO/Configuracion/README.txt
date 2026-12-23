@@ -187,10 +187,15 @@ exige seleccionar personal, titulo y descripcion, una fecha sin hora y un
 vinculo con una reserva, alojamiento o inmueble. La prioridad es un numero
 asignado automaticamente por empresa y fecha: inicia en 1 y aumenta cada vez
 que se crea una tarea para ese dia. El listado las ordena por fecha y prioridad.
-El titulo de hasta 150 caracteres se guarda por separado y aparece encima de la
-descripcion, que incluye instrucciones, observaciones y materiales necesarios.
-Las tareas anteriores sin titulo conservan su descripcion y se muestran sin
-titulo. La vista del personal muestra las tareas de hoy segun la zona horaria del
+El titulo de hasta 150 caracteres se guarda por separado. Entre el titulo y la
+descripcion hay instrucciones opcionales: + agrega una fila marcada;
+desmarcarla tacha su texto y la excluye. Se guardan en orden solo las filas
+marcadas y no vacias, hasta 500 caracteres por instruccion, junto con la tarea
+en una transaccion. El listado y el portal muestran sus estados iniciales como
+no completadas; no se editan ni cambian individualmente en esta version.
+Las tareas anteriores conservan su descripcion sin instrucciones estructuradas.
+El portal identifica su vista con el nombre y apellidos de la persona de la
+sesion. La vista del personal muestra las tareas de hoy segun la zona horaria del
 inmueble, con ubicacion y huespedes de la reserva o estancia activa vinculada.
 Permite confirmar la finalizacion y devolver tareas a pendiente con aviso
 previo; no permite cambiar su asignacion. Los huespedes con telefono tienen
@@ -201,7 +206,9 @@ o su formato no permite llamar, se indica; si no permite WhatsApp, se solicita
 actualizarlo con codigo de pais.
 En instalaciones existentes, aplicar las migraciones que correspondan,
 incluidas Nucleo/util/actualizar_tareas_personal.sql y
-Nucleo/util/actualizar_titulo_tareas_personal.sql, con autorizacion y respaldo.
+Nucleo/util/actualizar_titulo_tareas_personal.sql y
+Nucleo/util/actualizar_instrucciones_tareas_personal.sql, con autorizacion,
+respaldo y revision del estado previo. El DDL no es atomico.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
 configuracion_empresa.vigenciaEnlacePersonal, mediante la vista

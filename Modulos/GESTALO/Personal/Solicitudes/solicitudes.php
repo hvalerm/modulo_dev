@@ -113,7 +113,7 @@ try {
                     throw new DomainException('La tarea no está asignada o no corresponde a hoy.');
                 }
                 $tarea = $seleccionadas[0];
-                unset($tarea['huespedes']);
+                unset($tarea['huespedes'], $tarea['instrucciones']);
                 $nuevo = $tarea['estado'] === 'completada' ? 'pendiente' : 'completada';
                 $token = bin2hex(random_bytes(32));
                 $confirmacionTarea = [
@@ -232,13 +232,15 @@ $etiquetaAccion = static fn(string $tipo): string => $tiposAccion[$tipo] ?? ucfi
 $etiquetaMovimiento = static fn(string $tipo): string => $tiposMovimiento[$tipo] ?? ucfirst($tipo);
 $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     || ($metodo === 'POST' && ($_POST['accion'] ?? null) === 'cargar');
+$nombrePersonal = trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''));
+$tituloVistaPersonal = $nombrePersonal !== '' ? 'Mi vista de ' . $nombrePersonal : 'Mi vista de personal';
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mi vista de personal | GESTALO</title>
+    <title><?= $h($tituloVistaPersonal) ?> | GESTALO</title>
     <link rel="icon" type="image/png" href="../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -291,8 +293,8 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
     <header>
         <div class="barra">
             <div>
-                <h1>Mi vista de personal</h1>
-                <p>Hola <?= $h(trim(($persona['nombres'] ?? '') . ' ' . ($persona['apellidos'] ?? ''))) ?>. Consulta tus tareas asignadas y presenta o revisa tus solicitudes.</p>
+                <h1><?= $h($tituloVistaPersonal) ?></h1>
+                <p>Hola <?= $h($nombrePersonal) ?>. Consulta tus tareas asignadas y presenta o revisa tus solicitudes.</p>
             </div>
             <div class="acciones">
                 <a class="boton secundario" href="clave.php?<?= $h(http_build_query(['empresa' => $tokenEmpresa])) ?>">Cambiar contraseña</a>
@@ -473,6 +475,14 @@ $inventarioAbierto = $tipoAccion !== 'sin_inventario'
                             </h3>
                             <span class="estado"><?= $h(ucfirst((string) $tarea['estado'])) ?></span>
                         </div>
+                        <?php if ($tarea['instrucciones']): ?>
+                            <h4>Instrucciones</h4>
+                            <ol>
+                                <?php foreach ($tarea['instrucciones'] as $instruccion): ?>
+                                    <li><?= $h($instruccion['descripcion']) ?> — <?= (int) $instruccion['estado'] === 1 ? 'Completada' : 'No completada' ?></li>
+                                <?php endforeach; ?>
+                            </ol>
+                        <?php endif; ?>
                         <p><?= nl2br($h($tarea['descripcion'])) ?></p>
                         <p><strong>Prioridad:</strong> <?= (int) $tarea['prioridad'] ?></p>
                         <p><strong><?= (int) $tarea['esAlojamiento'] === 1 ? 'Inmueble-alojamiento:' : 'Inmueble:' ?></strong> <?= $h($tarea['nombreInmueble']) ?>

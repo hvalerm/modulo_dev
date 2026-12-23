@@ -674,9 +674,11 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             $titulo = $_POST['titulo'] ?? null;
             $descripcion = $_POST['descripcion'] ?? null;
             $tipoDestino = $_POST['tipoDestino'] ?? null;
+            $instrucciones = $_POST['instrucciones'] ?? [];
             $idDestino = $entero('idDestino');
             $fecha = $_POST['fecha'] ?? null;
-            if (!is_string($titulo) || !is_string($descripcion) || !is_string($tipoDestino) || !is_string($fecha)) {
+            if (!is_string($titulo) || !is_string($descripcion) || !is_string($tipoDestino) || !is_string($fecha)
+                || !is_array($instrucciones)) {
                 throw new InvalidArgumentException('Los datos de la tarea no son válidos.');
             }
             $datos = gestaloValidarDatosCrearTareaPersonal(
@@ -684,7 +686,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $descripcion,
                 $tipoDestino,
                 $idDestino,
-                $fecha
+                $fecha,
+                $instrucciones
             );
             gestaloValidarPersonalSinFalta($pdo, $idEmpresa, $idPersonal, $fecha, $fecha);
             if ($tipoDestino === 'reserva') {
@@ -709,6 +712,11 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'detalles' => [
                     ['etiqueta' => 'Personal', 'nuevo' => trim($personal['nombres'] . ' ' . $personal['apellidos'])],
                     ['etiqueta' => 'Título', 'nuevo' => $datos['titulo']],
+                    ...array_map(
+                        static fn(int $indice, array $instruccion): array => ['etiqueta' => 'Instrucción ' . ($indice + 1), 'nuevo' => $instruccion['descripcion']],
+                        array_keys($datos['instrucciones']),
+                        $datos['instrucciones']
+                    ),
                     ['etiqueta' => 'Descripción', 'nuevo' => $datos['descripcion']],
                     ['etiqueta' => 'Prioridad', 'nuevo' => 'Se numerará desde 1 entre las tareas de la empresa para esa fecha.'],
                     ['etiqueta' => 'Vínculo', 'nuevo' => ucfirst($datos['tipoDestino']) . ': ' . $nombreDestino],

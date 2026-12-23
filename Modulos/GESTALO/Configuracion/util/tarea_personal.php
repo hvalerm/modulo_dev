@@ -41,6 +41,12 @@ function gestaloMostrarCrearTareaPersonal(
         #dialogoCrearTarea textarea { width: 100%; min-height: 92px; margin-top: 7px; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; resize: vertical; }
         #dialogoCrearTarea input[name="titulo"]:focus,
         #dialogoCrearTarea textarea:focus { outline: 3px solid #77b8d5; outline-offset: 2px; }
+        #dialogoCrearTarea .instrucciones-lista { display: grid; gap: 10px; }
+        #dialogoCrearTarea .instruccion-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; }
+        #dialogoCrearTarea .instruccion-fila input[type="text"] { min-width: 0; width: 100%; margin: 0; padding: 11px 12px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        #dialogoCrearTarea .instruccion-fila input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
+        #dialogoCrearTarea .instruccion-fila:has(input[type="checkbox"]:not(:checked)) input[type="text"] { text-decoration: line-through; color: #587080; }
+        #dialogoCrearTarea .agregar-instruccion { min-width: 42px; }
         #dialogoCrearTarea .dialogo-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
         #dialogoCrearTarea .secundario { background: #fff; border: 1px solid #aebdc6; color: #23566e; }
         @media (max-width: 760px) {
@@ -80,9 +86,20 @@ function gestaloMostrarCrearTareaPersonal(
                 <input type="text" name="titulo" maxlength="150" required>
                 <span class="ayuda-campo">Resume en pocas palabras qué tarea se realizará.</span>
             </label>
+            <fieldset>
+                <legend>Instrucciones</legend>
+                <div id="crearInstrucciones" class="instrucciones-lista">
+                    <div class="instruccion-fila">
+                        <input type="text" name="instrucciones[0][descripcion]" maxlength="500" aria-label="Instrucción 1">
+                        <input type="checkbox" name="instrucciones[0][incluida]" value="1" checked aria-label="Incluir instrucción 1">
+                        <button type="button" class="agregar-instruccion" aria-label="Agregar otra instrucción">+</button>
+                    </div>
+                </div>
+                <span class="ayuda-campo">Desmarca una instrucción para excluirla. Las instrucciones vacías no se guardan.</span>
+            </fieldset>
             <label>¿Qué debe hacer exactamente?
                 <textarea name="descripcion" maxlength="500" required></textarea>
-                <span class="ayuda-campo">Describe la tarea e incluye instrucciones, observaciones y materiales necesarios.</span>
+                <span class="ayuda-campo">Describe la tarea e incluye observaciones y materiales necesarios.</span>
             </label>
             <div class="dialogo-acciones">
                 <button type="button" class="secundario" id="cancelarCrearTarea">Cancelar</button>
@@ -98,7 +115,26 @@ function gestaloMostrarCrearTareaPersonal(
         const tipoDestino = document.getElementById('crearTipoDestino');
         const idDestino = document.getElementById('crearIdDestino');
         const seleccionDestino = document.getElementById('crearSeleccionDestino');
+        const instrucciones = document.getElementById('crearInstrucciones');
         const opcionesDestino = <?= json_encode($opciones, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+        instrucciones.addEventListener('click', evento => {
+            const boton = evento.target.closest('.agregar-instruccion');
+            if (!boton) return;
+            const fila = boton.closest('.instruccion-fila');
+            const nueva = fila.cloneNode(true);
+            const indice = instrucciones.children.length;
+            const texto = nueva.querySelector('input[type="text"]');
+            const incluida = nueva.querySelector('input[type="checkbox"]');
+            texto.name = `instrucciones[${indice}][descripcion]`;
+            texto.value = '';
+            texto.setAttribute('aria-label', `Instrucción ${indice + 1}`);
+            incluida.name = `instrucciones[${indice}][incluida]`;
+            incluida.checked = true;
+            incluida.setAttribute('aria-label', `Incluir instrucción ${indice + 1}`);
+            boton.remove();
+            instrucciones.appendChild(nueva);
+            texto.focus();
+        });
         function cargarOpcionesDestino(tipo) {
             tipoDestino.value = tipo;
             idDestino.value = '';

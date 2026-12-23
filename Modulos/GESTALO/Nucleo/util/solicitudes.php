@@ -441,7 +441,9 @@ function gestaloListarTareasAsignadasPersonal(
     ?DateTimeImmutable $ahora = null
 ): array {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
-    $tareas = gestaloConsultarTareasPortal($pdo, $idEmpresa, $idPersonal, null, false, $ahora);
+    $tareas = gestaloAdjuntarInstruccionesTareas(
+        $pdo, $idEmpresa, gestaloConsultarTareasPortal($pdo, $idEmpresa, $idPersonal, null, false, $ahora)
+    );
     foreach ($tareas as &$tarea) {
         $tarea['huespedes'] = gestaloHuespedesTareaPersonal($pdo, $idEmpresa, $idPersonal, (int) $tarea['idTarea'], $ahora);
     }

@@ -514,7 +514,7 @@ function gestaloListarTareasPersonal(
         $tarea['eliminado'] = (string) $tarea['eliminado'];
     }
     unset($tarea);
-    return $tareas;
+    return gestaloAdjuntarInstruccionesTareas($pdo, $idEmpresa, $tareas);
 }
 
 function gestaloValidarDatosCrearTareaPersonal(
@@ -522,7 +522,8 @@ function gestaloValidarDatosCrearTareaPersonal(
     string $descripcion,
     string $tipoDestino,
     ?int $idDestino,
-    string $fecha
+    string $fecha,
+    array $instrucciones = []
 ): array
 {
     $titulo = trim($titulo);
@@ -533,6 +534,23 @@ function gestaloValidarDatosCrearTareaPersonal(
     }
     if ($descripcion === '' || mb_strlen($descripcion, 'UTF-8') > 500) {
         throw new InvalidArgumentException('Describe la tarea con un máximo de 500 caracteres.');
+    }
+    $seleccionadas = [];
+    foreach ($instrucciones as $instruccion) {
+        if (!is_array($instruccion) || !is_string($instruccion['descripcion'] ?? null)
+            || (isset($instruccion['incluida']) && $instruccion['incluida'] !== '1')) {
+            throw new InvalidArgumentException('Las instrucciones de la tarea no son válidas.');
+        }
+        if (!isset($instruccion['incluida'])) {
+            continue;
+        }
+        $texto = trim($instruccion['descripcion']);
+        if (mb_strlen($texto, 'UTF-8') > 500) {
+            throw new InvalidArgumentException('Cada instrucción admite hasta 500 caracteres.');
+        }
+        if ($texto !== '') {
+            $seleccionadas[] = ['descripcion' => $texto, 'incluida' => '1'];
+        }
     }
     if (!in_array($tipoDestino, ['reserva', 'alojamiento', 'inmueble'], true) || $idDestino === null || $idDestino < 1) {
         throw new InvalidArgumentException('Selecciona el vínculo de la tarea.');
@@ -549,6 +567,7 @@ function gestaloValidarDatosCrearTareaPersonal(
         'tipoDestino' => $tipoDestino,
         'idDestino' => $idDestino,
         'fecha' => $fechaValida->format('Y-m-d'),
+        'instrucciones' => $seleccionadas,
     ];
 }
 
@@ -596,6 +615,16 @@ function gestaloCrearTareaPersonal(
             $datos['idDestino'],
         ]);
         $idTarea = (int) $pdo->lastInsertId();
+        $instrucciones = $datos['instrucciones'] ?? [];
+        if ($instrucciones) {
+            $stmt = $pdo->prepare(
+                'INSERT INTO vw_gestalo_personal_tarea_instrucciones
+                 (idEmpresa, idTarea, orden, descripcion, estado) VALUES (?, ?, ?, ?, 0)'
+            );
+            foreach ($instrucciones as $indice => $instruccion) {
+                $stmt->execute([$idEmpresa, $idTarea, $indice + 1, $instruccion['descripcion']]);
+            }
+        }
         $pdo->commit();
         return $idTarea;
     } catch (Throwable $e) {

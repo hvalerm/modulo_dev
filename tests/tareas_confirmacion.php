@@ -80,6 +80,11 @@ $casos = [
     'personal_tarea_crear' => [
         'idPersonal' => '1', 'titulo' => 'Mantenimiento', 'descripcion' => 'Revisar ducha', 'fecha' => '2026-12-20',
         'tipoDestino' => 'inmueble', 'idDestino' => '1',
+        'instrucciones' => [
+            ['descripcion' => 'Abrir <agua>', 'incluida' => '1'],
+            ['descripcion' => 'Omitir esta'],
+            ['descripcion' => 'Cerrar agua', 'incluida' => '1'],
+        ],
     ],
     'personal_tarea_asignar' => ['idTarea' => '1', 'idPersonal' => '2'],
     'personal_tarea_anular' => ['idTarea' => '1'],
@@ -95,6 +100,11 @@ foreach ($casos as $accionEsperada => $datos) {
         ob_start();
         gestaloMostrarInteracciones($confirmacion);
         $html = ob_get_clean();
+        if ($accionEsperada === 'personal_tarea_crear') {
+            comprobarConfirmacionTarea(str_contains($html, 'Abrir &lt;agua&gt;')
+                && str_contains($html, 'Cerrar agua') && !str_contains($html, 'Omitir esta'),
+                'La confirmación debe mostrar únicamente las instrucciones seleccionadas y escapadas.');
+        }
         preg_match('/<form method="post" class="gestalo-decision">([\s\S]*?)<\/form>/', $html, $formulario);
         preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $formulario[1], $campos, PREG_SET_ORDER);
         $_POST = ['gestalo_decision' => $decision];
@@ -117,6 +127,10 @@ foreach ($casos as $accionEsperada => $datos) {
             'El popup no conserva la accion al ' . $decision . ': ' . $accionEsperada
         );
         if ($decision === 'aceptar') {
+            if ($accionEsperada === 'personal_tarea_crear') {
+                comprobarConfirmacionTarea(array_column($confirmacion['datos']['instrucciones'], 'descripcion') === ['Abrir <agua>', 'Cerrar agua'],
+                    'La confirmación debe conservar las instrucciones seleccionadas y su orden.');
+            }
             comprobarConfirmacionTarea(
                 gestaloConfirmarProcesamiento($confirmacion, $pdo, $accion, $idEmpresa, 'Empresa'),
                 'La confirmacion aceptada no permite continuar.'
