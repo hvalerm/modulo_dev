@@ -115,6 +115,9 @@ if ($error !== '') {
         label { display: block; margin-top: 16px; font-weight: 600; }
         input, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         button, .boton { display: inline-block; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .boton-volver { margin-top: 0; padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
+        .boton-volver:hover { background: #dceef5; border-color: #236d8e; }
+        .boton-volver:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
         .ayuda { color: #425563; }
@@ -131,7 +134,7 @@ if ($error !== '') {
     <p class="empresa">Creando una categoría para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
-    <?php if (!$popupAcciones && !$popupArticulo): ?><p><a href="../Listar/listar.php?<?= $h(http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a categorías</a></p><?php endif; ?>
+    <?php if (!$popupAcciones && !$popupArticulo): ?><p><a class="boton boton-volver" href="../Listar/listar.php?<?= $h(http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a categorías</a></p><?php endif; ?>
     <form method="post">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>

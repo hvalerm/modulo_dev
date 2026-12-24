@@ -850,6 +850,8 @@ articulos de la empresa. El listado filtra por nombre y estado, muestra el
 tipo (consumible o duradero), la cantidad de articulos asociados y permite
 crear, editar o habilitar/inhabilitar cada categoria. Crear exige un nombre
 de hasta 100 caracteres, unico dentro de la empresa, y el tipo de articulo.
+En Crear categoria, Volver a categorias se presenta como boton secundario y
+conserva la empresa y el modo embebido.
 Desde Inventario > Acciones tambien se puede crear una categoria o un articulo
 en una ventana emergente, con Guardar y Cancelar. Se reutilizan las validaciones
 y confirmaciones de estas paginas y, tras guardar, se actualiza el catalogo de
@@ -953,8 +955,13 @@ el nombre vigente del inmueble. La direccion es opcional y admite hasta 255.
 La primera asociacion incluye unidades, compras e historial previos; una vez
 asociado, no se puede cambiar el vinculo si existen referencias. No se
 reescriben movimientos ni unidades.
-En Crear almacen, Volver a almacenes se presenta como boton secundario y
-conserva la empresa y el modo embebido.
+En Crear almacen, una casilla alterna entre ingresar el nombre y direccion
+de un almacen independiente o seleccionar un inmueble y ver su nombre y
+direccion. Los datos del inmueble se verifican al confirmar y al guardar;
+su direccion se copia al almacen al crearlo. Sin JavaScript se utiliza
+Actualizar seleccion para mostrar las opciones y los datos. Volver a
+almacenes se presenta como boton secundario y conserva la empresa y el modo
+embebido.
 Habilitar/inhabilitar conserva el almacen y sus referencias. Un almacen
 inhabilitado permite traslados, pero no recepciones de compras. Un inmueble
 inhabilitado admite entradas y salidas; uno eliminado mantiene su asociacion

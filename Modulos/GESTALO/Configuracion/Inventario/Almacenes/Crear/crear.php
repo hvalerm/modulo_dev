@@ -28,9 +28,10 @@ $datos = [
     'direccion' => is_string($_POST['direccion'] ?? null) ? $_POST['direccion'] : '',
     'idInmueble' => is_string($_POST['idInmueble'] ?? null) ? $_POST['idInmueble'] : '',
 ];
+$esInmueble = ($_POST['esInmueble'] ?? null) === '1';
 $inmuebles = [];
 try {
-    $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa);
+    $inmuebles = gestaloListarInmuebles(getGestaloPDO(), $idEmpresa);
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudieron cargar los inmuebles para el almacén: ' . $e->getMessage());
     http_response_code(503);
@@ -40,7 +41,7 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
         http_response_code(403);
         $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
-    } else {
+    } elseif (!isset($_POST['actualizarVista'])) {
         try {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'almacen_crear', $idEmpresa, $empresa['nombre_empresa'])) {
@@ -68,6 +69,15 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
         }
     }
 }
+$inmuebleSeleccionado = null;
+if ($esInmueble) {
+    foreach ($inmuebles as $inmueble) {
+        if ((string) $inmueble['idInmueble'] === $datos['idInmueble']) {
+            $inmuebleSeleccionado = $inmueble;
+            break;
+        }
+    }
+}
 if ($error !== '') {
     $confirmacion['pendiente'] = null;
 }
@@ -91,6 +101,9 @@ if (($_GET['embed'] ?? null) === '1') {
         .empresa strong { font-size: 1.2em; }
         label { display: block; margin-top: 16px; font-weight: 600; }
         input, textarea, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        .opcion-inmueble { display: flex; align-items: center; gap: 9px; }
+        .opcion-inmueble input { width: auto; margin: 0; }
+        .datos-ubicacion p { margin: 16px 0 0; overflow-wrap: anywhere; }
         button, .boton { display: inline-block; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
         .boton-volver { margin-top: 0; padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
         .boton-volver:hover { background: #dceef5; border-color: #236d8e; }
@@ -114,23 +127,68 @@ if (($_GET['embed'] ?? null) === '1') {
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-        <label for="idInmueble">Ubicación</label>
-        <select id="idInmueble" name="idInmueble">
-            <option value="">Almacén independiente</option>
-            <?php foreach ($inmuebles as $inmueble): ?>
-                <option value="<?= $h($inmueble['idInmueble']) ?>"<?= (string) $inmueble['idInmueble'] === $datos['idInmueble'] ? ' selected' : '' ?>>
-                    <?= $h($inmueble['nombreInmueble'] . ((int) $inmueble['habilitado'] === 1 ? '' : ' — Inhabilitado')) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-        <label for="nombreAlmacen">Nombre del almacén independiente</label>
-        <input id="nombreAlmacen" name="nombreAlmacen" maxlength="100" value="<?= $h($datos['nombreAlmacen']) ?>">
-        <label for="direccion">Dirección (opcional)</label>
-        <input id="direccion" name="direccion" maxlength="255" value="<?= $h($datos['direccion']) ?>">
-        <p class="ayuda">Para un inmueble se usa su nombre actual y ambos representan una sola ubicación. Para un almacén independiente, ingresa su nombre.</p>
+        <label class="opcion-inmueble" for="esInmueble">
+            <input id="esInmueble" type="checkbox" name="esInmueble" value="1"<?= $esInmueble ? ' checked' : '' ?>>
+            El almacén es un inmueble
+        </label>
+        <div id="almacen-independiente"<?= $esInmueble ? ' hidden' : '' ?>>
+            <p><strong>Ubicación:</strong> Almacén independiente</p>
+            <label for="nombreAlmacen">Nombre del almacén</label>
+            <input id="nombreAlmacen" name="nombreAlmacen" maxlength="100" value="<?= $h($datos['nombreAlmacen']) ?>"<?= $esInmueble ? ' disabled' : ' required' ?>>
+            <label for="direccion">Dirección (opcional)</label>
+            <input id="direccion" name="direccion" maxlength="255" value="<?= $h($datos['direccion']) ?>"<?= $esInmueble ? ' disabled' : '' ?>>
+        </div>
+        <div id="almacen-inmueble"<?= $esInmueble ? '' : ' hidden' ?>>
+            <label for="idInmueble">Inmueble como almacén</label>
+            <select id="idInmueble" name="idInmueble"<?= $esInmueble ? ' required' : ' disabled' ?>>
+                <option value="">Selecciona un inmueble</option>
+                <?php foreach ($inmuebles as $inmueble): ?>
+                    <option value="<?= $h($inmueble['idInmueble']) ?>"
+                        data-nombre="<?= $h($inmueble['nombreInmueble']) ?>"
+                        data-direccion="<?= $h($inmueble['direccionInmueble']) ?>"<?= (string) $inmueble['idInmueble'] === $datos['idInmueble'] ? ' selected' : '' ?>>
+                        <?= $h($inmueble['nombreInmueble'] . ((int) $inmueble['habilitado'] === 1 ? '' : ' — Inhabilitado')) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <div class="datos-ubicacion" id="datos-inmueble"<?= $inmuebleSeleccionado === null ? ' hidden' : '' ?> aria-live="polite">
+                <p><strong>Ubicación:</strong> En inmueble</p>
+                <p><strong>Nombre del almacén:</strong> <span id="nombre-inmueble"><?= $h($inmuebleSeleccionado['nombreInmueble'] ?? '') ?></span></p>
+                <p><strong>Dirección:</strong> <span id="direccion-inmueble"><?= $h($inmuebleSeleccionado['direccionInmueble'] ?? '') ?></span></p>
+            </div>
+        </div>
+        <noscript><button type="submit" name="actualizarVista" value="1" formnovalidate>Actualizar selección</button></noscript>
         <button type="submit">Crear almacén</button>
     </form>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<script>
+(() => {
+    const opcion = document.getElementById('esInmueble');
+    const independiente = document.getElementById('almacen-independiente');
+    const inmueble = document.getElementById('almacen-inmueble');
+    const nombre = document.getElementById('nombreAlmacen');
+    const direccion = document.getElementById('direccion');
+    const selector = document.getElementById('idInmueble');
+    const detalles = document.getElementById('datos-inmueble');
+    const nombreInmueble = document.getElementById('nombre-inmueble');
+    const direccionInmueble = document.getElementById('direccion-inmueble');
+    function actualizar() {
+        const seleccionado = selector.selectedOptions[0];
+        independiente.hidden = opcion.checked;
+        inmueble.hidden = !opcion.checked;
+        nombre.disabled = opcion.checked;
+        nombre.required = !opcion.checked;
+        direccion.disabled = opcion.checked;
+        selector.disabled = !opcion.checked;
+        selector.required = opcion.checked;
+        detalles.hidden = !opcion.checked || !selector.value;
+        nombreInmueble.textContent = selector.value ? seleccionado.dataset.nombre : '';
+        direccionInmueble.textContent = selector.value ? seleccionado.dataset.direccion : '';
+    }
+    opcion.addEventListener('change', actualizar);
+    selector.addEventListener('change', actualizar);
+    actualizar();
+})();
+</script>
 </body>
 </html>

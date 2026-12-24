@@ -762,7 +762,7 @@ function gestaloPrepararVinculoAlmacen(
     if ($idInmueble === false) {
         throw new InvalidArgumentException('Selecciona un inmueble válido.');
     }
-    $sql = 'SELECT idInmueble, nombreInmueble, eliminado FROM vw_gestalo_inmuebles
+    $sql = 'SELECT idInmueble, nombreInmueble, direccionInmueble, eliminado FROM vw_gestalo_inmuebles
             WHERE idEmpresa = ? AND idInmueble = ?';
     if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $sql .= ' FOR UPDATE';
     $stmt = $pdo->prepare($sql);
@@ -781,7 +781,11 @@ function gestaloPrepararVinculoAlmacen(
     if ($existente !== false && (string) $existente !== (string) ($actual['idAlmacen'] ?? '')) {
         throw new DomainException('Este inmueble ya tiene un almacén asociado.');
     }
-    return ['idInmueble' => (string) $idInmueble, 'nombreInmueble' => (string) $inmueble['nombreInmueble']];
+    return [
+        'idInmueble' => (string) $idInmueble,
+        'nombreInmueble' => (string) $inmueble['nombreInmueble'],
+        'direccionInmueble' => (string) $inmueble['direccionInmueble'],
+    ];
 }
 
 function gestaloValidarCambioVinculoAlmacen(PDO $pdo, int $idEmpresa, array $actual, ?array $vinculo): void
@@ -861,7 +865,8 @@ function gestaloCrearAlmacen(PDO $pdo, int $idEmpresa, string $nombreAlmacen, st
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
         $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $idInmueble === null ? '' : (string) $idInmueble, null, true);
-        if ($vinculo !== null && $vinculo['nombreInmueble'] !== $datos['nombreAlmacen']) {
+        if ($vinculo !== null && ($vinculo['nombreInmueble'] !== $datos['nombreAlmacen']
+            || trim($vinculo['direccionInmueble']) !== $datos['direccion'])) {
             throw new DomainException('El inmueble cambió desde la confirmación. Revisa nuevamente la acción.');
         }
         $stmt = $pdo->prepare(

@@ -804,6 +804,9 @@ independiente o asociarlo a un inmueble de la empresa, con un maximo por
 inmueble. El asociado usa el nombre actual del inmueble. La primera asociacion
 incluye retroactivamente las referencias anteriores; despues no puede cambiar
 si existen unidades, compras o movimientos. No se reescriben los movimientos.
+Al crear, una casilla permite elegir un inmueble y muestra su nombre y
+direccion; la direccion se copia al almacen al guardarlo. Sin marcarla se
+ingresan el nombre y la direccion opcional de un almacen independiente.
 Permite buscar, crear, editar y habilitar/inhabilitar sin eliminar referencias.
 Crear almacen se destaca con icono, mayor tamano y contraste, y ocupa el ancho
 disponible en pantallas estrechas.

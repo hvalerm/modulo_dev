@@ -5,9 +5,9 @@ class ConexionPopupSimulada extends PDO { public function __construct() {} }
 function requerirSesion(): void {}
 function empresaModulo(string $modulo): array { return ['id_empresa' => 1, 'nombre_empresa' => 'Prueba']; }
 function getGestaloPDO(): PDO { return new ConexionPopupSimulada(); }
-function gestaloListarInmueblesNoEliminados(PDO $pdo, int $empresa): array
+function gestaloListarInmuebles(PDO $pdo, int $empresa): array
 {
-    return [['idInmueble' => 6, 'nombreInmueble' => 'Casa', 'habilitado' => 0]];
+    return [['idInmueble' => 6, 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle 1', 'habilitado' => 0]];
 }
 function gestaloListarCategorias(PDO $pdo, int $empresa): array
 {
@@ -147,6 +147,22 @@ comprobarPopup(str_contains($categoriaArticulo, 'data-id="30" data-nombre="Categ
 $normal = renderizarPopup('Categorias', []);
 comprobarPopup(str_contains($normal, '>Crear categoría</button>') && !str_contains($normal, 'id="cancelar-popup"'),
     'La página normal de creación debe conservar su comportamiento.');
+$normalCategoria = renderizarPopup('Categorias', ['embed' => '1']);
+$documentoCategoria = new DOMDocument();
+$anterior = libxml_use_internal_errors(true);
+$documentoCategoria->loadHTML('<?xml encoding="UTF-8">' . $normalCategoria);
+libxml_clear_errors();
+libxml_use_internal_errors($anterior);
+$enlaceCategorias = (new DOMXPath($documentoCategoria))->query('//a[normalize-space(.)="Volver a categorías" and contains(concat(" ", normalize-space(@class), " "), " boton-volver ")]');
+comprobarPopup($enlaceCategorias->length === 1, 'El regreso a categorías debe mostrarse como botón secundario.');
+$hrefCategorias = $enlaceCategorias->item(0)->getAttribute('href');
+parse_str((string) parse_url($hrefCategorias, PHP_URL_QUERY), $parametrosCategorias);
+comprobarPopup(parse_url($hrefCategorias, PHP_URL_PATH) === '../Listar/listar.php'
+    && $parametrosCategorias === ['empresa' => '1', 'embed' => '1'],
+    'El regreso a categorías debe conservar el destino, la empresa y el modo embebido.');
+comprobarPopup(!str_contains($categoria, 'Volver a categorías')
+    && !str_contains($categoriaArticulo, 'Volver a categorías'),
+    'Los popups de categoría no deben mostrar el regreso al listado.');
 $proveedor = renderizarPopup('Proveedores', ['popup' => 'compras', 'flujo' => $flujoProveedor], [
     'gestalo_proveedor_popup' => [1 => [
         $flujoProveedor => ['id' => 50, 'nombre' => 'Proveedor "</script>'],

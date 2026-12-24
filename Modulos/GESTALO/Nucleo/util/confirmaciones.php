@@ -1184,14 +1184,21 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'detalles' => $detallesArticulo,
             ];
         case 'almacen_crear':
-            $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $texto('idInmueble'));
-            $nombreAlmacen = $texto('nombreAlmacen');
+            $esInmueble = $check('esInmueble') === '1';
+            $idInmueble = $esInmueble ? $texto('idInmueble') : '';
+            if ($esInmueble && $idInmueble === '') {
+                throw new InvalidArgumentException('Selecciona el inmueble que será el almacén.');
+            }
+            $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $idInmueble);
             $datosAlmacen = gestaloValidarDatosAlmacen(
                 $idEmpresa,
-                $vinculo['nombreInmueble'] ?? $nombreAlmacen,
-                $texto('direccion')
+                $vinculo !== null ? $vinculo['nombreInmueble'] : $texto('nombreAlmacen'),
+                $vinculo !== null ? $vinculo['direccionInmueble'] : $texto('direccion')
             );
             $datosAlmacen['idInmueble'] = $vinculo['idInmueble'] ?? null;
+            if ($esInmueble) {
+                $datosAlmacen['esInmueble'] = '1';
+            }
             return [
                 'datos' => $datosAlmacen,
                 'antes' => null,
