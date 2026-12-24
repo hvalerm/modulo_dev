@@ -63,14 +63,16 @@ class ConexionSimuladaReserva extends PDO
             $this->cerradas[$params[2]] = true;
         } elseif (str_starts_with($sql, 'UPDATE vw_gestalo_estancias SET checkIn = ?')) {
             comprobarConfirmacion(
-                is_string($params[0] ?? null) && is_string($params[1] ?? null)
-                    && ($params[2] ?? null) === 'en curso'
-                    && ($params[3] ?? null) === 1 && ($params[4] ?? null) === 10,
-                'La actualización debe guardar las fechas y estado confirmados.'
+                is_string($params[0] ?? null) && ($params[1] ?? null) === 'en curso'
+                    && ($params[2] ?? null) === 1 && ($params[3] ?? null) === 10,
+                'La actualización debe guardar solo el ingreso y el estado.'
             );
             $this->reserva['checkIn'] = $params[0];
-            $this->reserva['checkOut'] = $params[1];
-            $this->reserva['estado'] = $params[2];
+            $this->reserva['checkOut'] = null;
+            $this->reserva['estado'] = $params[1];
+        } elseif (str_starts_with($sql, 'UPDATE vw_gestalo_estancias SET checkOut = ?')) {
+            $this->reserva['checkOut'] = $params[0];
+            $this->reserva['estado'] = 'finalizada';
         }
         return match (true) {
             str_starts_with($sql, 'CALL sp_gestalo_bloquear_empresa') => [['existe' => 1]],
@@ -94,9 +96,9 @@ class ConexionSimuladaReserva extends PDO
             str_starts_with($sql, 'SELECT COALESCE(MAX(version), -1)') => [[
                 'valor' => $this->versiones === [] ? -1 : max(array_keys($this->versiones)),
             ]],
-            str_starts_with($sql, 'SELECT v.* FROM vw_gestalo_cobro_versiones') => array_values(array_filter(
+            str_starts_with($sql, 'SELECT v.* FROM vw_gestalo_cobro_versiones') => array_reverse(array_values(array_filter(
                 $this->versiones, fn(array $version): bool => isset($this->cerradas[$version['version']])
-            )),
+            ))),
             str_starts_with($sql, 'SELECT numeroNoche, fecha, zonaHoraria') => array_values($this->noches[$params[2]] ?? []),
             str_starts_with($sql, 'SELECT numeroCargo, idCargoExtraOriginal') => array_values($this->cargos[$params[2]] ?? []),
             str_starts_with($sql, 'SELECT numeroCargo, numeroNoche, cobrar') => array_merge(
@@ -126,6 +128,7 @@ class SentenciaSimuladaReserva extends PDOStatement
         return is_array($fila) ? array_values($fila)[$column] ?? false : false;
     }
     public function closeCursor(): bool { return true; }
+    public function rowCount(): int { return 1; }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         return $this->filas[$this->indice++] ?? false;
@@ -148,47 +151,103 @@ $base = [
 ];
 
 $_SESSION['usuario_id'] = 1;
+$_SESSION['csrf'] = str_repeat('c', 64);
+$_SERVER['REQUEST_METHOD'] = 'POST';
 function prepararFormularioConfirmacion(
     array $reserva,
-    ?string $checkIn = null,
-    ?string $checkOut = null,
-    string $baseCobro = 'previstas',
-    string $tarifaNuevasNoches = 'reservada'
+    ?string $checkIn = null
 ): void
 {
     $checkIn ??= $reserva['previstoCheckIn'];
-    $checkOut ??= $reserva['previstoCheckOut'];
-    $noches = gestaloFechasNochesReserva(
-        $baseCobro === 'previstas' ? $reserva['previstoCheckIn'] : $checkIn,
-        $baseCobro === 'previstas' ? $reserva['previstoCheckOut'] : $checkOut,
-        $reserva['zonaHoraria']
-    );
     $_POST = [
         'idEstancia' => '10',
         'checkInConfirmado' => gestaloFechaReservaLocal($checkIn, $reserva['zonaHoraria'], 'Y-m-d\TH:i'),
-        'checkOutConfirmado' => gestaloFechaReservaLocal($checkOut, $reserva['zonaHoraria'], 'Y-m-d\TH:i'),
-        'baseCobro' => $baseCobro, 'tarifaNochesNuevas' => $tarifaNuevasNoches,
-        'nochesBase' => $noches, 'cargosNuevos' => [['descripcion' => '', 'importe' => '']],
     ];
 }
 
 $conexion = new ConexionSimuladaReserva($base);
-$checkOutExtendido = '2099-01-04 11:00:00';
-prepararFormularioConfirmacion($base, $base['previstoCheckIn'], $checkOutExtendido, 'confirmadas', 'actual');
+prepararFormularioConfirmacion($base);
+$decision = gestaloLeerDecision('reservas_confirmar', 1, $_SESSION['csrf']);
+comprobarConfirmacion(!gestaloConfirmarProcesamiento($decision, $conexion, 'reservas_confirmar', 1, 'Empresa', null, true)
+    && $decision['pendiente'] !== null, 'Check-in debe requerir una revisión obligatoria.');
 $revision = gestaloDatosConfirmacion($conexion, 'reservas_confirmar', 1, 'Empresa');
-comprobarConfirmacion($revision['datos']['planCobros']['totalSeleccionado'] === '320.00',
-    'Las noches confirmadas nuevas deben usar la tarifa actual verificada.');
-gestaloConfirmarReserva(
-    $conexion, 1, 10, $revision['antes'],
-    $revision['datos']['entradaCobros'], $revision['datos']['planCobros']
-);
-comprobarConfirmacion(
-    $conexion->confirmada && $conexion->reserva['checkOut'] === $checkOutExtendido
-        && $conexion->noches[1][3]['precioBase'] === '120.00'
-        && $conexion->versiones[1]['baseCobro'] === 'confirmadas'
-        && $conexion->versiones[1]['tarifaNochesNuevas'] === 'actual',
-    'Las fechas extendidas y su tarifa deben quedar versionadas y confirmadas en una transacción.'
-);
+gestaloConfirmarReserva($conexion, 1, 10, $revision['antes']);
+comprobarConfirmacion($conexion->confirmada && $conexion->reserva['checkOut'] === null
+    && $conexion->reserva['checkIn'] === $base['previstoCheckIn']
+    && $conexion->reserva['estado'] === 'en curso'
+    && count($conexion->versiones) === 1 && $conexion->versiones[0]['clase'] === 'original',
+    'Check-in debe guardar solo la entrada y el detalle reservado original.');
+comprobarConfirmacion(gestaloCobrosResumen($conexion, 1, $conexion->reserva)['totalAplicable'] === '200.00',
+    'El importe reservado debe permanecer visible durante la estancia.');
+
+$_POST = ['idEstancia' => '10', 'checkOutReal' => '2099-01-03T06:00',
+    'baseCobro' => 'previstas', 'cargoTardio' => '', 'importeTardio' => ''];
+$revision = gestaloDatosConfirmacion($conexion, 'reservas_checkout', 1, 'Empresa');
+comprobarConfirmacion($revision['antes']['plan']['totalSeleccionado'] === '200.00',
+    'La salida a tiempo debe conservar el total previsto.');
+gestaloRegistrarCheckout($conexion, 1, 10, $revision['antes']);
+comprobarConfirmacion($conexion->reserva['estado'] === 'finalizada'
+    && $conexion->reserva['checkOut'] === '2099-01-03 11:00:00'
+    && $conexion->versiones[1]['clase'] === 'seleccion',
+    'Check-out debe guardar la salida real y finalizar la reserva.');
+
+foreach ([
+    ['2099-01-02T06:00', 'confirmadas', '', '', '100.00'],
+    ['2099-01-02T06:00', 'previstas', '', '', '200.00'],
+    ['2099-01-03T05:30', 'confirmadas', '', '', '200.00'],
+    ['2099-01-03T06:01', 'previstas', 'si', '25.00', '225.00'],
+    ['2099-01-04T06:00', 'confirmadas', 'no', '', '300.00'],
+] as [$salida, $baseCobro, $cargo, $importe, $esperado]) {
+    $conexion = new ConexionSimuladaReserva($base);
+    prepararFormularioConfirmacion($base);
+    $ingreso = gestaloDatosConfirmacion($conexion, 'reservas_confirmar', 1, 'Empresa');
+    gestaloConfirmarReserva($conexion, 1, 10, $ingreso['antes']);
+    $_POST = ['idEstancia' => '10', 'checkOutReal' => $salida, 'baseCobro' => $baseCobro,
+        'cargoTardio' => $cargo, 'importeTardio' => $importe];
+    $salidaRevision = gestaloDatosConfirmacion($conexion, 'reservas_checkout', 1, 'Empresa');
+    comprobarConfirmacion($salidaRevision['antes']['plan']['totalSeleccionado'] === $esperado,
+        'El total de salida no respeta la selección o el cargo.');
+    gestaloRegistrarCheckout($conexion, 1, 10, $salidaRevision['antes']);
+    comprobarConfirmacion($conexion->reserva['estado'] === 'finalizada'
+        && $conexion->versiones[1]['checkOut'] === $conexion->reserva['checkOut'],
+        'La salida y la selección financiera deben guardarse juntas.');
+}
+
+$conexion = new ConexionSimuladaReserva($base);
+prepararFormularioConfirmacion($base);
+$ingreso = gestaloDatosConfirmacion($conexion, 'reservas_confirmar', 1, 'Empresa');
+gestaloConfirmarReserva($conexion, 1, 10, $ingreso['antes']);
+$seleccionAnterior = gestaloCobrosPrepararSeleccionConfirmacion($conexion, 1, $conexion->reserva, [
+    'checkIn' => $base['previstoCheckIn'], 'checkOut' => $base['previstoCheckOut'], 'baseCobro' => 'previstas',
+    'nochesBase' => ['2099-01-01'],
+    'cargosNuevos' => [['descripcion' => 'Desayuno', 'importe' => '10.00', 'noches' => ['2099-01-01']]],
+]);
+gestaloCobrosGuardarSeleccion($conexion, 1, 10, $seleccionAnterior);
+$conexion->reserva['checkOut'] = $base['previstoCheckOut'];
+$_POST = ['idEstancia' => '10', 'checkOutReal' => '2099-01-03T06:00',
+    'baseCobro' => 'previstas', 'cargoTardio' => '', 'importeTardio' => ''];
+$revisionLegada = gestaloDatosConfirmacion($conexion, 'reservas_checkout', 1, 'Empresa');
+comprobarConfirmacion($revisionLegada['antes']['plan']['totalSeleccionado'] === '110.00',
+    'La salida de una reserva anterior debe conservar sus decisiones y cargos existentes.');
+gestaloRegistrarCheckout($conexion, 1, 10, $revisionLegada['antes']);
+comprobarConfirmacion($conexion->reserva['estado'] === 'finalizada' && count($conexion->versiones) === 3,
+    'La reserva anterior debe finalizar conservando su historial financiero.');
+
+$conexion = new ConexionSimuladaReserva($base);
+prepararFormularioConfirmacion($base);
+$ingreso = gestaloDatosConfirmacion($conexion, 'reservas_confirmar', 1, 'Empresa');
+gestaloConfirmarReserva($conexion, 1, 10, $ingreso['antes']);
+$conexion->reserva['previstoCheckOut'] = '2099-01-04 11:00:00';
+$conexion->reserva['totalReserva'] = '300.00';
+$_POST = ['idEstancia' => '10', 'checkOutReal' => '2099-01-04T06:00',
+    'baseCobro' => 'previstas', 'cargoTardio' => '', 'importeTardio' => ''];
+$revisionModificada = gestaloDatosConfirmacion($conexion, 'reservas_checkout', 1, 'Empresa');
+$nocheAgregada = $revisionModificada['antes']['plan']['noches'][2];
+comprobarConfirmacion($nocheAgregada['decisionZona'] === 'nueva' && $nocheAgregada['versionOrigen'] === null,
+    'Una noche añadida después del check-in no debe vincularse a una noche original inexistente.');
+gestaloRegistrarCheckout($conexion, 1, 10, $revisionModificada['antes']);
+comprobarConfirmacion($conexion->reserva['estado'] === 'finalizada',
+    'Debe poder finalizar una reserva con noches previstas modificadas.');
 
 foreach ([
     ['2001-01-01 15:00:00', '2001-01-03 11:00:00'],
@@ -200,22 +259,16 @@ foreach ([
     $conexion = new ConexionSimuladaReserva($reserva);
     prepararFormularioConfirmacion($reserva);
     $revision = gestaloDatosConfirmacion($conexion, 'reservas_confirmar', 1, 'Empresa');
-    gestaloConfirmarReserva(
-        $conexion, 1, 10, $revision['antes'],
-        $revision['datos']['entradaCobros'], $revision['datos']['planCobros']
-    );
+    gestaloConfirmarReserva($conexion, 1, 10, $revision['antes']);
     comprobarConfirmacion($conexion->confirmada && !$conexion->transaccion
         && $conexion->reserva['estado'] === 'en curso'
-        && $conexion->reserva['checkIn'] === $entrada && $conexion->reserva['checkOut'] === $salida,
-        'La confirmación debe mantener el comportamiento de fechas y estado.');
+        && $conexion->reserva['checkIn'] === $entrada && $conexion->reserva['checkOut'] === null,
+        'Check-in no debe registrar la salida real.');
     comprobarConfirmacion(
-        count($conexion->versiones) === 2
+        count($conexion->versiones) === 1
             && $conexion->versiones[0]['clase'] === 'original'
-            && $conexion->versiones[1]['clase'] === 'seleccion'
-            && $conexion->versiones[1]['totalReservado'] === '200.00'
-            && $conexion->noches[1][1]['cobrarBase'] === 1
-            && count($conexion->noches[1]) === count($conexion->noches[0]),
-        'La confirmación debe guardar original y selección completos antes de cambiar el estado.'
+            && $conexion->versiones[0]['totalReservado'] === '200.00',
+        'Check-in debe conservar el detalle original de la reserva.'
     );
 }
 
@@ -236,7 +289,9 @@ $conexion->conflictos = [[
     'checkIn' => null, 'checkOut' => null,
 ]];
 try {
-    gestaloConfirmarReserva($conexion, 1, 10);
+    prepararFormularioConfirmacion($base);
+    $revision = gestaloDatosConfirmacion($conexion, 'reservas_confirmar', 1, 'Empresa');
+    gestaloConfirmarReserva($conexion, 1, 10, $revision['antes']);
     throw new RuntimeException('No se rechazó una reserva solapada.');
 } catch (DomainException $e) {
     comprobarConfirmacion($conexion->revertida && !$conexion->confirmada && $conexion->reserva['estado'] === 'reservada',

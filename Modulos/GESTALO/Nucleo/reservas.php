@@ -11,7 +11,7 @@ $empresa = empresaModulo('GESTALO');
 $idEmpresa = (int) $empresa['id_empresa'];
 $nombreEmpresa = (string) $empresa['nombre_empresa'];
 $estado = $_GET['estado'] ?? '';
-if (!in_array($estado, ['pendiente', 'confirmada'], true)) {
+if (!in_array($estado, ['pendiente', 'confirmada', 'checkout'], true)) {
     http_response_code(400);
     exit('Selecciona un estado de reserva válido.');
 }
@@ -19,6 +19,11 @@ $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!in_array($metodo, ['GET', 'POST'], true)) {
     http_response_code(405);
     header('Allow: GET, POST');
+    exit('Método no permitido.');
+}
+if ($estado === 'checkout' && $metodo === 'POST') {
+    http_response_code(405);
+    header('Allow: GET');
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -89,7 +94,7 @@ try {
     $error = 'No se pudieron consultar o actualizar las reservas. Inténtalo más tarde.';
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
-$titulo = $estado === 'pendiente' ? 'Por confirmar' : 'Confirmados';
+$titulo = $estado === 'pendiente' ? 'Check-in' : ($estado === 'checkout' ? 'Check-out' : 'Confirmados');
 $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csrf, $h): void {
     $huesped = trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible';
     $etiqueta = $reserva['nombreAlojamiento'] . ' - ' . $huesped;
@@ -99,15 +104,20 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
     $confirmar = '../Configuracion/Reservas/Confirmar/confirmar.php?' . http_build_query([
         'empresa' => $idEmpresa, 'idEstancia' => (int) $reserva['idEstancia'],
     ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
+    $checkout = 'checkout.php?' . http_build_query([
+        'empresa' => $idEmpresa, 'idEstancia' => (int) $reserva['idEstancia'],
+    ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));
     ?>
     <div class="reserva">
-        <?php if ($estado === 'confirmada'): ?><strong><?= $h($etiqueta) ?></strong><?php endif; ?>
+        <?php if ($estado !== 'pendiente'): ?><strong><?= $h($etiqueta) ?></strong><?php endif; ?>
         <span>Ingreso: <?= $h($reserva['fechaLocal']) ?> (<?= $h($reserva['zonaHoraria']) ?>)</span>
         <?php if ($estado === 'confirmada'): ?>
             <a href="<?= $h($modificar) ?>">Ver datos y modificar</a>
         <?php endif; ?>
         <?php if ($estado === 'pendiente' && gestaloReservaConfirmable($reserva)): ?>
-            <p><a href="<?= $h($confirmar) ?>">Revisar fechas y cobros para confirmar</a></p>
+            <p><a href="<?= $h($confirmar) ?>">Registrar check-in</a></p>
+        <?php elseif ($estado === 'checkout'): ?>
+            <p><a href="<?= $h($checkout) ?>">Registrar check-out</a></p>
         <?php elseif ($estado === 'confirmada'): ?>
             <form method="post">
                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
@@ -159,8 +169,8 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
     <p class="empresa">Empresa <strong><?= $h($nombreEmpresa) ?></strong></p>
     <h1><?= $h($titulo) ?></h1>
     <p><?= $estado === 'pendiente'
-        ? 'Puedes confirmar una reserva pendiente en cualquier momento. Sus fechas previstas se registran como entrada y salida y su estado pasa a «en curso».'
-        : 'Consulta o modifica las reservas en curso, o anúlalas conservando su historial.' ?></p>
+        ? 'Registra la entrada real de una reserva pendiente. La salida real se registra después en Check-out.'
+        : ($estado === 'checkout' ? 'Revisa las reservas en curso y registra su salida real para finalizarlas.' : 'Consulta o modifica las reservas en curso, o anúlalas conservando su historial.') ?></p>
     <p>El estado de la reserva no indica si hay cobros: puede haber un pago total, parcial o ninguno, tanto antes como después de confirmarla.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($grupos === [] && $error === ''): ?><p>No hay reservas en esta vista.</p><?php endif; ?>

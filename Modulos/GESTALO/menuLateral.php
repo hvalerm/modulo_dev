@@ -61,8 +61,10 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Disponible para hoy', null, '../Modulos/GESTALO/Nucleo/disponibles.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'disponibles', $iconoLista],
                 '-',
-                ['Por confirmar', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=pendiente'
+                ['Check-in', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=pendiente'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'pendientes', $iconoConfirmar],
+                ['Check-out', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=checkout'
+                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'checkout', $iconoEstado],
                 ['Confirmados', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=confirmada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'confirmados', $iconoEstado],
                 ['Anulados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=anulada'

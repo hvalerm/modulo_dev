@@ -18,7 +18,7 @@ document.head.append(gestaloEstilosMenu);
 function gestaloTitulosPropiedades(lista) {
     lista.querySelectorAll(':scope > .gestalo-titulo-seccion').forEach(titulo => titulo.remove());
     const separadores = lista.querySelectorAll(':scope > li.sep');
-    if (separadores.length !== 2) {
+    if (separadores.length !== 2 || !separadores[0].previousElementSibling) {
         console.error('GESTALO: no se encontraron los separadores del menú de propiedades.');
         return;
     }
@@ -28,7 +28,7 @@ function gestaloTitulosPropiedades(lista) {
         titulo.textContent = texto;
         return titulo;
     };
-    separadores[0].before(crearTitulo('Disponibilidad y reservas'));
+    separadores[0].previousElementSibling.before(crearTitulo('Disponibilidad y reservas'));
     separadores[1].after(crearTitulo('Acceso a inmuebles'));
 }
 

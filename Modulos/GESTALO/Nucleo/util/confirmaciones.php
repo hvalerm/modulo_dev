@@ -320,6 +320,38 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     ['etiqueta' => 'Estado', 'anterior' => 'anulada', 'nuevo' => $destino],
                 ],
             ];
+        case 'reservas_checkout':
+            $idEstancia = $entero('idEstancia');
+            $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
+            if ($actual === null || $actual['estado'] !== 'en curso') {
+                throw new DomainException('Solo se puede registrar la salida de una reserva en curso.');
+            }
+            $local = $texto('checkOutReal');
+            $salida = gestaloParsearFechaReserva($local, 'check-out', $actual['zonaHoraria'], $actual['checkOut']);
+            if ($salida === null) throw new InvalidArgumentException('Indica la fecha y hora de salida.');
+            $base = $texto('baseCobro');
+            $cargo = is_string($_POST['cargoTardio'] ?? null) ? $_POST['cargoTardio'] : '';
+            $importe = is_string($_POST['importeTardio'] ?? null) ? trim($_POST['importeTardio']) : '';
+            $criterios = gestaloCriteriosCheckout($actual, $salida, $base, $cargo, $importe);
+            $plan = gestaloCobrosPrepararCheckout($pdo, $idEmpresa, $actual, $criterios);
+            return [
+                'datos' => [
+                    'idEstancia' => (string) $idEstancia, 'checkOutReal' => $local,
+                    'baseCobro' => $base, 'cargoTardio' => $cargo, 'importeTardio' => $importe,
+                ],
+                'antes' => ['reserva' => $actual, 'criterios' => $criterios, 'plan' => $plan],
+                'titulo' => 'Registrar check-out', 'sinCambios' => false,
+                'detalles' => [
+                    ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
+                    ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                    ['etiqueta' => 'Salida prevista', 'nuevo' => gestaloMostrarFechaReserva($actual['previstoCheckOut'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Salida real', 'nuevo' => gestaloMostrarFechaReserva($salida, $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Período de cobro', 'nuevo' => $base === 'previstas' ? 'Hasta salida prevista' : 'Hasta salida real'],
+                    ['etiqueta' => 'Cargo tardío', 'nuevo' => $actual['monedaReserva'] . ' ' . $criterios['cargoTardio']],
+                    ['etiqueta' => 'Total acordado', 'nuevo' => $actual['monedaReserva'] . ' ' . $plan['totalSeleccionado']],
+                    ['etiqueta' => 'Estado', 'anterior' => 'en curso', 'nuevo' => 'finalizada'],
+                ],
+            ];
         case 'reservas_modificar':
         case 'reservas_confirmar':
         case 'reservas_anular':
@@ -409,59 +441,26 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             $configuracion = $acciones[$accion];
             $datos = ['idEstancia' => (string) $idEstancia];
             if ($accion === 'reservas_confirmar') {
-                $entradaCobros = gestaloEntradaCobrosConfirmacion($pdo, $idEmpresa, $actual);
-                $planCobros = gestaloCobrosPrepararSeleccionConfirmacion(
-                    $pdo, $idEmpresa, $actual, $entradaCobros
-                );
-                $datos['entradaCobros'] = $entradaCobros;
-                $datos['planCobros'] = $planCobros;
-                $detallesConfirmacion = [
-                    ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
-                    ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
-                    ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
-                    ['etiqueta' => 'Check-in confirmado', 'nuevo' => gestaloMostrarFechaReserva($planCobros['checkIn'], $actual['zonaHoraria'])],
-                    ['etiqueta' => 'Check-out confirmado', 'nuevo' => gestaloMostrarFechaReserva($planCobros['checkOut'], $actual['zonaHoraria'])],
-                    ['etiqueta' => 'Noches base seleccionadas', 'nuevo' => (string) count(array_filter(
-                        $planCobros['noches'], static fn(array $noche): bool => $noche['cobrarBase'] === 1
-                    ))],
-                    ['etiqueta' => 'Total seleccionado (' . $actual['monedaReserva'] . ')', 'nuevo' => $planCobros['totalSeleccionado']],
-                    ['etiqueta' => 'Estado', 'anterior' => $actual['estado'], 'nuevo' => $configuracion['estado']],
-                ];
-                foreach ($planCobros['noches'] as $noche) {
-                    if ($noche['cobrarBase'] === 1) {
-                        $detallesConfirmacion[] = [
-                            'etiqueta' => 'Tarifa base · ' . $noche['fecha'],
-                            'nuevo' => $actual['monedaReserva'] . ' ' . $noche['precioBase'],
-                        ];
-                    }
+                $local = $texto('checkInConfirmado');
+                $checkIn = gestaloParsearFechaReserva($local, 'check-in', $actual['zonaHoraria'], $actual['previstoCheckIn']);
+                if ($checkIn === null || $checkIn >= $actual['previstoCheckOut']) {
+                    throw new InvalidArgumentException('El check-in debe ser anterior a la salida prevista.');
                 }
-                foreach ($planCobros['cargos'] as $cargo) {
-                    $fechasCargo = [];
-                    foreach ($cargo['noches'] as $indice => $cobrar) {
-                        if ($cobrar === 1) $fechasCargo[] = $planCobros['noches'][$indice - 1]['fecha'];
-                    }
-                    if ($fechasCargo !== []) {
-                        $importeCargo = gestaloCentavos($cargo['importeNoche']) * count($fechasCargo);
-                        $detallesConfirmacion[] = [
-                            'etiqueta' => 'Cargo extra: ' . $cargo['descripcion'],
-                            'nuevo' => $actual['monedaReserva'] . ' ' . $cargo['importeNoche']
-                                . ' por noche · ' . count($fechasCargo) . ' noche(s) · '
-                                . implode(', ', $fechasCargo) . ' · total '
-                                . gestaloImporte($importeCargo),
-                        ];
-                    }
-                }
+                $detalle = gestaloCobrosLeerDetalleLegado($pdo, $idEmpresa, $actual);
+                $datos['checkInConfirmado'] = $local;
                 return [
                     'datos' => $datos,
-                    'antes' => [
-                        'estado' => $actual['estado'], 'idAlojamiento' => $actual['idAlojamiento'],
-                        'idHuespedTitular' => $actual['idHuespedTitular'],
-                        'previstoCheckIn' => $actual['previstoCheckIn'],
-                        'previstoCheckOut' => $actual['previstoCheckOut'],
-                        'zonaHoraria' => $actual['zonaHoraria'],
+                    'antes' => ['reserva' => $actual, 'detalle' => $detalle, 'checkIn' => $checkIn],
+                    'titulo' => 'Registrar check-in', 'sinCambios' => false,
+                    'detalles' => [
+                        ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
+                        ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                        ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                        ['etiqueta' => 'Check-in real', 'nuevo' => gestaloMostrarFechaReserva($checkIn, $actual['zonaHoraria'])],
+                        ['etiqueta' => 'Salida prevista', 'nuevo' => gestaloMostrarFechaReserva($actual['previstoCheckOut'], $actual['zonaHoraria'])],
+                        ['etiqueta' => 'Total reservado (' . $actual['monedaReserva'] . ')', 'nuevo' => $actual['totalReserva']],
+                        ['etiqueta' => 'Estado', 'anterior' => $actual['estado'], 'nuevo' => 'en curso'],
                     ],
-                    'titulo' => $configuracion['titulo'], 'sinCambios' => false,
-                    'detalles' => $detallesConfirmacion,
                 ];
             }
             return [

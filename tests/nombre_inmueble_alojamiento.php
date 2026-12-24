@@ -60,20 +60,21 @@ comprobarNombreUnidad($menuPropiedades[0][0] === 'Reservar'
     && str_starts_with($menuPropiedades[0][2], '../Modulos/GESTALO/Nucleo/listar.php?empresa=')
     && $menuPropiedades[0][3] === 'listar',
     'Reservar debe conservar el acceso y la clave del listado.');
-comprobarNombreUnidad($menuPropiedades[2][0] === 'Disponible para hoy'
-    && $menuPropiedades[3] === '-'
+comprobarNombreUnidad($menuPropiedades[1][0] === 'Disponible para hoy'
+    && $menuPropiedades[2] === '-'
     && !in_array('confirmar', array_column($menuPropiedades, 3), true)
-    && $menuPropiedades[2][1] === null && str_contains($menuPropiedades[2][2], 'Nucleo/disponibles.php')
-    && $menuPropiedades[3][0] === 'Por confirmar' && $menuPropiedades[3][1] === null
+    && $menuPropiedades[1][1] === null && str_contains($menuPropiedades[1][2], 'Nucleo/disponibles.php')
+    && $menuPropiedades[3][0] === 'Check-in' && $menuPropiedades[3][1] === null
     && str_contains($menuPropiedades[3][2], 'Nucleo/reservas.php?estado=pendiente')
-    && $menuPropiedades[4][0] === 'Confirmados' && $menuPropiedades[4][1] === null
-    && str_contains($menuPropiedades[4][2], 'Nucleo/reservas.php?estado=confirmada')
-    && $menuPropiedades[5][0] === 'Anulados' && $menuPropiedades[5][1] === null
-    && str_contains($menuPropiedades[5][2], 'Configuracion/Reservas/Listar/listar.php?estado=anulada')
-    && $menuPropiedades[6][0] === 'Cancelados' && $menuPropiedades[6][1] === null
-    && str_contains($menuPropiedades[6][2], 'Configuracion/Reservas/Listar/listar.php?estado=cancelada')
-    && $menuPropiedades[7][0] === 'Historial'
-    && $menuPropiedades[8] === '-',
+    && $menuPropiedades[4][0] === 'Check-out' && str_contains($menuPropiedades[4][2], 'estado=checkout')
+    && $menuPropiedades[5][0] === 'Confirmados' && $menuPropiedades[5][1] === null
+    && str_contains($menuPropiedades[5][2], 'Nucleo/reservas.php?estado=confirmada')
+    && $menuPropiedades[6][0] === 'Anulados' && $menuPropiedades[6][1] === null
+    && str_contains($menuPropiedades[6][2], 'Configuracion/Reservas/Listar/listar.php?estado=anulada')
+    && $menuPropiedades[7][0] === 'Cancelados' && $menuPropiedades[7][1] === null
+    && str_contains($menuPropiedades[7][2], 'Configuracion/Reservas/Listar/listar.php?estado=cancelada')
+    && $menuPropiedades[8][0] === 'Historial'
+    && $menuPropiedades[9] === '-',
     'Reservas debe ofrecer accesos directos a disponibilidad, pendientes, confirmados, anulados y cancelados.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');

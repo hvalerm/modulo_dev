@@ -540,6 +540,105 @@ function gestaloCobrosGuardarSeleccion(PDO $pdo, int $empresa, int $idEstancia, 
     ]);
 }
 
+function gestaloCobrosPrepararCheckout(PDO $pdo, int $empresa, array $reserva, array $criterios): array
+{
+    $legado = gestaloCobrosLeerDetalleLegado($pdo, $empresa, $reserva);
+    $version = gestaloCobrosUltimaVersion($pdo, $empresa, (int) $reserva['idEstancia']);
+    if ($version !== null && !in_array($version['clase'], ['original', 'seleccion'], true)) {
+        throw new DomainException('El historial financiero necesita revisión antes de registrar la salida.');
+    }
+    $detalleOrigen = $version !== null
+        ? gestaloCobrosDetalleVersion($pdo, $empresa, (int) $reserva['idEstancia'], (int) $version['version'])
+        : null;
+    $detalle = $version !== null && $version['clase'] === 'seleccion' ? $detalleOrigen : null;
+    $previstas = $legado['fechas'];
+    $zona = (string) $reserva['zonaHoraria'];
+    $inicioLocal = gestaloFechaReservaLocal($reserva['checkIn'], $zona, 'Y-m-d');
+    $finLocal = gestaloFechaReservaLocal($criterios['checkOut'], $zona, 'Y-m-d');
+    if ($inicioLocal === null || $finLocal === null || $finLocal < $inicioLocal) {
+        throw new DomainException('Las fechas reales no se pueden interpretar en la zona del inmueble.');
+    }
+    $reales = $inicioLocal === $finLocal ? [] : gestaloFechasNochesReserva($reserva['checkIn'], $criterios['checkOut'], $zona);
+    $elegibles = $criterios['baseCobro'] === 'previstas' ? $previstas : $reales;
+    $anteriores = [];
+    foreach ($detalle['noches'] ?? [] as $noche) {
+        $anteriores[$noche['fecha']] = $noche;
+    }
+    $origenes = [];
+    foreach ($detalleOrigen['noches'] ?? [] as $noche) {
+        $origenes[$noche['fecha']] = $noche;
+    }
+    $fechas = array_values(array_unique(array_merge($previstas, $reales, array_keys($anteriores))));
+    sort($fechas);
+    if ($fechas === []) throw new DomainException('No hay noches verificables para el cierre.');
+    $noches = [];
+    $indicePorFecha = [];
+    foreach ($fechas as $indice => $fecha) {
+        $anterior = $anteriores[$fecha] ?? null;
+        $origen = $origenes[$fecha] ?? null;
+        $precio = $anterior['precioBase'] ?? $legado['noches'][$fecha] ?? $reserva['precioNoche'];
+        if (!is_string($precio)) throw new DomainException('No hay una tarifa verificable para la noche ' . $fecha . '.');
+        $indicePorFecha[$fecha] = $indice + 1;
+        $noches[] = [
+            'fecha' => $fecha, 'zonaHoraria' => $zona,
+            'decisionZona' => $origen !== null || $version === null && in_array($fecha, $previstas, true) ? 'sin_cambio' : 'nueva',
+            'precioBase' => gestaloImporte(gestaloCentavos($precio)),
+            'cobrarBase' => in_array($fecha, $elegibles, true)
+                && ($anterior === null || (string) $anterior['cobrarBase'] === '1') ? 1 : 0,
+            'versionOrigen' => $origen === null ? null : (int) $version['version'],
+            'numeroNocheOrigen' => $origen === null ? null : (int) $origen['numeroNoche'],
+        ];
+    }
+    $cargos = [];
+    if ($detalle !== null) {
+        foreach ($detalle['cargos'] as $cargo) {
+            $marcadas = array_fill_keys(array_values($indicePorFecha), 0);
+            foreach ($detalle['noches'] as $noche) {
+                if ((string) ($cargo['noches'][(int) $noche['numeroNoche']] ?? '') === '1'
+                    && in_array($noche['fecha'], $elegibles, true)) {
+                    $marcadas[$indicePorFecha[$noche['fecha']]] = 1;
+                }
+            }
+            $cargos[] = [
+                'idCargoExtraOriginal' => $cargo['idCargoExtraOriginal'] === null ? null : (int) $cargo['idCargoExtraOriginal'],
+                'descripcion' => $cargo['descripcion'], 'importeNoche' => $cargo['importeNoche'], 'noches' => $marcadas,
+            ];
+        }
+    } else {
+        foreach ($legado['cargos'] as $cargo) {
+            $marcadas = array_fill_keys(array_values($indicePorFecha), 0);
+            foreach ($cargo['noches'] as $fecha) {
+                if (in_array($fecha, $elegibles, true)) $marcadas[$indicePorFecha[$fecha]] = 1;
+            }
+            $cargos[] = [
+                'idCargoExtraOriginal' => (int) $cargo['id'], 'descripcion' => $cargo['descripcion'],
+                'importeNoche' => $cargo['importe'], 'noches' => $marcadas,
+            ];
+        }
+    }
+    if (gestaloCentavos($criterios['cargoTardio']) > 0) {
+        $marcadas = array_fill_keys(array_values($indicePorFecha), 0);
+        $marcadas[count($fechas)] = 1;
+        $cargos[] = [
+            'idCargoExtraOriginal' => null, 'descripcion' => 'Cargo único por salida tardía',
+            'importeNoche' => $criterios['cargoTardio'], 'noches' => $marcadas,
+        ];
+    }
+    $cabecera = gestaloCobrosCabeceraReserva($reserva, 'finalizada');
+    $cabecera['checkOut'] = $criterios['checkOut'];
+    $cabecera['baseCobro'] = $criterios['baseCobro'];
+    $cabecera['tarifaNochesNuevas'] = array_diff($reales, $previstas) === [] ? null : 'reservada';
+    $seleccion = [
+        'cabecera' => $cabecera, 'noches' => $noches, 'cargos' => $cargos,
+        'versionAnterior' => $version, 'detalleAnterior' => $detalleOrigen, 'detalleReservado' => $legado,
+    ];
+    $seleccion['totalSeleccionado'] = gestaloCobrosTotalVersionSeleccion($seleccion);
+    if ($seleccion['totalSeleccionado'] === null) {
+        throw new DomainException('El total de salida no se puede comprobar.');
+    }
+    return $seleccion;
+}
+
 function gestaloCobrosRegistrarAcumulado(
     PDO $pdo,
     int $empresa,
@@ -748,6 +847,9 @@ function gestaloCobrosResumen(PDO $pdo, int $empresa, array $reserva): array
         if ($liquidacion !== null && $liquidacion['cargoAplicable'] !== null) {
             $total = (string) $liquidacion['cargoAplicable'];
         }
+    } elseif ($version !== null && $version['clase'] === 'original' && $reserva['estado'] === 'en curso'
+        && (int) $version['detalleCompleto'] === 1) {
+        $total = (string) $version['totalReservado'];
     } elseif ($version !== null && $version['clase'] === 'seleccion' && (int) $version['detalleCompleto'] === 1) {
         $total = gestaloCobrosTotalVersionSeleccion(
             gestaloCobrosDetalleVersion($pdo, $empresa, $idEstancia, (int) $version['version'])

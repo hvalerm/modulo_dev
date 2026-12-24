@@ -260,7 +260,7 @@ activo vinculado a la empresa mediante las vistas centrales v_emp_cargos y
 v_emp_empresas_cuentas. Desactivarla no evita validaciones ni permisos.
 Los dialogos que recogen datos necesarios para completar una accion, como la
 reasignacion de tareas o el inmueble destino, siguen apareciendo. La revision
-de ingreso desde Reservas > Por confirmar tambien muestra siempre un popup,
+de ingreso desde Reservas > Check-in tambien muestra siempre un popup,
 incluso con la preferencia desactivada. Cargar la seleccion guardada de
 plataformas tampoco pide confirmacion cuando la opcion esta desactivada.
 
@@ -755,25 +755,26 @@ momento para reservas pendientes con fechas previstas validas; el servidor
 revalida la reserva y la disponibilidad al guardar.
 La tabla del acceso Reservar agrupa primero los inmuebles y despues los
 inmuebles-alojamientos con sus nombres correspondientes.
-Las vistas Por confirmar y Confirmados aclaran que el estado no determina
+Las vistas Check-in y Confirmados aclaran que el estado no determina
 si hay cobros; puede haber un pago total, parcial o ninguno antes o despues
 de confirmar.
-En Por confirmar, la accion abre una pagina de revision. Antes de guardar,
-permite ajustar los instantes reales de entrada/salida, elegir si la tarifa base
-se calcula sobre noches previstas o confirmadas, decidir por cada noche y cargo
-extra, y agregar cargos nuevos. Los cambios de fechas requieren actualizar la
-seleccion para revisar las noches resultantes. El popup obligatorio muestra
-las fechas, cargos y total acordado y vuelve a comprobarlos bajo bloqueo; el
-total acordado no representa dinero recibido. La confirmacion guarda una
-version original comprobada y otra con la seleccion completa en la misma
-transaccion que cambia el estado a en curso. No se crean datos si el detalle
-legado de noches, cargos, moneda o total no puede comprobarse.
+Check-in permite registrar solo la entrada real y muestra las noches, cargos
+y el importe previstos. El popup obligatorio vuelve a comprobar el detalle bajo
+bloqueo; guarda una version original y pasa la reserva a en curso sin registrar
+salida real. El alojamiento permanece ocupado hasta Check-out.
+Check-out permite elegir la salida real y cobrar hasta la salida real o la
+prevista. Si supera la fecha y hora previstas pregunta por un cargo unico
+opcional y su importe. Se muestran el total acordado y la decision antes de
+finalizar; el total no representa dinero recibido. La seleccion financiera y
+la salida se guardan juntas bajo bloqueo. Las reservas antiguas en curso con
+salida guardada requieren que el anfitrion la revise. No se crean datos si el
+detalle legado de noches, cargos, moneda o total no puede comprobarse.
 Sus fechas se muestran en la zona horaria del inmueble. Modificar recibe
 horas locales, conserva el instante de las fechas que no se cambian y
 convierte los cambios a UTC. Horas inexistentes o ambiguas se rechazan.
-Las reservas conservan previstoCheckIn y previstoCheckOut. Confirmar
-copia ambos valores a checkIn y checkOut respectivamente y pasa la reserva
-a en curso. Cancelar conserva el registro y permite cancelar una reserva sin
+Las reservas conservan previstoCheckIn y previstoCheckOut. Check-in guarda
+checkIn y pasa la reserva a en curso; Check-out guarda checkOut y finaliza.
+Cancelar conserva el registro y permite cancelar una reserva sin
 check-in con salida prevista futura. El usuario elige gratuita o cargo total,
 fijo o porcentual, y en este caso pendiente o cobrado externamente. El cargo
 se guarda junto con la cancelacion y se muestra en el historial; no se realizan

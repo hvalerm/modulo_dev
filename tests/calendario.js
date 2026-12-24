@@ -158,4 +158,17 @@ assert.equal(elementos.fechaSalida.value, '');
 assert.match(elementos.mensaje.textContent, /ya está reservada/);
 assert.equal(texto(), 'Selecciona una fecha.');
 
+elementos.calendario.dataset.reservas = JSON.stringify([{
+    inicio: '2026-12-20', fin: null,
+    inicioUTC: Date.parse('2026-12-20T20:00:00Z') / 1000, finUTC: null,
+}]);
+vm.runInNewContext(script, {document, Intl, Date, JSON, Event: Evento});
+assert.ok(dia(20).disabled && dia(22).disabled);
+dia(19).click();
+dia(22).click();
+assert.equal(elementos.fechaSalida.value, '');
+limpiar();
+elementos['mes-siguiente'].click();
+assert.ok(dia(3).disabled, 'La ocupación abierta debe bloquear también meses posteriores.');
+
 console.log('Pruebas de selección del calendario: correctas.');

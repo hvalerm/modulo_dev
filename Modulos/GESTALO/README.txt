@@ -67,7 +67,7 @@ Configuracion > Preferencias abre directamente la pagina que guarda por empresa 
 mostrar confirmaciones; esta activada por defecto. Solo Administrador y
 Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
 acciones, sin omitir autorizacion ni validaciones; se conservan los dialogos
-que solicitan datos necesarios y la revision de ingreso desde Por confirmar.
+que solicitan datos necesarios y la revision de ingreso desde Check-in.
 
 Personal > Faltas aparece debajo de Turnos. Permite registrar Por hoy
 (fecha UTC del sistema) o Por intervalo, con fechas inclusivas y motivo opcional.
@@ -457,9 +457,9 @@ solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye «Reservar» y, en el grupo «Disponibilidad y reservas»,
-«Disponible para hoy», «Por confirmar», «Confirmados», «Anulados», «Cancelados» e «Historial».
-No incluye un acceso directo a Confirmar; las reservas pendientes siguen abriendo su revision
-desde Por confirmar. Anulados abre Mis reservas con
+«Disponible para hoy», «Check-in», «Check-out», «Confirmados», «Anulados», «Cancelados» e «Historial».
+Check-in abre las reservas pendientes y Check-out las reservas en curso.
+Anulados abre Mis reservas con
 el filtro de estado anulada y permite revertir la anulacion tras una revision. Cancelados abre
 Mis reservas con el filtro de estado cancelada.
 Historial abre las reservas anteriores con filtros y permite seleccionar cada
@@ -472,35 +472,41 @@ Se incluyen alojamientos habilitados, no eliminados, de inmuebles habilitados y
 no eliminados, con disponible=1 y sin ingreso local hoy en reservas pendientes,
 en curso o finalizadas. El check-out no afecta este filtro: un alojamiento puede
 seguir ocupado. La pagina lo advierte y pide consultar el calendario.
-Por confirmar y Confirmados muestran respectivamente reservas en estado
+Check-in y Confirmados muestran respectivamente reservas en estado
 reservada y en curso de inmuebles y alojamientos no eliminados, por inmueble
-y periodo de ingreso local. Las reservas de inmuebles-alojamientos aparecen
-en tarjetas visibles sin desplegarlas en ambas vistas; Confirmados conserva las
-acciones de consultar, modificar y anular. En Disponibles, Por confirmar y
+y periodo de ingreso local. Check-out muestra tambien las reservas en curso,
+incluidas las anteriores al cambio que ya tengan una salida registrada, para
+revisar su salida real. Las reservas de inmuebles-alojamientos aparecen
+en tarjetas visibles sin desplegarlas; Confirmados conserva las
+acciones de consultar, modificar y anular. En Disponibles, Check-in, Check-out y
 Confirmados, cada tabla de inmueble
 se presenta separada dentro de un recuadro de bordes redondeados, conservando
 el desplazamiento horizontal en pantallas estrechas.
-Disponibles y Por confirmar permiten filtrar por nombre los inmuebles
+Disponibles y Check-in permiten filtrar por nombre los inmuebles
 mostrados, incluyendo los inmuebles-alojamientos, sin distinguir acentos ni
 mayusculas. Sin JavaScript se muestran todos los inmuebles de cada vista.
-Por confirmar incluye Anteriores, Hoy, Manana, En 7 dias, En 1 mes,
+Check-in incluye Anteriores, Hoy, Manana, En 7 dias, En 1 mes,
 En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Ayer, Hace 7 dias,
 Hace 1 mes, Hace 1 año y Mas atras. Manana y Ayer corresponden al dia local
 inmediato; las reservas no se duplican en los grupos de 7 dias. Los limites
 son inclusivos, con meses y
 años calendario ajustados al fin del mes. Las reservas pendientes se pueden
 confirmar en cualquier momento si tienen fechas previstas validas; se
-revalidan bajo bloqueo. Antes de confirmar, la pagina permite ajustar check-in
-y check-out reales, elegir noches de tarifa base previstas o confirmadas,
-seleccionar cada noche y cada cargo extra, y agregar cargos nuevos. El usuario
-revisa siempre el total acordado en un popup; ese total no se interpreta como
-dinero recibido. Confirmar registra las fechas reales elegidas y cambia el
-estado a en curso, incluso antes de la fecha de ingreso.
+revalidan bajo bloqueo. Check-in permite registrar solamente la entrada real,
+conserva el detalle y total reservados como importe inicial y cambia el estado
+a en curso. No registra salida real. El alojamiento permanece ocupado hasta
+registrar Check-out, incluso si se supera la salida prevista.
+En Check-out se registra la salida real y se elige cobrar las noches previstas
+o las reales; las noches nuevas usan la tarifa reservada. Se conservan las
+decisiones financieras ya registradas para las noches aplicables. Si la salida
+supera la fecha y hora previstas se pregunta si aplicar un cargo unico y, de
+ser asi, se solicita su importe. Al revisar se muestra el total acordado;
+este no representa el dinero recibido. La confirmacion guarda la seleccion
+financiera y la salida real en una transaccion y finaliza la reserva.
 Ambas vistas aclaran que el estado de la reserva no indica si hay cobros:
 puede haber un pago total, parcial o ninguno antes o despues de confirmar.
-Confirmados permite consultar y modificar la reserva o anularla. Para confirmar,
-Por confirmar enlaza a la revision de fechas y cobros; el popup de confirmacion
-es obligatorio aunque la preferencia general de la empresa este desactivada.
+Confirmados permite consultar y modificar la reserva o anularla. Los popups de
+Check-in y Check-out son obligatorios aunque la preferencia general este desactivada.
 Revertir anulacion recupera el ultimo estado anterior registrado; si no hay
 historial disponible, pide elegir entre en curso y finalizada. El historial
 se purga despues de seis meses. Antes de volver a en curso comprueba fechas,
@@ -530,7 +536,7 @@ lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Despues de Reservar, el grupo «Disponibilidad y reservas» empieza con
 Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
-Por confirmar. El menu incluye otra linea divisora despues de Historial y el
+Check-in. El menu incluye otra linea divisora despues de Historial y el
 titulo «Acceso a inmuebles».
 Los titulos se conservan al actualizar el menu de propiedades. Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y

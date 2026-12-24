@@ -920,25 +920,22 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
         $entrada = $reserva['estado'] === 'reservada'
             ? $reserva['previstoCheckIn']
             : $reserva['checkIn'];
-        $salida = $reserva['estado'] === 'reservada'
-            ? $reserva['previstoCheckOut']
-            : $reserva['checkOut'];
-        if (!is_string($entrada) || !is_string($salida)) {
+        $salida = $reserva['estado'] === 'reservada' ? $reserva['previstoCheckOut'] : null;
+        if (!is_string($entrada) || ($reserva['estado'] === 'reservada' && !is_string($salida))) {
             throw new UnexpectedValueException('Una reserva activa no tiene fechas completas.');
         }
         $inicio = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $entrada, $utc);
-        $fin = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $salida, $utc);
+        $fin = $salida === null ? null : DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $salida, $utc);
         if ($inicio === false || $fin === false
             || $inicio->format('Y-m-d H:i:s') !== $entrada
-            || $fin->format('Y-m-d H:i:s') !== $salida
-            || $fin <= $inicio) {
+            || ($fin !== null && ($fin->format('Y-m-d H:i:s') !== $salida || $fin <= $inicio))) {
             throw new UnexpectedValueException('Una reserva activa tiene fechas invalidas.');
         }
         $diaInicio = $inicio->setTimezone($zona)->format('Y-m-d');
-        $diaFin = $fin->setTimezone($zona)->format('Y-m-d');
+        $diaFin = $fin?->setTimezone($zona)->format('Y-m-d');
         $reservas[] = [
             'inicio' => $diaInicio, 'fin' => $diaFin,
-            'inicioUTC' => $inicio->getTimestamp(), 'finUTC' => $fin->getTimestamp(),
+            'inicioUTC' => $inicio->getTimestamp(), 'finUTC' => $fin?->getTimestamp(),
         ];
     }
     return $reservas;

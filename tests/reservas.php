@@ -652,12 +652,10 @@ $actuales = gestaloReservasActuales([
     array_replace($baseActual, ['idEstancia' => 4, 'estado' => 'reservada']),
     array_replace($baseActual, ['idEstancia' => 5, 'estado' => 'finalizada']),
 ], $ahoraMenu);
-comprobarReserva(array_column($actuales, 'idEstancia') === [1],
-    'Actuales debe incluir solo reservas en curso desde la entrada inclusiva hasta la salida exclusiva.');
+comprobarReserva(array_column($actuales, 'idEstancia') === [1, 3],
+    'Actuales debe incluir reservas en curso desde la entrada hasta registrar el check-out.');
 foreach ([
     ['checkIn' => null],
-    ['checkOut' => 'fecha inválida'],
-    ['checkOut' => '2024-01-31 12:00:00'],
 ] as $cambioInvalido) {
     try {
         gestaloReservasActuales([array_replace($baseActual, $cambioInvalido)], $ahoraMenu);
@@ -793,44 +791,6 @@ foreach ([
         comprobarReserva($e->getMessage() !== '', 'No informa el error de tarifa.');
     }
 }
-
-$pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES (2000,1,1,'Prueba confirmación',1,1,'','PEN','10.00',0)");
-$zonaPrueba = new DateTimeZone('America/Lima');
-$hoyPrueba = new DateTimeImmutable('today', $zonaPrueba);
-$utcPrueba = new DateTimeZone('UTC');
-$inicioHoy = $hoyPrueba->setTime(15, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
-$finHoy = $hoyPrueba->modify('+1 day')->setTime(11, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
-$inicioManana = $hoyPrueba->modify('+2 days')->setTime(15, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
-$finManana = $hoyPrueba->modify('+3 days')->setTime(11, 0)->setTimezone($utcPrueba)->format('Y-m-d H:i:s');
-$insertarPrueba = $pdo->prepare("INSERT INTO vw_gestalo_estancias
-    (idEstancia,idEmpresa,idAlojamiento,idHuespedTitular,estado,previstoCheckIn,previstoCheckOut)
-    VALUES (?,1,2000,1,'reservada',?,?)");
-$insertarPrueba->execute([2000, $inicioHoy, $finHoy]);
-$insertarPrueba->execute([2001, $inicioManana, $finManana]);
-gestaloConfirmarReserva($pdo, 1, 2001);
-$reservaFuturaConfirmada = gestaloBuscarReserva($pdo, 1, 2001);
-comprobarReserva($reservaFuturaConfirmada['estado'] === 'en curso'
-    && $reservaFuturaConfirmada['checkIn'] === $inicioManana
-    && $reservaFuturaConfirmada['checkOut'] === $finManana,
-    'No confirma un ingreso futuro con sus fechas previstas.');
-$_POST = ['idEstancia' => '2000'];
-$revisionIngreso = gestaloDatosConfirmacion($pdo, 'reservas_confirmar', 1, 'Empresa');
-$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=0 WHERE idEmpresa=1');
-$decisionIngreso = gestaloLeerDecision('reservas_confirmar', 1, $_SESSION['csrf']);
-comprobarReserva(!gestaloConfirmarProcesamiento($decisionIngreso, $pdo, 'reservas_confirmar', 1, 'Empresa', null, true)
-    && $decisionIngreso['pendiente'] !== null,
-    'La revisión obligatoria del ingreso debe abrirse aunque la preferencia esté desactivada.');
-$pdo->exec('UPDATE vw_gestalo_configuracion_empresa SET confirmarAcciones=1 WHERE idEmpresa=1');
-try {
-    gestaloConfirmarReserva($pdo, 1, 2000, array_replace($revisionIngreso['antes'], ['zonaHoraria' => 'UTC']));
-    throw new RuntimeException('Acepta datos de ingreso cambiados.');
-} catch (DomainException $e) {
-    comprobarReserva(!$pdo->inTransaction() && gestaloBuscarReserva($pdo, 1, 2000)['estado'] === 'reservada',
-        'No rechaza el cambio posterior a la revisión.');
-}
-gestaloConfirmarReserva($pdo, 1, 2000, $revisionIngreso['antes']);
-comprobarReserva(gestaloBuscarReserva($pdo, 1, 2000)['estado'] === 'en curso',
-    'No confirma un ingreso de hoy.');
 
 $pdo->exec("INSERT INTO vw_gestalo_alojamientos VALUES (3000,1,1,'Extras',1,1,'','PEN','100.00',0)");
 $pdo->exec("INSERT INTO vw_gestalo_huespedes VALUES (9999,1,'Luisa','Ejemplo','DNI - Perú','9999',NULL,NULL,NULL,NULL,NULL,0)");

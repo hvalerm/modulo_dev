@@ -415,7 +415,7 @@ function gestaloHuespedesTareaPersonal(
                      WHERE a.idEmpresa = t.idEmpresa AND a.idInmueble = t.idDestino
                          AND a.idAlojamiento = e.idAlojamiento
                  )))
-                AND e.estado = \'en curso\' AND e.checkIn <= ? AND e.checkOut > ?)
+                AND e.estado = \'en curso\' AND e.checkIn <= ?)
         )';
     $filtro = ' WHERE t.idEmpresa = ? AND t.idPersonal = ? AND t.idTarea = ? AND t.eliminado = 0';
     $sql = 'SELECT e.idEstancia, \'Titular\' AS rol, h.nombres, h.apellidos, h.telefono'
@@ -428,7 +428,7 @@ function gestaloHuespedesTareaPersonal(
         . ' INNER JOIN vw_gestalo_huespedes h ON h.idEmpresa = c.idEmpresa AND h.idHuesped = c.idHuesped'
         . $filtro . ' ORDER BY idEstancia, rol DESC, apellidos, nombres';
     $instante = $ahora->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-    $parametros = [$instante, $instante, $idEmpresa, $idPersonal, $idTarea];
+    $parametros = [$instante, $idEmpresa, $idPersonal, $idTarea];
     $stmt = $pdo->prepare($sql);
     $stmt->execute(array_merge($parametros, $parametros));
     return $stmt->fetchAll(PDO::FETCH_ASSOC);

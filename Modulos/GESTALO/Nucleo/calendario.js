@@ -39,7 +39,7 @@
     }
 
     function reservada(fecha) {
-        return reservas.some(reserva => reserva.inicio <= fecha && (fecha < reserva.fin || reserva.inicio === reserva.fin));
+        return reservas.some(reserva => reserva.inicio <= fecha && (reserva.fin === null || fecha < reserva.fin || reserva.inicio === reserva.fin));
     }
 
     function instanteLocal(fecha, hora) {
@@ -77,8 +77,8 @@
         if (inicio === null || fin !== null) {
             const entrada = horaEntrada && horaSalida ? instanteLocal(fecha, horaEntrada) : null;
             const salida = horaEntrada && horaSalida ? instanteLocal(fecha, horaSalida) : null;
-            const entradaOcupada = entrada === null || reservas.some(reserva => reserva.inicioUTC <= entrada && entrada < reserva.finUTC);
-            const salidaOcupada = salida === null || reservas.some(reserva => reserva.inicioUTC < salida && salida <= reserva.finUTC);
+            const entradaOcupada = entrada === null || reservas.some(reserva => reserva.inicioUTC <= entrada && (reserva.finUTC === null || entrada < reserva.finUTC));
+            const salidaOcupada = salida === null || reservas.some(reserva => reserva.inicioUTC < salida && (reserva.finUTC === null || salida <= reserva.finUTC));
             if ((horaEntrada && horaSalida && entradaOcupada && salidaOcupada)
                 || ((!horaEntrada || !horaSalida) && reservada(fecha) && !reservas.some(reserva => reserva.inicio === fecha))) {
                 mostrarMensaje('Esa noche está reservada. Elige otra fecha.');
@@ -100,11 +100,11 @@
                     mostrarMensaje('El horario configurado no existe o es ambiguo en esa fecha por el cambio de hora.');
                     return;
                 }
-                if (hasta <= desde || reservas.some(reserva => desde < reserva.finUTC && hasta > reserva.inicioUTC)) {
+                if (hasta <= desde || reservas.some(reserva => (reserva.finUTC === null || desde < reserva.finUTC) && hasta > reserva.inicioUTC)) {
                     mostrarMensaje('El rango seleccionado incluye noches reservadas o horarios incompatibles.');
                     return;
                 }
-            } else if (reservas.some(reserva => entrada < reserva.fin && salida > reserva.inicio)) {
+            } else if (reservas.some(reserva => (reserva.fin === null || entrada < reserva.fin) && salida > reserva.inicio)) {
                 mostrarMensaje('El rango seleccionado incluye noches reservadas.');
                 return;
             }
