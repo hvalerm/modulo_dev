@@ -87,6 +87,8 @@ if ($metodo === 'GET' && $idArticuloEntrada !== '' && $idArticuloSeleccionado ==
 $unidades = [];
 $categorias = [];
 $articulos = [];
+$catalogoArticulos = [];
+$catalogoSeleccionJson = null;
 $articuloSeleccionado = null;
 $tiposMovimientoDisponibles = [];
 $tiposMovimientoAplicables = [];
@@ -96,6 +98,7 @@ $destinos = ['almacenes' => [], 'inmuebles' => []];
 try {
     $pdo = getGestaloPDO();
     $categorias = gestaloListarCategorias($pdo, $idEmpresa);
+    $catalogoArticulos = gestaloListarArticulos($pdo, $idEmpresa);
     if ($idCategoriaSeleccionada !== null) {
         $categoriaValida = false;
         foreach ($categorias as $categoria) {
@@ -109,7 +112,10 @@ try {
             $error = 'La categoría seleccionada no pertenece a esta empresa.';
             $idCategoriaSeleccionada = null;
         } else {
-            $articulos = gestaloListarArticulosConUnidades($pdo, $idEmpresa, $idCategoriaSeleccionada);
+            $articulos = array_values(array_filter(
+                $catalogoArticulos,
+                static fn(array $articulo): bool => (int) $articulo['idCategoria'] === $idCategoriaSeleccionada
+            ));
         }
     }
     if ($metodo === 'POST' && !$confirmacion['cancelada'] && $idCategoriaSeleccionada === null && $error === '') {
@@ -129,7 +135,7 @@ try {
                 $tipoMovimiento = '';
             } else {
                 http_response_code(400);
-                $error = 'El artículo no pertenece a la categoría seleccionada o no tiene unidades registradas.';
+                $error = 'El artículo no pertenece a la categoría seleccionada.';
             }
             $idArticuloSeleccionado = null;
         } else {
@@ -162,6 +168,24 @@ try {
             $tipoMovimiento
         );
     }
+    $opcionesArticulos = array_map(static fn(array $articulo): array => [
+        'id' => (string) $articulo['idArticulo'],
+        'categoria' => (string) $articulo['idCategoria'],
+        'tipo' => (string) $articulo['tipoArticulo'],
+        'etiqueta' => $articulo['nombreArticulo'] . ' — ' . gestaloEtiquetaTipoArticulo((string) $articulo['tipoArticulo'])
+            . ((int) $articulo['habilitado'] === 1 ? '' : ' — Inhabilitado'),
+    ], $catalogoArticulos);
+    $opcionesTipos = [];
+    foreach (['consumible', 'duradero'] as $tipoArticulo) {
+        $opcionesTipos[$tipoArticulo] = array_intersect_key(
+            $tiposMovimiento,
+            array_fill_keys(gestaloTiposOperacionDisponiblesPorTipoArticulo($tipoArticulo), true)
+        );
+    }
+    $catalogoSeleccionJson = json_encode(
+        ['articulos' => $opcionesArticulos, 'tipos' => $opcionesTipos],
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+    );
     if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
         if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
             http_response_code(403);
@@ -198,7 +222,7 @@ try {
 } catch (DomainException $e) {
     http_response_code(409);
     $error = $e->getMessage();
-} catch (PDOException | RuntimeException $e) {
+} catch (PDOException | RuntimeException | JsonException $e) {
     error_log('GESTALO: no se pudo cargar o registrar el movimiento: ' . $e->getMessage());
     http_response_code(503);
     $error = 'No se pudo cargar o registrar el movimiento. Inténtalo más tarde.';
@@ -231,11 +255,25 @@ if (($_GET['embed'] ?? null) === '1') {
         .selector, .formulario { display: grid; gap: 14px; margin: 22px 0; }
         .selector { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
         label { display: block; font-weight: 600; }
-        .crear-articulo { display: inline-block; margin-top: 9px; color: #175c78; font-size: .92rem; font-weight: 700; text-decoration: underline; }
+        .selector-campo { min-width: 0; }
+        .selector-fila { display: flex; gap: 8px; align-items: end; }
+        .selector-fila select { min-width: 0; flex: 1; }
+        .crear-catalogo { display: inline-flex; flex: 0 0 43px; width: 43px; height: 43px; align-items: center; justify-content: center; border: 1px solid #176283; border-radius: 8px; background: #e8f4f9; color: #17536c; font-size: 1.65rem; line-height: 1; font-weight: 600; text-decoration: none; }
+        .crear-catalogo:hover { background: #d3ebf5; }
+        .crear-catalogo:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
+        .dialogo-crear { width: min(760px, calc(100% - 24px)); max-width: none; height: min(800px, calc(100dvh - 24px)); max-height: none; padding: 0; border: 0; border-radius: 12px; box-shadow: 0 16px 48px #102d3b66; }
+        .dialogo-crear::backdrop { background: #102d3bb3; }
+        .dialogo-encabezado { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #d8e0e5; }
+        .dialogo-encabezado h2 { margin: 0; font-size: 1.1rem; }
+        .dialogo-encabezado button { padding: 5px 10px; background: #e8f0f3; color: #244b5d; font-size: 1.25rem; }
+        .dialogo-crear iframe { display: block; width: 100%; height: calc(100% - 58px); border: 0; }
         input, select, textarea { width: 100%; margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         textarea { min-height: 85px; resize: vertical; }
         input[type="search"] { border-style: dotted; }
         button, .boton { display: inline-block; padding: 10px 14px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .boton-enlace { padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
+        .boton-enlace:hover { background: #dceef5; border-color: #236d8e; }
+        .boton-enlace:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
         button:disabled { opacity: .6; cursor: not-allowed; }
         .bloque { margin-top: 24px; padding: 18px; border: 1px solid #d8e0e5; border-radius: 9px; }
         .lista-unidades { max-height: 390px; overflow: auto; border: 1px solid #d8e0e5; border-radius: 8px; }
@@ -263,12 +301,14 @@ if (($_GET['embed'] ?? null) === '1') {
     <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras</a>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
-    <p><a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Consultar situación del inventario</a></p>
+    <p><a class="boton boton-enlace" href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Situación del inventario</a></p>
 
     <form method="get" class="selector" id="selector-acciones">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
-        <label for="idCategoria">Categoría
+        <div class="selector-campo">
+            <label for="idCategoria">Categoría</label>
+            <div class="selector-fila">
             <select id="idCategoria" name="idCategoria">
                 <option value="">Selecciona una categoría</option>
                 <?php foreach ($categorias as $categoria): ?>
@@ -277,20 +317,24 @@ if (($_GET['embed'] ?? null) === '1') {
                     </option>
                 <?php endforeach; ?>
             </select>
-        </label>
-        <label for="idArticulo">Artículo
+            <a class="crear-catalogo" data-crear="categoria" aria-label="Crear categoría" title="Crear categoría" href="../../Configuracion/Inventario/Categorias/Crear/crear.php?<?= $h(http_build_query($parametrosLista)) ?>">+</a>
+            </div>
+        </div>
+        <div class="selector-campo">
+            <label for="idArticulo">Artículo</label>
+            <div class="selector-fila">
             <select id="idArticulo" name="idArticulo"<?= $idCategoriaSeleccionada === null ? ' disabled' : '' ?>>
                 <option value=""><?= $idCategoriaSeleccionada === null ? 'Primero selecciona una categoría' : 'Selecciona un artículo' ?></option>
                 <?php foreach ($articulos as $articulo): ?>
                     <option value="<?= $h($articulo['idArticulo']) ?>"<?= $idArticuloSeleccionado === (int) $articulo['idArticulo'] ? ' selected' : '' ?>>
                         <?= $h($articulo['nombreArticulo'] . ' — ' . gestaloEtiquetaTipoArticulo((string) $articulo['tipoArticulo'])
-                            . ((int) $articulo['habilitado'] === 1 ? '' : ' — Inhabilitado')
-                            . ' — ' . $articulo['cantidadUnidades'] . ' unidades') ?>
+                            . ((int) $articulo['habilitado'] === 1 ? '' : ' — Inhabilitado')) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
-            <a class="crear-articulo" href="../../Configuracion/Inventario/Articulos/Crear/crear.php?<?= $h(http_build_query($parametrosLista + ['return' => 'operaciones'])) ?>">Crear artículo nuevo</a>
-        </label>
+            <a class="crear-catalogo" data-crear="articulo" aria-label="Crear artículo" title="Crear artículo" href="../../Configuracion/Inventario/Articulos/Crear/crear.php?<?= $h(http_build_query($parametrosLista + ['return' => 'operaciones'])) ?>">+</a>
+            </div>
+        </div>
         <label for="tipoMovimiento">Tipo de operación
             <select id="tipoMovimiento" name="tipoMovimiento"
                 <?= $idArticuloSeleccionado === null ? ' disabled' : '' ?>>
@@ -302,9 +346,11 @@ if (($_GET['embed'] ?? null) === '1') {
                 <?php endforeach; ?>
             </select>
         </label>
-        <button type="submit"><?= $idCategoriaSeleccionada === null ? 'Cargar artículos'
+        <button type="submit" id="cargar-acciones"><?= $idCategoriaSeleccionada === null ? 'Cargar artículos'
             : ($idArticuloSeleccionado === null ? 'Cargar operaciones disponibles' : 'Cargar unidades disponibles') ?></button>
     </form>
+    <p class="nota" id="ayuda-seleccion" role="status" hidden></p>
+    <div id="resultado-acciones">
     <?php if ($tipoMovimiento !== ''): ?>
         <p class="nota"><?= $h($ayudaTiposMovimiento[$tipoMovimiento]) ?></p>
     <?php elseif ($avisoOperacion !== ''): ?>
@@ -318,7 +364,7 @@ if (($_GET['embed'] ?? null) === '1') {
     <?php if ($idCategoriaSeleccionada === null): ?>
         <p class="vacio">Elige una categoría para cargar sus artículos.</p>
     <?php elseif (!$articulos): ?>
-        <p class="vacio">No hay artículos con unidades registradas en esta categoría. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>. Para obtener unidades, primero debe existir una compra ordenada y registrarse su recepción.</p>
+        <p class="vacio">No hay artículos registrados en esta categoría. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>.</p>
     <?php elseif ($idArticuloSeleccionado === null): ?>
         <p class="vacio">Elige un artículo para cargar las operaciones que corresponden a su tipo.</p>
     <?php elseif ($tipoMovimiento === ''): ?>
@@ -394,25 +440,112 @@ if (($_GET['embed'] ?? null) === '1') {
             </form>
         </section>
     <?php endif; ?>
+    </div>
+    <dialog class="dialogo-crear" id="dialogo-crear" aria-labelledby="titulo-dialogo-crear">
+        <div class="dialogo-encabezado"><h2 id="titulo-dialogo-crear">Crear</h2><button type="button" id="cerrar-dialogo-crear" aria-label="Cerrar ventana">×</button></div>
+        <iframe id="formulario-crear" title="Formulario de creación"></iframe>
+    </dialog>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php if ($catalogoSeleccionJson !== null): ?>
+<script type="application/json" id="catalogo-acciones"><?= $catalogoSeleccionJson ?></script>
 <script>
 (() => {
-    const formulario = document.getElementById('selector-acciones');
+    const catalogo = JSON.parse(document.getElementById('catalogo-acciones').textContent);
     const categoria = document.getElementById('idCategoria');
     const articulo = document.getElementById('idArticulo');
     const tipo = document.getElementById('tipoMovimiento');
+    const boton = document.getElementById('cargar-acciones');
+    const resultado = document.getElementById('resultado-acciones');
+    const ayuda = document.getElementById('ayuda-seleccion');
+    const agregarOpcion = (select, valor, etiqueta) => {
+        const opcion = document.createElement('option');
+        opcion.value = valor;
+        opcion.textContent = etiqueta;
+        select.appendChild(opcion);
+    };
+    const actualizarAyuda = texto => {
+        resultado.hidden = true;
+        ayuda.hidden = false;
+        ayuda.textContent = texto;
+        boton.textContent = 'Cargar unidades disponibles';
+        boton.disabled = !categoria.value || !articulo.value || !tipo.value;
+    };
+    boton.disabled = !categoria.value || !articulo.value || !tipo.value;
+    boton.textContent = 'Cargar unidades disponibles';
     categoria.addEventListener('change', () => {
-        articulo.value = '';
-        articulo.disabled = true;
-        tipo.value = '';
+        articulo.replaceChildren();
+        const articulos = catalogo.articulos.filter(item => item.categoria === categoria.value);
+        agregarOpcion(articulo, '', categoria.value ? 'Selecciona un artículo' : 'Primero selecciona una categoría');
+        articulos.forEach(item => agregarOpcion(articulo, item.id, item.etiqueta));
+        articulo.disabled = !categoria.value;
+        tipo.replaceChildren();
+        agregarOpcion(tipo, '', 'Primero selecciona un artículo');
         tipo.disabled = true;
-        formulario.requestSubmit();
+        actualizarAyuda(!categoria.value ? 'Selecciona una categoría.'
+            : articulos.length ? 'Selecciona un artículo para ver sus operaciones.'
+                : 'No hay artículos registrados en esta categoría. Puedes crear un artículo nuevo.');
     });
     articulo.addEventListener('change', () => {
-        tipo.value = '';
-        tipo.disabled = true;
-        formulario.requestSubmit();
+        tipo.replaceChildren();
+        const elegido = catalogo.articulos.find(item => item.id === articulo.value && item.categoria === categoria.value);
+        agregarOpcion(tipo, '', elegido ? 'Selecciona una operación' : 'Primero selecciona un artículo');
+        if (elegido) {
+            Object.entries(catalogo.tipos[elegido.tipo]).forEach(([valor, etiqueta]) => agregarOpcion(tipo, valor, etiqueta));
+        }
+        tipo.disabled = !elegido;
+        actualizarAyuda(elegido ? 'Selecciona una operación y carga las unidades disponibles.'
+            : 'Selecciona un artículo para ver sus operaciones.');
+    });
+    tipo.addEventListener('change', () => {
+        actualizarAyuda(tipo.value ? 'Carga las unidades disponibles para continuar.' : 'Selecciona una operación.');
+    });
+})();
+</script>
+<?php endif; ?>
+<script>
+(() => {
+    const dialogo = document.getElementById('dialogo-crear');
+    const marco = document.getElementById('formulario-crear');
+    const titulo = document.getElementById('titulo-dialogo-crear');
+    let tipoAbierto = '';
+    document.querySelectorAll('[data-crear]').forEach(enlace => {
+        enlace.addEventListener('click', evento => {
+            if (typeof dialogo.showModal !== 'function') return;
+            evento.preventDefault();
+            tipoAbierto = enlace.dataset.crear;
+            titulo.textContent = tipoAbierto === 'categoria' ? 'Crear categoría' : 'Crear artículo';
+            marco.title = titulo.textContent;
+            const destino = new URL(enlace.href, window.location.href);
+            destino.searchParams.set('popup', 'acciones');
+            const categoria = document.getElementById('idCategoria').value;
+            if (tipoAbierto === 'articulo' && categoria) destino.searchParams.set('idCategoria', categoria);
+            marco.src = destino.href;
+            dialogo.showModal();
+        });
+    });
+    document.getElementById('cerrar-dialogo-crear').addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('close', () => {
+        marco.removeAttribute('src');
+        tipoAbierto = '';
+    });
+    window.addEventListener('message', evento => {
+        if (evento.origin !== window.location.origin || evento.source !== marco.contentWindow
+            || !evento.data || evento.data.empresa !== <?= $idEmpresa ?>) return;
+        if (evento.data.tipo === 'gestalo-popup-cancelar') {
+            dialogo.close();
+            return;
+        }
+        if (evento.data.tipo !== 'gestalo-popup-creado'
+            || !Number.isSafeInteger(evento.data.categoria) || evento.data.categoria < 1
+            || (tipoAbierto === 'articulo' && (!Number.isSafeInteger(evento.data.articulo) || evento.data.articulo < 1))
+            || (tipoAbierto !== 'articulo' && tipoAbierto !== 'categoria')) return;
+        const destino = new URL(window.location.href);
+        destino.searchParams.set('idCategoria', String(evento.data.categoria));
+        destino.searchParams.delete('idArticulo');
+        destino.searchParams.delete('tipoMovimiento');
+        if (tipoAbierto === 'articulo') destino.searchParams.set('idArticulo', String(evento.data.articulo));
+        window.location.assign(destino.href);
     });
 })();
 </script>

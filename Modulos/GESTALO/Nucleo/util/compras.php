@@ -433,7 +433,7 @@ function gestaloPrepararDatosCompra(
         $datos = gestaloValidarFormularioCompra($entrada);
         $datos['operacion'] = $operacion;
         $antes = null;
-        $tipo = 'Preparar compra';
+        $tipo = 'Registrar compra';
         $sinCambios = false;
         if ($operacion === 'editar') {
             $idCompra = filter_var($entrada['idCompra'] ?? null, FILTER_VALIDATE_INT, [

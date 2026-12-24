@@ -20,6 +20,21 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 }
 $csrf = $_SESSION['csrf'];
 $confirmacion = gestaloLeerDecision('categoria_crear', $idEmpresa, $csrf);
+$popupAcciones = ($_GET['popup'] ?? null) === 'acciones';
+$popupArticulo = ($_GET['popup'] ?? null) === 'articulo';
+$flujoPopup = $_GET['flujo'] ?? '';
+if ($popupArticulo && (!is_string($flujoPopup) || !preg_match('/\A[a-f0-9]{32}\z/', $flujoPopup))) {
+    http_response_code(400);
+    exit('No se pudo identificar la ventana de creación. Ábrela nuevamente desde Crear artículo.');
+}
+$creacionPopup = $popupAcciones ? ($_SESSION['gestalo_categoria_popup'][$idEmpresa] ?? null) : null;
+$creacionArticulo = $popupArticulo ? ($_SESSION['gestalo_categoria_articulo_popup'][$idEmpresa][$flujoPopup] ?? null) : null;
+if ($popupAcciones && $metodo === 'GET') {
+    unset($_SESSION['gestalo_categoria_popup'][$idEmpresa]);
+}
+if ($popupArticulo && $metodo === 'GET') {
+    unset($_SESSION['gestalo_categoria_articulo_popup'][$idEmpresa][$flujoPopup]);
+}
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_categoria_mensaje'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_categoria_mensaje'][$idEmpresa]);
@@ -37,18 +52,34 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'categoria_crear', $idEmpresa, $empresa['nombre_empresa'])) {
                 $datosConfirmados = $confirmacion['datos'];
-                gestaloCrearCategoria(
+                $idCreado = gestaloCrearCategoria(
                     $pdo,
                     $idEmpresa,
                     $datosConfirmados['nombreCategoria'],
                     $datosConfirmados['tipoArticulo']
                 );
-                $_SESSION['gestalo_categoria_mensaje'][$idEmpresa] = 'La categoría se creó correctamente.';
                 $parametros = ['empresa' => $idEmpresa];
                 if (($_GET['embed'] ?? null) === '1') {
                     $parametros['embed'] = '1';
                 }
-                header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
+                if ($popupAcciones) {
+                    $_SESSION['gestalo_categoria_popup'][$idEmpresa] = $idCreado;
+                    $_SESSION['gestalo_movimiento_mensaje'][$idEmpresa] = 'La categoría se creó correctamente.';
+                    $parametros['popup'] = 'acciones';
+                    header('Location: crear.php?' . http_build_query($parametros), true, 303);
+                } elseif ($popupArticulo) {
+                    $_SESSION['gestalo_categoria_articulo_popup'][$idEmpresa][$flujoPopup] = [
+                        'id' => $idCreado,
+                        'nombre' => $datosConfirmados['nombreCategoria'],
+                        'tipo' => $datosConfirmados['tipoArticulo'],
+                    ];
+                    $parametros['popup'] = 'articulo';
+                    $parametros['flujo'] = $flujoPopup;
+                    header('Location: crear.php?' . http_build_query($parametros), true, 303);
+                } else {
+                    $_SESSION['gestalo_categoria_mensaje'][$idEmpresa] = 'La categoría se creó correctamente.';
+                    header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
+                }
                 exit;
             }
         } catch (InvalidArgumentException $e) {
@@ -87,6 +118,9 @@ if ($error !== '') {
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
         .ayuda { color: #425563; }
+        .popup-acciones { display: flex; gap: 12px; flex-wrap: wrap; }
+        .popup-acciones .guardar { background: #24743b; }
+        .popup-acciones .cancelar { background: #b52b2b; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
 </head>
@@ -97,7 +131,7 @@ if ($error !== '') {
     <p class="empresa">Creando una categoría para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
-    <p><a href="../Listar/listar.php?<?= $h(http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a categorías</a></p>
+    <?php if (!$popupAcciones && !$popupArticulo): ?><p><a href="../Listar/listar.php?<?= $h(http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a categorías</a></p><?php endif; ?>
     <form method="post">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -110,9 +144,39 @@ if ($error !== '') {
             <option value="duradero"<?= $datos['tipoArticulo'] === 'duradero' ? ' selected' : '' ?>>Duraderos — se conservan y reutilizan, como aspiradoras</option>
         </select>
         <p class="ayuda">El tipo ayuda a organizar los artículos y orientar su seguimiento. No se registran aquí existencias ni costos.</p>
-        <button type="submit">Crear categoría</button>
+        <?php if ($popupAcciones || $popupArticulo): ?>
+            <div class="popup-acciones"><button class="guardar" type="submit">Guardar</button><button class="cancelar" type="button" id="cancelar-popup">Cancelar</button></div>
+        <?php else: ?>
+            <button type="submit">Crear categoría</button>
+        <?php endif; ?>
     </form>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php if ($popupAcciones || $popupArticulo): ?>
+<?php if ($popupArticulo && $metodo === 'GET' && is_array($creacionArticulo)
+    && is_int($creacionArticulo['id'] ?? null) && $creacionArticulo['id'] > 0
+    && is_string($creacionArticulo['nombre'] ?? null) && $creacionArticulo['nombre'] !== ''
+    && in_array($creacionArticulo['tipo'] ?? null, ['consumible', 'duradero'], true)): ?>
+<div id="categoria-creada" hidden data-id="<?= $h($creacionArticulo['id']) ?>" data-nombre="<?= $h($creacionArticulo['nombre']) ?>" data-tipo="<?= $h($creacionArticulo['tipo']) ?>"></div>
+<?php endif; ?>
+<script>
+document.getElementById('cancelar-popup').addEventListener('click', () => {
+    window.parent.postMessage({tipo: <?= $popupArticulo ? "'gestalo-categoria-articulo-cancelar'" : "'gestalo-popup-cancelar'" ?>, empresa: <?= $idEmpresa ?>}, window.location.origin);
+});
+<?php if ($popupAcciones && $metodo === 'GET' && is_int($creacionPopup) && $creacionPopup > 0): ?>
+window.parent.postMessage({tipo: 'gestalo-popup-creado', empresa: <?= $idEmpresa ?>, categoria: <?= $creacionPopup ?>}, window.location.origin);
+<?php endif; ?>
+<?php if ($popupArticulo): ?>
+const categoriaCreada = document.getElementById('categoria-creada');
+if (categoriaCreada) {
+    window.parent.postMessage({
+        tipo: 'gestalo-categoria-articulo-creada', empresa: <?= $idEmpresa ?>,
+        id: Number(categoriaCreada.dataset.id), nombre: categoriaCreada.dataset.nombre,
+        tipoArticulo: categoriaCreada.dataset.tipo,
+    }, window.location.origin);
+}
+<?php endif; ?>
+</script>
+<?php endif; ?>
 </body>
 </html>

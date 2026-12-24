@@ -700,11 +700,16 @@ solicitudes pendientes o parciales. Las decisiones y movimientos se confirman
 con revalidacion bajo bloqueo; aprobar por si solo no modifica unidades.
 El estado parcial indica que ya hay decisiones, aunque queden detalles sin
 resolver.
-Inventario > Compras permite a Administrador y Anfitrion preparar
-compras editables, ordenarlas y recibir sus lineas de forma parcial. La pagina
+Inventario > Compras permite a Administrador y Anfitrion registrar
+compras editables, ordenarlas y recibir sus lineas de forma parcial. El acceso
+Registrar compra crea una compra en preparacion. La pagina
 incluye accesos a Situacion del inventario y Acciones, conservando el contexto
-de empresa y el modo embebido al navegar. Una compra
-en preparacion no modifica existencias y solo se puede editar antes de ordenarla.
+de empresa y el modo embebido al navegar. El formulario permite crear un
+proveedor desde el boton + junto al selector, en un popup con
+Guardar y Cancelar. Al guardar se selecciona el nuevo proveedor sin recargar
+ni perder los datos de la compra. Sin JavaScript la creacion se abre en otra
+pestana y es necesario recargar la compra para actualizar la lista.
+Una compra en preparacion no modifica existencias y solo se puede editar antes de ordenarla.
 Ordenar lo habilita para recepcion y protege sus datos; cada recepcion crea una
 unidad por pieza en el almacen de destino. La compra pasa a recibida al completar
 todas sus lineas. La moneda usa el catalogo compartido, cada linea registra
@@ -736,12 +741,18 @@ traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
 una conserva su propio movimiento y el cambio completo se guarda en una
 transaccion. La recepcion de compras se realiza desde Compras.
-Se selecciona primero una categoria para cargar sus articulos con unidades y
-luego un articulo para cargar sus tipos de operacion. Los cambios se cargan
-automaticamente con JavaScript; sin el se usa el boton de carga. El selector
-de articulo incluye un acceso directo a Crear articulo nuevo.
-Al crear desde Acciones, el formulario devuelve a ese acceso y permite
-continuar con la compra y recepcion de unidades.
+El acceso Situacion del inventario conserva la empresa y el modo embebido.
+Se selecciona primero una categoria y luego un articulo para ver sus tipos de
+operacion. Con JavaScript, el catalogo de la empresa se carga al abrir la
+pagina y los combos se filtran en el navegador sin nuevas consultas; al
+recargar se actualiza el catalogo. El boton consulta las unidades disponibles
+de la operacion seleccionada; sin JavaScript permite avanzar por cada paso.
+El servidor revalida los datos al registrar la accion. Los botones + junto a
+categoria y articulo abren formularios emergentes con Guardar y Cancelar;
+usan las mismas validaciones y confirmaciones de Configuracion. Al guardar
+se actualiza el catalogo y se selecciona el registro creado. Sin JavaScript
+los accesos abren las paginas habituales. Crear un articulo no genera unidades:
+estas se registran mediante compras y recepciones.
 Las marcas de tiempo de movimiento y confirmacion se registran en UTC. El
 formulario explica cada operacion: traslado cambia la ubicacion de una unidad,
 mientras que asignacion destina una unidad desde un almacen a un inmueble. Los
@@ -768,6 +779,8 @@ No se usa el modelo anterior productos/kardex_movimientos para las paginas
 nuevas.
 Configuracion > Mi Inventario > Articulos mantiene el catalogo de articulos
 oficial, incluidas descripcion, categoria, requisito de vencimiento y estado.
+Al crear un articulo se puede crear y seleccionar una categoria mediante el
+boton + y su popup, sin perder los datos del formulario.
 Crear articulo se destaca con icono, mayor tamano y contraste, y ocupa el ancho
 disponible en pantallas estrechas. Crear articulos sugeridos ofrece articulos
 faltantes por categoria sugerida habilitada, con seleccion individual o de

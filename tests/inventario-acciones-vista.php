@@ -33,20 +33,24 @@ class ConsultaAccionesSimulada extends PDOStatement
             ];
         }
         if (str_contains($this->sql, 'FROM vw_gestalo_articulos AS a')) {
-            if (!str_contains($this->sql, 'a.idEmpresa = ? AND a.idCategoria = ?')
-                || ($this->parametros[0] ?? null) !== 1) {
-                throw new LogicException('La consulta debe limitarse por empresa y categoría.');
+            if (!str_contains($this->sql, 'WHERE a.idEmpresa = ?')
+                || $this->parametros !== [1]) {
+                throw new LogicException('El catálogo debe consultarse una vez y limitarse por empresa.');
             }
-            return match ($this->parametros[1] ?? null) {
-                10 => [['idArticulo' => 1, 'idCategoria' => 10, 'nombreArticulo' => 'Jabón',
-                    'habilitado' => 1, 'tipoArticulo' => 'consumible', 'cantidadUnidades' => 2]],
-                20 => [['idArticulo' => 2, 'idCategoria' => 20, 'nombreArticulo' => 'Silla',
-                    'habilitado' => 1, 'tipoArticulo' => 'duradero', 'cantidadUnidades' => 1]],
-                default => [],
-            };
+            if (str_contains($this->sql, 'INNER JOIN vw_gestalo_unidades_inventario')) {
+                throw new LogicException('El catálogo debe incluir artículos sin unidades.');
+            }
+            return [
+                ['idArticulo' => 1, 'idCategoria' => 10, 'nombreArticulo' => 'Jabón',
+                    'habilitado' => 1, 'tipoArticulo' => 'consumible'],
+                ['idArticulo' => 3, 'idCategoria' => 10, 'nombreArticulo' => 'Esponja </script><script>alert(1)</script>',
+                    'habilitado' => 1, 'tipoArticulo' => 'consumible'],
+                ['idArticulo' => 2, 'idCategoria' => 20, 'nombreArticulo' => 'Silla',
+                    'habilitado' => 1, 'tipoArticulo' => 'duradero'],
+            ];
         }
         if (str_contains($this->sql, 'FROM vw_gestalo_unidades_inventario AS u')) {
-            return [[
+            return ($this->parametros[1] ?? null) !== 1 ? [] : [[
                 'idUnidad' => 3, 'idArticulo' => 1, 'estado' => 'en_almacen', 'idAlmacen' => 4,
                 'idInmueble' => null, 'nombreAlmacen' => 'Almacén', 'nombreInmueble' => null,
                 'tipoArticulo' => 'consumible', 'requiereVencimiento' => 0,
@@ -115,13 +119,35 @@ comprobarAcciones($vista->query('//select[@id="idCategoria"]/option[@value="10"]
     && $vista->query('//select[@id="idArticulo" and @disabled]')->length === 1
     && $vista->query('//select[@id="tipoMovimiento" and @disabled]')->length === 1,
     'Antes de elegir categoría no deben estar disponibles el artículo ni el tipo.');
-comprobarAcciones(count($conexion->consultas) === 3, 'No debe consultar artículos antes de seleccionar una categoría.');
+comprobarAcciones(count($conexion->consultas) === 4, 'Debe consultar una sola vez el catálogo al abrir la página.');
+$catalogo = json_decode($vista->query('//script[@id="catalogo-acciones"]')->item(0)->textContent, true, 512, JSON_THROW_ON_ERROR);
+comprobarAcciones(count($catalogo['articulos']) === 3
+    && $catalogo['articulos'][1]['categoria'] === '10'
+    && str_contains($catalogo['articulos'][1]['etiqueta'], '</script>')
+    && $vista->query('//script')->length === 4
+    && isset($catalogo['tipos']['consumible']['consumo'])
+    && !isset($catalogo['tipos']['duradero']['consumo']),
+    'El catálogo enviado al navegador debe incluir artículos y operaciones por tipo.');
+comprobarAcciones($vista->query('//select[@id="idCategoria"]/following-sibling::a[@data-crear="categoria" and @aria-label="Crear categoría"]')->length === 1
+    && $vista->query('//select[@id="idArticulo"]/following-sibling::a[@data-crear="articulo" and @aria-label="Crear artículo"]')->length === 1
+    && $vista->query('//dialog[@id="dialogo-crear"]//iframe[@id="formulario-crear"]')->length === 1,
+    'Cada selector debe ofrecer su acceso accesible y una ventana de creación.');
+
+$vista = renderizarAcciones(['embed' => '1']);
+$acceso = $vista->query('//a[normalize-space(.)="Situación del inventario" and contains(concat(" ", normalize-space(@class), " "), " boton-enlace ")]');
+comprobarAcciones($acceso->length === 1, 'Debe mostrarse el acceso destacado a Situación del inventario.');
+$href = $acceso->item(0)->getAttribute('href');
+parse_str((string) parse_url($href, PHP_URL_QUERY), $parametros);
+comprobarAcciones(parse_url($href, PHP_URL_PATH) === '../Situacion/situacion.php'
+    && $parametros === ['empresa' => '1', 'embed' => '1'],
+    'El acceso a Situación debe conservar destino, empresa y modo embebido.');
 
 $vista = renderizarAcciones(['idCategoria' => '10']);
 comprobarAcciones($vista->query('//select[@id="idArticulo"]/option[@value="1"]')->length === 1
+    && $vista->query('//select[@id="idArticulo"]/option[@value="3"]')->length === 1
     && $vista->query('//select[@id="idArticulo"]/option[@value="2"]')->length === 0
     && $vista->query('//select[@id="tipoMovimiento" and @disabled]')->length === 1,
-    'La categoría debe mostrar solo sus artículos y esperar la elección del artículo.');
+    'La categoría debe mostrar todos sus artículos, incluidos los que no tienen unidades.');
 
 $vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '1']);
 comprobarAcciones($vista->query('//select[@id="tipoMovimiento"]/option[@value="consumo"]')->length === 1
@@ -134,8 +160,14 @@ comprobarAcciones($vista->query('//select[@id="tipoMovimiento"]/option[@value="i
     'Un artículo duradero debe mostrar sus tipos de operación aplicables.');
 
 $vista = renderizarAcciones(['idCategoria' => '30']);
-comprobarAcciones($vista->query('//p[contains(., "No hay artículos con unidades registradas en esta categoría")]')->length === 1,
-    'Una categoría sin unidades debe explicar por qué no hay artículos.');
+comprobarAcciones($vista->query('//p[contains(., "No hay artículos registrados en esta categoría")]')->length === 1,
+    'Una categoría vacía debe explicar por qué no hay artículos.');
+$vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '3']);
+comprobarAcciones($vista->query('//select[@id="tipoMovimiento"]/option[@value="consumo"]')->length === 1,
+    'Un artículo sin unidades debe permitir consultar sus tipos de operación.');
+$vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '3', 'tipoMovimiento' => 'consumo']);
+comprobarAcciones($vista->query('//p[contains(., "No hay unidades de este artículo disponibles")]')->length === 1,
+    'Si el artículo no tiene unidades, debe informarse al elegir una operación.');
 $vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '2']);
 comprobarAcciones($vista->query('//p[contains(., "Selecciona un artículo de la categoría elegida")]')->length === 1
     && $vista->query('//select[@id="tipoMovimiento" and @disabled]')->length === 1,

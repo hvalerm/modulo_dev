@@ -295,6 +295,18 @@ $totalSolicitado = $compra === null ? 0
         .boton-enlace { padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
         .boton-enlace:hover { background: #dceef5; border-color: #236d8e; }
         .boton-enlace:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
+        .selector-proveedor { min-width: 0; }
+        .selector-proveedor-fila { display: flex; gap: 8px; align-items: end; }
+        .selector-proveedor-fila select { min-width: 0; flex: 1; }
+        .crear-proveedor { display: inline-flex; flex: 0 0 43px; width: 43px; height: 43px; align-items: center; justify-content: center; border: 1px solid #176283; border-radius: 8px; background: #e8f4f9; color: #17536c; font-size: 1.65rem; line-height: 1; font-weight: 600; text-decoration: none; }
+        .crear-proveedor:hover { background: #d3ebf5; }
+        .crear-proveedor:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
+        .dialogo-proveedor { width: min(760px, calc(100% - 24px)); max-width: none; height: min(800px, calc(100dvh - 24px)); max-height: none; padding: 0; border: 0; border-radius: 12px; box-shadow: 0 16px 48px #102d3b66; }
+        .dialogo-proveedor::backdrop { background: #102d3bb3; }
+        .dialogo-proveedor-encabezado { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #d8e0e5; }
+        .dialogo-proveedor-encabezado h2 { margin: 0; font-size: 1.1rem; }
+        .dialogo-proveedor-encabezado button { padding: 5px 10px; background: #e8f0f3; color: #244b5d; font-size: 1.25rem; }
+        .dialogo-proveedor iframe { display: block; width: 100%; height: calc(100% - 58px); border: 0; }
         button:disabled { opacity: .55; cursor: not-allowed; }
         .secundario { background: #596c77; }
         .peligro { background: #a52b2b; }
@@ -332,7 +344,7 @@ $totalSolicitado = $compra === null ? 0
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
     <p class="acciones">
         <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosListar)) ?>">Ver compras</a>
-        <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosCrear)) ?>">Preparar compra</a>
+        <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosCrear)) ?>">Registrar compra</a>
         <a class="boton boton-enlace" href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosBase)) ?>">Situación del inventario</a>
         <a class="boton boton-enlace" href="../RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosBase)) ?>">Acciones</a>
     </p>
@@ -350,7 +362,9 @@ $totalSolicitado = $compra === null ? 0
                 <input type="hidden" name="operacion" value="<?= $modo === 'crear' ? 'crear' : 'editar' ?>">
                 <?php if ($modo === 'editar'): ?><input type="hidden" name="idCompra" value="<?= $h($idCompraVista) ?>"><?php endif; ?>
                 <div class="campos-compra">
-                    <label for="idProveedor">Proveedor
+                    <div class="selector-proveedor">
+                        <label for="idProveedor">Proveedor</label>
+                        <div class="selector-proveedor-fila">
                         <select id="idProveedor" name="idProveedor" required>
                             <option value="">Selecciona un proveedor</option>
                             <?php foreach ($proveedores as $proveedor): ?>
@@ -359,7 +373,11 @@ $totalSolicitado = $compra === null ? 0
                                 </option>
                             <?php endforeach; ?>
                         </select>
-                    </label>
+                        <a class="crear-proveedor" id="crear-proveedor" aria-label="Crear proveedor" title="Crear proveedor" target="_blank" rel="noopener" href="../../Configuracion/Inventario/Proveedores/Crear/crear.php?<?= $h(http_build_query($parametrosBase)) ?>">+</a>
+                        </div>
+                        <p id="estado-proveedor" class="nota" role="status"></p>
+                        <noscript><small>La creación se abrirá en otra pestaña. Para actualizar la lista tendrás que recargar esta página; antes guarda los datos de la compra.</small></noscript>
+                    </div>
                     <label for="idAlmacenDestino">Almacén de destino
                         <select id="idAlmacenDestino" name="idAlmacenDestino" required>
                             <option value="">Selecciona un almacén</option>
@@ -447,6 +465,57 @@ $totalSolicitado = $compra === null ? 0
                     <a class="boton secundario" href="comprasrecepcion.php?<?= $h(http_build_query($modo === 'editar' ? $parametrosDetalle : $parametrosListar)) ?>">Cancelar</a>
                 </div>
             </form>
+            <dialog class="dialogo-proveedor" id="dialogo-proveedor" aria-labelledby="titulo-dialogo-proveedor" data-empresa="<?= $h($idEmpresa) ?>">
+                <div class="dialogo-proveedor-encabezado"><h2 id="titulo-dialogo-proveedor">Crear proveedor</h2><button type="button" id="cerrar-dialogo-proveedor" aria-label="Cerrar ventana">×</button></div>
+                <iframe id="formulario-proveedor" title="Formulario para crear proveedor"></iframe>
+            </dialog>
+            <script>
+            (() => {
+                const enlace = document.getElementById('crear-proveedor');
+                const dialogo = document.getElementById('dialogo-proveedor');
+                const marco = document.getElementById('formulario-proveedor');
+                const selector = document.getElementById('idProveedor');
+                const estado = document.getElementById('estado-proveedor');
+                enlace.addEventListener('click', evento => {
+                    if (typeof dialogo.showModal !== 'function' || typeof window.crypto?.getRandomValues !== 'function') {
+                        estado.textContent = 'Se abrirá otra pestaña. Para actualizar los proveedores tendrás que recargar la compra; guarda antes sus datos.';
+                        return;
+                    }
+                    evento.preventDefault();
+                    const destino = new URL(enlace.href, window.location.href);
+                    destino.searchParams.set('popup', 'compras');
+                    const flujo = Array.from(window.crypto.getRandomValues(new Uint8Array(16)),
+                        byte => byte.toString(16).padStart(2, '0')).join('');
+                    destino.searchParams.set('flujo', flujo);
+                    marco.src = destino.href;
+                    dialogo.showModal();
+                });
+                document.getElementById('cerrar-dialogo-proveedor').addEventListener('click', () => dialogo.close());
+                dialogo.addEventListener('close', () => marco.removeAttribute('src'));
+                window.addEventListener('message', evento => {
+                    if (evento.origin !== window.location.origin || evento.source !== marco.contentWindow
+                        || !evento.data || String(evento.data.empresa) !== dialogo.dataset.empresa) return;
+                    if (evento.data.tipo === 'gestalo-proveedor-cancelar') {
+                        dialogo.close();
+                        return;
+                    }
+                    if (evento.data.tipo !== 'gestalo-proveedor-creado'
+                        || !Number.isSafeInteger(evento.data.id) || evento.data.id < 1
+                        || typeof evento.data.nombre !== 'string' || !evento.data.nombre.trim()) return;
+                    const valor = String(evento.data.id);
+                    let opcion = Array.from(selector.options).find(item => item.value === valor);
+                    if (!opcion) {
+                        opcion = document.createElement('option');
+                        opcion.value = valor;
+                        selector.appendChild(opcion);
+                    }
+                    opcion.textContent = evento.data.nombre;
+                    selector.value = valor;
+                    estado.textContent = 'Proveedor creado y seleccionado. Los datos de la compra se conservan.';
+                    dialogo.close();
+                });
+            })();
+            </script>
             <template id="plantilla-linea">
                 <fieldset class="linea-compra">
                     <label for="articulo-__indice__">Artículo

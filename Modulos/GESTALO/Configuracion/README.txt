@@ -850,6 +850,10 @@ articulos de la empresa. El listado filtra por nombre y estado, muestra el
 tipo (consumible o duradero), la cantidad de articulos asociados y permite
 crear, editar o habilitar/inhabilitar cada categoria. Crear exige un nombre
 de hasta 100 caracteres, unico dentro de la empresa, y el tipo de articulo.
+Desde Inventario > Acciones tambien se puede crear una categoria o un articulo
+en una ventana emergente, con Guardar y Cancelar. Se reutilizan las validaciones
+y confirmaciones de estas paginas y, tras guardar, se actualiza el catalogo de
+Acciones y se selecciona el registro creado.
 El listado destaca "Crear categoria" y, cuando falten recomendaciones, "Crear
 categorias sugeridas" con icono, mayor tamano y contraste; en pantallas estrechas
 ocupan el ancho disponible. El segundo boton abre un panel accesible con
@@ -916,6 +920,13 @@ Para crear un articulo se requiere una categoria habilitada y un nombre de hasta
 150 caracteres; descripcion es opcional, de hasta
 1000 caracteres. Requiere fecha de vencimiento es una casilla independiente
 de la clasificacion Consumible/Duradero, que se define en la categoria.
+En la pagina de creacion, Volver a articulos se presenta como boton secundario
+y conserva la empresa y el modo embebido.
+El boton + junto a Categoria abre un popup para crearla, con Guardar y Cancelar,
+incluso si aun no hay categorias habilitadas. La categoria creada se selecciona
+sin recargar ni perder los datos del articulo; se conservan validaciones y
+confirmaciones. Sin JavaScript se abre otra pestana y hay que recargar para
+actualizar el selector.
 El mismo formulario se abre desde Inventario > Acciones mediante Crear
 articulo nuevo y al confirmar vuelve a Acciones en lugar de al listado.
 Actualizar permite cambiar categoria, nombre, descripcion y requisito de
@@ -938,6 +949,8 @@ y filtrar por estado. Crear almacen se destaca con icono, mayor tamano y
 contraste; en pantallas estrechas ocupa el ancho disponible. Para crear se
 exige un nombre de hasta 100 caracteres; la direccion es opcional y admite
 hasta 255. Actualizar solo cambia esos datos.
+En Crear almacen, Volver a almacenes se presenta como boton secundario y
+conserva la empresa y el modo embebido.
 Habilitar/inhabilitar cambia la disponibilidad, pero conserva el almacen y
 sus referencias en compras, unidades y movimientos. No existe eliminacion
 fisica ni logica en el esquema, y el nombre no tiene una restriccion de
@@ -954,7 +967,12 @@ fiscal, correo o telefono, y filtrar por estado. Crear proveedor se destaca
 con icono, mayor tamano y contraste; en pantallas estrechas ocupa el ancho
 disponible. Crear exige un nombre de hasta 150 caracteres; identificacion fiscal
 (40), correo (254) y telefono (30) son opcionales. Si se ingresa correo, se
-valida su formato. Actualizar
+valida su formato. Desde Compras se puede abrir el mismo formulario en un popup
+con Guardar y Cancelar; al crear, el proveedor queda seleccionado sin perder
+los datos de la compra. Se mantienen las validaciones y confirmaciones.
+En la pagina de creacion, Volver a proveedores se presenta como boton
+secundario y conserva la empresa y el modo embebido.
+Actualizar
 edita esos datos y habilitar/inhabilitar cambia la disponibilidad, sin
 eliminar al proveedor ni las compras que ya lo referencian. El esquema no
 define eliminacion fisica/logica ni unicidad para el nombre. Nucleo/util/

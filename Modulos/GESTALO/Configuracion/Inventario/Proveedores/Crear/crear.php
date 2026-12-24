@@ -20,6 +20,16 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 }
 $csrf = $_SESSION['csrf'];
 $confirmacion = gestaloLeerDecision('proveedor_crear', $idEmpresa, $csrf);
+$popupCompras = ($_GET['popup'] ?? null) === 'compras';
+$flujoPopup = $_GET['flujo'] ?? '';
+if ($popupCompras && (!is_string($flujoPopup) || !preg_match('/\A[a-f0-9]{32}\z/', $flujoPopup))) {
+    http_response_code(400);
+    exit('No se pudo identificar la ventana de creación. Ábrela nuevamente desde Compras.');
+}
+$creacionPopup = $popupCompras ? ($_SESSION['gestalo_proveedor_popup'][$idEmpresa][$flujoPopup] ?? null) : null;
+if ($popupCompras && $metodo === 'GET') {
+    unset($_SESSION['gestalo_proveedor_popup'][$idEmpresa][$flujoPopup]);
+}
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_proveedor_mensaje'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_proveedor_mensaje'][$idEmpresa]);
@@ -38,7 +48,7 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'proveedor_crear', $idEmpresa, $empresa['nombre_empresa'])) {
                 $datosConfirmados = $confirmacion['datos'];
-                gestaloCrearProveedor(
+                $idCreado = gestaloCrearProveedor(
                     $pdo,
                     $idEmpresa,
                     $datosConfirmados['nombreProveedor'],
@@ -46,12 +56,21 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                     $datosConfirmados['correo'],
                     $datosConfirmados['telefono']
                 );
-                $_SESSION['gestalo_proveedor_mensaje'][$idEmpresa] = 'El proveedor se creó correctamente.';
                 $parametros = ['empresa' => $idEmpresa];
                 if (($_GET['embed'] ?? null) === '1') {
                     $parametros['embed'] = '1';
                 }
-                header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
+                if ($popupCompras) {
+                    $_SESSION['gestalo_proveedor_popup'][$idEmpresa][$flujoPopup] = [
+                        'id' => $idCreado, 'nombre' => $datosConfirmados['nombreProveedor'],
+                    ];
+                    $parametros['popup'] = 'compras';
+                    $parametros['flujo'] = $flujoPopup;
+                    header('Location: crear.php?' . http_build_query($parametros), true, 303);
+                } else {
+                    $_SESSION['gestalo_proveedor_mensaje'][$idEmpresa] = 'El proveedor se creó correctamente.';
+                    header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
+                }
                 exit;
             }
         } catch (InvalidArgumentException $e) {
@@ -91,9 +110,15 @@ if (($_GET['embed'] ?? null) === '1') {
         label { display: block; margin-top: 16px; font-weight: 600; }
         input { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         button, .boton { display: inline-block; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .boton-volver { margin-top: 0; padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
+        .boton-volver:hover { background: #dceef5; border-color: #236d8e; }
+        .boton-volver:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
         .ayuda { color: #425563; }
+        .popup-acciones { display: flex; gap: 12px; flex-wrap: wrap; }
+        .popup-acciones .guardar { background: #24743b; }
+        .popup-acciones .cancelar { background: #b52b2b; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
 </head>
@@ -105,7 +130,7 @@ if (($_GET['embed'] ?? null) === '1') {
     <?php if ($mensaje !== ''): ?><p role="status"><?= $h($mensaje) ?></p><?php endif; ?>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
-    <p><a href="../Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a proveedores</a></p>
+    <?php if (!$popupCompras): ?><p><a class="boton boton-volver" href="../Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a proveedores</a></p><?php endif; ?>
     <form method="post">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -119,9 +144,32 @@ if (($_GET['embed'] ?? null) === '1') {
         <label for="telefono">Teléfono (opcional)</label>
         <input id="telefono" name="telefono" type="tel" maxlength="30" autocomplete="tel" value="<?= $h($datos['telefono']) ?>">
         <p class="ayuda">Los datos de contacto te ayudan a reconocer y localizar a quienes abastecen a tu empresa. Las compras se administrarán en otro acceso.</p>
-        <button type="submit">Crear proveedor</button>
+        <?php if ($popupCompras): ?>
+            <div class="popup-acciones"><button class="guardar" type="submit">Guardar</button><button class="cancelar" type="button" id="cancelar-popup">Cancelar</button></div>
+        <?php else: ?>
+            <button type="submit">Crear proveedor</button>
+        <?php endif; ?>
     </form>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php if ($popupCompras): ?>
+<?php if ($metodo === 'GET' && is_array($creacionPopup)
+    && is_int($creacionPopup['id'] ?? null) && $creacionPopup['id'] > 0
+    && is_string($creacionPopup['nombre'] ?? null) && $creacionPopup['nombre'] !== ''): ?>
+<div id="proveedor-creado" hidden data-id="<?= $h($creacionPopup['id']) ?>" data-nombre="<?= $h($creacionPopup['nombre']) ?>"></div>
+<?php endif; ?>
+<script>
+document.getElementById('cancelar-popup').addEventListener('click', () => {
+    window.parent.postMessage({tipo: 'gestalo-proveedor-cancelar', empresa: <?= $idEmpresa ?>}, window.location.origin);
+});
+const proveedorCreado = document.getElementById('proveedor-creado');
+if (proveedorCreado) {
+    window.parent.postMessage({
+        tipo: 'gestalo-proveedor-creado', empresa: <?= $idEmpresa ?>,
+        id: Number(proveedorCreado.dataset.id), nombre: proveedorCreado.dataset.nombre,
+    }, window.location.origin);
+}
+</script>
+<?php endif; ?>
 </body>
 </html>
