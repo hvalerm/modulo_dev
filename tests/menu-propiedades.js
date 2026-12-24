@@ -5,6 +5,8 @@ const vm = require('node:vm');
 
 const menuPhp = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'menuLateral.php'), 'utf8');
 assert.match(menuPhp, /\['En curso', null, '\.\.\/Modulos\/GESTALO\/Nucleo\/reservas\.php\?estado=confirmada'/);
+assert.match(menuPhp, /'-',\s*\['Historial', null,/);
+assert.match(menuPhp, /\['Historial', null, [^\n]+\n[^\n]+\n\s*\['Anulados', null,/);
 
 function elemento(texto = '', clase = '') {
     return {
@@ -45,39 +47,22 @@ function lista(textos) {
         },
     }.iniciar();
 }
-const original = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'En curso', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa']);
-const actualizada = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'En curso', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa nueva']);
-const marco = { contentWindow: {} };
-const window = {
-    location: { origin: 'https://localhost', href: 'https://localhost/panel' },
-    addEventListener(tipo, callback) { this[tipo] = callback; },
-};
+const original = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'En curso', '-', 'Historial', 'Anulados', 'Cancelados']);
 const document = {
     readyState: 'complete',
     head: { append() {} },
     querySelectorAll() { return [original]; },
-    querySelector(selector) { return selector === 'iframe.embebida' ? marco : original; },
-    createElement(tag) {
-        if (tag === 'template') return { content: { querySelector: () => actualizada } };
-        return elemento();
-    },
+    querySelector() { return original; },
+    createElement() { return elemento(); },
 };
 const codigo = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'menuLateral.js'), 'utf8');
-const contexto = { document, window, console, Map, Symbol, fetch: async () => ({ ok: true, text: async () => '' }) };
+const contexto = { document, console };
 vm.runInNewContext(codigo, contexto);
 const textos = () => original.hijos.map(hijo => hijo.textContent);
 const esperado = ['Reservar', 'Disponibilidad y reservas', 'Disponible para hoy', '',
-    'Check-in', 'Check-out', 'En curso', 'Anulados', 'Cancelados', 'Historial', '', 'Acceso a inmuebles', 'Casa'];
+    'Check-in', 'Check-out', 'En curso', '', 'Historial', 'Anulados', 'Cancelados'];
 assert.deepEqual(textos(), esperado);
 vm.runInNewContext('gestaloTitulosPropiedades(document.querySelector("lista"))', contexto);
 assert.deepEqual(textos(), esperado);
 
-(async () => {
-    await window.message({
-        origin: window.location.origin,
-        source: marco.contentWindow,
-        data: { tipo: 'gestalo-propiedades-actualizadas', empresa: 1 },
-    });
-    assert.deepEqual(textos(), [...esperado.slice(0, -1), 'Casa nueva']);
-    console.log('Menú de propiedades: títulos iniciales y actualización correctos.');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+console.log('Menú de propiedades: orden y título correctos.');

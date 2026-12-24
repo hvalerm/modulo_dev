@@ -28,23 +28,14 @@ return static function (array $modulo, string $nombreWeb): array {
     $iconoArticulo = 'M4 4h16v16H4zm2 2v12h12V6zm2 2h8v2H8zm0 4h8v2H8z';
     $iconoAlmacen = 'M3 10 12 3l9 7v11h-6v-7H9v7H3zm2 1v8h2v-7h10v7h2v-8l-7-5z';
     $iconoProveedor = 'M3 4h18v16H3zm2 2v12h14V6zm2 2h4v4H7zm6 0h4v2h-4zm0 4h4v2h-4zM7 14h10v2H7z';
-    $inmueblesMenu = [];
-    $alojamientos = null;
     $idEmpresa = 0;
     try {
         $idEmpresa = filter_var($modulo['idEmpresa'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($idEmpresa === false) {
             throw new UnexpectedValueException('Falta la empresa del modulo.');
         }
-        $alojamientos = gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa);
-        $inmueblesMenu = gestaloInmueblesMenu(
-            gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true),
-            empty($modulo['multiempresa']) ? $idEmpresa : null,
-            $alojamientos
-        );
-    } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
-        error_log('GESTALO: no se pudo cargar el menu de alojamientos: ' . $e->getMessage());
-        $alojamientos = null;
+    } catch (UnexpectedValueException $e) {
+        error_log('GESTALO: no se pudo cargar el menu: ' . $e->getMessage());
     }
 
     return [
@@ -55,7 +46,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Alojamiento', null, null, 'inmueble-alojamiento', $icono],
                 ['Inventario', null, null, 'inventario', $iconoInventario],
             ], null, 'dashboard', 'M3 3h8v8H3zm10 0h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
-            ['Reservas', array_merge([
+            ['Reservas', [
                 ['Reservar', null, '../Modulos/GESTALO/Nucleo/listar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'listar', $iconoLista],
                 ['Disponible para hoy', null, '../Modulos/GESTALO/Nucleo/disponibles.php'
@@ -67,14 +58,14 @@ return static function (array $modulo, string $nombreWeb): array {
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'checkout', $iconoEstado],
                 ['En curso', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=confirmada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'confirmados', $iconoEstado],
+                '-',
+                ['Historial', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?historial=1'
+                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
                 ['Anulados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=anulada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'anulados', $iconoAnular],
                 ['Cancelados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=cancelada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'cancelados', $iconoCancelar],
-                ['Historial', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?historial=1'
-                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
-                '-',
-            ], $inmueblesMenu), null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
+            ], null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Personal', [
                 ['Situación actual', null, '../Modulos/GESTALO/Personal/Situacion/situacion.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'situacion', $iconoEstado],

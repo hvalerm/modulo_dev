@@ -93,7 +93,7 @@ Los listados filtrables de propiedades, personal y huespedes ofrecen ademas
 un filtro local si hay hasta 500 resultados cargados; la actualizacion y los
 filtros del servidor siguen disponibles para datos recientes u otros registros.
 Cada entrada del menu principal y de Configuracion, incluidos los accesos
-anidados y los alojamientos cargados dinamicamente, declara un SVG apropiado.
+anidados, declara un SVG apropiado.
 El submenu Configuracion de GESTALO no debe convertirse en un menu general
 compartido por todos los modulos. El anfitrion conserva la jerarquia
 GESTALO > empresa > Configuracion > opcion para varias empresas y agrega el
@@ -457,7 +457,7 @@ solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye «Reservar» y, en el grupo «Disponibilidad y reservas»,
-«Disponible para hoy», «Check-in», «Check-out», «En curso», «Anulados», «Cancelados» e «Historial».
+«Disponible para hoy», «Check-in», «Check-out», «En curso», «Historial», «Anulados» y «Cancelados».
 Check-in abre las reservas pendientes y Check-out las reservas en curso.
 Anulados abre Mis reservas con
 el filtro de estado anulada y permite revertir la anulacion tras una revision. Cancelados abre
@@ -515,38 +515,23 @@ vw_gestalo_estancias_cambios_estado; para instalaciones existentes revisar
 instalar_vista_cambios_estado_reservas.sql antes de su instalacion autorizada.
 Las paginas requieren sesion, validan empresa y conservan el modo embebido.
 
-Reservas tambien muestra directamente los inmuebles habilitados y no
-eliminados, incluso sin alojamientos. Un inmueble que es alojamiento abre su
-calendario directamente; los demas son submenus que despliegan sus alojamientos
-habilitados como accesos al calendario, tanto disponibles como ocupados.
-Los inmuebles sin alojamientos habilitados muestran un aviso en el submenu.
-Los nombres e iconos de esos submenus son celestes; los de los inmuebles que
-son alojamientos se muestran en verde.
 El menu de GESTALO sigue la distribucion del anfitrion: opciones principales
 en celeste, Configuracion en amarillo y sus opciones inmediatas en celeste.
-Los colores especificos de inmuebles y reservas tienen prioridad.
-Si el alojamiento unico no esta habilitado, se muestra un aviso. Al crear un
-inmueble o alojamiento, o al crear, modificar, confirmar, cancelar o anular
-una reserva en el panel embebido, se actualiza la barra de la empresa sin
-recargar el formulario. Si falla la actualizacion, se indica
-que se debe recargar la pagina.
-Reservar abre una tabla con esos mismos inmuebles de la
+Reservar abre una tabla con los inmuebles habilitados de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
 Despues de Reservar, el grupo «Disponibilidad y reservas» empieza con
 Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
-Check-in. El menu incluye otra linea divisora despues de Historial y el
-titulo «Acceso a inmuebles».
-Los titulos se conservan al actualizar el menu de propiedades. Reservar
+Check-in. Otra linea divisora precede a Historial; el menu termina en Cancelados.
+Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble
 y calendario permiten volver a Reservar conservando empresa y modo embebido.
 Las etiquetas de disponibilidad y reservas pueden ocupar varias lineas para
 que el menu no las recorte.
-En Reservar y en el menu lateral de Reservas, los inmuebles aparecen primero y
-los inmuebles-alojamientos despues. Cuando ambos tipos existen, el menu separa
-los grupos con un divisor y la pagina Reservar los presenta con encabezados
+En Reservar los inmuebles aparecen primero y los inmuebles-alojamientos despues.
+Cuando ambos tipos existen, la pagina los presenta con encabezados
 "Inmuebles" e "Inmuebles-Alojamientos".
 
 Cada alojamiento abre un calendario: las noches de reservas reservadas o
