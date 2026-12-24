@@ -525,7 +525,8 @@ El titulo «Disponibilidad y reservas» aparece antes de Reservar, seguido de
 Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
 «Gestion de estancias», titulo de Check-in, Check-out y En curso. Otra linea
 divisora precede al titulo «Historial y reservas inactivas», que agrupa
-Historial, Anulados y Cancelados.
+Historial, Anulados y Cancelados. Los titulos de seccion destacan con negrita,
+color claro, fondo suave y espaciado, y se ajustan a varias lineas si es necesario.
 Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble
@@ -728,13 +729,13 @@ Las unidades recibidas conservan ademas el responsable en su historial de
 movimientos. Las operaciones usan vistas, transacciones, bloqueo de empresa y
 CSRF.
 
-Inventario > Operaciones permite a Administrador y Anfitrion registrar
+Inventario > Acciones permite a Administrador y Anfitrion registrar
 traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
 una conserva su propio movimiento y el cambio completo se guarda en una
 transaccion. La recepcion de compras se realiza desde Compras.
 El selector de articulo incluye un acceso directo a Crear articulo nuevo.
-Al crear desde Operaciones, el formulario devuelve a ese acceso y permite
+Al crear desde Acciones, el formulario devuelve a ese acceso y permite
 continuar con la compra y recepcion de unidades.
 Las marcas de tiempo de movimiento y confirmacion se registran en UTC. El
 formulario explica cada operacion: traslado cambia la ubicacion de una unidad,

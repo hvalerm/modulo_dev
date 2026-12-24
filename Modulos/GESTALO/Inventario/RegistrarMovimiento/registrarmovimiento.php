@@ -183,7 +183,7 @@ if (($_GET['embed'] ?? null) === '1') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Operaciones | GESTALO</title>
+    <title>Acciones | GESTALO</title>
     <link rel="icon" type="image/png" href="../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -221,7 +221,7 @@ if (($_GET['embed'] ?? null) === '1') {
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <p>GESTALO › Inventario</p>
-    <h1>Operaciones</h1>
+    <h1>Acciones</h1>
     <p class="empresa">Gestionando unidades de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras</a>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>

@@ -7,8 +7,10 @@ gestaloEstilosMenu.textContent = `
         min-width: 0; white-space: normal; overflow-wrap: anywhere;
     }
     ul[data-lista-id^="gestalo-propiedades-"] > .gestalo-titulo-seccion {
-        padding: 10px 12px 4px 46px; color: #b9cad5; font-size: .75rem; font-weight: 600;
-        letter-spacing: .03em; white-space: normal;
+        margin: 10px 10px 6px 38px; padding: 9px 10px 9px 12px;
+        border-left: 3px solid #93c5fd; border-radius: 6px; background: rgba(255,255,255,.07);
+        color: #eef7ff; font-size: .875rem; font-weight: 700; line-height: 1.35;
+        letter-spacing: .02em; white-space: normal; overflow-wrap: anywhere;
     }
 `;
 document.head.append(gestaloEstilosMenu);

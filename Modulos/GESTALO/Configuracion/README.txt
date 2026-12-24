@@ -916,8 +916,8 @@ Para crear un articulo se requiere una categoria habilitada y un nombre de hasta
 150 caracteres; descripcion es opcional, de hasta
 1000 caracteres. Requiere fecha de vencimiento es una casilla independiente
 de la clasificacion Consumible/Duradero, que se define en la categoria.
-El mismo formulario se abre desde Inventario > Operaciones mediante Crear
-articulo nuevo y al confirmar vuelve a Operaciones en lugar de al listado.
+El mismo formulario se abre desde Inventario > Acciones mediante Crear
+articulo nuevo y al confirmar vuelve a Acciones en lugar de al listado.
 Actualizar permite cambiar categoria, nombre, descripcion y requisito de
 vencimiento, sin cambiar el estado del articulo. Solo se puede asignar una
 categoria habilitada; si la categoria actual fue inhabilitada, se puede
