@@ -26,7 +26,9 @@ function gestaloTitulosPropiedades(lista) {
         titulo.textContent = texto;
         return titulo;
     };
-    separadores[0].previousElementSibling.before(crearTitulo('Disponibilidad y reservas'));
+    lista.prepend(crearTitulo('Disponibilidad y reservas'));
+    separadores[0].after(crearTitulo('Gestión de estancias'));
+    separadores[1].after(crearTitulo('Historial y reservas inactivas'));
 }
 
 function gestaloInicializarTitulosPropiedades() {

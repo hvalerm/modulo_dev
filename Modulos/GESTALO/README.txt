@@ -521,9 +521,11 @@ Reservar abre una tabla con los inmuebles habilitados de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
-Despues de Reservar, el grupo «Disponibilidad y reservas» empieza con
+El titulo «Disponibilidad y reservas» aparece antes de Reservar, seguido de
 Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
-Check-in. Otra linea divisora precede a Historial; el menu termina en Cancelados.
+«Gestion de estancias», titulo de Check-in, Check-out y En curso. Otra linea
+divisora precede al titulo «Historial y reservas inactivas», que agrupa
+Historial, Anulados y Cancelados.
 Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble

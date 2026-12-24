@@ -59,8 +59,9 @@ const codigo = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 
 const contexto = { document, console };
 vm.runInNewContext(codigo, contexto);
 const textos = () => original.hijos.map(hijo => hijo.textContent);
-const esperado = ['Reservar', 'Disponibilidad y reservas', 'Disponible para hoy', '',
-    'Check-in', 'Check-out', 'En curso', '', 'Historial', 'Anulados', 'Cancelados'];
+const esperado = ['Disponibilidad y reservas', 'Reservar', 'Disponible para hoy', '',
+    'Gestión de estancias', 'Check-in', 'Check-out', 'En curso', '',
+    'Historial y reservas inactivas', 'Historial', 'Anulados', 'Cancelados'];
 assert.deepEqual(textos(), esperado);
 vm.runInNewContext('gestaloTitulosPropiedades(document.querySelector("lista"))', contexto);
 assert.deepEqual(textos(), esperado);
