@@ -16,6 +16,7 @@
 -- Almacenes: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_almacenes.
 -- Proveedores: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_proveedores.
 -- Situacion de inventario: conceder solo SELECT sobre vw_gestalo_situacion_inventario.
+-- Ubicaciones canonicas: conceder solo SELECT sobre vw_gestalo_ubicaciones_inventario.
 -- Compras y recepcion: conceder SELECT, INSERT y UPDATE sobre vw_gestalo_compras;
 -- SELECT, INSERT, UPDATE y DELETE sobre vw_gestalo_compras_detalle;
 -- SELECT, INSERT y UPDATE sobre
@@ -250,8 +251,45 @@ FROM articulos
 GROUP BY idEmpresa, idCategoria;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_almacenes AS
-SELECT idAlmacen, idEmpresa, nombreAlmacen, direccion, habilitado
+SELECT idAlmacen, idEmpresa, idInmueble, nombreAlmacen, direccion, habilitado
 FROM almacenes;
+
+-- Usar tipoUbicacion + idUbicacion como identidad del selector. El almacén
+-- vinculado aparece como inmueble una sola vez; idAlmacen sirve para compras.
+-- Los indicadores separan recepción de compras de traslados entre ubicaciones.
+CREATE ALGORITHM = TEMPTABLE SQL SECURITY DEFINER VIEW vw_gestalo_ubicaciones_inventario AS
+SELECT idEmpresa, 'almacen' AS tipoUbicacion, idAlmacen AS idUbicacion,
+       idAlmacen, NULL AS idInmueble, nombreAlmacen AS nombreUbicacion,
+       CONCAT(nombreAlmacen, ' (Almacén)') AS etiquetaUbicacion,
+       habilitado AS almacenHabilitado, NULL AS inmuebleHabilitado,
+       NULL AS inmuebleEliminado, habilitado AS admiteRecepcionCompra,
+       1 AS admiteTrasladoEntrada, 1 AS admiteTrasladoSalida
+FROM almacenes
+WHERE idInmueble IS NULL
+UNION ALL
+SELECT a.idEmpresa, 'inmueble' AS tipoUbicacion, i.idInmueble AS idUbicacion,
+       a.idAlmacen, i.idInmueble, i.nombreInmueble AS nombreUbicacion,
+       CONCAT(i.nombreInmueble, ' (Inmueble)') AS etiquetaUbicacion,
+       a.habilitado AS almacenHabilitado, i.habilitado AS inmuebleHabilitado,
+       i.eliminado AS inmuebleEliminado,
+       (a.habilitado = 1 AND i.eliminado = 0) AS admiteRecepcionCompra,
+       (i.eliminado = 0) AS admiteTrasladoEntrada, 1 AS admiteTrasladoSalida
+FROM almacenes AS a
+INNER JOIN inmuebles AS i
+  ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
+UNION ALL
+SELECT i.idEmpresa, 'inmueble' AS tipoUbicacion, i.idInmueble AS idUbicacion,
+       NULL AS idAlmacen, i.idInmueble, i.nombreInmueble AS nombreUbicacion,
+       CONCAT(i.nombreInmueble, ' (Inmueble)') AS etiquetaUbicacion,
+       NULL AS almacenHabilitado, i.habilitado AS inmuebleHabilitado,
+       i.eliminado AS inmuebleEliminado, 0 AS admiteRecepcionCompra,
+       (i.eliminado = 0) AS admiteTrasladoEntrada, 1 AS admiteTrasladoSalida
+FROM inmuebles AS i
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM almacenes AS a
+    WHERE a.idEmpresa = i.idEmpresa AND a.idInmueble = i.idInmueble
+);
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_proveedores AS
 SELECT idProveedor, idEmpresa, nombreProveedor, identificacionFiscal, correo,
@@ -263,8 +301,37 @@ SELECT u.idEmpresa, a.idArticulo, a.nombreArticulo, a.idCategoria,
        c.nombreCategoria, c.tipoArticulo,
        a.habilitado AS articuloHabilitado, c.habilitado AS categoriaHabilitada,
        a.requiereVencimiento, u.estado,
-       u.idAlmacen, al.nombreAlmacen, al.habilitado AS almacenHabilitado,
-       u.idInmueble, i.nombreInmueble, i.habilitado AS inmuebleHabilitado,
+       CASE
+           WHEN u.idAlmacen IS NOT NULL AND al.idInmueble IS NULL THEN 'almacen'
+           WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL THEN 'inmueble'
+           ELSE NULL
+       END AS tipoUbicacion,
+       CASE
+           WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+               THEN COALESCE(u.idInmueble, al.idInmueble)
+           ELSE u.idAlmacen
+       END AS idUbicacion,
+       CASE
+           WHEN COALESCE(u.idInmueble, al.idInmueble) IS NULL THEN u.idAlmacen
+           ELSE NULL
+       END AS idAlmacen,
+       CASE
+           WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+               THEN COALESCE(u.idInmueble, al.idInmueble)
+           ELSE NULL
+       END AS idInmueble,
+       CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NULL
+            THEN al.nombreAlmacen ELSE NULL END AS nombreAlmacen,
+       CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+            THEN i.nombreInmueble ELSE NULL END AS nombreInmueble,
+       CONCAT(
+           CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+                THEN i.nombreInmueble ELSE al.nombreAlmacen END,
+           CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+                THEN ' (Inmueble)' ELSE ' (Almacén)' END
+       ) AS etiquetaUbicacion,
+       MAX(COALESCE(al.habilitado, almacenInmueble.habilitado)) AS almacenHabilitado,
+       i.habilitado AS inmuebleHabilitado,
        i.eliminado AS inmuebleEliminado, cd.fechaVencimiento,
        COUNT(*) AS cantidad
 FROM unidades_inventario AS u
@@ -275,14 +342,46 @@ INNER JOIN categorias_articulo AS c
 LEFT JOIN almacenes AS al
   ON al.idEmpresa = u.idEmpresa AND al.idAlmacen = u.idAlmacen
 LEFT JOIN inmuebles AS i
-  ON i.idEmpresa = u.idEmpresa AND i.idInmueble = u.idInmueble
+  ON i.idEmpresa = u.idEmpresa
+ AND i.idInmueble = COALESCE(u.idInmueble, al.idInmueble)
+LEFT JOIN almacenes AS almacenInmueble
+  ON almacenInmueble.idEmpresa = u.idEmpresa
+ AND almacenInmueble.idInmueble = COALESCE(u.idInmueble, al.idInmueble)
 LEFT JOIN compras_detalle AS cd
   ON cd.idEmpresa = u.idEmpresa AND cd.idDetalleCompra = u.idDetalleCompra
 GROUP BY u.idEmpresa, a.idArticulo, a.nombreArticulo, a.idCategoria,
          c.nombreCategoria, c.tipoArticulo, a.habilitado, c.habilitado,
-         a.requiereVencimiento, u.estado, u.idAlmacen, al.nombreAlmacen,
-         al.habilitado, u.idInmueble, i.nombreInmueble, i.habilitado,
-         i.eliminado, cd.fechaVencimiento;
+         a.requiereVencimiento, u.estado,
+         CASE
+             WHEN u.idAlmacen IS NOT NULL AND al.idInmueble IS NULL THEN 'almacen'
+             WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL THEN 'inmueble'
+             ELSE NULL
+         END,
+         CASE
+             WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+                 THEN COALESCE(u.idInmueble, al.idInmueble)
+             ELSE u.idAlmacen
+         END,
+         CASE
+             WHEN COALESCE(u.idInmueble, al.idInmueble) IS NULL THEN u.idAlmacen
+             ELSE NULL
+         END,
+         CASE
+             WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+                 THEN COALESCE(u.idInmueble, al.idInmueble)
+             ELSE NULL
+         END,
+         CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NULL
+              THEN al.nombreAlmacen ELSE NULL END,
+         CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+              THEN i.nombreInmueble ELSE NULL END,
+         CONCAT(
+             CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+                  THEN i.nombreInmueble ELSE al.nombreAlmacen END,
+             CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
+                  THEN ' (Inmueble)' ELSE ' (Almacén)' END
+         ),
+         i.habilitado, i.eliminado, cd.fechaVencimiento;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_compras AS
 SELECT idCompra, idEmpresa, idProveedor, idAlmacenDestino, fechaCompra,

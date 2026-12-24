@@ -525,8 +525,8 @@ El titulo «Disponibilidad y reservas» aparece antes de Reservar, seguido de
 Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
 «Gestion de estancias», titulo de Check-in, Check-out y En curso. Otra linea
 divisora precede al titulo «Historial y reservas inactivas», que agrupa
-Historial, Anulados y Cancelados. Los titulos de seccion destacan con negrita,
-color claro, fondo suave y espaciado, y se ajustan a varias lineas si es necesario.
+Historial, Anulados y Cancelados. Los titulos se muestran en negrita, sin
+recuadro, y se ajustan a varias lineas si es necesario.
 Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble
