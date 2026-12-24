@@ -192,7 +192,6 @@ if ($error !== '' || $errorInmuebles !== '') {
         .acciones { display: flex; flex-wrap: wrap; gap: 12px; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
-        .exito { background: #eaf6ed; color: #245c31; }
         .separador { margin: 32px 0; border: 0; border-top: 2px solid #aebdc6; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>

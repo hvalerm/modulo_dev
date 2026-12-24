@@ -88,7 +88,7 @@ $ubicacion = static function (array $movimiento, string $extremo) use ($h): stri
         input, select { width: 100%; margin-top: 7px; padding: 10px 11px; border: 1px solid #aebdc6; border-radius: 7px; background: #fff; color: inherit; font: inherit; }
         input[type="search"] { border-style: dotted; }
         input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
-        button, .boton { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 10px 14px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 10px 14px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
         .resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 10px; }
         .tabla-contenedor { overflow-x: auto; border: 1px solid #dfe7ec; border-radius: 9px; }
         table { width: 100%; min-width: 1050px; border-collapse: collapse; }
@@ -105,7 +105,6 @@ $ubicacion = static function (array $movimiento, string $extremo) use ($h): stri
         .paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; }
         .paginacion a, .paginacion span { min-width: 38px; padding: 8px 10px; border: 1px solid #cbd6dc; border-radius: 7px; color: #23566e; text-align: center; text-decoration: none; }
         .paginacion [aria-current="page"] { border-color: #236d8e; background: #236d8e; color: #fff; font-weight: 700; }
-        .nota { margin-top: 12px; font-size: .92rem; }
         @media (max-width: 1000px) { .filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 18px; } .filtros { grid-template-columns: 1fr; } }
     </style>

@@ -110,7 +110,6 @@ if (($_GET['embed'] ?? null) === '1') {
         .boton-volver:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
-        .ayuda { color: #425563; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
 </head>

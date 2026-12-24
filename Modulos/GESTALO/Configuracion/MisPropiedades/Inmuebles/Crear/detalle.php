@@ -72,7 +72,6 @@ $urlAlojamiento = '../../Alojamientos/Crear/crear.php?' . http_build_query([
         dd { margin: 0; overflow-wrap: anywhere; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
-        .exito { background: #eaf6ed; color: #245c31; }
         .boton { display: inline-block; padding: 11px 18px; border-radius: 7px; background: #236d8e; color: #fff; font-weight: 600; text-decoration: none; }
         .boton:hover { background: #1a5874; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } dl { grid-template-columns: 1fr; gap: 5px; } dd { margin-bottom: 12px; } }

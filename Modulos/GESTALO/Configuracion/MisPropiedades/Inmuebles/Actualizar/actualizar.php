@@ -176,7 +176,6 @@ if ($error !== '') {
         th { background: #f5f8fa; }
         .aviso { padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
-        .exito { background: #eaf6ed; color: #245c31; }
         @media (max-width: 700px) { .seleccion { grid-template-columns: 1fr; } body { padding: 12px; } main { padding: 20px; } }
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">

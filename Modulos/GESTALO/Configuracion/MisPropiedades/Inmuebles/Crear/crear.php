@@ -164,7 +164,6 @@ if ($error !== '' || $errorTabla !== '') {
         button:hover { background: #1a5874; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
-        .exito { background: #eaf6ed; color: #245c31; }
         .separador { margin: 32px 0; border: 0; border-top: 2px solid #aebdc6; }
         section { margin-top: 32px; }
         .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }

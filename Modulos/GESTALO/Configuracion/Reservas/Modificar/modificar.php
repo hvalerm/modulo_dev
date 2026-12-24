@@ -186,7 +186,6 @@ if ($error !== '') {
         main { max-width: 980px; margin: auto; padding: 28px; background: #fff; border: 1px solid #dfe7ec; border-radius: 14px; box-shadow: 0 8px 24px rgba(30,65,82,.08); }
         .migas { margin: 0 0 8px; color: #587080; }
         h1 { margin: 0; }
-        .encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
         .descripcion { max-width: 680px; margin: 10px 0 22px; color: #587080; line-height: 1.45; }
         .empresa { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0; padding: 14px 16px; border: 1px solid #d7e8ef; border-radius: 9px; background: #edf7fb; color: #587080; }
         .empresa strong { color: #123f57; font-size: 1.08em; }
@@ -232,7 +231,7 @@ if ($error !== '') {
         .error { border: 1px solid #efc8c4; background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) {
             body { padding: 12px; } main { padding: 20px; } .cuadricula, .datos dl { grid-template-columns: 1fr; }
-            .empresa, .encabezado { align-items: stretch; flex-direction: column; }
+            .empresa { align-items: stretch; flex-direction: column; }
             .acciones-formulario { flex-direction: column-reverse; }
             .acciones-formulario button, .acciones-formulario .boton-secundario { width: 100%; justify-content: center; }
         }

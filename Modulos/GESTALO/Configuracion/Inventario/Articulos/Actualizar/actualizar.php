@@ -142,7 +142,7 @@ $categoriasDisponibles = $articulo === null ? [] : array_values(array_filter(
         textarea { min-height: 100px; resize: vertical; }
         .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-weight: 400; }
         .check input { width: auto; margin: 4px 0 0; }
-        button, .boton { display: inline-block; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        button { display: inline-block; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
         .ayuda { color: #425563; }

@@ -174,14 +174,12 @@ $etiquetasMovimiento = [
         header, article { margin-bottom: 16px; padding: 22px; background: #fff; border: 1px solid #dfe7ec; border-radius: 12px; }
         h1, h2, h3 { margin-top: 0; }
         p { line-height: 1.5; }
-        .toolbar, .fila-titulo, .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-        .toolbar, .fila-titulo { justify-content: space-between; }
+        .fila-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
         label { display: block; margin: 12px 0 6px; font-weight: 650; }
         input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid #aebdc6; border-radius: 7px; color: inherit; font: inherit; }
         input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         textarea { min-height: 75px; resize: vertical; }
         button { min-height: 40px; padding: 9px 15px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
-        .secundario { background: #e8f1f5; color: #1b4d63; }
         .advertencia { background: #a34422; color: #fff; }
         .estado { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #e8f1f5; font-size: .9rem; font-weight: 650; }
         .ayuda { color: #587080; }
