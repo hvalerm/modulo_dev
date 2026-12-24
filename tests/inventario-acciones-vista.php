@@ -1,0 +1,156 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/inventario.php';
+
+class ConexionAccionesSimulada extends PDO
+{
+    public array $consultas = [];
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return new ConsultaAccionesSimulada($this, $query);
+    }
+}
+
+class ConsultaAccionesSimulada extends PDOStatement
+{
+    private array $parametros = [];
+    public function __construct(private ConexionAccionesSimulada $pdo, private string $sql) {}
+    public function execute(?array $params = null): bool
+    {
+        $this->parametros = $params ?? [];
+        $this->pdo->consultas[] = [$this->sql, $this->parametros];
+        return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if (str_contains($this->sql, 'FROM vw_gestalo_categorias AS c')) {
+            return [
+                ['idCategoria' => 10, 'nombreCategoria' => 'Limpieza', 'habilitado' => 1],
+                ['idCategoria' => 20, 'nombreCategoria' => 'Muebles', 'habilitado' => 0],
+                ['idCategoria' => 30, 'nombreCategoria' => 'Vacía', 'habilitado' => 1],
+            ];
+        }
+        if (str_contains($this->sql, 'FROM vw_gestalo_articulos AS a')) {
+            if (!str_contains($this->sql, 'a.idEmpresa = ? AND a.idCategoria = ?')
+                || ($this->parametros[0] ?? null) !== 1) {
+                throw new LogicException('La consulta debe limitarse por empresa y categoría.');
+            }
+            return match ($this->parametros[1] ?? null) {
+                10 => [['idArticulo' => 1, 'idCategoria' => 10, 'nombreArticulo' => 'Jabón',
+                    'habilitado' => 1, 'tipoArticulo' => 'consumible', 'cantidadUnidades' => 2]],
+                20 => [['idArticulo' => 2, 'idCategoria' => 20, 'nombreArticulo' => 'Silla',
+                    'habilitado' => 1, 'tipoArticulo' => 'duradero', 'cantidadUnidades' => 1]],
+                default => [],
+            };
+        }
+        if (str_contains($this->sql, 'FROM vw_gestalo_unidades_inventario AS u')) {
+            return [[
+                'idUnidad' => 3, 'idArticulo' => 1, 'estado' => 'en_almacen', 'idAlmacen' => 4,
+                'idInmueble' => null, 'nombreAlmacen' => 'Almacén', 'nombreInmueble' => null,
+                'tipoArticulo' => 'consumible', 'requiereVencimiento' => 0,
+                'fechaVencimiento' => null, 'fechaRegistro' => '2026-01-01 10:00:00',
+            ]];
+        }
+        if (str_contains($this->sql, 'FROM vw_gestalo_almacenes')
+            || str_contains($this->sql, 'FROM vw_gestalo_inmuebles')) return [];
+        throw new LogicException('Consulta simulada inesperada: ' . $this->sql);
+    }
+}
+
+$conexion = new ConexionAccionesSimulada();
+function requerirSesion(): void {}
+function empresaModulo(string $nombre): array { return ['id_empresa' => 1, 'nombre_empresa' => 'Prueba']; }
+function getPDO(): PDO { global $conexion; return $conexion; }
+function getGestaloPDO(): PDO { global $conexion; return $conexion; }
+function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $cuenta, int $empresa): bool { return true; }
+function gestaloLeerDecision(string $accion, int $empresa, string $csrf): array
+{
+    if (isset($_POST['gestalo_token'])) {
+        $_POST = [
+            'empresa' => '1', 'csrf' => $csrf, 'idArticulo' => '1', 'tipoMovimiento' => 'baja',
+        ];
+        return ['error' => '', 'aceptada' => true, 'cancelada' => false, 'pendiente' => null];
+    }
+    return ['error' => '', 'cancelada' => false, 'pendiente' => null];
+}
+function gestaloConfirmarProcesamiento(array &$confirmacion, PDO $pdo, string $accion, int $empresa, string $nombre): bool
+{
+    $confirmacion['pendiente'] = ['titulo' => 'Simulación'];
+    return false;
+}
+function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje): void {}
+
+function comprobarAcciones(bool $condicion, string $mensaje): void
+{
+    if (!$condicion) throw new RuntimeException($mensaje);
+}
+
+function renderizarAcciones(array $get, array $post = []): DOMXPath
+{
+    global $conexion;
+    $conexion->consultas = [];
+    $_SESSION = ['usuario_id' => 1, 'csrf' => 'csrf-prueba'];
+    $_GET = $get;
+    $_POST = $post;
+    $_SERVER['REQUEST_METHOD'] = $post === [] ? 'GET' : 'POST';
+    http_response_code(200);
+    $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Inventario/RegistrarMovimiento/registrarmovimiento.php');
+    $fuente = preg_replace('/^require_once .*;\r?$/m', '', $fuente);
+    ob_start();
+    eval(substr($fuente, strlen('<?php')));
+    $html = ob_get_clean();
+    $documento = new DOMDocument();
+    $anterior = libxml_use_internal_errors(true);
+    $cargado = $documento->loadHTML('<?xml encoding="UTF-8">' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($anterior);
+    comprobarAcciones($cargado, 'No se pudo analizar la página de acciones.');
+    return new DOMXPath($documento);
+}
+
+$vista = renderizarAcciones([]);
+comprobarAcciones($vista->query('//select[@id="idCategoria"]/option[@value="10"]')->length === 1
+    && $vista->query('//select[@id="idArticulo" and @disabled]')->length === 1
+    && $vista->query('//select[@id="tipoMovimiento" and @disabled]')->length === 1,
+    'Antes de elegir categoría no deben estar disponibles el artículo ni el tipo.');
+comprobarAcciones(count($conexion->consultas) === 3, 'No debe consultar artículos antes de seleccionar una categoría.');
+
+$vista = renderizarAcciones(['idCategoria' => '10']);
+comprobarAcciones($vista->query('//select[@id="idArticulo"]/option[@value="1"]')->length === 1
+    && $vista->query('//select[@id="idArticulo"]/option[@value="2"]')->length === 0
+    && $vista->query('//select[@id="tipoMovimiento" and @disabled]')->length === 1,
+    'La categoría debe mostrar solo sus artículos y esperar la elección del artículo.');
+
+$vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '1']);
+comprobarAcciones($vista->query('//select[@id="tipoMovimiento"]/option[@value="consumo"]')->length === 1
+    && $vista->query('//select[@id="tipoMovimiento"]/option[@value="inicio_mantenimiento"]')->length === 0
+    && $vista->query('//select[@id="tipoMovimiento" and @required]')->length === 0,
+    'Un artículo consumible debe mostrar sus tipos sin impedir cambiar la categoría.');
+$vista = renderizarAcciones(['idCategoria' => '20', 'idArticulo' => '2']);
+comprobarAcciones($vista->query('//select[@id="tipoMovimiento"]/option[@value="inicio_mantenimiento"]')->length === 1
+    && $vista->query('//select[@id="tipoMovimiento"]/option[@value="consumo"]')->length === 0,
+    'Un artículo duradero debe mostrar sus tipos de operación aplicables.');
+
+$vista = renderizarAcciones(['idCategoria' => '30']);
+comprobarAcciones($vista->query('//p[contains(., "No hay artículos con unidades registradas en esta categoría")]')->length === 1,
+    'Una categoría sin unidades debe explicar por qué no hay artículos.');
+$vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '2']);
+comprobarAcciones($vista->query('//p[contains(., "Selecciona un artículo de la categoría elegida")]')->length === 1
+    && $vista->query('//select[@id="tipoMovimiento" and @disabled]')->length === 1,
+    'Al cambiar de categoría debe descartarse el artículo anterior.');
+$vista = renderizarAcciones([], ['idCategoria' => '10', 'idArticulo' => '2', 'tipoMovimiento' => 'baja', 'csrf' => 'csrf-prueba']);
+comprobarAcciones(http_response_code() === 400
+    && $vista->query('//*[@role="alert" and contains(., "no pertenece a la categoría")]')->length === 1,
+    'No debe admitirse una acción para un artículo de otra categoría.');
+$vista = renderizarAcciones(['idCategoria' => '99']);
+comprobarAcciones(http_response_code() === 400
+    && $vista->query('//*[@role="alert" and contains(., "no pertenece a esta empresa")]')->length === 1,
+    'No debe admitirse una categoría ajena a la empresa.');
+$vista = renderizarAcciones(['idCategoria' => '10'], ['gestalo_token' => 'simulado']);
+comprobarAcciones(http_response_code() === 200
+    && $vista->query('//input[@name="idCategoria" and @value="10"]')->length === 1,
+    'La categoría debe mantenerse al recuperar los datos de la confirmación.');
+
+echo "Acciones de inventario: categoría, artículo y tipos correctos.\n";

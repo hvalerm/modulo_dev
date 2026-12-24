@@ -701,7 +701,9 @@ con revalidacion bajo bloqueo; aprobar por si solo no modifica unidades.
 El estado parcial indica que ya hay decisiones, aunque queden detalles sin
 resolver.
 Inventario > Compras permite a Administrador y Anfitrion preparar
-compras editables, ordenarlas y recibir sus lineas de forma parcial. Una compra
+compras editables, ordenarlas y recibir sus lineas de forma parcial. La pagina
+incluye accesos a Situacion del inventario y Acciones, conservando el contexto
+de empresa y el modo embebido al navegar. Una compra
 en preparacion no modifica existencias y solo se puede editar antes de ordenarla.
 Ordenar lo habilita para recepcion y protege sus datos; cada recepcion crea una
 unidad por pieza en el almacen de destino. La compra pasa a recibida al completar
@@ -734,7 +736,10 @@ traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
 una conserva su propio movimiento y el cambio completo se guarda en una
 transaccion. La recepcion de compras se realiza desde Compras.
-El selector de articulo incluye un acceso directo a Crear articulo nuevo.
+Se selecciona primero una categoria para cargar sus articulos con unidades y
+luego un articulo para cargar sus tipos de operacion. Los cambios se cargan
+automaticamente con JavaScript; sin el se usa el boton de carga. El selector
+de articulo incluye un acceso directo a Crear articulo nuevo.
 Al crear desde Acciones, el formulario devuelve a ese acceso y permite
 continuar con la compra y recepcion de unidades.
 Las marcas de tiempo de movimiento y confirmacion se registran en UTC. El

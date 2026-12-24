@@ -1573,24 +1573,28 @@ function gestaloConstruirTransicionUnidadInventario(
     ];
 }
 
-function gestaloListarArticulosConUnidades(PDO $pdo, int $idEmpresa): array
+function gestaloListarArticulosConUnidades(PDO $pdo, int $idEmpresa, ?int $idCategoria = null): array
 {
-    if ($idEmpresa < 1) {
-        throw new InvalidArgumentException('La empresa indicada no es válida.');
+    if ($idEmpresa < 1 || ($idCategoria !== null && $idCategoria < 1)) {
+        throw new InvalidArgumentException('La empresa o categoría indicada no es válida.');
     }
-    $stmt = $pdo->prepare(
-        'SELECT a.idArticulo, a.nombreArticulo, a.habilitado, c.tipoArticulo,
+    $sql = 'SELECT a.idArticulo, a.idCategoria, a.nombreArticulo, a.habilitado, c.tipoArticulo,
                 COUNT(u.idUnidad) AS cantidadUnidades
          FROM vw_gestalo_articulos AS a
          INNER JOIN vw_gestalo_categorias AS c
            ON c.idEmpresa = a.idEmpresa AND c.idCategoria = a.idCategoria
          INNER JOIN vw_gestalo_unidades_inventario AS u
            ON u.idEmpresa = a.idEmpresa AND u.idArticulo = a.idArticulo
-         WHERE a.idEmpresa = ?
-         GROUP BY a.idArticulo, a.nombreArticulo, a.habilitado, c.tipoArticulo
-         ORDER BY a.nombreArticulo, a.idArticulo'
-    );
-    $stmt->execute([$idEmpresa]);
+         WHERE a.idEmpresa = ?';
+    $parametros = [$idEmpresa];
+    if ($idCategoria !== null) {
+        $sql .= ' AND a.idCategoria = ?';
+        $parametros[] = $idCategoria;
+    }
+    $stmt = $pdo->prepare($sql . '
+         GROUP BY a.idArticulo, a.idCategoria, a.nombreArticulo, a.habilitado, c.tipoArticulo
+         ORDER BY a.nombreArticulo, a.idArticulo');
+    $stmt->execute($parametros);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 

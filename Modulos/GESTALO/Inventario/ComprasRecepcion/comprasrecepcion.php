@@ -292,6 +292,9 @@ $totalSolicitado = $compra === null ? 0
         input[type="search"] { border-style: dotted; }
         textarea { min-height: 90px; resize: vertical; }
         button, .boton { display: inline-block; padding: 10px 14px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .boton-enlace { padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
+        .boton-enlace:hover { background: #dceef5; border-color: #236d8e; }
+        .boton-enlace:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
         button:disabled { opacity: .55; cursor: not-allowed; }
         .secundario { background: #596c77; }
         .peligro { background: #a52b2b; }
@@ -330,8 +333,8 @@ $totalSolicitado = $compra === null ? 0
     <p class="acciones">
         <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosListar)) ?>">Ver compras</a>
         <a class="boton" href="comprasrecepcion.php?<?= $h(http_build_query($parametrosCrear)) ?>">Preparar compra</a>
-        <a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosBase)) ?>">Consultar situación del inventario</a>
-        <a href="../RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosBase)) ?>">Registrar otras operaciones</a>
+        <a class="boton boton-enlace" href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosBase)) ?>">Situación del inventario</a>
+        <a class="boton boton-enlace" href="../RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosBase)) ?>">Acciones</a>
     </p>
 
     <?php if ($modo === 'crear' || $modo === 'editar'): ?>

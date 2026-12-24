@@ -62,6 +62,17 @@ if (!is_string($tipoMovimientoEntrada)) {
     http_response_code(400);
     $error = 'Selecciona un tipo de operación válido.';
 }
+$idCategoriaEntrada = $metodo === 'POST'
+    ? ($_POST['idCategoria'] ?? $_GET['idCategoria'] ?? '')
+    : ($_GET['idCategoria'] ?? '');
+$idCategoriaSeleccionada = is_string($idCategoriaEntrada)
+    ? filter_var($idCategoriaEntrada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+    : false;
+$idCategoriaSeleccionada = $idCategoriaSeleccionada === false ? null : (int) $idCategoriaSeleccionada;
+if ($idCategoriaEntrada !== '' && $idCategoriaSeleccionada === null) {
+    http_response_code(400);
+    $error = 'Selecciona una categoría válida.';
+}
 $idArticuloEntrada = $metodo === 'POST'
     ? ($_POST['idArticulo'] ?? '')
     : ($_GET['idArticulo'] ?? '');
@@ -74,6 +85,7 @@ if ($metodo === 'GET' && $idArticuloEntrada !== '' && $idArticuloSeleccionado ==
     $error = 'Selecciona un artículo válido.';
 }
 $unidades = [];
+$categorias = [];
 $articulos = [];
 $articuloSeleccionado = null;
 $tiposMovimientoDisponibles = [];
@@ -83,7 +95,27 @@ $destinos = ['almacenes' => [], 'inmuebles' => []];
 
 try {
     $pdo = getGestaloPDO();
-    $articulos = gestaloListarArticulosConUnidades($pdo, $idEmpresa);
+    $categorias = gestaloListarCategorias($pdo, $idEmpresa);
+    if ($idCategoriaSeleccionada !== null) {
+        $categoriaValida = false;
+        foreach ($categorias as $categoria) {
+            if ((int) $categoria['idCategoria'] === $idCategoriaSeleccionada) {
+                $categoriaValida = true;
+                break;
+            }
+        }
+        if (!$categoriaValida) {
+            http_response_code(400);
+            $error = 'La categoría seleccionada no pertenece a esta empresa.';
+            $idCategoriaSeleccionada = null;
+        } else {
+            $articulos = gestaloListarArticulosConUnidades($pdo, $idEmpresa, $idCategoriaSeleccionada);
+        }
+    }
+    if ($metodo === 'POST' && !$confirmacion['cancelada'] && $idCategoriaSeleccionada === null && $error === '') {
+        http_response_code(400);
+        $error = 'Selecciona una categoría antes de registrar una acción.';
+    }
     if ($idArticuloSeleccionado !== null) {
         foreach ($articulos as $articulo) {
             if ((int) $articulo['idArticulo'] === $idArticuloSeleccionado) {
@@ -92,8 +124,13 @@ try {
             }
         }
         if ($articuloSeleccionado === null) {
-            http_response_code(400);
-            $error = 'El artículo seleccionado no pertenece a esta empresa o no tiene unidades registradas.';
+            if ($metodo === 'GET') {
+                $avisoOperacion = 'Selecciona un artículo de la categoría elegida.';
+                $tipoMovimiento = '';
+            } else {
+                http_response_code(400);
+                $error = 'El artículo no pertenece a la categoría seleccionada o no tiene unidades registradas.';
+            }
             $idArticuloSeleccionado = null;
         } else {
             $tiposMovimientoDisponibles = gestaloTiposOperacionDisponiblesPorTipoArticulo(
@@ -192,7 +229,7 @@ if (($_GET['embed'] ?? null) === '1') {
         .empresa { padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; }
         .empresa strong { display: block; margin-top: 2px; font-size: 1.2em; }
         .selector, .formulario { display: grid; gap: 14px; margin: 22px 0; }
-        .selector { grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto; align-items: end; }
+        .selector { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
         label { display: block; font-weight: 600; }
         .crear-articulo { display: inline-block; margin-top: 9px; color: #175c78; font-size: .92rem; font-weight: 700; text-decoration: underline; }
         input, select, textarea { width: 100%; margin-top: 7px; padding: 10px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
@@ -228,12 +265,22 @@ if (($_GET['embed'] ?? null) === '1') {
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
     <p><a href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Consultar situación del inventario</a></p>
 
-    <form method="get" class="selector">
+    <form method="get" class="selector" id="selector-acciones">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
+        <label for="idCategoria">Categoría
+            <select id="idCategoria" name="idCategoria">
+                <option value="">Selecciona una categoría</option>
+                <?php foreach ($categorias as $categoria): ?>
+                    <option value="<?= $h($categoria['idCategoria']) ?>"<?= $idCategoriaSeleccionada === (int) $categoria['idCategoria'] ? ' selected' : '' ?>>
+                        <?= $h($categoria['nombreCategoria'] . ((int) $categoria['habilitado'] === 1 ? '' : ' — Inhabilitada')) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
         <label for="idArticulo">Artículo
-            <select id="idArticulo" name="idArticulo">
-                <option value="">Selecciona un artículo</option>
+            <select id="idArticulo" name="idArticulo"<?= $idCategoriaSeleccionada === null ? ' disabled' : '' ?>>
+                <option value=""><?= $idCategoriaSeleccionada === null ? 'Primero selecciona una categoría' : 'Selecciona un artículo' ?></option>
                 <?php foreach ($articulos as $articulo): ?>
                     <option value="<?= $h($articulo['idArticulo']) ?>"<?= $idArticuloSeleccionado === (int) $articulo['idArticulo'] ? ' selected' : '' ?>>
                         <?= $h($articulo['nombreArticulo'] . ' — ' . gestaloEtiquetaTipoArticulo((string) $articulo['tipoArticulo'])
@@ -246,7 +293,7 @@ if (($_GET['embed'] ?? null) === '1') {
         </label>
         <label for="tipoMovimiento">Tipo de operación
             <select id="tipoMovimiento" name="tipoMovimiento"
-                <?= $idArticuloSeleccionado === null ? ' disabled' : ' required' ?>>
+                <?= $idArticuloSeleccionado === null ? ' disabled' : '' ?>>
                 <option value=""><?= $idArticuloSeleccionado === null
                     ? 'Primero selecciona un artículo'
                     : 'Selecciona una operación' ?></option>
@@ -255,9 +302,8 @@ if (($_GET['embed'] ?? null) === '1') {
                 <?php endforeach; ?>
             </select>
         </label>
-        <button type="submit"><?= $idArticuloSeleccionado === null
-            ? 'Cargar operaciones disponibles'
-            : 'Cargar unidades disponibles' ?></button>
+        <button type="submit"><?= $idCategoriaSeleccionada === null ? 'Cargar artículos'
+            : ($idArticuloSeleccionado === null ? 'Cargar operaciones disponibles' : 'Cargar unidades disponibles') ?></button>
     </form>
     <?php if ($tipoMovimiento !== ''): ?>
         <p class="nota"><?= $h($ayudaTiposMovimiento[$tipoMovimiento]) ?></p>
@@ -266,11 +312,13 @@ if (($_GET['embed'] ?? null) === '1') {
     <?php elseif ($articuloSeleccionado !== null): ?>
         <p class="nota">Operaciones disponibles para artículos <?= $h(strtolower(gestaloEtiquetaTipoArticulo((string) $articuloSeleccionado['tipoArticulo']))) ?>. Elige una para consultar las unidades compatibles.</p>
     <?php else: ?>
-        <p class="nota">Selecciona un artículo y carga sus operaciones disponibles.</p>
+        <p class="nota">Selecciona una categoría y luego un artículo para consultar sus operaciones disponibles.</p>
     <?php endif; ?>
 
-    <?php if (!$articulos): ?>
-        <p class="vacio">No hay artículos con unidades registradas para realizar operaciones. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>. Para obtener unidades, primero debe existir una compra ordenada y registrarse su recepción.</p>
+    <?php if ($idCategoriaSeleccionada === null): ?>
+        <p class="vacio">Elige una categoría para cargar sus artículos.</p>
+    <?php elseif (!$articulos): ?>
+        <p class="vacio">No hay artículos con unidades registradas en esta categoría. <a href="../../Configuracion/Inventario/Articulos/Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Administrar artículos</a>. Para obtener unidades, primero debe existir una compra ordenada y registrarse su recepción.</p>
     <?php elseif ($idArticuloSeleccionado === null): ?>
         <p class="vacio">Elige un artículo para cargar las operaciones que corresponden a su tipo.</p>
     <?php elseif ($tipoMovimiento === ''): ?>
@@ -286,6 +334,7 @@ if (($_GET['embed'] ?? null) === '1') {
                 <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                 <input type="hidden" name="tipoMovimiento" value="<?= $h($tipoMovimiento) ?>">
+                <input type="hidden" name="idCategoria" value="<?= $h($idCategoriaSeleccionada) ?>">
                 <input type="hidden" name="idArticulo" value="<?= $h($idArticuloSeleccionado) ?>">
                 <div class="lista-unidades">
                     <table>
@@ -347,5 +396,25 @@ if (($_GET['embed'] ?? null) === '1') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<script>
+(() => {
+    const formulario = document.getElementById('selector-acciones');
+    const categoria = document.getElementById('idCategoria');
+    const articulo = document.getElementById('idArticulo');
+    const tipo = document.getElementById('tipoMovimiento');
+    categoria.addEventListener('change', () => {
+        articulo.value = '';
+        articulo.disabled = true;
+        tipo.value = '';
+        tipo.disabled = true;
+        formulario.requestSubmit();
+    });
+    articulo.addEventListener('change', () => {
+        tipo.value = '';
+        tipo.disabled = true;
+        formulario.requestSubmit();
+    });
+})();
+</script>
 </body>
 </html>
