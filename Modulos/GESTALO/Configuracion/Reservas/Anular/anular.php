@@ -23,7 +23,29 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 }
 $csrf = $_SESSION['csrf'];
 $parametrosRegreso = gestaloParametrosRetornoListadoReservas($_GET, $idEmpresa);
+$modalAnular = ($_GET['modalAnular'] ?? null) === '1';
+$notificarModalAnular = static function (string $resultado, string $mensaje = ''): void {
+    $payload = json_encode([
+        'tipo' => 'gestalo-anular-reserva',
+        'resultado' => $resultado,
+        'mensaje' => $mensaje,
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($payload === false) {
+        throw new RuntimeException('No se pudo preparar la respuesta de anulación.');
+    }
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Anular reserva</title></head><body><script>window.parent.postMessage('
+        . $payload . ', window.location.origin);</script></body></html>';
+};
 $confirmacion = gestaloLeerDecision('reservas_anular', $idEmpresa, $csrf);
+if ($confirmacion['cancelada']) {
+    if ($modalAnular) {
+        $notificarModalAnular('cancelada');
+        exit;
+    }
+    header('Location: ../Listar/listar.php?' . http_build_query($parametrosRegreso), true, 303);
+    exit;
+}
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_reserva_anulada'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_reserva_anulada'][$idEmpresa]);
@@ -78,6 +100,10 @@ try {
         }
         gestaloCambiarEstadoReserva($pdo, $idEmpresa, $idConfirmado, 'anulada');
         $_SESSION['gestalo_reserva_anulada'][$idEmpresa] = 'La reserva se anuló correctamente.';
+        if ($modalAnular) {
+            $notificarModalAnular('completada');
+            exit;
+        }
         header('Location: anular.php?' . http_build_query($parametrosRegreso), true, 303);
         exit;
     }
@@ -92,6 +118,10 @@ try {
 }
 if ($error !== '') {
     $confirmacion['pendiente'] = null;
+}
+if ($modalAnular && $error !== '' && $confirmacion['pendiente'] === null) {
+    $notificarModalAnular('error', $error);
+    exit;
 }
 ?>
 <!DOCTYPE html>
@@ -131,8 +161,14 @@ if ($error !== '') {
     <link rel="stylesheet" href="../../../Nucleo/tablas.css">
     <script src="../../../Nucleo/tablas.js" defer></script>
     <link rel="stylesheet" href="../../../Nucleo/accesos.css">
+    <?php if ($modalAnular && $confirmacion['pendiente'] !== null): ?>
+        <style>
+            body.modal-anular { padding: 0; background: transparent; }
+            body.modal-anular > main { display: none; }
+        </style>
+    <?php endif; ?>
 </head>
-<body>
+<body<?= $modalAnular && $confirmacion['pendiente'] !== null ? ' class="modal-anular"' : '' ?>>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
     <p>Configuración › Mis reservas › Anular</p>

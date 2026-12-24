@@ -755,8 +755,19 @@ function gestaloPrepararHuespedesModificacion(PDO $pdo, int $empresa, array $res
 
 function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array $datos): ?array
 {
-    if ($actual['precioNoche'] === null
-        || ($actual['previstoCheckIn'] === $datos['previstoCheckIn'] && $actual['previstoCheckOut'] === $datos['previstoCheckOut'])) {
+    $cargosEntrada = $datos['cargosExtraNuevos'] ?? [];
+    if (!is_array($cargosEntrada)) {
+        throw new InvalidArgumentException('Los cargos extra no son válidos.');
+    }
+    if ($actual['precioNoche'] === null) {
+        if ($cargosEntrada !== []) {
+            throw new DomainException('No se pueden agregar cargos extra porque el detalle del precio de esta reserva no está disponible.');
+        }
+        return null;
+    }
+    if ($actual['previstoCheckIn'] === $datos['previstoCheckIn']
+        && $actual['previstoCheckOut'] === $datos['previstoCheckOut']
+        && $cargosEntrada === []) {
         return null;
     }
     $detalle = gestaloNochesGuardadasReserva($pdo, $empresa, $actual);
@@ -825,10 +836,16 @@ function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array 
             $total += $centavos;
         }
     }
+    $cargosNuevos = gestaloValidarExtrasReserva(
+        ['cargosExtra' => $cargosEntrada],
+        $nuevas,
+        $total
+    );
     return [
         'persistidas' => $detalle['persistidas'], 'anteriores' => $guardadas, 'noches' => $resultado,
-        'tarifaActual' => $tarifaActual, 'precioNoche' => $precioElegido, 'total' => gestaloImporte($total),
+        'tarifaActual' => $tarifaActual, 'precioNoche' => $precioElegido, 'total' => $cargosNuevos['total'],
         'cargos' => $detalle['cargos'], 'cargosRetirados' => $cargosRetirados,
+        'cargosNuevos' => $cargosNuevos['cargos'],
     ];
 }
 
@@ -884,8 +901,9 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
         }
         $plan = gestaloPlanTarifasReserva($pdo, $idEmpresa, $actual, $datos);
         if ($plan !== null) gestaloValidarCargoCancelacionConTotal($actual, $plan['total']);
-        if ($confirmados === null && ($plan['cargosRetirados'] ?? []) !== []) {
-            throw new DomainException('Confirma los cargos extra afectados antes de modificar las fechas.');
+        if ($confirmados === null
+            && (($plan['cargosRetirados'] ?? []) !== [] || ($plan['cargosNuevos'] ?? []) !== [])) {
+            throw new DomainException('Confirma los cargos extra antes de modificar la reserva.');
         }
         if ($confirmados !== null && ($confirmados['planTarifas'] ?? null) !== $plan) {
             throw new DomainException('Las tarifas cambiaron desde la confirmación. Revisa nuevamente la modificación.');
@@ -922,6 +940,29 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
             $nuevas = $plan['persistidas'] ? array_diff_key($plan['noches'], $plan['anteriores']) : $plan['noches'];
             foreach ($nuevas as $fecha => $precio) {
                 $insertar->execute([$idEmpresa, $idEstancia, $fecha, $precio]);
+            }
+            if ($plan['cargosNuevos'] !== []) {
+                $insertarCargo = $pdo->prepare(
+                    'INSERT INTO vw_gestalo_estancias_cargos_extra (idEmpresa, idEstancia, importeNoche, descripcion)
+                     VALUES (?, ?, ?, ?)'
+                );
+                $insertarNocheCargo = $pdo->prepare(
+                    'INSERT INTO vw_gestalo_estancias_cargos_extra_noches (idEmpresa, idEstancia, idCargoExtra, fecha)
+                     VALUES (?, ?, ?, ?)'
+                );
+                foreach ($plan['cargosNuevos'] as $cargo) {
+                    $insertarCargo->execute([
+                        $idEmpresa, $idEstancia, $cargo['importe'],
+                        $cargo['descripcion'] === '' ? null : $cargo['descripcion'],
+                    ]);
+                    $idCargo = (int) $pdo->lastInsertId();
+                    if ($idCargo < 1) {
+                        throw new RuntimeException('No se pudo identificar el nuevo cargo extra de la reserva.');
+                    }
+                    foreach ($cargo['noches'] as $fecha) {
+                        $insertarNocheCargo->execute([$idEmpresa, $idEstancia, $idCargo, $fecha]);
+                    }
+                }
             }
         }
         $stmt = $pdo->prepare(

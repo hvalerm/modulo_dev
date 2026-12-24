@@ -90,4 +90,26 @@ foreach ([0, 1] as $completo) {
         throw new RuntimeException('Debe conservarse la protección del inmueble completo y la eliminación individual.');
     }
 }
-echo "Ficha y regresos de eliminación: destinos correctos en ambos modos. Sin BD.\n";
+$paginaCrearAlojamiento = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Crear/crear.php');
+$inicioAvisos = strpos($paginaCrearAlojamiento, "<?php if (\$nombreInmuebleCreado !== ''): ?>");
+$finAvisos = $inicioAvisos === false ? false : strpos($paginaCrearAlojamiento, "<?php if (\$error !== ''): ?>", $inicioAvisos);
+if ($inicioAvisos === false || $finAvisos === false
+    || !preg_match('/\.exito\s*\{[^}]*\bbackground\s*:[^;}]+;[^}]*\bcolor\s*:[^;}]+;/s', $paginaCrearAlojamiento)) {
+    throw new RuntimeException('Los avisos de creación deben conservar su estilo visible de éxito.');
+}
+$avisos = substr($paginaCrearAlojamiento, $inicioAvisos, $finAvisos - $inicioAvisos);
+$nombre = 'Habitación de prueba';
+foreach ([false, true] as $inmuebleCreado) {
+    foreach ([false, true] as $alojamientoCreado) {
+        $nombreInmuebleCreado = $inmuebleCreado ? 'Casa de prueba' : '';
+        ob_start();
+        eval('?>' . $avisos);
+        $html = ob_get_clean();
+        if (substr_count($html, 'class="aviso exito"') !== (int) $inmuebleCreado + (int) $alojamientoCreado
+            || str_contains($html, 'Inmueble creado:') !== $inmuebleCreado
+            || str_contains($html, 'Alojamiento creado:') !== $alojamientoCreado) {
+            throw new RuntimeException('Los avisos de creación deben mostrar el estilo de éxito cuando corresponda.');
+        }
+    }
+}
+echo "Ficha, avisos de creación y regresos de eliminación correctos. Sin BD.\n";

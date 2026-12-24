@@ -12,8 +12,9 @@ $idEmpresa = (int) $empresa['id_empresa'];
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['csrf'];
-$mensaje = $_SESSION['gestalo_reserva_revertida'][$idEmpresa] ?? '';
-unset($_SESSION['gestalo_reserva_revertida'][$idEmpresa]);
+$mensaje = $_SESSION['gestalo_reserva_anulada'][$idEmpresa]
+    ?? $_SESSION['gestalo_reserva_revertida'][$idEmpresa] ?? '';
+unset($_SESSION['gestalo_reserva_anulada'][$idEmpresa], $_SESSION['gestalo_reserva_revertida'][$idEmpresa]);
 $filtros = ['vista' => 'todas', 'buscar' => '', 'estado' => '', 'desde' => '', 'hasta' => '', 'pagina' => 1];
 $resultado = ['reservas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'sinSalida' => 0];
 $error = '';
@@ -77,6 +78,9 @@ session_write_close();
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; overflow-wrap: anywhere; }
         th { background: #f3f6f8; }
+        #dialogo-anular-reserva { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
+        #dialogo-anular-reserva::backdrop { background: transparent; }
+        #dialogo-anular-reserva iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
         tr[data-reserva-url] { cursor: pointer; }
         tr[data-reserva-url]:hover { background: #e8f3fa; }
         .error { color: #8c241d; }
@@ -112,6 +116,7 @@ session_write_close();
     <h1><?= $historial ? 'Historial de reservas' : 'Mis reservas' ?></h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
     <p><?= $historial ? 'Consulta las reservas anteriores y selecciona una para modificar sus fechas.' : 'Consulta y filtra las reservas de la empresa.' ?> Las fechas se muestran según la zona horaria del inmueble; si no hay fechas reales, se usan las previstas.</p>
+    <?php if ($historial): ?><p id="error-anular-reserva" class="error" role="alert" hidden></p><?php endif; ?>
     <?php if (!$historial): ?>
     <nav class="pestanas" aria-label="Vistas de reservas">
         <?php foreach (['todas' => 'Todas', 'actuales' => 'Actuales', 'futuras' => 'Futuras', 'anteriores' => 'Anteriores'] as $clave => $etiqueta): ?>
@@ -178,21 +183,25 @@ session_write_close();
                     $nombre = trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible';
                     $ingreso = $reserva['checkIn'] ?? $reserva['previstoCheckIn'];
                     $salida = $reserva['checkOut'] ?? $reserva['previstoCheckOut'];
+                    $salidaPrevista = $reserva['estado'] === 'reservada'
+                        ? gestaloFechaSqlReserva($reserva['previstoCheckOut']) : null;
+                    $fueraDeFecha = $salidaPrevista !== null && $salidaPrevista < $ahora;
+                    $estadoMostrar = $historial ? ucfirst($reserva['estado']) : $reserva['estado'];
                     $acciones = gestaloAccionesListadoReserva($reserva, $ahora);
                     $parametrosAccion = array_merge($parametros, ['idEstancia' => $id]);
                 ?>
                     <tr<?= $historial ? ' data-reserva-url="' . $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) . '"' : '' ?>>
                         <td><?= $h($nombre) ?></td>
                         <td><?= $h($reserva['nombreAlojamiento']) ?></td>
-                        <td><?= $h($reserva['estado']) ?></td>
+                        <td><?= $h($estadoMostrar) ?><?= $fueraDeFecha ? ' (Fuera de fecha)' : '' ?></td>
                         <td><?= $h(gestaloMostrarFechaReserva($ingreso, $reserva['zonaHoraria'])) ?></td>
                         <td><?= $h(gestaloMostrarFechaReserva($salida, $reserva['zonaHoraria'])) ?></td>
                         <td class="acciones">
                             <?php if ($historial): ?>
-                                <a class="accion-acceso" href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>" aria-label="<?= $h('Modificar fechas de la reserva de ' . $nombre . ' en ' . $reserva['nombreAlojamiento']) ?>">Modificar fechas</a>
+                                <a class="accion-acceso" href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>" aria-label="<?= $h('Modificar fechas de la reserva de ' . $nombre . ' en ' . $reserva['nombreAlojamiento']) ?>">Modificar</a>
                             <?php endif; ?>
                             <?php if (in_array(true, $acciones, true)): ?>
-                                <?php if ((!$historial && ($acciones['modificar'] || $acciones['confirmar'])) || $acciones['cancelar']): ?>
+                                <?php if ((!$historial && ($acciones['modificar'] || $acciones['confirmar'])) || $acciones['cancelar'] || ($historial && ($acciones['anular'] || $acciones['revertir']))): ?>
                                     <div class="acciones-rapidas" aria-label="Accesos principales">
                                         <?php if (!$historial && $acciones['modificar']): ?>
                                             <a class="accion-acceso" href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar</a>
@@ -209,8 +218,20 @@ session_write_close();
                                                 <button type="submit" class="accion-acceso">Revisar cancelación</button>
                                             </form>
                                         <?php endif; ?>
+                                        <?php if ($historial && $acciones['revertir']): ?>
+                                            <a class="accion-acceso" href="<?= $h('../Revertir/revertir.php?' . http_build_query($parametrosAccion)) ?>">Revertir anulación</a>
+                                        <?php endif; ?>
+                                        <?php if ($historial && $acciones['anular']): ?>
+                                            <form data-anular-reserva method="post" action="<?= $h('../Anular/anular.php?' . http_build_query($parametros)) ?>">
+                                                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                                                <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
+                                                <input type="hidden" name="idEstancia" value="<?= $id ?>">
+                                                <button type="submit" class="accion-acceso">Anular</button>
+                                            </form>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
+                                <?php if (!$historial): ?>
                                 <details>
                                     <summary>Información de acciones</summary>
                                     <div class="acciones-contenido">
@@ -233,6 +254,7 @@ session_write_close();
                                         <?php endif; ?>
                                     </div>
                                 </details>
+                                <?php endif; ?>
                             <?php elseif (!$historial): ?>
                                 <span>No hay acciones disponibles.</span>
                             <?php endif; ?>
@@ -261,6 +283,9 @@ session_write_close();
 <?php gestaloMostrarInteracciones(null, $mensaje); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <?php if ($historial): ?>
+<dialog id="dialogo-anular-reserva" aria-label="Confirmar anulación">
+    <iframe name="marco-anular-reserva" title="Confirmar anulación" src="about:blank"></iframe>
+</dialog>
 <script>
     document.querySelectorAll('tr[data-reserva-url]').forEach(fila => {
         fila.addEventListener('click', evento => {
@@ -268,6 +293,40 @@ session_write_close();
             window.location.href = fila.dataset.reservaUrl;
         });
     });
+</script>
+<script>
+(() => {
+    const dialogoAnular = document.getElementById('dialogo-anular-reserva');
+    const marcoAnular = document.querySelector('iframe[name="marco-anular-reserva"]');
+    if (dialogoAnular && marcoAnular && typeof dialogoAnular.showModal === 'function') {
+        document.querySelectorAll('form[data-anular-reserva]').forEach(formulario => {
+            formulario.addEventListener('submit', evento => {
+                evento.preventDefault();
+                const destino = new URL(formulario.action, window.location.href);
+                destino.searchParams.set('modalAnular', '1');
+                formulario.action = destino.href;
+                formulario.target = marcoAnular.name;
+                dialogoAnular.showModal();
+                formulario.submit();
+            });
+        });
+        dialogoAnular.addEventListener('cancel', evento => evento.preventDefault());
+        dialogoAnular.addEventListener('close', () => { marcoAnular.src = 'about:blank'; });
+        window.addEventListener('message', evento => {
+            if (evento.origin !== window.location.origin || evento.source !== marcoAnular.contentWindow
+                || !evento.data || evento.data.tipo !== 'gestalo-anular-reserva'
+                || !['cancelada', 'completada', 'error'].includes(evento.data.resultado)) return;
+            dialogoAnular.close();
+            if (evento.data.resultado === 'completada') {
+                window.location.reload();
+            } else if (evento.data.resultado === 'error') {
+                const aviso = document.getElementById('error-anular-reserva');
+                aviso.textContent = evento.data.mensaje || 'No se pudo anular la reserva. Actualiza el Historial e inténtalo de nuevo.';
+                aviso.hidden = false;
+            }
+        });
+    }
+})();
 </script>
 <?php endif; ?>
 </body>

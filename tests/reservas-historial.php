@@ -91,7 +91,7 @@ gestaloValidarCargoCancelacionConTotal(
 function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje): void {}
 function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}
 
-function renderizarListadoHistorial(bool $historial, int $pagina): DOMXPath
+function renderizarListadoHistorial(bool $historial, int $pagina, string $estado = 'anulada', ?string $salidaPrevista = '2025-01-03 15:00:00'): DOMXPath
 {
     $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php');
     if ($fuente === false || !preg_match('/<!DOCTYPE html>[\s\S]*$/', $fuente, $plantilla)) {
@@ -107,8 +107,8 @@ function renderizarListadoHistorial(bool $historial, int $pagina): DOMXPath
     $parametros = ['empresa' => $idEmpresa, 'embed' => '1'] + ($historial ? ['historial' => '1'] : []) + $filtros;
     $reservas = [[
         'idEstancia' => 12, 'nombres' => 'Ana', 'apellidos' => 'Pérez', 'nombreAlojamiento' => 'Casa',
-        'estado' => 'anulada', 'checkIn' => null, 'checkOut' => null,
-        'previstoCheckIn' => '2025-01-01 15:00:00', 'previstoCheckOut' => '2025-01-03 15:00:00',
+        'estado' => $estado, 'checkIn' => null, 'checkOut' => null,
+        'previstoCheckIn' => '2025-01-01 15:00:00', 'previstoCheckOut' => $salidaPrevista,
         'zonaHoraria' => 'UTC',
     ]];
     $paginaSolicitada = $pagina;
@@ -153,13 +153,16 @@ foreach ([true, false] as $historial) {
         comprobarHistorial($revertir->length === 1
             && str_contains(' ' . $revertir->item(0)->getAttribute('class') . ' ', ' accion-acceso '),
             'Revertir anulación debe tener estilo de acción.');
-        $modificar = $vista->query('//a[normalize-space(.)="Modificar fechas"]');
-        comprobarHistorial($modificar->length === ($historial ? 1 : 0), 'Modificar fechas debe mostrarse en el historial.');
+        $modificar = $vista->query('//a[normalize-space(.)="Modificar"]');
+        comprobarHistorial($modificar->length === ($historial ? 1 : 0), 'Modificar debe mostrarse en el historial.');
         if ($historial) {
             comprobarHistorial(str_contains(' ' . $modificar->item(0)->getAttribute('class') . ' ', ' accion-acceso ')
                 && str_contains($modificar->item(0)->getAttribute('aria-label'), 'Ana Pérez'),
-                'Modificar fechas debe tener estilo e identificar la reserva.');
+                'Modificar debe tener estilo e identificar la reserva.');
         }
+        comprobarHistorial($vista->query('//dialog[@id="dialogo-anular-reserva"]')->length === ($historial ? 1 : 0)
+            && $vista->query('//iframe[@name="marco-anular-reserva"]')->length === ($historial ? 1 : 0),
+            'La confirmación de Anular debe abrirse sobre Historial, no en Mis reservas.');
         $acciones = [[$revertir->item(0), '../Revertir/revertir.php']];
         if ($historial) $acciones[] = [$modificar->item(0), '../Modificar/modificar.php'];
         foreach ($acciones as [$enlace, $ruta]) {
@@ -174,5 +177,82 @@ foreach ([true, false] as $historial) {
         }
     }
 }
+
+foreach (['en curso', 'finalizada', 'anulada', 'cancelada', 'reservada'] as $estado) {
+    foreach ([true, false] as $historial) {
+        $vista = renderizarListadoHistorial($historial, 2, $estado);
+        $detalles = $vista->query('//td[contains(@class, "acciones")]/details');
+        if ($historial) {
+            comprobarHistorial($detalles->length === 0, 'El historial no debe mostrar Información de acciones.');
+        }
+        $anular = $vista->query('//form[button[normalize-space(.)="Anular"]]');
+        $anulable = in_array($estado, ['en curso', 'finalizada'], true);
+        comprobarHistorial($anular->length === ($anulable ? 1 : 0), 'Anular debe estar disponible solo para reservas anulables.');
+        if ($anulable) {
+            $formulario = $anular->item(0);
+            $dentroDeDetalles = $vista->query('ancestor::details', $formulario)->length > 0;
+            parse_str((string) parse_url($formulario->getAttribute('action'), PHP_URL_QUERY), $parametros);
+            comprobarHistorial($dentroDeDetalles === !$historial
+                && $formulario->getAttribute('method') === 'post'
+                && $formulario->hasAttribute('data-anular-reserva') === $historial
+                && parse_url($formulario->getAttribute('action'), PHP_URL_PATH) === '../Anular/anular.php'
+                && $parametros['empresa'] === '7' && $parametros['embed'] === '1'
+                && $parametros['buscar'] === 'Ana' && $parametros['pagina'] === '2'
+                && isset($parametros['historial']) === $historial
+                && $vista->query('input[@name="csrf" and @value="token-prueba"]', $formulario)->length === 1
+                && $vista->query('input[@name="empresa" and @value="7"]', $formulario)->length === 1
+                && $vista->query('input[@name="idEstancia" and @value="12"]', $formulario)->length === 1,
+                'Anular debe conservar el contexto y los campos de seguridad, visible directamente solo en Historial.');
+        }
+        if ($estado === 'anulada') {
+            $revertir = $vista->query('//a[normalize-space(.)="Revertir anulación"]')->item(0);
+            comprobarHistorial($revertir !== null
+                && ($vista->query('ancestor::details', $revertir)->length > 0) === !$historial,
+                'Revertir anulación debe seguir disponible directamente en Historial.');
+        }
+    }
+}
+
+foreach ([true, false] as $historial) {
+    foreach ([
+        ['reservada', '2025-12-31 23:59:59', 'reservada (Fuera de fecha)'],
+        ['reservada', '2026-01-01 00:00:00', 'reservada'],
+        ['reservada', '2026-01-01 00:00:01', 'reservada'],
+        ['reservada', null, 'reservada'],
+        ['finalizada', '2025-12-31 23:59:59', 'finalizada'],
+        ['cancelada', '2025-12-31 23:59:59', 'cancelada'],
+    ] as [$estado, $salida, $esperado]) {
+        $vista = renderizarListadoHistorial($historial, 1, $estado, $salida);
+        $textoEstado = $vista->query('//tbody/tr/td[3]')->item(0)->textContent;
+        $estadoEsperado = $historial ? ucfirst($esperado) : $esperado;
+        comprobarHistorial(trim($textoEstado) === $estadoEsperado,
+            'Historial debe capitalizar el estado sin alterar Mis reservas ni el aviso de salida prevista.');
+    }
+}
+
+$anularFuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Reservas/Anular/anular.php');
+$cancelarConfirmacion = $anularFuente === false
+    ? false
+    : strpos($anularFuente, "if (\$confirmacion['cancelada']) {");
+$notificarCancelacionModal = $anularFuente === false
+    ? false
+    : strpos($anularFuente, "\$notificarModalAnular('cancelada');");
+$notificarAnulacionModal = $anularFuente === false
+    ? false
+    : strpos($anularFuente, "\$notificarModalAnular('completada');");
+$redirigirAlListado = $anularFuente === false
+    ? false
+    : strpos($anularFuente, "header('Location: ../Listar/listar.php?' . http_build_query(\$parametrosRegreso), true, 303);");
+$cargarBaseDatos = $anularFuente === false
+    ? false
+    : strpos($anularFuente, '$pdo = getGestaloPDO();');
+comprobarHistorial($cancelarConfirmacion !== false
+    && $notificarCancelacionModal !== false
+    && $notificarAnulacionModal !== false
+    && $redirigirAlListado !== false
+    && $cargarBaseDatos !== false
+    && $cancelarConfirmacion < $redirigirAlListado
+    && $redirigirAlListado < $cargarBaseDatos,
+    'El fallback sin JavaScript debe regresar al listado antes de volver a consultar las reservas.');
 
 echo "Historial: edición de fechas en reservas cerradas correcta.\n";

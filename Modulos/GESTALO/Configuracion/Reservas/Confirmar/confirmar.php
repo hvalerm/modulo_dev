@@ -95,6 +95,7 @@ button { padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e;
 <?php if ($seleccionada !== null && $detalleReservado !== null): ?>
 <section class="aviso">
     <p>Alojamiento: <?= $h($seleccionada['nombreAlojamiento']) ?></p>
+    <p>Ingreso previsto: <?= $h(gestaloMostrarFechaReserva($seleccionada['previstoCheckIn'], $seleccionada['zonaHoraria'])) ?></p>
     <p>Salida prevista: <?= $h(gestaloMostrarFechaReserva($seleccionada['previstoCheckOut'], $seleccionada['zonaHoraria'])) ?></p>
     <p>Total reservado: <?= $h($seleccionada['monedaReserva'] . ' ' . $seleccionada['totalReserva']) ?>. Este importe no indica cuánto se ha pagado.</p>
     <details>
@@ -117,7 +118,7 @@ button { padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e;
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <input type="hidden" name="idEstancia" value="<?= (int) $id ?>">
     <label>Fecha y hora real de entrada (<?= $h($seleccionada['zonaHoraria']) ?>)
-        <input type="datetime-local" name="checkInConfirmado" required<?= $error !== '' ? ' aria-describedby="error-check-in"' : '' ?> value="<?= $h(is_string($_POST['checkInConfirmado'] ?? null) ? $_POST['checkInConfirmado'] : '') ?>">
+        <input type="datetime-local" name="checkInConfirmado" required<?= $error !== '' ? ' aria-describedby="error-check-in"' : '' ?> value="<?= $h($metodo === 'POST' ? (is_string($_POST['checkInConfirmado'] ?? null) ? $_POST['checkInConfirmado'] : '') : gestaloFechaReservaLocal($seleccionada['previstoCheckIn'], $seleccionada['zonaHoraria'], 'Y-m-d\TH:i')) ?>">
     </label>
     <?php if ($error !== ''): ?><p id="error-check-in" class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <button type="submit">Check-In</button>

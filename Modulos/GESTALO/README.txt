@@ -471,7 +471,7 @@ transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye «Reservar» y, en el grupo «Disponibilidad y reservas»,
 «Disponible para hoy», «Check-in», «Check-out», «En curso», «Anteriores sin confirmar»,
-«Historial», «Anulados» y «Cancelados».
+«Anulados», «Cancelados» e «Historial».
 Check-in abre las reservas pendientes y Check-out las reservas en curso.
 Anteriores sin confirmar aparece debajo de En curso y muestra todas las
 reservas en estado reservada, sin check-in ni check-out, cuya salida prevista
@@ -486,6 +486,15 @@ el filtro de estado anulada y permite revertir la anulacion tras una revision. C
 Mis reservas con el filtro de estado cancelada.
 Historial abre las reservas anteriores con filtros y permite seleccionar cada
 fila para modificar fechas, tambien en reservas canceladas o anuladas.
+En la columna Estado, Historial presenta cada etiqueta con inicial mayuscula
+(por ejemplo, «Finalizada»), sin cambiar el estado guardado ni los filtros.
+Las reservas en estado reservada cuya salida prevista ya paso muestran
+«reservada (Fuera de fecha)» en Mis reservas y «Reservada (Fuera de fecha)»
+en Historial.
+Muestra directamente Anular o Revertir anulacion cuando corresponden, sin
+desplegable de informacion de acciones.
+Con JavaScript, Anular abre la confirmacion sobre el mismo Historial; Cancelar
+cierra el popup sin navegar y Aceptar actualiza el listado conservando el contexto.
 Disponibles muestra una tabla por inmueble
 y tarjetas para inmuebles-alojamientos, con precio por noche, dias desde hoy
 hasta el proximo ingreso activo y fecha de ese ingreso. Si no existe un ingreso
@@ -521,7 +530,9 @@ años calendario ajustados al fin del mes. Las reservas pendientes se pueden
 confirmar en cualquier momento si tienen fechas previstas validas; se
 revalidan bajo bloqueo. Check-in permite registrar solamente la entrada real,
 conserva el detalle y total reservados como importe inicial y cambia el estado
-a en curso. No registra salida real. El alojamiento permanece ocupado hasta
+a en curso. Muestra el ingreso previsto sobre la salida prevista y lo propone
+como fecha y hora real de entrada en la zona del alojamiento; puede modificarse.
+No registra salida real. El alojamiento permanece ocupado hasta
 registrar Check-out, incluso si se supera la salida prevista.
 En Check-out se registra la salida real y se elige cobrar las noches previstas
 o las reales; las noches nuevas usan la tarifa reservada. Se conservan las
@@ -552,7 +563,7 @@ El titulo «Disponibilidad y reservas» aparece antes de Reservar, seguido de
 Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
 «Gestion de estancias», titulo de Check-in, Check-out y En curso. Otra linea
 divisora precede al titulo «Historial y reservas inactivas», que agrupa
-Historial, Anulados y Cancelados. Los titulos se muestran en negrita, sin
+Anulados, Cancelados e Historial, en ese orden. Los titulos se muestran en negrita, sin
 recuadro, y se ajustan a varias lineas si es necesario.
 Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y

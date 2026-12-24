@@ -8,6 +8,14 @@ function comprobarHuespedes(bool $condicion, string $mensaje): void
     if (!$condicion) throw new RuntimeException($mensaje);
 }
 
+$vistaModificar = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Reservas/Modificar/modificar.php');
+comprobarHuespedes($vistaModificar !== false
+    && str_contains($vistaModificar, 'id="agregar-cargo-extra"')
+    && str_contains($vistaModificar, 'aria-label="Agregar cargo extra por noche"')
+    && str_contains($vistaModificar, 'id="dialogo-cargo-extra"')
+    && str_contains($vistaModificar, 'name="cargosExtraNuevos"'),
+    'Modificar reserva debe ofrecer un botón accesible para agregar cargos extra por noche.');
+
 class ConexionHuespedesSimulada extends PDO
 {
     public bool $activa = false;

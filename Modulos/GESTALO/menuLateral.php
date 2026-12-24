@@ -61,12 +61,12 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Anteriores sin confirmar', null, '../Modulos/GESTALO/Nucleo/anterioressinconfirmar.php'
                     . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'anteriores-sin-confirmar', $iconoLista],
                 '-',
-                ['Historial', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?historial=1'
-                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
                 ['Anulados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=anulada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'anulados', $iconoAnular],
                 ['Cancelados', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?estado=cancelada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'cancelados', $iconoCancelar],
+                ['Historial', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?historial=1'
+                    . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'historial', $iconoLista],
             ], null, 'alojamiento', $iconoPropiedades, 'No hay propiedades.', 'gestalo-propiedades-' . $idEmpresa],
             ['Personal', [
                 ['Situación actual', null, '../Modulos/GESTALO/Personal/Situacion/situacion.php'

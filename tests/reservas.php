@@ -883,5 +883,57 @@ gestaloModificarReserva($pdo, 1, $idExtras, $cambios, $decisionRecorte['antes'])
 comprobarReserva(gestaloBuscarReserva($pdo, 1, $idExtras)['totalReserva'] === '213.25'
     && gestaloCargosExtraReserva($pdo, 1, $idExtras)[0]['noches'] === [$fecha(600)],
     'No conservó correctamente los cargos de las noches restantes.');
+$reservaDespuesRecorte = gestaloBuscarReserva($pdo, 1, $idExtras);
+$nochesReserva = gestaloFechasNochesReserva(
+    $reservaDespuesRecorte['previstoCheckIn'],
+    $reservaDespuesRecorte['previstoCheckOut'],
+    $reservaDespuesRecorte['zonaHoraria']
+);
+$cargosNuevos = [['importe' => '2.50', 'descripcion' => 'Cama supletoria', 'noches' => [$nochesReserva[1]]]];
+$datosAgregarCargo = [
+    'previstoCheckIn' => $reservaDespuesRecorte['previstoCheckIn'],
+    'previstoCheckOut' => $reservaDespuesRecorte['previstoCheckOut'],
+    'checkIn' => null, 'checkOut' => null,
+];
+$_POST = formularioLocalReserva($datosAgregarCargo) + [
+    'idEstancia' => (string) $idExtras,
+    'csrf' => $_SESSION['csrf'],
+    'cargosExtraNuevos' => json_encode($cargosNuevos, JSON_THROW_ON_ERROR),
+];
+$decisionCargoNuevo = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(!gestaloConfirmarProcesamiento($decisionCargoNuevo, $pdo, 'reservas_modificar', 1, 'Empresa')
+    && $decisionCargoNuevo['pendiente'] !== null
+    && in_array('PEN 2.50 — Cama supletoria · ' . $nochesReserva[1],
+        array_column($decisionCargoNuevo['pendiente']['detalles'], 'nuevo'), true),
+    'Agregar un cargo debe exigir confirmación y mostrar su importe y noches, aunque las confirmaciones estén desactivadas.');
+$datosCargoSinRevision = gestaloFechasUtcModificacion($decisionCargoNuevo['pendiente']['datos'], $reservaDespuesRecorte)
+    + $decisionCargoNuevo['pendiente']['datos'];
+try {
+    gestaloModificarReserva($pdo, 1, $idExtras, $datosCargoSinRevision);
+    throw new RuntimeException('Se guardó un cargo nuevo sin revisión.');
+} catch (DomainException $e) {
+    comprobarReserva(str_contains($e->getMessage(), 'Confirma los cargos extra')
+        && gestaloBuscarReserva($pdo, 1, $idExtras)['totalReserva'] === '213.25',
+        'El servicio debe impedir guardar cargos nuevos sin confirmación.');
+}
+$_POST = [
+    'csrf' => $_SESSION['csrf'], 'empresa' => '1',
+    'gestalo_token' => $decisionCargoNuevo['pendiente']['token'],
+    'gestalo_decision' => 'aceptar',
+];
+$decisionCargoNuevo = gestaloLeerDecision('reservas_modificar', 1, $_SESSION['csrf']);
+comprobarReserva(gestaloConfirmarProcesamiento($decisionCargoNuevo, $pdo, 'reservas_modificar', 1, 'Empresa'),
+    'No se pudo aceptar la confirmación del cargo nuevo.');
+$datosCargoConfirmado = gestaloFechasUtcModificacion($decisionCargoNuevo['datos'], $reservaDespuesRecorte)
+    + $decisionCargoNuevo['datos'];
+gestaloModificarReserva($pdo, 1, $idExtras, $datosCargoConfirmado, $decisionCargoNuevo['antes']);
+$cargosDespuesAgregar = gestaloCargosExtraReserva($pdo, 1, $idExtras);
+$cargoGuardado = array_values(array_filter($cargosDespuesAgregar,
+    static fn(array $cargo): bool => $cargo['descripcion'] === 'Cama supletoria'));
+comprobarReserva(gestaloBuscarReserva($pdo, 1, $idExtras)['totalReserva'] === '215.75'
+    && count($cargosDespuesAgregar) === 3
+    && count($cargoGuardado) === 1
+    && $cargoGuardado[0]['noches'] === [$nochesReserva[1]],
+    'La modificación debe guardar el cargo nuevo en las noches elegidas y actualizar el total.');
 
 echo "Reservas SQLite: OK\n";

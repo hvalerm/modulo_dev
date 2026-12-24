@@ -64,6 +64,14 @@ $tarifaDistinta = false;
 $nochesGuardadas = null;
 $acompanantes = [];
 $cargosExtra = [];
+$cargosExtraNuevosEntrada = '[]';
+if ($metodo === 'POST') {
+    if (is_string($_POST['cargosExtraNuevos'] ?? null)) {
+        $cargosExtraNuevosEntrada = $_POST['cargosExtraNuevos'];
+    } elseif (is_array($_POST['cargosExtraNuevos'] ?? null)) {
+        $cargosExtraNuevosEntrada = json_encode($_POST['cargosExtraNuevos'], JSON_THROW_ON_ERROR);
+    }
+}
 $huespedesDisponibles = [];
 $seleccionHuespedes = '';
 $flujoHuesped = bin2hex(random_bytes(16));
@@ -144,6 +152,7 @@ try {
                         'opcionTarifa' => $confirmacion['datos']['opcionTarifa'],
                         'precioManual' => $confirmacion['datos']['precioManual'],
                         ...(isset($confirmacion['datos']['huespedes']) ? ['huespedes' => $confirmacion['datos']['huespedes']] : []),
+                        'cargosExtraNuevos' => $confirmacion['datos']['cargosExtraNuevos'] ?? [],
                     ], $confirmacion['antes']);
                 }
                 $_SESSION['gestalo_reserva_modificada'][$idEmpresa] = $confirmacion['sinCambios']
@@ -214,11 +223,17 @@ if ($error !== '') {
         .huesped-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .boton-icono { min-height: 36px; padding: 6px; background: #e8f3fa; color: #175c78; }
         .boton-icono:hover { background: #d7eaf3; }
+        .boton-icono:disabled { opacity: .55; cursor: not-allowed; }
         .boton-icono svg { display: block; width: 22px; height: 22px; }
         .boton-quitar { color: #a52323; }
+        .cargo-extra-fila { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+        .cargo-extra-fila span { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
         .dialogo-huesped { width: min(620px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 0; border-radius: 12px; padding: 24px; }
         .dialogo-huesped::backdrop { background: rgba(0,0,0,.6); }
         .dialogo-huesped h2 { margin-top: 0; }
+        .dialogo-cargo-extra fieldset { margin-top: 18px; }
+        .dialogo-cargo-extra fieldset label { margin: 9px 0; font-weight: 500; }
+        .dialogo-cargo-extra fieldset input { width: auto; margin: 0 7px 0 0; }
         .dialogo-huesped .combo-huesped { display: flex; align-items: end; gap: 8px; }
         .dialogo-huesped .combo-huesped label { flex: 1; min-width: 0; }
         .dialogo-huesped .acciones { display: flex; gap: 10px; margin-top: 20px; }
@@ -291,11 +306,22 @@ if ($error !== '') {
                     <?php endif; ?>
                 </dd></div>
                 <div><dt>Cargos extra por noche</dt><dd>
-                    <?php if ($cargosExtra === []): ?>Ninguno<?php else: ?>
+                    <div id="cargos-extra-existentes">
+                    <?php if ($cargosExtra === []): ?><p id="sin-cargos-extra">Ninguno</p><?php else: ?>
                         <?php foreach ($cargosExtra as $cargo): ?>
                             <p><?= $h($seleccionada['monedaReserva'] . ' ' . $cargo['importe'] . ($cargo['descripcion'] ? ' — ' . $cargo['descripcion'] : '') . ' · Noches: ' . implode(', ', $cargo['noches'])) ?></p>
                         <?php endforeach; ?>
                     <?php endif; ?>
+                    </div>
+                    <div id="cargos-extra-nuevos"></div>
+                    <?php if ($seleccionada['precioNoche'] === null || $seleccionada['totalReserva'] === null): ?>
+                        <p>No se pueden agregar cargos porque el detalle del precio de esta reserva no está disponible.</p>
+                    <?php else: ?>
+                        <button class="boton-icono" type="button" id="agregar-cargo-extra" aria-label="Agregar cargo extra por noche" title="Agregar cargo extra por noche">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                    <?php endif; ?>
+                    <p id="aviso-cargos-extra" class="advertencia-huesped" role="status" aria-live="polite"></p>
                 </dd></div>
                 <div><dt>Estado</dt><dd><?= $h($seleccionada['estado']) ?></dd></div>
             </dl>
@@ -309,6 +335,7 @@ if ($error !== '') {
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
             <input type="hidden" name="huespedes" id="huespedes-seleccionados" value="<?= $h($seleccionHuespedes) ?>">
+            <input type="hidden" name="cargosExtraNuevos" id="cargos-extra-nuevos-datos" value="<?= $h($cargosExtraNuevosEntrada) ?>">
             <p>Las fechas y horas corresponden a <?= $h($seleccionada['zonaHoraria']) ?>.</p>
             <div class="cuadricula">
                 <label>Previsto check-in
@@ -358,7 +385,7 @@ if ($error !== '') {
                 <button type="submit">Guardar cambios</button>
             </div>
         </form>
-        <noscript><p>Activa JavaScript para cambiar el titular o los acompañantes.</p></noscript>
+        <noscript><p>Activa JavaScript para cambiar el titular, los acompañantes o agregar cargos extra.</p></noscript>
         <dialog class="dialogo-huesped" id="dialogo-huesped" aria-labelledby="titulo-dialogo-huesped">
             <h2 id="titulo-dialogo-huesped">Seleccionar huésped</h2>
             <p>La selección se aplicará cuando guardes los cambios de la reserva.</p>
@@ -374,6 +401,27 @@ if ($error !== '') {
         <dialog class="dialogo-huesped dialogo-crear-huesped" id="dialogo-crear-huesped" aria-label="Registrar huésped">
             <iframe id="formulario-huesped" title="Formulario para registrar huésped"></iframe>
         </dialog>
+        <?php if ($seleccionada['precioNoche'] !== null && $seleccionada['totalReserva'] !== null): ?>
+            <dialog class="dialogo-huesped dialogo-cargo-extra" id="dialogo-cargo-extra" aria-labelledby="titulo-cargo-extra">
+                <h2 id="titulo-cargo-extra">Agregar cargo extra por noche</h2>
+                <p>Indica el importe por noche, una descripción opcional y las noches a las que se aplicará. El total se actualizará y se revisará antes de guardar.</p>
+                <label for="importe-cargo-extra">Importe por noche
+                    <input id="importe-cargo-extra" type="text" inputmode="decimal" maxlength="14" autocomplete="off">
+                </label>
+                <label for="descripcion-cargo-extra">Descripción (opcional)
+                    <input id="descripcion-cargo-extra" type="text" maxlength="255" autocomplete="off">
+                </label>
+                <fieldset>
+                    <legend>Noches de la reserva</legend>
+                    <div id="noches-cargo-extra"></div>
+                </fieldset>
+                <p id="error-cargo-extra" class="advertencia-huesped" role="alert"></p>
+                <div class="acciones">
+                    <button type="button" class="guardar" id="guardar-cargo-extra">Agregar cargo</button>
+                    <button type="button" class="cancelar" id="cancelar-cargo-extra">Cancelar</button>
+                </div>
+            </dialog>
+        <?php endif; ?>
         <script type="application/json" id="datos-huespedes"><?= json_encode(array_map(static fn(array $huesped): array => [
             'id' => (int) $huesped['idHuesped'], 'nombres' => $huesped['nombres'], 'apellidos' => $huesped['apellidos'],
             'tipoDocumento' => $huesped['tipoDocumento'], 'numeroDocumento' => $huesped['numeroDocumento'],
@@ -554,6 +602,7 @@ if ($error !== '') {
         const manual = document.getElementById('campoPrecioManual');
         const noches = JSON.parse(tarifas.dataset.noches);
         const cargos = JSON.parse(tarifas.dataset.cargos);
+        const cargosNuevosEntrada = document.getElementById('cargos-extra-nuevos-datos');
         const totalProyectado = document.getElementById('totalProyectado');
         const centavos = valor => {
             const normalizado = valor.trim().replace(',', '.');
@@ -584,12 +633,21 @@ if ($error !== '') {
                 totalProyectado.textContent = 'Selecciona una tarifa válida para calcular el total.';
                 return;
             }
+            let cargosNuevos;
+            try {
+                cargosNuevos = JSON.parse(cargosNuevosEntrada.value);
+                if (!Array.isArray(cargosNuevos) || !cargosNuevos.every(cargo =>
+                    cargo && Array.isArray(cargo.noches) && typeof cargo.importe === 'string')) throw new Error();
+            } catch {
+                totalProyectado.textContent = 'No se pudo verificar el total de los cargos nuevos.';
+                return;
+            }
             const cantidad = (Date.parse(fin + 'T00:00:00Z') - Date.parse(inicio + 'T00:00:00Z')) / 86400000;
             let total = BigInt(cantidad) * precio;
             for (const [fecha, tarifa] of Object.entries(noches)) {
                 if (fecha >= inicio && fecha < fin) total += centavos(tarifa) - precio;
             }
-            for (const cargo of cargos) {
+            for (const cargo of [...cargos, ...cargosNuevos]) {
                 for (const fecha of cargo.noches) {
                     if (fecha >= inicio && fecha < fin) total += centavos(cargo.importe);
                 }
@@ -601,6 +659,7 @@ if ($error !== '') {
         [entrada, salida, ...tarifas.querySelectorAll('input[name=opcionTarifa]')]
             .forEach(elemento => elemento.addEventListener('change', actualizarTarifas));
         if (manual) manual.querySelector('input').addEventListener('input', actualizarTarifas);
+        document.addEventListener('gestalo-cargos-extra-cambiados', actualizarTarifas);
         actualizarTarifas();
     }
     const filtro = document.getElementById('filtro-reserva');
@@ -616,6 +675,165 @@ if ($error !== '') {
             filtro.dispatchEvent(new Event('input', { bubbles: true }));
             filtro.focus();
         });
+    }
+    const dialogoCargo = document.getElementById('dialogo-cargo-extra');
+    if (dialogoCargo) {
+        const formulario = document.getElementById('modificarReserva');
+        const entrada = formulario.elements.previstoCheckIn;
+        const salida = formulario.elements.previstoCheckOut;
+        const entradaDatos = document.getElementById('cargos-extra-nuevos-datos');
+        const lista = document.getElementById('cargos-extra-nuevos');
+        const monto = document.getElementById('importe-cargo-extra');
+        const descripcion = document.getElementById('descripcion-cargo-extra');
+        const noches = document.getElementById('noches-cargo-extra');
+        const aviso = document.getElementById('aviso-cargos-extra');
+        const error = document.getElementById('error-cargo-extra');
+        const tieneCargosExistentes = <?= $cargosExtra !== [] ? 'true' : 'false' ?>;
+        const formatoFecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+        let cargos = [];
+        try {
+            cargos = JSON.parse(entradaDatos.value);
+            if (!Array.isArray(cargos) || !cargos.every(cargo => cargo
+                && typeof cargo.importe === 'string'
+                && typeof cargo.descripcion === 'string'
+                && Array.isArray(cargo.noches)
+                && cargo.noches.every(fecha => typeof fecha === 'string'))) throw new Error();
+        } catch {
+            aviso.textContent = 'No se pudieron recuperar los cargos pendientes. Recarga la reserva antes de modificarla.';
+            document.getElementById('agregar-cargo-extra').disabled = true;
+        }
+        const fechasReserva = () => {
+            const inicio = entrada.value.slice(0, 10);
+            const fin = salida.value.slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fin)) return [];
+            let instante = Date.parse(inicio + 'T00:00:00Z');
+            const limite = Date.parse(fin + 'T00:00:00Z');
+            if (!Number.isFinite(instante) || !Number.isFinite(limite) || instante >= limite) return [];
+            const resultado = [];
+            while (instante < limite) {
+                resultado.push(new Date(instante).toISOString().slice(0, 10));
+                instante += 86400000;
+            }
+            return resultado;
+        };
+        const guardarDatos = () => {
+            entradaDatos.value = JSON.stringify(cargos);
+            document.dispatchEvent(new Event('gestalo-cargos-extra-cambiados'));
+        };
+        const mostrarCargos = () => {
+            lista.replaceChildren();
+            if (cargos.length) document.getElementById('sin-cargos-extra')?.remove();
+            if (!cargos.length && !tieneCargosExistentes && !document.getElementById('sin-cargos-extra')) {
+                const vacio = document.createElement('p');
+                vacio.id = 'sin-cargos-extra';
+                vacio.textContent = 'Ninguno';
+                lista.before(vacio);
+            }
+            cargos.forEach((cargo, indice) => {
+                const fila = document.createElement('div');
+                fila.className = 'cargo-extra-fila';
+                const texto = document.createElement('span');
+                texto.textContent = <?= json_encode((string) ($seleccionada['monedaReserva'] ?? ''), JSON_THROW_ON_ERROR) ?>
+                    + ' ' + cargo.importe
+                    + (cargo.descripcion ? ' — ' + cargo.descripcion : '')
+                    + ' · Noches: ' + cargo.noches.join(', ');
+                const quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.className = 'boton-icono boton-quitar';
+                quitar.setAttribute('aria-label', 'Quitar cargo extra ' + (indice + 1));
+                quitar.title = 'Quitar cargo extra';
+                quitar.textContent = '×';
+                quitar.addEventListener('click', () => {
+                    cargos.splice(indice, 1);
+                    guardarDatos();
+                    mostrarCargos();
+                });
+                fila.append(texto, quitar);
+                lista.append(fila);
+            });
+        };
+        const mostrarNoches = (seleccionadas = []) => {
+            noches.replaceChildren();
+            const fechas = fechasReserva();
+            if (!fechas.length) {
+                noches.textContent = 'Completa primero las fechas previstas de la reserva.';
+                return;
+            }
+            fechas.forEach(fecha => {
+                const etiqueta = document.createElement('label');
+                const casilla = document.createElement('input');
+                casilla.type = 'checkbox';
+                casilla.value = fecha;
+                casilla.checked = seleccionadas.includes(fecha);
+                etiqueta.append(casilla, document.createTextNode(' ' + formatoFecha.format(new Date(fecha + 'T00:00:00Z'))));
+                noches.append(etiqueta);
+            });
+        };
+        const botonAgregar = document.getElementById('agregar-cargo-extra');
+        if (botonAgregar) {
+            botonAgregar.addEventListener('click', () => {
+                monto.value = '';
+                descripcion.value = '';
+                error.textContent = '';
+                mostrarNoches();
+                dialogoCargo.showModal();
+                monto.focus();
+            });
+        }
+        document.getElementById('cancelar-cargo-extra').addEventListener('click', () => dialogoCargo.close());
+        document.getElementById('guardar-cargo-extra').addEventListener('click', () => {
+            const valor = monto.value.trim().replace(',', '.');
+            const partes = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(valor);
+            if (!partes) {
+                error.textContent = 'Escribe un importe válido, con hasta dos decimales.';
+                monto.focus();
+                return;
+            }
+            const centavos = BigInt(partes[1]) * 100n + BigInt((partes[2] || '').padEnd(2, '0'));
+            if (centavos < 1n || centavos > 9999999999999n) {
+                error.textContent = 'El importe debe ser mayor que cero y no superar el máximo permitido.';
+                monto.focus();
+                return;
+            }
+            if (descripcion.value.length > 255) {
+                error.textContent = 'La descripción no puede superar los 255 caracteres.';
+                descripcion.focus();
+                return;
+            }
+            const seleccionadas = Array.from(noches.querySelectorAll('input:checked'), casilla => casilla.value);
+            if (!fechasReserva().length) {
+                error.textContent = 'Completa primero las fechas previstas de la reserva.';
+                return;
+            }
+            if (!seleccionadas.length) {
+                error.textContent = 'Selecciona al menos una noche para el cargo.';
+                return;
+            }
+            cargos.push({
+                importe: (centavos / 100n) + '.' + String(centavos % 100n).padStart(2, '0'),
+                descripcion: descripcion.value.trim(),
+                noches: seleccionadas,
+            });
+            guardarDatos();
+            mostrarCargos();
+            aviso.textContent = 'Cargo agregado al borrador. Se guardará junto con la reserva al confirmar los cambios.';
+            dialogoCargo.close();
+        });
+        [entrada, salida].forEach(campo => campo.addEventListener('change', () => {
+            const fechas = fechasReserva();
+            let retiradas = 0;
+            cargos.forEach(cargo => {
+                const cantidadAnterior = cargo.noches.length;
+                cargo.noches = cargo.noches.filter(fecha => fechas.includes(fecha));
+                retiradas += cantidadAnterior - cargo.noches.length;
+            });
+            if (retiradas) {
+                guardarDatos();
+                mostrarCargos();
+                aviso.textContent = 'Se quitaron cargos de noches que ya no pertenecen al intervalo. Revisa el borrador.';
+            }
+        }));
+        mostrarCargos();
     }
 </script>
 </body>

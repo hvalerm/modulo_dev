@@ -406,6 +406,25 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     }
                     $datos['huespedes'] = $_POST['huespedes'];
                 }
+                $entradaCargos = $_POST['cargosExtraNuevos'] ?? '[]';
+                if (is_string($entradaCargos)) {
+                    try {
+                        $cargosDecodificados = json_decode($entradaCargos, false, 512, JSON_THROW_ON_ERROR);
+                    } catch (JsonException $e) {
+                        throw new InvalidArgumentException('La selección de cargos extra no es válida.', 0, $e);
+                    }
+                } elseif (is_array($entradaCargos)) {
+                    $cargosDecodificados = $entradaCargos;
+                } else {
+                    throw new InvalidArgumentException('La selección de cargos extra no es válida.');
+                }
+                if (!is_array($cargosDecodificados) || !array_is_list($cargosDecodificados)) {
+                    throw new InvalidArgumentException('La selección de cargos extra no es válida.');
+                }
+                $datos['cargosExtraNuevos'] = [];
+                foreach ($cargosDecodificados as $cargo) {
+                    $datos['cargosExtraNuevos'][] = $cargo instanceof stdClass ? get_object_vars($cargo) : $cargo;
+                }
                 $fechas = gestaloFechasUtcModificacion($datos, $actual);
                 gestaloValidarRangoReserva($fechas['previstoCheckIn'], $fechas['previstoCheckOut'], 'previsto');
                 gestaloValidarRangoReserva($fechas['checkIn'], $fechas['checkOut'], 'real');
@@ -423,6 +442,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     'previstoCheckIn' => $fechas['previstoCheckIn'],
                     'previstoCheckOut' => $fechas['previstoCheckOut'],
                     'opcionTarifa' => $datos['opcionTarifa'], 'precioManual' => $datos['precioManual'],
+                    'cargosExtraNuevos' => $datos['cargosExtraNuevos'],
                 ]);
                 if ($planTarifas !== null) gestaloValidarCargoCancelacionConTotal($actual, $planTarifas['total']);
                 $despues = [
@@ -448,6 +468,14 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 if ($planTarifas !== null && array_diff_key($planTarifas['noches'], $planTarifas['anteriores']) !== []) {
                     $detalles[] = ['etiqueta' => 'Tarifa de las noches nuevas',
                         'nuevo' => $actual['monedaReserva'] . ' ' . $planTarifas['precioNoche']];
+                }
+                foreach ($planTarifas['cargosNuevos'] ?? [] as $cargo) {
+                    $detalles[] = [
+                        'etiqueta' => 'Cargo extra por noche agregado',
+                        'nuevo' => $actual['monedaReserva'] . ' ' . $cargo['importe']
+                            . ($cargo['descripcion'] !== '' ? ' — ' . $cargo['descripcion'] : '')
+                            . ' · ' . implode(', ', $cargo['noches']),
+                    ];
                 }
                 foreach ($planTarifas['cargosRetirados'] ?? [] as $cargo) {
                     $detalles[] = [
@@ -475,12 +503,15 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                         $detalles[] = ['etiqueta' => 'Acompañantes', 'nuevo' => 'Ninguno'];
                     }
                 }
-                $sinCambios = $antes === $despues && !($planHuespedes['cambio'] ?? false);
+                $sinCambios = $antes === $despues
+                    && !($planHuespedes['cambio'] ?? false)
+                    && ($planTarifas['cargosNuevos'] ?? []) === [];
                 $antes['planTarifas'] = $planTarifas;
                 $antes['planHuespedes'] = $planHuespedes;
                 return ['datos' => $datos, 'antes' => $antes, 'titulo' => 'Modificar reserva',
                     'detalles' => $detalles, 'sinCambios' => $sinCambios,
-                    'confirmacionObligatoria' => ($planTarifas['cargosRetirados'] ?? []) !== []];
+                    'confirmacionObligatoria' => ($planTarifas['cargosRetirados'] ?? []) !== []
+                        || ($planTarifas['cargosNuevos'] ?? []) !== []];
             }
             $acciones = [
                 'reservas_confirmar' => ['titulo' => 'Confirmar reserva', 'estado' => 'en curso', 'datos' => []],

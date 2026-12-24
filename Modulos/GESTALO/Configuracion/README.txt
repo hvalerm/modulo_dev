@@ -728,18 +728,26 @@ Todas muestra todas las reservas de la empresa y permite filtrar por huesped,
 alojamiento, inmueble, estado e ingreso en la zona del inmueble. Los filtros se envian al
 servidor y abarcan todos los resultados de la vista; se muestran hasta 25 filas
 por pagina. La paginacion conserva empresa, embed, vista y filtros.
-Los enlaces de paginacion y las acciones Modificar fechas y Revertir anulacion
+Los enlaces de paginacion y las acciones Modificar y Revertir anulacion
 usan el estilo de los accesos del listado, con foco visible. El nombre del
 huesped se muestra como texto; en Historial se conserva la seleccion por fila.
+En la columna Estado, una reserva con estado reservada y salida prevista
+anterior al instante actual muestra «reservada (Fuera de fecha)» en Mis reservas
+y «Reservada (Fuera de fecha)» en Historial. En Historial, todas las etiquetas
+de estado empiezan con mayuscula (por ejemplo, «Finalizada»); esto no modifica
+el estado guardado ni el valor de los filtros.
 Cada fila muestra Modificar, Confirmar y Revisar cancelacion como accesos
 visibles cuando corresponden; Revisar cancelacion queda fuera del desplegable.
-«Información de acciones» conserva las explicaciones y las demas acciones
-en un desplegable nativo que funciona sin JavaScript.
+En Mis reservas, «Información de acciones» conserva las explicaciones y las
+demas acciones en un desplegable nativo que funciona sin JavaScript.
 Modificar esta disponible para reservas, reservas en curso o
 finalizadas; las anuladas permiten revertir su anulacion. Cancelar abre la
 revision del cargo; Anular y Cancelar usan POST con CSRF. Las acciones se
 revalidan y respetan la preferencia de confirmacion. Las paginas de acciones
 permiten volver al listado conservando empresa, embed, vista, filtros y pagina.
+Con JavaScript, Anular abre su confirmacion superpuesta al Historial; Cancelar
+cierra el popup sin navegar y Aceptar actualiza el mismo listado con sus filtros
+y pagina. Sin JavaScript, Cancelar regresa al listado conservando ese contexto.
 Actuales muestra solo reservas en estado en curso cuya entrada confirmada
 no es posterior al instante actual y cuya salida confirmada es posterior;
 se excluyen entradas futuras y salidas alcanzadas. Las fechas incompletas o
@@ -757,8 +765,10 @@ Las pestanas comparten filtros y acciones y navegan con enlaces normales, por
 lo que funcionan sin JavaScript; conservan empresa y embed.
 Reservas > Historial muestra las reservas anteriores con estos filtros; cada
 fila permite abrir la modificacion de fechas, incluidas canceladas y anuladas.
-El menu principal tambien ofrece un acceso directo «Cancelados», debajo de
-«Anulados», que abre Mis reservas filtrado por el estado cancelada.
+En Historial no se muestra «Información de acciones»: Anular y Revertir
+anulacion aparecen directamente cuando corresponden.
+El menu principal ordena los accesos «Anulados», «Cancelados» e «Historial».
+«Cancelados» abre Mis reservas filtrado por el estado cancelada.
 El estado y los cargos de cancelacion guardados no cambian al editar fechas.
 Si el total resultante no permite conservar el cargo de cancelacion segun las
 restricciones actuales del esquema, se explica el conflicto y no se guarda.
@@ -773,7 +783,9 @@ Las vistas Check-in y En curso aclaran que el estado no determina
 si hay cobros; puede haber un pago total, parcial o ninguno antes o despues
 de confirmar.
 Check-in permite registrar solo la entrada real y muestra las noches, cargos
-y el importe previstos. El boton «Check-In» abre primero un resumen obligatorio
+y el importe previstos. Muestra el ingreso previsto antes de la salida prevista
+y lo carga por defecto como entrada real en la zona horaria del alojamiento;
+la fecha puede modificarse y se conserva al mostrar errores. El boton «Check-In» abre primero un resumen obligatorio
 y solo se guarda al aceptar. Los errores aparecen debajo de la fecha y hora
 real de entrada, antes del boton; si no se puede mostrar el formulario, se
 muestran al inicio de la pagina. La revision vuelve a comprobar el detalle bajo
@@ -849,6 +861,10 @@ acompanantes la cuenta de aplicacion necesita DELETE en
 vw_gestalo_estancias_acompanantes. No se modifica la definicion de la vista.
 Modificar tambien muestra los cargos de la reserva. Los cargos se
 mantienen en sus noches originales; las noches nuevas no reciben cargos.
+El boton «+» permite agregar cargos con importe por noche, descripcion opcional
+y noches elegidas dentro del intervalo previsto. Los cargos agregados se guardan
+con la modificacion, se incluyen en el total y requieren revision obligatoria;
+los cargos originales siguen sin editarse desde esta pantalla.
 Si se excluye alguna noche con cargo, la revision identifica los cargos y
 fechas afectados y exige confirmacion incluso con la preferencia desactivada.
 Salvo la confirmacion obligatoria de cargos retirados, las operaciones respetan
