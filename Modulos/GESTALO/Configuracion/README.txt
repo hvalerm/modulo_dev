@@ -755,7 +755,7 @@ momento para reservas pendientes con fechas previstas validas; el servidor
 revalida la reserva y la disponibilidad al guardar.
 La tabla del acceso Reservar agrupa primero los inmuebles y despues los
 inmuebles-alojamientos con sus nombres correspondientes.
-Las vistas Check-in y Confirmados aclaran que el estado no determina
+Las vistas Check-in y En curso aclaran que el estado no determina
 si hay cobros; puede haber un pago total, parcial o ninguno antes o despues
 de confirmar.
 Check-in permite registrar solo la entrada real y muestra las noches, cargos

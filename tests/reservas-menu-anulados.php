@@ -16,14 +16,14 @@ foreach ([false, true] as $multiempresa) {
     ], '');
     $accesos = $menu['principal'][2][1][1];
     if ($multiempresa) $accesos = paginasEmpresa($accesos, 7);
-    comprobarAccesoAnulados($accesos[5][0] === 'Confirmados'
+    comprobarAccesoAnulados($accesos[5][0] === 'En curso'
         && $accesos[6][0] === 'Anulados' && $accesos[6][1] === null
         && $accesos[6][3] === 'anulados'
         && $accesos[7][0] === 'Cancelados' && $accesos[7][1] === null
         && $accesos[7][3] === 'cancelados'
         && $accesos[8][0] === 'Historial' && $accesos[8][3] === 'historial'
         && $accesos[9] === '-',
-        'Anulados y Cancelados deben ser accesos directos consecutivos debajo de Confirmados.');
+        'Anulados y Cancelados deben ser accesos directos consecutivos debajo de En curso.');
     $ruta = parse_url($accesos[6][2], PHP_URL_PATH);
     parse_str((string) parse_url($accesos[6][2], PHP_URL_QUERY), $parametros);
     comprobarAccesoAnulados($ruta === '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php'

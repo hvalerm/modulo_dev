@@ -457,7 +457,7 @@ solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye «Reservar» y, en el grupo «Disponibilidad y reservas»,
-«Disponible para hoy», «Check-in», «Check-out», «Confirmados», «Anulados», «Cancelados» e «Historial».
+«Disponible para hoy», «Check-in», «Check-out», «En curso», «Anulados», «Cancelados» e «Historial».
 Check-in abre las reservas pendientes y Check-out las reservas en curso.
 Anulados abre Mis reservas con
 el filtro de estado anulada y permite revertir la anulacion tras una revision. Cancelados abre
@@ -472,21 +472,21 @@ Se incluyen alojamientos habilitados, no eliminados, de inmuebles habilitados y
 no eliminados, con disponible=1 y sin ingreso local hoy en reservas pendientes,
 en curso o finalizadas. El check-out no afecta este filtro: un alojamiento puede
 seguir ocupado. La pagina lo advierte y pide consultar el calendario.
-Check-in y Confirmados muestran respectivamente reservas en estado
+Check-in y En curso muestran respectivamente reservas en estado
 reservada y en curso de inmuebles y alojamientos no eliminados, por inmueble
 y periodo de ingreso local. Check-out muestra tambien las reservas en curso,
 incluidas las anteriores al cambio que ya tengan una salida registrada, para
 revisar su salida real. Las reservas de inmuebles-alojamientos aparecen
-en tarjetas visibles sin desplegarlas; Confirmados conserva las
+en tarjetas visibles sin desplegarlas; En curso conserva las
 acciones de consultar, modificar y anular. En Disponibles, Check-in, Check-out y
-Confirmados, cada tabla de inmueble
+En curso, cada tabla de inmueble
 se presenta separada dentro de un recuadro de bordes redondeados, conservando
 el desplazamiento horizontal en pantallas estrechas.
 Disponibles y Check-in permiten filtrar por nombre los inmuebles
 mostrados, incluyendo los inmuebles-alojamientos, sin distinguir acentos ni
 mayusculas. Sin JavaScript se muestran todos los inmuebles de cada vista.
 Check-in incluye Anteriores, Hoy, Manana, En 7 dias, En 1 mes,
-En 1 año y Mas adelante; Confirmados incluye Futuras, Hoy, Ayer, Hace 7 dias,
+En 1 año y Mas adelante; En curso incluye Futuras, Hoy, Ayer, Hace 7 dias,
 Hace 1 mes, Hace 1 año y Mas atras. Manana y Ayer corresponden al dia local
 inmediato; las reservas no se duplican en los grupos de 7 dias. Los limites
 son inclusivos, con meses y
@@ -505,7 +505,7 @@ este no representa el dinero recibido. La confirmacion guarda la seleccion
 financiera y la salida real en una transaccion y finaliza la reserva.
 Ambas vistas aclaran que el estado de la reserva no indica si hay cobros:
 puede haber un pago total, parcial o ninguno antes o despues de confirmar.
-Confirmados permite consultar y modificar la reserva o anularla. Los popups de
+En curso permite consultar y modificar la reserva o anularla. Los popups de
 Check-in y Check-out son obligatorios aunque la preferencia general este desactivada.
 Revertir anulacion recupera el ultimo estado anterior registrado; si no hay
 historial disponible, pide elegir entre en curso y finalizada. El historial

@@ -94,7 +94,7 @@ try {
     $error = 'No se pudieron consultar o actualizar las reservas. Inténtalo más tarde.';
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
-$titulo = $estado === 'pendiente' ? 'Check-in' : ($estado === 'checkout' ? 'Check-out' : 'Confirmados');
+$titulo = $estado === 'pendiente' ? 'Check-in' : ($estado === 'checkout' ? 'Check-out' : 'En curso');
 $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csrf, $h): void {
     $huesped = trim($reserva['nombres'] . ' ' . $reserva['apellidos']) ?: 'Huésped no disponible';
     $etiqueta = $reserva['nombreAlojamiento'] . ' - ' . $huesped;

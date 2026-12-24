@@ -67,7 +67,7 @@ comprobarNombreUnidad($menuPropiedades[1][0] === 'Disponible para hoy'
     && $menuPropiedades[3][0] === 'Check-in' && $menuPropiedades[3][1] === null
     && str_contains($menuPropiedades[3][2], 'Nucleo/reservas.php?estado=pendiente')
     && $menuPropiedades[4][0] === 'Check-out' && str_contains($menuPropiedades[4][2], 'estado=checkout')
-    && $menuPropiedades[5][0] === 'Confirmados' && $menuPropiedades[5][1] === null
+    && $menuPropiedades[5][0] === 'En curso' && $menuPropiedades[5][1] === null
     && str_contains($menuPropiedades[5][2], 'Nucleo/reservas.php?estado=confirmada')
     && $menuPropiedades[6][0] === 'Anulados' && $menuPropiedades[6][1] === null
     && str_contains($menuPropiedades[6][2], 'Configuracion/Reservas/Listar/listar.php?estado=anulada')
@@ -75,7 +75,7 @@ comprobarNombreUnidad($menuPropiedades[1][0] === 'Disponible para hoy'
     && str_contains($menuPropiedades[7][2], 'Configuracion/Reservas/Listar/listar.php?estado=cancelada')
     && $menuPropiedades[8][0] === 'Historial'
     && $menuPropiedades[9] === '-',
-    'Reservas debe ofrecer accesos directos a disponibilidad, pendientes, confirmados, anulados y cancelados.');
+    'Reservas debe ofrecer accesos directos a disponibilidad, pendientes, en curso, anulados y cancelados.');
 comprobarNombreUnidad(!in_array('exportar-datos', array_column($menuConfiguracion['configuracion'][1], 3), true),
     'Configuración de GESTALO no debe incluir Exportar datos.');
 $ultimoAcceso = end($menuConfiguracion['configuracion'][1]);

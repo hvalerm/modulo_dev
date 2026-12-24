@@ -3,6 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const menuPhp = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'menuLateral.php'), 'utf8');
+assert.match(menuPhp, /\['En curso', null, '\.\.\/Modulos\/GESTALO\/Nucleo\/reservas\.php\?estado=confirmada'/);
+
 function elemento(texto = '', clase = '') {
     return {
         textContent: texto,
@@ -42,8 +45,8 @@ function lista(textos) {
         },
     }.iniciar();
 }
-const original = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa']);
-const actualizada = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa nueva']);
+const original = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'En curso', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa']);
+const actualizada = lista(['Reservar', 'Disponible para hoy', '-', 'Check-in', 'Check-out', 'En curso', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa nueva']);
 const marco = { contentWindow: {} };
 const window = {
     location: { origin: 'https://localhost', href: 'https://localhost/panel' },
@@ -64,7 +67,7 @@ const contexto = { document, window, console, Map, Symbol, fetch: async () => ({
 vm.runInNewContext(codigo, contexto);
 const textos = () => original.hijos.map(hijo => hijo.textContent);
 const esperado = ['Reservar', 'Disponibilidad y reservas', 'Disponible para hoy', '',
-    'Check-in', 'Check-out', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '', 'Acceso a inmuebles', 'Casa'];
+    'Check-in', 'Check-out', 'En curso', 'Anulados', 'Cancelados', 'Historial', '', 'Acceso a inmuebles', 'Casa'];
 assert.deepEqual(textos(), esperado);
 vm.runInNewContext('gestaloTitulosPropiedades(document.querySelector("lista"))', contexto);
 assert.deepEqual(textos(), esperado);

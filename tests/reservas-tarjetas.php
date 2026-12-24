@@ -5,6 +5,7 @@ require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
 
 $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/reservas.php');
 if ($fuente === false
+    || !preg_match('/^\$titulo = .*;\r?$/m', $fuente, $tituloCodigo)
     || !preg_match('/\$renderReserva = static function[\s\S]*?\n};/', $fuente, $render)
     || !preg_match('/<!DOCTYPE html>[\s\S]*$/', $fuente, $plantilla)) {
     throw new RuntimeException('No se pudo leer la presentación de reservas.');
@@ -18,13 +19,13 @@ function comprobarTarjeta(bool $condicion, string $mensaje): void
     if (!$condicion) throw new RuntimeException($mensaje);
 }
 
-function renderizarVista(string $estado, array $render, array $plantilla, string $periodo = 'hoy'): DOMXPath
+function renderizarVista(string $estado, array $render, array $plantilla, string $tituloCodigo, string $periodo = 'hoy'): DOMXPath
 {
     $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $idEmpresa = 7;
     $csrf = 'token-prueba';
     $nombreEmpresa = 'Empresa de prueba';
-    $titulo = $estado === 'pendiente' ? 'Por confirmar' : 'Confirmados';
+    eval($tituloCodigo);
     $confirmacion = ['pendiente' => null];
     $error = '';
     $mensaje = '';
@@ -60,7 +61,10 @@ function renderizarVista(string $estado, array $render, array $plantilla, string
 }
 
 foreach (['pendiente', 'confirmada'] as $estado) {
-    $vista = renderizarVista($estado, $render, $plantilla);
+    $vista = renderizarVista($estado, $render, $plantilla, $tituloCodigo[0]);
+    $tituloEsperado = $estado === 'pendiente' ? 'Check-in' : 'En curso';
+    comprobarTarjeta($vista->query('//h1[normalize-space(.)="' . $tituloEsperado . '"]')->length === 1,
+        'La vista debe mostrar el título correspondiente.');
     comprobarTarjeta($vista->query('//p[contains(., "El estado de la reserva no indica si hay cobros")]')->length === 1,
         'La vista debe aclarar que el estado no determina si se ha cobrado.');
     $tarjeta = '//div[@class="tarjetas"]/div[@class="tarjeta"]';
@@ -69,7 +73,7 @@ foreach (['pendiente', 'confirmada'] as $estado) {
     comprobarTarjeta($vista->query($tarjeta . '/p[normalize-space(.)="Hoy"]')->length === 1, 'Falta el período de la tarjeta.');
     comprobarTarjeta($vista->query('//section[@class="grupo-tabla"]//details')->length === 1, 'El inmueble con alojamientos debe conservar sus períodos desplegables.');
     if ($estado === 'pendiente') {
-        $enlaces = $vista->query($tarjeta . '//a[normalize-space(.)="Revisar fechas y cobros para confirmar"]');
+        $enlaces = $vista->query($tarjeta . '//a[normalize-space(.)="Registrar check-in"]');
         comprobarTarjeta($enlaces->length === 1, 'Falta el acceso a revisar las fechas y cobros.');
         parse_str((string) parse_url($enlaces->item(0)->getAttribute('href'), PHP_URL_QUERY), $parametros);
         comprobarTarjeta($parametros === ['empresa' => '7', 'idEstancia' => '12', 'embed' => '1'],
@@ -86,7 +90,7 @@ foreach (['pendiente', 'confirmada'] as $estado) {
 }
 
 foreach (['pendiente' => ['manana', 'Mañana'], 'confirmada' => ['ayer', 'Ayer']] as $estado => [$periodo, $etiqueta]) {
-    $vista = renderizarVista($estado, $render, $plantilla, $periodo);
+    $vista = renderizarVista($estado, $render, $plantilla, $tituloCodigo[0], $periodo);
     comprobarTarjeta($vista->query('//div[@class="tarjeta"]/p[normalize-space(.)="' . $etiqueta . '"]')->length === 1,
         "Falta $etiqueta en la tarjeta.");
     comprobarTarjeta($vista->query('//section[@class="grupo-tabla"]//summary[normalize-space(.)="' . $etiqueta . ' (1)"]')->length === 1,
@@ -94,8 +98,8 @@ foreach (['pendiente' => ['manana', 'Mañana'], 'confirmada' => ['ayer', 'Ayer']
 }
 
 foreach (['anteriores', 'manana'] as $periodo) {
-    $vista = renderizarVista('pendiente', $render, $plantilla, $periodo);
-    comprobarTarjeta($vista->query('//div[@class="reserva"]/p/a[normalize-space(.)="Revisar fechas y cobros para confirmar"]')->length === 2,
+    $vista = renderizarVista('pendiente', $render, $plantilla, $tituloCodigo[0], $periodo);
+    comprobarTarjeta($vista->query('//div[@class="reserva"]/p/a[normalize-space(.)="Registrar check-in"]')->length === 2,
         "Falta revisar la confirmación de $periodo en la tarjeta o en la tabla.");
 }
 

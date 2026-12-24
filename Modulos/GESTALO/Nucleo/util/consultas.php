@@ -735,7 +735,7 @@ function gestaloMenuReservas(array $reservas, ?int $idEmpresa = null, ?DateTimeI
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $categorias = [
         'pendiente' => ['Por confirmar', gestaloPeriodosReserva(true)],
-        'confirmada' => ['Confirmados', gestaloPeriodosReserva(false)],
+        'confirmada' => ['En curso', gestaloPeriodosReserva(false)],
     ];
     $grupos = [];
     foreach ($reservas as $reserva) {

@@ -74,6 +74,7 @@ foreach ([
     ];
 }
 $menu = gestaloMenuReservas($filasMenu, 1, $ahora);
+comprobarPeriodo($menu[1][0] === 'En curso', 'El grupo de reservas en curso debe usar su nombre visible.');
 foreach ([
     0 => [['hoy', 'Hoy'], ['manana', 'Mañana'], ['semana', 'En 7 días']],
     1 => [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Hace 7 días']],
