@@ -56,15 +56,15 @@ if (($_GET['embed'] ?? null) === '1') {
 $ubicacion = static function (array $movimiento, string $extremo) use ($h): string {
     $idAlmacen = $movimiento['idAlmacen' . $extremo] ?? null;
     $nombreAlmacen = $movimiento['nombreAlmacen' . $extremo] ?? null;
-    if ($idAlmacen !== null) {
-        return 'Almacén #' . (int) $idAlmacen
-            . (is_string($nombreAlmacen) && $nombreAlmacen !== '' ? ' · ' . $nombreAlmacen : '');
-    }
-    $idInmueble = $movimiento['idInmueble' . $extremo] ?? null;
+    $idInmueble = $movimiento['idInmueble' . $extremo] ?? $movimiento['idInmuebleAlmacen' . $extremo] ?? null;
     $nombreInmueble = $movimiento['nombreInmueble' . $extremo] ?? null;
     if ($idInmueble !== null) {
-        return 'Inmueble #' . (int) $idInmueble
-            . (is_string($nombreInmueble) && $nombreInmueble !== '' ? ' · ' . $nombreInmueble : '');
+        return is_string($nombreInmueble) && $nombreInmueble !== ''
+            ? $nombreInmueble . ' (Inmueble)' : 'Inmueble #' . (int) $idInmueble;
+    }
+    if ($idAlmacen !== null) {
+        return is_string($nombreAlmacen) && $nombreAlmacen !== ''
+            ? $nombreAlmacen . ' (Almacén)' : 'Almacén #' . (int) $idAlmacen;
     }
     return 'Sin ubicación';
 };

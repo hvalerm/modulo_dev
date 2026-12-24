@@ -12,8 +12,9 @@
 -- recuperar desde el respaldo; no volver a ejecutar a ciegas.
 --
 -- Requiere MySQL 8.4 y permisos ALTER, REFERENCES sobre inmuebles,
--- CREATE TRIGGER, ALTER EVENT y CREATE/ALTER VIEW. El DEFINER de los triggers
--- necesita SELECT sobre almacenes, inmuebles, unidades_inventario, compras y
+-- CREATE TRIGGER, EVENT/ALTER EVENT y CREATE/ALTER VIEW. Verificar el estado
+-- de event_scheduler antes del despliegue. El DEFINER de los triggers necesita
+-- SELECT sobre almacenes, inmuebles, unidades_inventario, compras y
 -- movimientos_inventario, y UPDATE sobre almacenes. Las vistas deben conservar
 -- el DEFINER aprobado y este necesita SELECT sobre las tablas subyacentes.
 -- Conceder SELECT sobre vw_gestalo_ubicaciones_inventario.
@@ -279,6 +280,9 @@ BEGIN
 END$$
 DELIMITER ;
 
+-- Antes de ejecutar estas sentencias, incluir el DEFINER aprobado en cada
+-- ALTER/CREATE VIEW si debe diferir de la cuenta instaladora; verificar luego
+-- SQL SECURITY, permisos y definers con SHOW CREATE VIEW.
 ALTER ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_almacenes AS
 SELECT idAlmacen, idEmpresa, idInmueble, nombreAlmacen, direccion, habilitado
 FROM almacenes;

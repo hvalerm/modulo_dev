@@ -81,7 +81,7 @@ class ConsultaSolicitudSimulada extends PDOStatement
     {
         return [[
             'idUnidad' => 14, 'idArticulo' => 8, 'estado' => 'en_almacen',
-            'idAlmacen' => 5, 'idInmueble' => null, 'nombreArticulo' => 'Carro',
+            'idAlmacen' => 5, 'idInmueble' => null, 'idInmuebleAlmacen' => null, 'nombreArticulo' => 'Carro',
             'tipoArticulo' => 'duradero', 'nombreAlmacen' => 'Principal',
         ]];
     }

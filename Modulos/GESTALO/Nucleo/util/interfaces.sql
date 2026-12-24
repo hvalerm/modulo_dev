@@ -1,4 +1,5 @@
 -- Instalacion unica sobre el esquema GESTALO existente. No crea ni altera tablas.
+-- En instalaciones existentes, aplicar primero actualizar_almacenes_inmuebles.sql.
 -- Requiere la base empresas en el mismo servidor y una cuenta instaladora
 -- con SELECT sobre sus tablas modulos, empresas_modulos, cuentas y
 -- empresas_cuentas.

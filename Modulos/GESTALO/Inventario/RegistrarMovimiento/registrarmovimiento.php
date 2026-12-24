@@ -93,7 +93,7 @@ $articuloSeleccionado = null;
 $tiposMovimientoDisponibles = [];
 $tiposMovimientoAplicables = [];
 $avisoOperacion = '';
-$destinos = ['almacenes' => [], 'inmuebles' => []];
+$destinos = [];
 
 try {
     $pdo = getGestaloPDO();
@@ -387,10 +387,10 @@ if (($_GET['embed'] ?? null) === '1') {
                         <thead><tr><th>Seleccionar</th><th>Ubicación actual</th><th>Estado</th><th>Vencimiento</th><th>Registro</th></tr></thead>
                         <tbody>
                         <?php foreach ($unidades as $indice => $unidad):
-                            $ubicacionActual = $unidad['idAlmacen'] !== null
-                                ? 'Almacén: ' . $unidad['nombreAlmacen']
-                                : ($unidad['idInmueble'] !== null
-                                    ? 'Inmueble: ' . $unidad['nombreInmueble']
+                            $ubicacionActual = ($unidad['idInmueble'] !== null || $unidad['idInmuebleAlmacen'] !== null)
+                                ? $unidad['nombreInmueble'] . ' (Inmueble)'
+                                : ($unidad['idAlmacen'] !== null
+                                    ? $unidad['nombreAlmacen'] . ' (Almacén)'
                                     : 'Sin ubicación');
                             $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($unidad['fechaVencimiento'] ?? ''));
                             $vencimiento = $unidad['fechaVencimiento'] === null
@@ -417,19 +417,13 @@ if (($_GET['embed'] ?? null) === '1') {
                 <?php if (in_array($tipoMovimiento, ['traslado', 'asignacion_inmueble'], true)): ?>
                     <label for="destino">Ubicación de destino</label>
                     <select id="destino" name="destino" required>
-                        <option value="">Selecciona un destino habilitado</option>
-                        <?php if ($tipoMovimiento === 'traslado'): ?>
-                            <?php foreach ($destinos['almacenes'] as $almacen): ?>
-                                <option value="<?= $h('almacen:' . $almacen['idAlmacen']) ?>"
-                                    <?= ($_POST['destino'] ?? '') === 'almacen:' . $almacen['idAlmacen'] ? ' selected' : '' ?>>
-                                    <?= $h('Almacén: ' . $almacen['nombreAlmacen']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                        <?php foreach ($destinos['inmuebles'] as $inmueble): ?>
-                            <option value="<?= $h('inmueble:' . $inmueble['idInmueble']) ?>"
-                                <?= ($_POST['destino'] ?? '') === 'inmueble:' . $inmueble['idInmueble'] ? ' selected' : '' ?>>
-                                <?= $h('Inmueble: ' . $inmueble['nombreInmueble']) ?>
+                        <option value="">Selecciona un destino disponible</option>
+                        <?php foreach ($destinos as $destino): ?>
+                            <?php if ($tipoMovimiento === 'asignacion_inmueble' && $destino['tipoUbicacion'] !== 'inmueble') continue; ?>
+                            <?php $valorDestino = $destino['tipoUbicacion'] . ':' . $destino['idUbicacion']; ?>
+                            <option value="<?= $h($valorDestino) ?>"
+                                <?= ($_POST['destino'] ?? '') === $valorDestino ? ' selected' : '' ?>>
+                                <?= $h($destino['etiquetaUbicacion']) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

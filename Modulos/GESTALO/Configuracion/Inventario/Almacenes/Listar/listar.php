@@ -89,7 +89,7 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
     <p>GESTALO › Configuración › Inventario</p>
     <h1>Almacenes</h1>
     <p class="empresa">Ubicaciones de almacenamiento de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p class="nota">Inhabilitar un almacén conserva sus compras, unidades y movimientos relacionados; solo indica que no está disponible para nuevas operaciones.</p>
+    <p class="nota">Un almacén inhabilitado conserva sus compras, unidades y movimientos. Permite traslados, pero no recepciones de compras.</p>
     <?php if ($mensaje !== ''): ?><p role="status"><?= $h($mensaje) ?></p><?php endif; ?>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <p><a class="boton boton-crear-almacen" href="../Crear/crear.php?<?= $h(http_build_query($parametros)) ?>">
@@ -120,7 +120,7 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
                     $accionParametros = $parametrosFiltro + ['idAlmacen' => $id];
                 ?>
                     <tr>
-                        <td><?= $h($almacen['nombreAlmacen']) ?></td>
+                        <td><?= $h($almacen['nombreAlmacen'] . ($almacen['idInmueble'] === null ? ' (Almacén)' : ' (Inmueble)')) ?></td>
                         <td><?= ($almacen['direccion'] ?? '') !== '' ? $h($almacen['direccion']) : 'Sin dirección registrada' ?></td>
                         <td><?= $habilitado ? 'Habilitado' : 'Inhabilitado' ?></td>
                         <td>

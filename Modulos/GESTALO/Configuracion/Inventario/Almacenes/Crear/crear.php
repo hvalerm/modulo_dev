@@ -26,7 +26,16 @@ unset($_SESSION['gestalo_almacen_mensaje'][$idEmpresa]);
 $datos = [
     'nombreAlmacen' => is_string($_POST['nombreAlmacen'] ?? null) ? $_POST['nombreAlmacen'] : '',
     'direccion' => is_string($_POST['direccion'] ?? null) ? $_POST['direccion'] : '',
+    'idInmueble' => is_string($_POST['idInmueble'] ?? null) ? $_POST['idInmueble'] : '',
 ];
+$inmuebles = [];
+try {
+    $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa);
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudieron cargar los inmuebles para el almacén: ' . $e->getMessage());
+    http_response_code(503);
+    $error = 'No se pudieron cargar los inmuebles. Inténtalo más tarde.';
+}
 if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
         http_response_code(403);
@@ -36,7 +45,8 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'almacen_crear', $idEmpresa, $empresa['nombre_empresa'])) {
                 $datosConfirmados = $confirmacion['datos'];
-                gestaloCrearAlmacen($pdo, $idEmpresa, $datosConfirmados['nombreAlmacen'], $datosConfirmados['direccion']);
+                gestaloCrearAlmacen($pdo, $idEmpresa, $datosConfirmados['nombreAlmacen'], $datosConfirmados['direccion'],
+                    $datosConfirmados['idInmueble'] === null ? null : (int) $datosConfirmados['idInmueble']);
                 $_SESSION['gestalo_almacen_mensaje'][$idEmpresa] = 'El almacén se creó correctamente.';
                 $parametros = ['empresa' => $idEmpresa];
                 if (($_GET['embed'] ?? null) === '1') {
@@ -80,7 +90,7 @@ if (($_GET['embed'] ?? null) === '1') {
         .empresa { margin: 18px 0; padding: 16px 18px; border-left: 5px solid #236d8e; border-radius: 8px; background: #e8f3fa; font-weight: 600; }
         .empresa strong { font-size: 1.2em; }
         label { display: block; margin-top: 16px; font-weight: 600; }
-        input, textarea { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        input, textarea, select { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         button, .boton { display: inline-block; margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
         .boton-volver { margin-top: 0; padding: 9px 13px; border: 1px solid #97b7c6; background: #f0f7fa; color: #17536c; }
         .boton-volver:hover { background: #dceef5; border-color: #236d8e; }
@@ -104,11 +114,20 @@ if (($_GET['embed'] ?? null) === '1') {
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosLista['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-        <label for="nombreAlmacen">Nombre del almacén</label>
-        <input id="nombreAlmacen" name="nombreAlmacen" maxlength="100" required value="<?= $h($datos['nombreAlmacen']) ?>">
+        <label for="idInmueble">Ubicación</label>
+        <select id="idInmueble" name="idInmueble">
+            <option value="">Almacén independiente</option>
+            <?php foreach ($inmuebles as $inmueble): ?>
+                <option value="<?= $h($inmueble['idInmueble']) ?>"<?= (string) $inmueble['idInmueble'] === $datos['idInmueble'] ? ' selected' : '' ?>>
+                    <?= $h($inmueble['nombreInmueble'] . ((int) $inmueble['habilitado'] === 1 ? '' : ' — Inhabilitado')) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <label for="nombreAlmacen">Nombre del almacén independiente</label>
+        <input id="nombreAlmacen" name="nombreAlmacen" maxlength="100" value="<?= $h($datos['nombreAlmacen']) ?>">
         <label for="direccion">Dirección (opcional)</label>
         <input id="direccion" name="direccion" maxlength="255" value="<?= $h($datos['direccion']) ?>">
-        <p class="ayuda">Los almacenes pueden ser compartidos por distintos inmuebles. No se eliminan; puedes inhabilitarlos cuando ya no estén disponibles.</p>
+        <p class="ayuda">Para un inmueble se usa su nombre actual y ambos representan una sola ubicación. Para un almacén independiente, ingresa su nombre.</p>
         <button type="submit">Crear almacén</button>
     </form>
 </main>

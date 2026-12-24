@@ -946,19 +946,27 @@ desde este catalogo.
 Configuracion > Mi Inventario > Almacenes administra las ubicaciones de
 almacenamiento de la empresa. El listado permite buscar por nombre o direccion
 y filtrar por estado. Crear almacen se destaca con icono, mayor tamano y
-contraste; en pantallas estrechas ocupa el ancho disponible. Para crear se
-exige un nombre de hasta 100 caracteres; la direccion es opcional y admite
-hasta 255. Actualizar solo cambia esos datos.
+contraste; en pantallas estrechas ocupa el ancho disponible. Un almacen puede
+ser independiente o estar asociado a un unico inmueble de la empresa. Para
+uno independiente se exige nombre de hasta 100 caracteres; el asociado usa
+el nombre vigente del inmueble. La direccion es opcional y admite hasta 255.
+La primera asociacion incluye unidades, compras e historial previos; una vez
+asociado, no se puede cambiar el vinculo si existen referencias. No se
+reescriben movimientos ni unidades.
 En Crear almacen, Volver a almacenes se presenta como boton secundario y
 conserva la empresa y el modo embebido.
-Habilitar/inhabilitar cambia la disponibilidad, pero conserva el almacen y
-sus referencias en compras, unidades y movimientos. No existe eliminacion
+Habilitar/inhabilitar conserva el almacen y sus referencias. Un almacen
+inhabilitado permite traslados, pero no recepciones de compras. Un inmueble
+inhabilitado admite entradas y salidas; uno eliminado mantiene su asociacion
+y permite salidas, pero bloquea entradas. No existe eliminacion
 fisica ni logica en el esquema, y el nombre no tiene una restriccion de
 unicidad. Nucleo/util/inventario.php centraliza validacion y consultas; todas
 las lecturas y escrituras usan vw_gestalo_almacenes, filtran por empresa y
 bloquean la empresa en transacciones. La instalacion requiere reflejar la
 vista en interfaces.sql y en el SQL de referencia oficial, y conceder a la
-cuenta de aplicacion SELECT, INSERT y UPDATE sobre la vista. Este acceso
+cuenta de aplicacion SELECT, INSERT y UPDATE sobre la vista. La vista canonica
+de ubicaciones requiere SELECT y la migracion puntual para instalaciones
+existentes requiere autorizacion, inspeccion y respaldo previos. Este acceso
 administra el catalogo, no unidades ni existencias.
 
 Configuracion > Mi Inventario > Proveedores administra los contactos que

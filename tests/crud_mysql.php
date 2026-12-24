@@ -169,7 +169,7 @@ verificarCrudMysql(count($almacenes) === 1 && (int) $almacenes[0]['idAlmacen'] =
 $almacenAntes = gestaloBuscarAlmacen($pdo, 1, $idAlmacen);
 verificarCrudMysql($almacenAntes !== null && gestaloBuscarAlmacen($pdo, 2, $idAlmacen) === null,
     'No aísla los almacenes por empresa.');
-gestaloActualizarAlmacen($pdo, 1, $idAlmacen, $nombreAlmacen . ' actualizado', '', $almacenAntes);
+gestaloActualizarAlmacen($pdo, 1, $idAlmacen, $nombreAlmacen . ' actualizado', '', $almacenAntes, null);
 $almacenActualizado = gestaloBuscarAlmacen($pdo, 1, $idAlmacen);
 verificarCrudMysql($almacenActualizado !== null
     && $almacenActualizado['nombreAlmacen'] === $nombreAlmacen . ' actualizado'

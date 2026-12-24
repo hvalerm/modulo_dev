@@ -1184,11 +1184,14 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'detalles' => $detallesArticulo,
             ];
         case 'almacen_crear':
+            $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $texto('idInmueble'));
+            $nombreAlmacen = $texto('nombreAlmacen');
             $datosAlmacen = gestaloValidarDatosAlmacen(
                 $idEmpresa,
-                $texto('nombreAlmacen'),
+                $vinculo['nombreInmueble'] ?? $nombreAlmacen,
                 $texto('direccion')
             );
+            $datosAlmacen['idInmueble'] = $vinculo['idInmueble'] ?? null;
             return [
                 'datos' => $datosAlmacen,
                 'antes' => null,
@@ -1197,6 +1200,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
                     ['etiqueta' => 'Almacén', 'nuevo' => $datosAlmacen['nombreAlmacen']],
+                    ['etiqueta' => 'Ubicación', 'nuevo' => $vinculo === null ? 'Almacén independiente' : 'Inmueble: ' . $vinculo['nombreInmueble']],
                     ['etiqueta' => 'Dirección', 'nuevo' => $datosAlmacen['direccion'] !== '' ? $datosAlmacen['direccion'] : 'Sin dirección registrada'],
                 ],
             ];
@@ -1206,20 +1210,27 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             if ($actual === null) {
                 throw new DomainException('El almacén no existe o no pertenece a esta empresa.');
             }
+            $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $texto('idInmueble'), $actual);
+            gestaloValidarCambioVinculoAlmacen($pdo, $idEmpresa, $actual, $vinculo);
+            $nombreAlmacen = $texto('nombreAlmacen');
             $datosAlmacen = gestaloValidarDatosAlmacen(
                 $idEmpresa,
-                $texto('nombreAlmacen'),
+                $vinculo['nombreInmueble'] ?? $nombreAlmacen,
                 $texto('direccion')
             );
+            $datosAlmacen['idInmueble'] = $vinculo['idInmueble'] ?? null;
             return [
                 'datos' => ['idAlmacen' => (string) $idAlmacen] + $datosAlmacen,
                 'antes' => $actual,
                 'titulo' => 'Actualizar almacén',
                 'sinCambios' => $actual['nombreAlmacen'] === $datosAlmacen['nombreAlmacen']
-                    && $actual['direccion'] === $datosAlmacen['direccion'],
+                    && $actual['direccion'] === $datosAlmacen['direccion']
+                    && $actual['idInmueble'] === $datosAlmacen['idInmueble'],
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
                     ['etiqueta' => 'Nombre', 'anterior' => $actual['nombreAlmacen'], 'nuevo' => $datosAlmacen['nombreAlmacen']],
+                    ['etiqueta' => 'Ubicación', 'anterior' => $actual['idInmueble'] === null ? 'Almacén independiente' : 'Inmueble: ' . $actual['nombreAlmacen'],
+                        'nuevo' => $vinculo === null ? 'Almacén independiente' : 'Inmueble: ' . $vinculo['nombreInmueble']],
                     ['etiqueta' => 'Dirección', 'anterior' => $actual['direccion'] !== '' ? $actual['direccion'] : 'Sin dirección registrada',
                         'nuevo' => $datosAlmacen['direccion'] !== '' ? $datosAlmacen['direccion'] : 'Sin dirección registrada'],
                 ],

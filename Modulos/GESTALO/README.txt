@@ -640,7 +640,9 @@ cambio; no ejecutar el esquema inicial completo sobre una base existente.
 Inventario > Situacion consulta las unidades registradas en Produccion,
 agrupadas por articulo, categoria, ubicacion actual, estado y vencimiento.
 Muestra los conteos de las unidades registradas sin estimar cantidades ni
-modificar ubicaciones.
+modificar ubicaciones. Un almacen asociado a un inmueble y las unidades
+asignadas directamente a ese inmueble comparten una sola ubicacion logica;
+cada unidad se cuenta una vez y conserva su ubicacion fisica original.
 Inventario > Historial presenta en orden cronologico inverso los movimientos
 que efectivamente se registraron para cada unidad: recepciones, traslados,
 asignaciones, mantenimiento, ajustes, consumo, retiros, perdidas, devoluciones y
@@ -712,7 +714,9 @@ pestana y es necesario recargar la compra para actualizar la lista.
 Una compra en preparacion no modifica existencias y solo se puede editar antes de ordenarla.
 Ordenar lo habilita para recepcion y protege sus datos; cada recepcion crea una
 unidad por pieza en el almacen de destino. La compra pasa a recibida al completar
-todas sus lineas. La moneda usa el catalogo compartido, cada linea registra
+todas sus lineas. Solo se ofrecen destinos que admiten recepcion: un almacen
+inhabilitado o asociado a un inmueble eliminado no puede recibir. Un inmueble
+inhabilitado pero no eliminado si puede recibir. La moneda usa el catalogo compartido, cada linea registra
 cantidad y costo unitario, y se exige vencimiento para articulos que lo
 requieren. No hay un maximo funcional de lineas por compra; aplican los limites
 tecnicos del servidor. El listado filtra en el servidor y pagina los resultados.
@@ -764,6 +768,13 @@ que este acceso recibe compras existentes pero no las crea ni las ordena.
 Las acciones usan vistas, confirmacion de cambios segun la preferencia de la
 empresa, token CSRF y revalidacion bajo bloqueo. No se usa el modelo anterior
 productos/kardex_movimientos.
+Los destinos muestran una sola opcion por ubicacion logica, con el nombre
+actual y el sufijo Almacen o Inmueble. No se admite un traslado entre un
+almacen y su propio inmueble. Los traslados entrantes y salientes se permiten
+en almacenes o inmuebles inhabilitados; un inmueble eliminado conserva su
+inventario e historial y permite salidas, pero no nuevas entradas. Antes de
+ejecutar se bloquean las ubicaciones relacionadas y se revalidan su estado,
+asociacion y unidades; lo mismo aplica al ejecutar solicitudes.
 
 La configuracion de categorias de inventario se inicia usando el modelo
 oficial de Produccion: categorias_articulo clasifica articulos como
@@ -788,11 +799,14 @@ todo el grupo; no crea existencias y el requisito de vencimiento se configura
 despues. Los nombres de articulos nuevos son unicos dentro de cada categoria.
 Las categorias anteriores no se modifican automaticamente. No gestiona compras,
 costos ni existencias.
-Configuracion > Mi Inventario > Almacenes administra el catalogo de ubicaciones
-compartidas por los inmuebles de la empresa. Permite buscar, crear, editar y
-habilitar/inhabilitar sin eliminar ni alterar compras, unidades o movimientos
-que ya los referencian. Crear almacen se destaca con icono, mayor tamano y
-contraste, y ocupa el ancho disponible en pantallas estrechas.
+Configuracion > Mi Inventario > Almacenes permite registrar un almacen
+independiente o asociarlo a un inmueble de la empresa, con un maximo por
+inmueble. El asociado usa el nombre actual del inmueble. La primera asociacion
+incluye retroactivamente las referencias anteriores; despues no puede cambiar
+si existen unidades, compras o movimientos. No se reescriben los movimientos.
+Permite buscar, crear, editar y habilitar/inhabilitar sin eliminar referencias.
+Crear almacen se destaca con icono, mayor tamano y contraste, y ocupa el ancho
+disponible en pantallas estrechas.
 Configuracion > Mi Inventario > Proveedores mantiene los contactos de
 abastecimiento de la empresa, sin eliminar los que ya esten referenciados por
 compras. Crear proveedor se destaca con icono, mayor tamano y contraste, y
@@ -910,7 +924,7 @@ Instalacion
    vw_gestalo_estancias_cargos_extra_noches;
    SELECT, INSERT y UPDATE en vw_gestalo_personal, vw_gestalo_categorias,
    vw_gestalo_articulos, vw_gestalo_almacenes y vw_gestalo_proveedores;
-   SELECT en vw_gestalo_categoria_articulos y
+   SELECT en vw_gestalo_categoria_articulos, vw_gestalo_ubicaciones_inventario y
    vw_gestalo_situacion_inventario; SELECT y UPDATE en vw_gestalo_personal_tarea;
    SELECT, INSERT y UPDATE en vw_gestalo_compras;
    SELECT e INSERT en vw_gestalo_compras_eventos; SELECT, INSERT, UPDATE y
@@ -933,6 +947,10 @@ Instalacion
    de la vista necesita SELECT sobre configuracion_empresa y el DEFINER del
    procedimiento necesita SELECT, INSERT y UPDATE. No conceder acceso directo
    a tablas GESTALO ni permitirlo por permisos globales o de toda la base.
+   Para instalaciones existentes, la asociacion almacen-inmueble requiere la
+   migracion puntual actualizar_almacenes_inmuebles.sql y sus permisos, previa
+   inspeccion, respaldo, plan de recuperacion y autorizacion especifica. No
+   ejecutar el SQL de instalacion completa como migracion.
    Antes de desplegar devoluciones en instalaciones existentes, ejecutar
    Nucleo/util/actualizar_devolucion_proveedor.sql. Esta migracion agrega solo
    el valor devolucion_proveedor al ENUM movimientos_inventario.tipoMovimiento.

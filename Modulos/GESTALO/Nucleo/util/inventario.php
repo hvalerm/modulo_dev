@@ -754,6 +754,54 @@ function gestaloValidarDatosAlmacen(int $idEmpresa, string $nombreAlmacen, strin
     return ['nombreAlmacen' => $nombreAlmacen, 'direccion' => $direccion];
 }
 
+function gestaloPrepararVinculoAlmacen(
+    PDO $pdo, int $idEmpresa, string $entrada, ?array $actual = null, bool $bloquear = false
+): ?array {
+    if ($entrada === '') return null;
+    $idInmueble = filter_var($entrada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($idInmueble === false) {
+        throw new InvalidArgumentException('Selecciona un inmueble válido.');
+    }
+    $sql = 'SELECT idInmueble, nombreInmueble, eliminado FROM vw_gestalo_inmuebles
+            WHERE idEmpresa = ? AND idInmueble = ?';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') $sql .= ' FOR UPDATE';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idInmueble]);
+    $inmueble = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($inmueble === false || ((int) $inmueble['eliminado'] === 1
+        && (string) ($actual['idInmueble'] ?? '') !== (string) $idInmueble)) {
+        throw new DomainException('El inmueble no está disponible o no pertenece a esta empresa.');
+    }
+    $stmt = $pdo->prepare(
+        'SELECT idAlmacen FROM vw_gestalo_almacenes
+         WHERE idEmpresa = ? AND idInmueble = ?'
+    );
+    $stmt->execute([$idEmpresa, $idInmueble]);
+    $existente = $stmt->fetchColumn();
+    if ($existente !== false && (string) $existente !== (string) ($actual['idAlmacen'] ?? '')) {
+        throw new DomainException('Este inmueble ya tiene un almacén asociado.');
+    }
+    return ['idInmueble' => (string) $idInmueble, 'nombreInmueble' => (string) $inmueble['nombreInmueble']];
+}
+
+function gestaloValidarCambioVinculoAlmacen(PDO $pdo, int $idEmpresa, array $actual, ?array $vinculo): void
+{
+    $anterior = $actual['idInmueble'];
+    $nuevo = $vinculo['idInmueble'] ?? null;
+    if ($anterior === null || $anterior === $nuevo) return;
+    $stmt = $pdo->prepare(
+        'SELECT EXISTS(SELECT 1 FROM vw_gestalo_unidades_inventario WHERE idEmpresa = ? AND idAlmacen = ?)
+             OR EXISTS(SELECT 1 FROM vw_gestalo_compras WHERE idEmpresa = ? AND idAlmacenDestino = ?)
+             OR EXISTS(SELECT 1 FROM vw_gestalo_movimientos_inventario
+                       WHERE idEmpresa = ? AND (idAlmacenOrigen = ? OR idAlmacenDestino = ?))'
+    );
+    $idAlmacen = (int) $actual['idAlmacen'];
+    $stmt->execute([$idEmpresa, $idAlmacen, $idEmpresa, $idAlmacen, $idEmpresa, $idAlmacen, $idAlmacen]);
+    if ((int) $stmt->fetchColumn() === 1) {
+        throw new DomainException('No se puede cambiar la asociación porque el almacén tiene unidades, compras o historial.');
+    }
+}
+
 function gestaloListarAlmacenes(PDO $pdo, int $idEmpresa, string $buscar = '', string $estado = ''): array
 {
     $buscar = trim($buscar);
@@ -762,7 +810,7 @@ function gestaloListarAlmacenes(PDO $pdo, int $idEmpresa, string $buscar = '', s
         throw new InvalidArgumentException('Los filtros de almacenes no son válidos.');
     }
 
-    $sql = 'SELECT idAlmacen, nombreAlmacen, direccion, habilitado
+    $sql = 'SELECT idAlmacen, idInmueble, nombreAlmacen, direccion, habilitado
             FROM vw_gestalo_almacenes
             WHERE idEmpresa = ?';
     $parametros = [$idEmpresa];
@@ -785,7 +833,7 @@ function gestaloBuscarAlmacen(PDO $pdo, int $idEmpresa, int $idAlmacen, bool $bl
     if ($idEmpresa < 1 || $idAlmacen < 1) {
         throw new InvalidArgumentException('El almacén indicado no es válido.');
     }
-    $sql = 'SELECT idAlmacen, nombreAlmacen, direccion, habilitado
+    $sql = 'SELECT idAlmacen, idInmueble, nombreAlmacen, direccion, habilitado
             FROM vw_gestalo_almacenes
             WHERE idEmpresa = ? AND idAlmacen = ?';
     if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
@@ -799,26 +847,32 @@ function gestaloBuscarAlmacen(PDO $pdo, int $idEmpresa, int $idAlmacen, bool $bl
     }
     return [
         'idAlmacen' => (string) $almacen['idAlmacen'],
+        'idInmueble' => $almacen['idInmueble'] === null ? null : (string) $almacen['idInmueble'],
         'nombreAlmacen' => (string) $almacen['nombreAlmacen'],
         'direccion' => (string) ($almacen['direccion'] ?? ''),
         'habilitado' => (string) (int) $almacen['habilitado'],
     ];
 }
 
-function gestaloCrearAlmacen(PDO $pdo, int $idEmpresa, string $nombreAlmacen, string $direccion): int
+function gestaloCrearAlmacen(PDO $pdo, int $idEmpresa, string $nombreAlmacen, string $direccion, ?int $idInmueble = null): int
 {
     $datos = gestaloValidarDatosAlmacen($idEmpresa, $nombreAlmacen, $direccion);
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $idInmueble === null ? '' : (string) $idInmueble, null, true);
+        if ($vinculo !== null && $vinculo['nombreInmueble'] !== $datos['nombreAlmacen']) {
+            throw new DomainException('El inmueble cambió desde la confirmación. Revisa nuevamente la acción.');
+        }
         $stmt = $pdo->prepare(
-            'INSERT INTO vw_gestalo_almacenes (idEmpresa, nombreAlmacen, direccion)
-             VALUES (?, ?, ?)'
+            'INSERT INTO vw_gestalo_almacenes (idEmpresa, nombreAlmacen, direccion, idInmueble)
+             VALUES (?, ?, ?, ?)'
         );
         $stmt->execute([
             $idEmpresa,
             $datos['nombreAlmacen'],
             $datos['direccion'] === '' ? null : $datos['direccion'],
+            $idInmueble,
         ]);
         $idAlmacen = (int) $pdo->lastInsertId();
         if ($idAlmacen < 1) {
@@ -840,7 +894,8 @@ function gestaloActualizarAlmacen(
     int $idAlmacen,
     string $nombreAlmacen,
     string $direccion,
-    array $confirmado
+    array $confirmado,
+    ?int $idInmueble
 ): bool {
     $datos = gestaloValidarDatosAlmacen($idEmpresa, $nombreAlmacen, $direccion);
     $pdo->beginTransaction();
@@ -850,17 +905,24 @@ function gestaloActualizarAlmacen(
         if ($actual === null || $actual !== $confirmado) {
             throw new DomainException('El almacén cambió o ya no está disponible. Revisa y solicita nuevamente la acción.');
         }
+        $vinculo = gestaloPrepararVinculoAlmacen($pdo, $idEmpresa, $idInmueble === null ? '' : (string) $idInmueble, $actual, true);
+        gestaloValidarCambioVinculoAlmacen($pdo, $idEmpresa, $actual, $vinculo);
+        if ($vinculo !== null && $vinculo['nombreInmueble'] !== $datos['nombreAlmacen']) {
+            throw new DomainException('El inmueble cambió desde la confirmación. Revisa nuevamente la acción.');
+        }
         $cambio = $actual['nombreAlmacen'] !== $datos['nombreAlmacen']
-            || $actual['direccion'] !== $datos['direccion'];
+            || $actual['direccion'] !== $datos['direccion']
+            || $actual['idInmueble'] !== ($vinculo['idInmueble'] ?? null);
         if ($cambio) {
             $stmt = $pdo->prepare(
                 'UPDATE vw_gestalo_almacenes
-                 SET nombreAlmacen = ?, direccion = ?
+                 SET nombreAlmacen = ?, direccion = ?, idInmueble = ?
                  WHERE idEmpresa = ? AND idAlmacen = ?'
             );
             $stmt->execute([
                 $datos['nombreAlmacen'],
                 $datos['direccion'] === '' ? null : $datos['direccion'],
+                $idInmueble,
                 $idEmpresa,
                 $idAlmacen,
             ]);
@@ -1153,7 +1215,7 @@ function gestaloListarSituacionInventario(
     $filtros = gestaloValidarFiltrosSituacionInventario($idEmpresa, $buscar, $idCategoria, $ubicacion, $estado);
     $sql = 'SELECT idArticulo, nombreArticulo, idCategoria, nombreCategoria, tipoArticulo,
                    articuloHabilitado, categoriaHabilitada, requiereVencimiento,
-                   estado, idAlmacen, nombreAlmacen, almacenHabilitado,
+                   estado, tipoUbicacion, idUbicacion, etiquetaUbicacion, idAlmacen, nombreAlmacen, almacenHabilitado,
                    idInmueble, nombreInmueble, inmuebleHabilitado, inmuebleEliminado,
                    fechaVencimiento, cantidad
             FROM vw_gestalo_situacion_inventario
@@ -1308,9 +1370,11 @@ function gestaloListarHistorialInventario(PDO $pdo, int $idEmpresa, array $entra
         LEFT JOIN vw_gestalo_almacenes AS almacenDestino
           ON almacenDestino.idEmpresa = m.idEmpresa AND almacenDestino.idAlmacen = m.idAlmacenDestino
         LEFT JOIN vw_gestalo_inmuebles AS inmuebleOrigen
-          ON inmuebleOrigen.idEmpresa = m.idEmpresa AND inmuebleOrigen.idInmueble = m.idInmuebleOrigen
+          ON inmuebleOrigen.idEmpresa = m.idEmpresa
+         AND inmuebleOrigen.idInmueble = COALESCE(m.idInmuebleOrigen, almacenOrigen.idInmueble)
         LEFT JOIN vw_gestalo_inmuebles AS inmuebleDestino
-          ON inmuebleDestino.idEmpresa = m.idEmpresa AND inmuebleDestino.idInmueble = m.idInmuebleDestino
+          ON inmuebleDestino.idEmpresa = m.idEmpresa
+         AND inmuebleDestino.idInmueble = COALESCE(m.idInmuebleDestino, almacenDestino.idInmueble)
         LEFT JOIN vw_gestalo_solicitudes_inventario_detalle AS detalleSolicitud
           ON detalleSolicitud.idEmpresa = m.idEmpresa
          AND detalleSolicitud.idDetalleSolicitud = m.idDetalleSolicitud
@@ -1349,9 +1413,9 @@ function gestaloListarHistorialInventario(PDO $pdo, int $idEmpresa, array $entra
                 cuentaConfirmadora.correoCuenta AS correoCuentaConfirmadora,
                 m.fechaConfirmacion, m.tipoMovimiento,
                 m.estadoAnterior, m.estadoNuevo, m.idAlmacenOrigen,
-                almacenOrigen.nombreAlmacen AS nombreAlmacenOrigen,
+                almacenOrigen.nombreAlmacen AS nombreAlmacenOrigen, almacenOrigen.idInmueble AS idInmuebleAlmacenOrigen,
                 m.idInmuebleOrigen, inmuebleOrigen.nombreInmueble AS nombreInmuebleOrigen,
-                m.idAlmacenDestino, almacenDestino.nombreAlmacen AS nombreAlmacenDestino,
+                m.idAlmacenDestino, almacenDestino.nombreAlmacen AS nombreAlmacenDestino, almacenDestino.idInmueble AS idInmuebleAlmacenDestino,
                 m.idInmuebleDestino, inmuebleDestino.nombreInmueble AS nombreInmuebleDestino,
                 m.fechaMovimiento, m.motivo'
         . $joins
@@ -1525,6 +1589,11 @@ function gestaloConstruirTransicionUnidadInventario(
             || (int) ($destino['id'] ?? 0) < 1) {
             throw new InvalidArgumentException('La ubicación de destino no es válida.');
         }
+        $inmuebleOrigen = $idInmuebleOrigen
+            ?? (isset($unidad['idInmuebleAlmacen']) ? (int) $unidad['idInmuebleAlmacen'] : null);
+        if ($destino['tipo'] === 'inmueble' && $inmuebleOrigen === (int) $destino['id']) {
+            throw new DomainException('El destino ya es la ubicación actual de una o más unidades.');
+        }
         if ($tipo === 'asignacion_inmueble' && ($destino['tipo'] !== 'inmueble' || $estadoAnterior !== 'en_almacen')) {
             throw new DomainException('Solo se puede asignar a un inmueble una unidad que esté en un almacén.');
         }
@@ -1603,7 +1672,7 @@ function gestaloObtenerUnidadesArticulo(PDO $pdo, int $idEmpresa, int $idArticul
     $stmt = $pdo->prepare(
         'SELECT u.idUnidad, u.idArticulo, u.idDetalleCompra, u.estado,
                 u.idAlmacen, u.idInmueble, u.fechaRegistro, a.nombreArticulo,
-                a.requiereVencimiento, c.tipoArticulo, al.nombreAlmacen,
+                a.requiereVencimiento, c.tipoArticulo, al.nombreAlmacen, al.idInmueble AS idInmuebleAlmacen,
                 i.nombreInmueble, cd.fechaVencimiento, p.fechaCompra
          FROM vw_gestalo_unidades_inventario AS u
          INNER JOIN vw_gestalo_articulos AS a
@@ -1613,7 +1682,7 @@ function gestaloObtenerUnidadesArticulo(PDO $pdo, int $idEmpresa, int $idArticul
          LEFT JOIN vw_gestalo_almacenes AS al
            ON al.idEmpresa = u.idEmpresa AND al.idAlmacen = u.idAlmacen
          LEFT JOIN vw_gestalo_inmuebles AS i
-           ON i.idEmpresa = u.idEmpresa AND i.idInmueble = u.idInmueble
+           ON i.idEmpresa = u.idEmpresa AND i.idInmueble = COALESCE(u.idInmueble, al.idInmueble)
          LEFT JOIN vw_gestalo_compras_detalle AS cd
            ON cd.idEmpresa = u.idEmpresa AND cd.idDetalleCompra = u.idDetalleCompra
          LEFT JOIN vw_gestalo_compras AS p
@@ -1649,22 +1718,27 @@ function gestaloListarDestinosMovimiento(PDO $pdo, int $idEmpresa): array
         throw new InvalidArgumentException('La empresa indicada no es válida.');
     }
     $stmt = $pdo->prepare(
-        'SELECT idAlmacen, nombreAlmacen
-         FROM vw_gestalo_almacenes
-         WHERE idEmpresa = ? AND habilitado = 1
-         ORDER BY nombreAlmacen, idAlmacen'
+        'SELECT tipoUbicacion, idUbicacion, etiquetaUbicacion
+         FROM vw_gestalo_ubicaciones_inventario
+         WHERE idEmpresa = ? AND admiteTrasladoEntrada = 1
+         ORDER BY etiquetaUbicacion, tipoUbicacion, idUbicacion'
     );
     $stmt->execute([$idEmpresa]);
-    $almacenes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
+function gestaloListarAlmacenesCompra(PDO $pdo, int $idEmpresa): array
+{
+    if ($idEmpresa < 1) throw new InvalidArgumentException('La empresa indicada no es válida.');
     $stmt = $pdo->prepare(
-        'SELECT idInmueble, nombreInmueble
-         FROM vw_gestalo_inmuebles
-         WHERE idEmpresa = ? AND habilitado = 1 AND eliminado = 0
-         ORDER BY nombreInmueble, idInmueble'
+        'SELECT idAlmacen, etiquetaUbicacion AS nombreAlmacen, almacenHabilitado AS habilitado,
+                inmuebleEliminado, admiteRecepcionCompra
+         FROM vw_gestalo_ubicaciones_inventario
+         WHERE idEmpresa = ? AND idAlmacen IS NOT NULL
+         ORDER BY etiquetaUbicacion, idAlmacen'
     );
     $stmt->execute([$idEmpresa]);
-    return ['almacenes' => $almacenes, 'inmuebles' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function gestaloListarRecepcionesPendientes(PDO $pdo, int $idEmpresa): array
@@ -1676,8 +1750,8 @@ function gestaloListarRecepcionesPendientes(PDO $pdo, int $idEmpresa): array
         'SELECT p.idCompra, p.fechaCompra, pr.nombreProveedor,
                 d.idDetalleCompra, d.idArticulo, d.cantidadSolicitada,
                 d.fechaVencimiento, a.nombreArticulo, a.requiereVencimiento,
-                c.tipoArticulo, p.idAlmacenDestino, al.nombreAlmacen,
-                al.habilitado AS almacenHabilitado,
+                c.tipoArticulo, p.idAlmacenDestino, ubicacion.etiquetaUbicacion AS nombreAlmacen,
+                al.habilitado AS almacenHabilitado, ubicacion.admiteRecepcionCompra,
                 COALESCE(r.cantidadRecibida, 0) AS cantidadRecibida
          FROM vw_gestalo_compras AS p
          INNER JOIN vw_gestalo_proveedores AS pr
@@ -1690,6 +1764,8 @@ function gestaloListarRecepcionesPendientes(PDO $pdo, int $idEmpresa): array
            ON c.idEmpresa = a.idEmpresa AND c.idCategoria = a.idCategoria
          INNER JOIN vw_gestalo_almacenes AS al
            ON al.idEmpresa = p.idEmpresa AND al.idAlmacen = p.idAlmacenDestino
+         INNER JOIN vw_gestalo_ubicaciones_inventario AS ubicacion
+           ON ubicacion.idEmpresa = al.idEmpresa AND ubicacion.idAlmacen = al.idAlmacen
          LEFT JOIN (
              SELECT idEmpresa, idDetalleCompra, COUNT(*) AS cantidadRecibida
              FROM vw_gestalo_unidades_inventario
@@ -1709,27 +1785,22 @@ function gestaloListarRecepcionesPendientes(PDO $pdo, int $idEmpresa): array
 
 function gestaloBuscarDestinoMovimiento(PDO $pdo, int $idEmpresa, string $tipo, int $idDestino): array
 {
-    if ($tipo === 'almacen') {
-        $stmt = $pdo->prepare(
-            'SELECT idAlmacen AS id, nombreAlmacen AS nombre
-             FROM vw_gestalo_almacenes
-             WHERE idEmpresa = ? AND idAlmacen = ? AND habilitado = 1'
-        );
-    } elseif ($tipo === 'inmueble') {
-        $stmt = $pdo->prepare(
-            'SELECT idInmueble AS id, nombreInmueble AS nombre
-             FROM vw_gestalo_inmuebles
-             WHERE idEmpresa = ? AND idInmueble = ? AND habilitado = 1 AND eliminado = 0'
-        );
-    } else {
+    if (!in_array($tipo, ['almacen', 'inmueble'], true)) {
         throw new InvalidArgumentException('La ubicación de destino no es válida.');
     }
-    $stmt->execute([$idEmpresa, $idDestino]);
+    $stmt = $pdo->prepare(
+        'SELECT idUbicacion AS id, nombreUbicacion AS nombre, etiquetaUbicacion
+         FROM vw_gestalo_ubicaciones_inventario
+         WHERE idEmpresa = ? AND tipoUbicacion = ? AND idUbicacion = ?
+           AND admiteTrasladoEntrada = 1'
+    );
+    $stmt->execute([$idEmpresa, $tipo, $idDestino]);
     $destino = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($destino === false) {
-        throw new DomainException('La ubicación de destino no está habilitada o no pertenece a esta empresa.');
+        throw new DomainException('La ubicación de destino no está disponible para entradas o no pertenece a esta empresa.');
     }
-    return ['tipo' => $tipo, 'id' => (int) $destino['id'], 'nombre' => (string) $destino['nombre']];
+    return ['tipo' => $tipo, 'id' => (int) $destino['id'], 'nombre' => (string) $destino['nombre'],
+        'etiqueta' => (string) $destino['etiquetaUbicacion']];
 }
 
 function gestaloPrepararDatosMovimiento(
@@ -1749,7 +1820,9 @@ function gestaloPrepararDatosMovimiento(
                     p.idAlmacenDestino, pr.nombreProveedor,
                     d.idDetalleCompra, d.idArticulo, d.cantidadSolicitada,
                     d.fechaVencimiento, a.nombreArticulo, a.requiereVencimiento,
-                    al.nombreAlmacen, al.habilitado AS almacenHabilitado
+                    ubicacion.etiquetaUbicacion AS nombreAlmacen,
+                    al.habilitado AS almacenHabilitado, ubicacion.admiteRecepcionCompra,
+                    ubicacion.idInmueble AS idInmuebleAlmacen
              FROM vw_gestalo_compras_detalle AS d
              INNER JOIN vw_gestalo_compras AS p
                ON p.idEmpresa = d.idEmpresa AND p.idCompra = d.idCompra
@@ -1759,6 +1832,8 @@ function gestaloPrepararDatosMovimiento(
                ON a.idEmpresa = d.idEmpresa AND a.idArticulo = d.idArticulo
              INNER JOIN vw_gestalo_almacenes AS al
                ON al.idEmpresa = p.idEmpresa AND al.idAlmacen = p.idAlmacenDestino
+             INNER JOIN vw_gestalo_ubicaciones_inventario AS ubicacion
+               ON ubicacion.idEmpresa = al.idEmpresa AND ubicacion.idAlmacen = al.idAlmacen
              WHERE d.idEmpresa = ? AND d.idDetalleCompra = ?'
         );
         $stmt->execute([$idEmpresa, $idDetalle]);
@@ -1779,6 +1854,9 @@ function gestaloPrepararDatosMovimiento(
         if ((int) $linea['almacenHabilitado'] !== 1) {
             throw new DomainException('Habilita el almacén de destino antes de recibir la compra.');
         }
+        if ((int) $linea['admiteRecepcionCompra'] !== 1) {
+            throw new DomainException('No se puede recibir la compra porque el inmueble de destino está eliminado.');
+        }
         if ((int) $linea['requiereVencimiento'] === 1 && $linea['fechaVencimiento'] === null) {
             throw new DomainException('La línea no tiene fecha de vencimiento, pero el artículo la requiere. Corrige la compra antes de recibirla.');
         }
@@ -1797,6 +1875,8 @@ function gestaloPrepararDatosMovimiento(
             'idAlmacenDestino' => (string) $linea['idAlmacenDestino'],
             'nombreAlmacen' => (string) $linea['nombreAlmacen'],
             'almacenHabilitado' => (int) $linea['almacenHabilitado'],
+            'admiteRecepcionCompra' => (int) $linea['admiteRecepcionCompra'],
+            'idInmuebleAlmacen' => $linea['idInmuebleAlmacen'] === null ? null : (string) $linea['idInmuebleAlmacen'],
         ];
         return [
             'datos' => $datos,
@@ -1856,14 +1936,14 @@ function gestaloPrepararDatosMovimiento(
     ];
     $destinoEtiqueta = $destino === null
         ? null
-        : ($destino['tipo'] === 'almacen' ? 'Almacén: ' : 'Inmueble: ') . $destino['nombre'];
+        : $destino['etiqueta'];
     $origenes = [];
     $estadosNuevos = [];
     foreach ($unidades as $indice => $unidad) {
-        $origen = $unidad['idAlmacen'] !== null
-            ? 'Almacén: ' . ($unidad['nombreAlmacen'] ?? 'No disponible')
-            : ($unidad['idInmueble'] !== null
-                ? 'Inmueble: ' . ($unidad['nombreInmueble'] ?? 'No disponible')
+        $origen = ($unidad['idInmueble'] !== null || $unidad['idInmuebleAlmacen'] !== null)
+            ? ($unidad['nombreInmueble'] ?? 'No disponible') . ' (Inmueble)'
+            : ($unidad['idAlmacen'] !== null
+                ? ($unidad['nombreAlmacen'] ?? 'No disponible') . ' (Almacén)'
                 : 'Sin ubicación');
         $origenes[$origen] = true;
         $estadosNuevos[$transiciones[$indice]['estadoNuevo']] = true;
@@ -1892,6 +1972,106 @@ function gestaloPrepararDatosMovimiento(
     ];
 }
 
+function gestaloBloquearUbicacionesMovimiento(PDO $pdo, int $idEmpresa, array $antes): void
+{
+    $almacenes = [];
+    $inmuebles = [];
+    $agregar = static function (array &$ids, mixed $id): void {
+        if ($id !== null && (int) $id > 0) $ids[] = (int) $id;
+    };
+    $agregar($almacenes, $antes['idAlmacenDestino'] ?? null);
+    $agregar($inmuebles, $antes['idInmuebleAlmacen'] ?? null);
+    foreach ($antes['unidades'] ?? [] as $unidad) {
+        $agregar($almacenes, $unidad['idAlmacen'] ?? null);
+        $agregar($inmuebles, $unidad['idInmueble'] ?? null);
+        $agregar($inmuebles, $unidad['idInmuebleAlmacen'] ?? null);
+    }
+    $destino = $antes['destino'] ?? null;
+    if ($destino !== null) {
+        if (($destino['tipo'] ?? null) === 'almacen') {
+            $agregar($almacenes, $destino['id'] ?? null);
+        } elseif (($destino['tipo'] ?? null) === 'inmueble') {
+            $agregar($inmuebles, $destino['id'] ?? null);
+        } else {
+            throw new InvalidArgumentException('La ubicación confirmada no es válida.');
+        }
+    }
+    $almacenes = array_values(array_unique($almacenes));
+    $inmuebles = array_values(array_unique($inmuebles));
+    sort($almacenes);
+    sort($inmuebles);
+    $almacenesBloqueados = [];
+    $inmueblesBloqueados = [];
+    $condiciones = [];
+    $parametros = [$idEmpresa];
+    if ($almacenes !== []) {
+        $condiciones[] = 'idAlmacen IN (' . implode(', ', array_fill(0, count($almacenes), '?')) . ')';
+        array_push($parametros, ...$almacenes);
+    }
+    if ($inmuebles !== []) {
+        $condiciones[] = 'idInmueble IN (' . implode(', ', array_fill(0, count($inmuebles), '?')) . ')';
+        array_push($parametros, ...$inmuebles);
+    }
+    if ($condiciones !== []) {
+        $stmt = $pdo->prepare(
+            'SELECT idAlmacen, idInmueble, habilitado FROM vw_gestalo_almacenes
+             WHERE idEmpresa = ? AND (' . implode(' OR ', $condiciones) . ')
+             ORDER BY idAlmacen FOR UPDATE'
+        );
+        $stmt->execute($parametros);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $almacen) {
+            $almacenesBloqueados[(int) $almacen['idAlmacen']] = $almacen;
+            $agregar($inmuebles, $almacen['idInmueble']);
+        }
+    }
+    if ($inmuebles !== []) {
+        $inmuebles = array_values(array_unique($inmuebles));
+        sort($inmuebles);
+        $stmt = $pdo->prepare(
+            'SELECT idInmueble, eliminado FROM vw_gestalo_inmuebles WHERE idEmpresa = ?
+             AND idInmueble IN (' . implode(', ', array_fill(0, count($inmuebles), '?')) . ')
+             ORDER BY idInmueble FOR UPDATE'
+        );
+        $stmt->execute([$idEmpresa, ...$inmuebles]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $inmueble) {
+            $inmueblesBloqueados[(int) $inmueble['idInmueble']] = $inmueble;
+        }
+    }
+    foreach ($antes['unidades'] ?? [] as $unidad) {
+        if (($unidad['idAlmacen'] ?? null) === null) continue;
+        $almacen = $almacenesBloqueados[(int) $unidad['idAlmacen']] ?? null;
+        if ($almacen === null || (string) ($almacen['idInmueble'] ?? '') !== (string) ($unidad['idInmuebleAlmacen'] ?? '')) {
+            throw new DomainException('La ubicación de una unidad cambió. Revisa nuevamente el movimiento.');
+        }
+    }
+    $idRecepcion = $antes['idAlmacenDestino'] ?? null;
+    if ($idRecepcion !== null) {
+        $almacen = $almacenesBloqueados[(int) $idRecepcion] ?? null;
+        if ($almacen === null || (int) $almacen['habilitado'] !== 1) {
+            throw new DomainException('El almacén de destino no admite recepciones.');
+        }
+        if ((string) ($almacen['idInmueble'] ?? '') !== (string) ($antes['idInmuebleAlmacen'] ?? '')) {
+            throw new DomainException('La ubicación de destino cambió. Revisa nuevamente la recepción.');
+        }
+        $idInmueble = $almacen['idInmueble'];
+        if ($idInmueble !== null && (int) ($inmueblesBloqueados[(int) $idInmueble]['eliminado'] ?? 1) !== 0) {
+            throw new DomainException('No se puede recibir la compra porque el inmueble de destino está eliminado.');
+        }
+    }
+    if ($destino !== null) {
+        if ($destino['tipo'] === 'inmueble') {
+            if ((int) ($inmueblesBloqueados[(int) $destino['id']]['eliminado'] ?? 1) !== 0) {
+                throw new DomainException('El inmueble de destino ya no admite entradas.');
+            }
+        } else {
+            $almacen = $almacenesBloqueados[(int) $destino['id']] ?? null;
+            if ($almacen === null || $almacen['idInmueble'] !== null) {
+                throw new DomainException('El almacén de destino cambió de ubicación. Revisa nuevamente el movimiento.');
+            }
+        }
+    }
+}
+
 function gestaloRegistrarMovimientoInventario(
     PDO $pdo,
     int $idEmpresa,
@@ -1906,6 +2086,7 @@ function gestaloRegistrarMovimientoInventario(
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
+        gestaloBloquearUbicacionesMovimiento($pdo, $idEmpresa, $confirmado['antes']);
         if ($datos['tipoMovimiento'] === 'recepcion') {
             $stmt = $pdo->prepare(
                 'SELECT idCompra FROM vw_gestalo_compras_detalle

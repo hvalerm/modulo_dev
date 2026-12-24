@@ -931,6 +931,19 @@ function gestaloRegistrarMovimientoSolicitudDetalle(
     if (!is_array($unidad) || !is_array($transicion) || !is_array($origen)) {
         throw new DomainException('La unidad propuesta ya no está disponible.');
     }
+    gestaloBloquearUbicacionesMovimiento($pdo, $idEmpresa, $actual['antes']);
+    $stmt = $pdo->prepare(
+        'SELECT estado, idAlmacen, idInmueble FROM vw_gestalo_unidades_inventario
+         WHERE idEmpresa = ? AND idUnidad = ? FOR UPDATE'
+    );
+    $stmt->execute([$idEmpresa, $idUnidad]);
+    $unidadBloqueada = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($unidadBloqueada === false
+        || (string) $unidadBloqueada['estado'] !== (string) $unidad['estado']
+        || (string) ($unidadBloqueada['idAlmacen'] ?? '') !== (string) ($unidad['idAlmacen'] ?? '')
+        || (string) ($unidadBloqueada['idInmueble'] ?? '') !== (string) ($unidad['idInmueble'] ?? '')) {
+        throw new DomainException('La unidad cambió durante la resolución. Revisa nuevamente la solicitud.');
+    }
     $origenActual = [
         'estado' => (string) $unidad['estado'],
         'idAlmacen' => $unidad['idAlmacen'] === null ? null : (int) $unidad['idAlmacen'],

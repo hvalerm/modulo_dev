@@ -264,7 +264,7 @@ function gestaloListarCompras(
 
     $stmt = $pdo->prepare(
         'SELECT p.idCompra, p.fechaCompra, p.moneda, p.estado, pr.nombreProveedor,
-                al.nombreAlmacen,
+                ubicacion.etiquetaUbicacion AS nombreAlmacen,
                 COALESCE(t.cantidadSolicitada, 0) AS cantidadSolicitada,
                 COALESCE(t.cantidadRecibida, 0) AS cantidadRecibida
          FROM vw_gestalo_compras AS p
@@ -272,6 +272,8 @@ function gestaloListarCompras(
            ON pr.idEmpresa = p.idEmpresa AND pr.idProveedor = p.idProveedor
          INNER JOIN vw_gestalo_almacenes AS al
            ON al.idEmpresa = p.idEmpresa AND al.idAlmacen = p.idAlmacenDestino
+         INNER JOIN vw_gestalo_ubicaciones_inventario AS ubicacion
+           ON ubicacion.idEmpresa = al.idEmpresa AND ubicacion.idAlmacen = al.idAlmacen
          LEFT JOIN (
              SELECT d.idEmpresa, d.idCompra, SUM(d.cantidadSolicitada) AS cantidadSolicitada,
                     SUM(COALESCE(r.cantidadRecibida, 0)) AS cantidadRecibida
@@ -306,12 +308,14 @@ function gestaloBuscarCompra(PDO $pdo, int $idEmpresa, int $idCompra): ?array
         'SELECT p.idCompra, p.idEmpresa, p.idProveedor, p.idAlmacenDestino,
                 p.fechaCompra, p.moneda, p.estado, p.observaciones,
                 pr.nombreProveedor, pr.habilitado AS proveedorHabilitado,
-                al.nombreAlmacen, al.habilitado AS almacenHabilitado
+                ubicacion.etiquetaUbicacion AS nombreAlmacen, al.habilitado AS almacenHabilitado
          FROM vw_gestalo_compras AS p
          INNER JOIN vw_gestalo_proveedores AS pr
            ON pr.idEmpresa = p.idEmpresa AND pr.idProveedor = p.idProveedor
          INNER JOIN vw_gestalo_almacenes AS al
            ON al.idEmpresa = p.idEmpresa AND al.idAlmacen = p.idAlmacenDestino
+         INNER JOIN vw_gestalo_ubicaciones_inventario AS ubicacion
+           ON ubicacion.idEmpresa = al.idEmpresa AND ubicacion.idAlmacen = al.idAlmacen
          WHERE p.idEmpresa = ? AND p.idCompra = ?'
     );
     $stmt->execute([$idEmpresa, $idCompra]);
@@ -380,7 +384,7 @@ function gestaloBuscarCompra(PDO $pdo, int $idEmpresa, int $idCompra): ?array
     return $compra;
 }
 
-function gestaloValidarReferenciasCompra(PDO $pdo, int $idEmpresa, array $datos, bool $exigirHabilitados = false): void
+function gestaloValidarReferenciasCompra(PDO $pdo, int $idEmpresa, array $datos, bool $exigirHabilitados = false): array
 {
     $proveedor = gestaloBuscarProveedor($pdo, $idEmpresa, (int) $datos['idProveedor']);
     $almacen = gestaloBuscarAlmacen($pdo, $idEmpresa, (int) $datos['idAlmacenDestino']);
@@ -389,6 +393,15 @@ function gestaloValidarReferenciasCompra(PDO $pdo, int $idEmpresa, array $datos,
     }
     if ($almacen === null || ($exigirHabilitados && (int) $almacen['habilitado'] !== 1)) {
         throw new DomainException('Selecciona un almacén válido' . ($exigirHabilitados ? ' y habilitado' : '') . ' de esta empresa.');
+    }
+    $stmt = $pdo->prepare(
+        'SELECT admiteRecepcionCompra, etiquetaUbicacion FROM vw_gestalo_ubicaciones_inventario
+         WHERE idEmpresa = ? AND idAlmacen = ?'
+    );
+    $stmt->execute([$idEmpresa, (int) $datos['idAlmacenDestino']]);
+    $ubicacion = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($ubicacion === false || (int) $ubicacion['admiteRecepcionCompra'] !== 1) {
+        throw new DomainException('Selecciona una ubicación que admita recepciones de compras.');
     }
     foreach ($datos['lineas'] as $linea) {
         $articulo = gestaloBuscarArticulo($pdo, $idEmpresa, (int) $linea['idArticulo']);
@@ -407,6 +420,7 @@ function gestaloValidarReferenciasCompra(PDO $pdo, int $idEmpresa, array $datos,
             );
         }
     }
+    return $ubicacion;
 }
 
 function gestaloPrepararDatosCompra(
@@ -471,7 +485,7 @@ function gestaloPrepararDatosCompra(
             $actualizado['idCompra'] = (string) $idCompra;
             $sinCambios = $datos === $actualizado;
         }
-        gestaloValidarReferenciasCompra($pdo, $idEmpresa, $datos);
+        $ubicacion = gestaloValidarReferenciasCompra($pdo, $idEmpresa, $datos);
         $detalles = [
             ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
             ['etiqueta' => 'Proveedor', 'nuevo' => gestaloBuscarProveedor(
@@ -479,11 +493,7 @@ function gestaloPrepararDatosCompra(
                 $idEmpresa,
                 (int) $datos['idProveedor']
             )['nombreProveedor']],
-            ['etiqueta' => 'Almacén de destino', 'nuevo' => gestaloBuscarAlmacen(
-                $pdo,
-                $idEmpresa,
-                (int) $datos['idAlmacenDestino']
-            )['nombreAlmacen']],
+            ['etiqueta' => 'Almacén de destino', 'nuevo' => $ubicacion['etiquetaUbicacion']],
             ['etiqueta' => 'Fecha de compra', 'nuevo' => $datos['fechaCompra']],
             ['etiqueta' => 'Moneda', 'nuevo' => $datos['moneda']],
         ];

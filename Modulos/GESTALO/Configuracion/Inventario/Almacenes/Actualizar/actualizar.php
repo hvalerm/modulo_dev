@@ -42,11 +42,13 @@ if (($_GET['embed'] ?? null) === '1') {
     $parametrosRegreso['embed'] = '1';
 }
 $almacenes = [];
+$inmuebles = [];
 $almacen = null;
 $datos = ['nombreAlmacen' => '', 'direccion' => ''];
 try {
     $pdo = getGestaloPDO();
     $almacenes = gestaloListarAlmacenes($pdo, $idEmpresa);
+    $inmuebles = gestaloListarInmuebles($pdo, $idEmpresa, '', '', '', true);
     if ($idAlmacen !== null && $idAlmacen !== false) {
         $almacen = gestaloBuscarAlmacen($pdo, $idEmpresa, $idAlmacen);
         if ($almacen === null && $error === '') {
@@ -57,7 +59,7 @@ try {
     if ($almacen !== null) {
         $datos = $almacen;
         if ($metodo === 'POST') {
-            foreach (['nombreAlmacen', 'direccion'] as $campo) {
+            foreach (['nombreAlmacen', 'direccion', 'idInmueble'] as $campo) {
                 if (is_string($_POST[$campo] ?? null)) {
                     $datos[$campo] = $_POST[$campo];
                 }
@@ -76,7 +78,8 @@ try {
                 $idAlmacen,
                 $datosConfirmados['nombreAlmacen'],
                 $datosConfirmados['direccion'],
-                $confirmacion['antes']
+                $confirmacion['antes'],
+                $datosConfirmados['idInmueble'] === null ? null : (int) $datosConfirmados['idInmueble']
             );
             $_SESSION['gestalo_almacen_mensaje'][$idEmpresa] = $cambio
                 ? 'Los datos del almacén se actualizaron correctamente.' : 'No hay cambios que guardar.';
@@ -151,11 +154,21 @@ if ($error !== '') {
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="idAlmacen" value="<?= $h($idAlmacen) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-            <label for="nombreAlmacen">Nombre del almacén</label>
-            <input id="nombreAlmacen" name="nombreAlmacen" maxlength="100" required value="<?= $h($datos['nombreAlmacen']) ?>">
+            <label for="idInmueble">Ubicación</label>
+            <select id="idInmueble" name="idInmueble">
+                <option value="">Almacén independiente</option>
+                <?php foreach ($inmuebles as $inmueble): ?>
+                    <?php if ((int) $inmueble['eliminado'] === 1 && (string) $inmueble['idInmueble'] !== (string) ($almacen['idInmueble'] ?? '')) continue; ?>
+                    <option value="<?= $h($inmueble['idInmueble']) ?>"<?= (string) $inmueble['idInmueble'] === (string) ($datos['idInmueble'] ?? '') ? ' selected' : '' ?>>
+                        <?= $h($inmueble['nombreInmueble'] . ((int) $inmueble['eliminado'] === 1 ? ' — Eliminado' : ((int) $inmueble['habilitado'] === 1 ? '' : ' — Inhabilitado'))) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <label for="nombreAlmacen">Nombre del almacén independiente</label>
+            <input id="nombreAlmacen" name="nombreAlmacen" maxlength="100" value="<?= $h($datos['nombreAlmacen']) ?>">
             <label for="direccion">Dirección (opcional)</label>
             <input id="direccion" name="direccion" maxlength="255" value="<?= $h($datos['direccion']) ?>">
-            <p class="ayuda">Cambiar estos datos no modifica las compras, unidades ni movimientos que ya hacen referencia al almacén.</p>
+            <p class="ayuda">El inmueble y su almacén forman una sola ubicación. La primera asociación incluye el historial anterior; después no podrá cambiarse si existen unidades, compras o movimientos. Los registros históricos no se modifican.</p>
             <button type="submit">Guardar cambios</button>
         </form>
     <?php elseif (!$almacenes && $error === ''): ?>

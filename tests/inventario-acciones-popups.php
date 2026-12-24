@@ -5,6 +5,10 @@ class ConexionPopupSimulada extends PDO { public function __construct() {} }
 function requerirSesion(): void {}
 function empresaModulo(string $modulo): array { return ['id_empresa' => 1, 'nombre_empresa' => 'Prueba']; }
 function getGestaloPDO(): PDO { return new ConexionPopupSimulada(); }
+function gestaloListarInmueblesNoEliminados(PDO $pdo, int $empresa): array
+{
+    return [['idInmueble' => 6, 'nombreInmueble' => 'Casa', 'habilitado' => 0]];
+}
 function gestaloListarCategorias(PDO $pdo, int $empresa): array
 {
     if (!empty($GLOBALS['categoriasVaciasSimuladas'])) return [];
@@ -178,6 +182,10 @@ libxml_clear_errors();
 libxml_use_internal_errors($anterior);
 $enlaceAlmacenes = (new DOMXPath($documentoAlmacen))->query('//a[normalize-space(.)="Volver a almacenes" and contains(concat(" ", normalize-space(@class), " "), " boton-volver ")]');
 comprobarPopup($enlaceAlmacenes->length === 1, 'El regreso a almacenes debe mostrarse como botón secundario.');
+$selectorAlmacen = new DOMXPath($documentoAlmacen);
+comprobarPopup($selectorAlmacen->query('//select[@name="idInmueble"]/option[@value=""]')->length === 1
+    && $selectorAlmacen->query('//select[@name="idInmueble"]/option[@value="6" and contains(., "Casa") and contains(., "Inhabilitado")]')->length === 1,
+    'Crear almacén debe permitir escoger una ubicación independiente o un inmueble inhabilitado.');
 $hrefAlmacenes = $enlaceAlmacenes->item(0)->getAttribute('href');
 parse_str((string) parse_url($hrefAlmacenes, PHP_URL_QUERY), $parametrosAlmacenes);
 comprobarPopup(parse_url($hrefAlmacenes, PHP_URL_PATH) === '../Listar/listar.php'

@@ -83,7 +83,7 @@ $pdo->exec('
     );
     CREATE TABLE vw_gestalo_unidades_inventario (idEmpresa INTEGER, idUnidad INTEGER, idArticulo INTEGER);
     CREATE TABLE vw_gestalo_articulos (idEmpresa INTEGER, idArticulo INTEGER, nombreArticulo TEXT);
-    CREATE TABLE vw_gestalo_almacenes (idEmpresa INTEGER, idAlmacen INTEGER, nombreAlmacen TEXT);
+    CREATE TABLE vw_gestalo_almacenes (idEmpresa INTEGER, idAlmacen INTEGER, nombreAlmacen TEXT, idInmueble INTEGER);
     CREATE TABLE vw_gestalo_inmuebles (idEmpresa INTEGER, idInmueble INTEGER, nombreInmueble TEXT);
     CREATE TABLE vw_gestalo_solicitudes_inventario_detalle (idEmpresa INTEGER, idDetalleSolicitud INTEGER, idSolicitud INTEGER);
     CREATE TABLE vw_gestalo_solicitudes_inventario (
@@ -97,7 +97,7 @@ $pdo->exec('
 $pdo->exec("
     INSERT INTO vw_gestalo_unidades_inventario VALUES (4, 18, 3), (5, 18, 3);
     INSERT INTO vw_gestalo_articulos VALUES (4, 3, 'Jabón'), (5, 3, 'Jabón');
-    INSERT INTO vw_gestalo_almacenes VALUES (4, 2, 'Central');
+    INSERT INTO vw_gestalo_almacenes VALUES (4, 2, 'Central', NULL);
     INSERT INTO vw_gestalo_inmuebles VALUES (4, 9, 'Suite 9');
     INSERT INTO vw_gestalo_solicitudes_inventario_detalle VALUES (4, 5, 6);
     INSERT INTO vw_gestalo_solicitudes_inventario VALUES (4, 6, NULL, 'ana@ejemplo.test');

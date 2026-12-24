@@ -87,7 +87,7 @@ try {
     }
     $pdo = getGestaloPDO();
     $proveedores = gestaloListarProveedores($pdo, $idEmpresa);
-    $almacenes = gestaloListarAlmacenes($pdo, $idEmpresa);
+    $almacenes = gestaloListarAlmacenesCompra($pdo, $idEmpresa);
     $articulos = gestaloListarArticulos($pdo, $idEmpresa);
 
     if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
@@ -382,8 +382,8 @@ $totalSolicitado = $compra === null ? 0
                         <select id="idAlmacenDestino" name="idAlmacenDestino" required>
                             <option value="">Selecciona un almacén</option>
                             <?php foreach ($almacenes as $almacen): ?>
-                                <option value="<?= $h($almacen['idAlmacen']) ?>"<?= (string) $almacen['idAlmacen'] === (string) $datosFormulario['idAlmacenDestino'] ? ' selected' : '' ?>>
-                                    <?= $h($almacen['nombreAlmacen'] . ((int) $almacen['habilitado'] === 1 ? '' : ' — Inhabilitado')) ?>
+                                <option value="<?= $h($almacen['idAlmacen']) ?>"<?= (string) $almacen['idAlmacen'] === (string) $datosFormulario['idAlmacenDestino'] ? ' selected' : ((int) $almacen['admiteRecepcionCompra'] === 1 ? '' : ' disabled') ?>>
+                                    <?= $h($almacen['nombreAlmacen'] . ((int) $almacen['admiteRecepcionCompra'] === 1 ? '' : ' — No admite recepción')) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -643,7 +643,7 @@ $totalSolicitado = $compra === null ? 0
                         <?php foreach ($recepciones as $linea):
                             $pendientes = (int) $linea['cantidadSolicitada'] - (int) $linea['cantidadRecibida'];
                             $maxRecepcion = min(GESTALO_MAX_UNIDADES_MOVIMIENTO, $pendientes);
-                            $bloqueada = (int) $linea['almacenHabilitado'] !== 1
+                            $bloqueada = (int) $linea['admiteRecepcionCompra'] !== 1
                                 || ((int) $linea['requiereVencimiento'] === 1 && $linea['fechaVencimiento'] === null);
                         ?>
                             <form method="post" action="?<?= $h(http_build_query($parametrosDetalle)) ?>" class="formulario">
@@ -658,7 +658,9 @@ $totalSolicitado = $compra === null ? 0
                                     <p class="aviso error" role="alert">
                                         <?= (int) $linea['almacenHabilitado'] !== 1
                                             ? 'Habilita el almacén de destino para registrar la recepción.'
-                                            : 'Esta línea no tiene el vencimiento requerido por el artículo.' ?>
+                                            : ((int) $linea['admiteRecepcionCompra'] !== 1
+                                                ? 'No se puede recibir en un inmueble eliminado.'
+                                                : 'Esta línea no tiene el vencimiento requerido por el artículo.') ?>
                                     </p>
                                 <?php else: ?>
                                     <label for="cantidad-<?= $h($linea['idDetalleCompra']) ?>">Cantidad por recibir

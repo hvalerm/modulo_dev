@@ -170,13 +170,13 @@ $estadoLabels = [
                     <thead><tr><th>Artículo</th><th>Ubicación actual</th><th>Estado</th><th>Vencimiento</th><th>Unidades</th></tr></thead>
                     <tbody>
                     <?php foreach ($situacion as $fila):
-                        if ($fila['idAlmacen'] !== null) {
-                            $ubicacionActual = 'Almacén: ' . $fila['nombreAlmacen'];
+                        if ($fila['tipoUbicacion'] === 'almacen') {
+                            $ubicacionActual = $fila['etiquetaUbicacion'];
                             if ((int) $fila['almacenHabilitado'] !== 1) {
                                 $ubicacionActual .= ' (inhabilitado)';
                             }
-                        } elseif ($fila['idInmueble'] !== null) {
-                            $ubicacionActual = 'Inmueble: ' . $fila['nombreInmueble'];
+                        } elseif ($fila['tipoUbicacion'] === 'inmueble') {
+                            $ubicacionActual = $fila['etiquetaUbicacion'];
                             if ((int) $fila['inmuebleEliminado'] === 1) {
                                 $ubicacionActual .= ' (eliminado)';
                             } elseif ((int) $fila['inmuebleHabilitado'] !== 1) {
