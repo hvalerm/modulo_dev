@@ -528,9 +528,10 @@ Reservar abre una tabla con esos mismos inmuebles de la
 empresa. Cada fila abre directamente su calendario si es alojamiento, o su
 lista de alojamientos en caso contrario; la tabla indica el tipo y el enlace
 se puede activar con teclado. Conserva la empresa y el modo embebido al navegar.
-Despues de Reservar, una linea divisora separa el acceso al listado del grupo
-«Disponibilidad y reservas», que empieza con Disponible para hoy. El menu incluye
-otra linea divisora despues de Historial y el titulo «Acceso a inmuebles».
+Despues de Reservar, el grupo «Disponibilidad y reservas» empieza con
+Disponible para hoy. Una linea divisora queda debajo de ese acceso y antes de
+Por confirmar. El menu incluye otra linea divisora despues de Historial y el
+titulo «Acceso a inmuebles».
 Los titulos se conservan al actualizar el menu de propiedades. Reservar
 explica que el filtro de ingresos de hoy puede incluir reservas en curso y
 que las reservas pueden ser futuras. Las paginas de inmueble

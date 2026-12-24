@@ -28,7 +28,7 @@ function gestaloTitulosPropiedades(lista) {
         titulo.textContent = texto;
         return titulo;
     };
-    separadores[0].after(crearTitulo('Disponibilidad y reservas'));
+    separadores[0].before(crearTitulo('Disponibilidad y reservas'));
     separadores[1].after(crearTitulo('Acceso a inmuebles'));
 }
 

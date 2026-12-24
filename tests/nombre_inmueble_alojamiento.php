@@ -60,9 +60,9 @@ comprobarNombreUnidad($menuPropiedades[0][0] === 'Reservar'
     && str_starts_with($menuPropiedades[0][2], '../Modulos/GESTALO/Nucleo/listar.php?empresa=')
     && $menuPropiedades[0][3] === 'listar',
     'Reservar debe conservar el acceso y la clave del listado.');
-comprobarNombreUnidad($menuPropiedades[1] === '-'
+comprobarNombreUnidad($menuPropiedades[2][0] === 'Disponible para hoy'
+    && $menuPropiedades[3] === '-'
     && !in_array('confirmar', array_column($menuPropiedades, 3), true)
-    && $menuPropiedades[2][0] === 'Disponible para hoy'
     && $menuPropiedades[2][1] === null && str_contains($menuPropiedades[2][2], 'Nucleo/disponibles.php')
     && $menuPropiedades[3][0] === 'Por confirmar' && $menuPropiedades[3][1] === null
     && str_contains($menuPropiedades[3][2], 'Nucleo/reservas.php?estado=pendiente')

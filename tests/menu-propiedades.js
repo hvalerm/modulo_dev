@@ -7,6 +7,7 @@ function elemento(texto = '', clase = '') {
     return {
         textContent: texto,
         className: clase,
+        before(nuevo) { this.padre.insertarAntes(this, nuevo); },
         after(nuevo) { this.padre.insertarDespues(this, nuevo); },
         remove() { this.padre.hijos.splice(this.padre.hijos.indexOf(this), 1); },
     };
@@ -20,6 +21,10 @@ function lista(textos) {
             hijos.forEach(hijo => { hijo.padre = this; });
         },
         prepend(hijo) { hijo.padre = this; this.hijos.unshift(hijo); },
+        insertarAntes(anterior, hijo) {
+            hijo.padre = this;
+            this.hijos.splice(this.hijos.indexOf(anterior), 0, hijo);
+        },
         insertarDespues(anterior, hijo) {
             hijo.padre = this;
             this.hijos.splice(this.hijos.indexOf(anterior) + 1, 0, hijo);
@@ -36,8 +41,8 @@ function lista(textos) {
         },
     }.iniciar();
 }
-const original = lista(['Reservar', '-', 'Disponible para hoy', 'Por confirmar', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa']);
-const actualizada = lista(['Reservar', '-', 'Disponible para hoy', 'Por confirmar', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa nueva']);
+const original = lista(['Reservar', 'Disponible para hoy', '-', 'Por confirmar', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa']);
+const actualizada = lista(['Reservar', 'Disponible para hoy', '-', 'Por confirmar', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '-', 'Casa nueva']);
 const marco = { contentWindow: {} };
 const window = {
     location: { origin: 'https://localhost', href: 'https://localhost/panel' },
@@ -57,7 +62,7 @@ const codigo = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 
 const contexto = { document, window, console, Map, Symbol, fetch: async () => ({ ok: true, text: async () => '' }) };
 vm.runInNewContext(codigo, contexto);
 const textos = () => original.hijos.map(hijo => hijo.textContent);
-const esperado = ['Reservar', '', 'Disponibilidad y reservas', 'Disponible para hoy',
+const esperado = ['Reservar', 'Disponibilidad y reservas', 'Disponible para hoy', '',
     'Por confirmar', 'Confirmados', 'Anulados', 'Cancelados', 'Historial', '', 'Acceso a inmuebles', 'Casa'];
 assert.deepEqual(textos(), esperado);
 vm.runInNewContext('gestaloTitulosPropiedades(document.querySelector("lista"))', contexto);
