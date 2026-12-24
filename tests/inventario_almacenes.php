@@ -194,5 +194,13 @@ comprobarAlmacen(
     && preg_match('/DELETE\s+FROM\s+logs_gestalo\s+WHERE\s+fecha\s*<\s*UTC_TIMESTAMP\s*\(\s*6\s*\)\s*-\s*INTERVAL\s+6\s+MONTH\s*;/i', $evento[1]) === 1,
     'La migración debe conservar la purga de registros con su periodo original.'
 );
+foreach ([$migracion, file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/interfaces.sql')] as $sqlUbicaciones) {
+    comprobarAlmacen(
+        $sqlUbicaciones !== false
+        && str_contains($sqlUbicaciones, "CONCAT(nombreAlmacen, ' (Independiente)') AS etiquetaUbicacion")
+        && substr_count($sqlUbicaciones, "THEN ' (Inmueble)' ELSE ' (Independiente)' END") === 2,
+        'Las vistas deben etiquetar de forma coherente las ubicaciones independientes y los inmuebles.'
+    );
+}
 
 echo "Validación de almacenes de inventario: correcta.\n";

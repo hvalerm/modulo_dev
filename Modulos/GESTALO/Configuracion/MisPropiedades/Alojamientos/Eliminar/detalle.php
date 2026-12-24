@@ -56,7 +56,7 @@ if ($error === '') {
                 gestaloEliminarAlojamiento($pdo, $idEmpresa, (int) $confirmacion['datos']['idInmueble'], $idAlojamiento, $confirmacion['antes']);
                 $mensaje = 'El alojamiento se eliminó lógicamente. El inmueble y los demás alojamientos se conservaron.';
                 $_SESSION['gestalo_alojamiento_eliminado_lista'][$idEmpresa] = $mensaje;
-                header('Location: ' . ($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros), true, 303);
+                header('Location: ../Listar/listar.php?' . http_build_query($parametros), true, 303);
                 exit;
             }
         }
@@ -102,12 +102,13 @@ if ($error !== '') {
         @media (max-width: 800px) { .datos-y-inmueble { grid-template-columns: minmax(0, 1fr); } }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Eliminar alojamiento</h1>
     <p class="contexto-empresa">Eliminando alojamiento de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p><a href="<?= $h(($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros)) ?>">Volver a los alojamientos</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametros)) ?>">Volver a los alojamientos</a></p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($alojamiento !== null && $inmueble !== null): ?>
         <div class="datos-y-inmueble">
@@ -131,8 +132,6 @@ if ($error !== '') {
         </div>
         <?php if ((int) $inmueble['esAlojamiento'] === 1): ?>
             <p>Este alojamiento representa el inmueble completo y no se elimina por separado.</p>
-            <p><a href="<?= $h('../../Inmuebles/Eliminar/detalle.php?' . http_build_query($parametros
-                + ['idInmueble' => (int) $inmueble['idInmueble']])) ?>">Gestionar eliminación del inmueble completo</a></p>
         <?php elseif ($error === ''): ?>
             <form method="post" class="eliminar-alojamiento">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">

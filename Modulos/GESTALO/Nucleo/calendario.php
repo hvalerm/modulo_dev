@@ -121,10 +121,11 @@ session_write_close();
     <title>Calendario | GESTALO</title>
     <link rel="icon" type="image/png" href="../img/SIM.png">
     <link rel="stylesheet" href="calendario.css">
+    <link rel="stylesheet" href="accesos.css">
 </head>
 <body>
 <main class="panel"<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a Reservar</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a Reservar</a></p>
     <?php if (!$datosCargados): ?>
         <h1>Calendario</h1>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>

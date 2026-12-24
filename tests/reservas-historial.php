@@ -88,4 +88,91 @@ gestaloValidarCargoCancelacionConTotal(
     '200.00'
 );
 
+function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje): void {}
+function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}
+
+function renderizarListadoHistorial(bool $historial, int $pagina): DOMXPath
+{
+    $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php');
+    if ($fuente === false || !preg_match('/<!DOCTYPE html>[\s\S]*$/', $fuente, $plantilla)) {
+        throw new RuntimeException('No se pudo leer el listado de reservas.');
+    }
+    $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $empresa = ['nombre_empresa' => 'Empresa de prueba'];
+    $idEmpresa = 7;
+    $csrf = 'token-prueba';
+    $mensaje = $error = '';
+    $vista = $historial ? 'anteriores' : 'todas';
+    $filtros = ['vista' => $vista, 'buscar' => 'Ana', 'estado' => '', 'desde' => '', 'hasta' => '', 'pagina' => $pagina];
+    $parametros = ['empresa' => $idEmpresa, 'embed' => '1'] + ($historial ? ['historial' => '1'] : []) + $filtros;
+    $reservas = [[
+        'idEstancia' => 12, 'nombres' => 'Ana', 'apellidos' => 'Pérez', 'nombreAlojamiento' => 'Casa',
+        'estado' => 'anulada', 'checkIn' => null, 'checkOut' => null,
+        'previstoCheckIn' => '2025-01-01 15:00:00', 'previstoCheckOut' => '2025-01-03 15:00:00',
+        'zonaHoraria' => 'UTC',
+    ]];
+    $paginaSolicitada = $pagina;
+    $paginas = 3;
+    $total = 51;
+    $sinSalida = 0;
+    $filtrosAplicados = true;
+    $ahora = new DateTimeImmutable('2026-01-01', new DateTimeZone('UTC'));
+    $_GET = ['embed' => '1'];
+    ob_start();
+    eval('?>' . $plantilla[0]);
+    $html = ob_get_clean();
+    $documento = new DOMDocument();
+    $anterior = libxml_use_internal_errors(true);
+    $cargado = $documento->loadHTML('<?xml encoding="UTF-8">' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($anterior);
+    comprobarHistorial($cargado, 'No se pudo analizar el listado de reservas.');
+    return new DOMXPath($documento);
+}
+
+foreach ([true, false] as $historial) {
+    foreach ([1, 2, 3] as $pagina) {
+        $vista = renderizarListadoHistorial($historial, $pagina);
+        comprobarHistorial($vista->query('//tbody/tr/td[1][normalize-space(.)="Ana Pérez" and not(.//a)]')->length === 1,
+            'El nombre del huésped debe mostrarse como texto.');
+        foreach (['prev' => $pagina - 1, 'next' => $pagina + 1] as $rel => $destino) {
+            $enlaces = $vista->query('//nav[@aria-label="Paginación de reservas"]/a[@rel="' . $rel . '"]');
+            $disponible = $destino >= 1 && $destino <= 3;
+            comprobarHistorial($enlaces->length === ($disponible ? 1 : 0), 'La paginación no respeta sus límites.');
+            if (!$disponible) continue;
+            $enlace = $enlaces->item(0);
+            parse_str((string) parse_url($enlace->getAttribute('href'), PHP_URL_QUERY), $parametros);
+            comprobarHistorial(str_contains(' ' . $enlace->getAttribute('class') . ' ', ' accion-acceso ')
+                && $parametros['empresa'] === '7' && $parametros['embed'] === '1'
+                && $parametros['buscar'] === 'Ana' && $parametros['pagina'] === (string) $destino
+                && $parametros['vista'] === ($historial ? 'anteriores' : 'todas')
+                && isset($parametros['historial']) === $historial,
+                'La paginación debe tener estilo y conservar el contexto y los filtros.');
+        }
+        $revertir = $vista->query('//a[normalize-space(.)="Revertir anulación"]');
+        comprobarHistorial($revertir->length === 1
+            && str_contains(' ' . $revertir->item(0)->getAttribute('class') . ' ', ' accion-acceso '),
+            'Revertir anulación debe tener estilo de acción.');
+        $modificar = $vista->query('//a[normalize-space(.)="Modificar fechas"]');
+        comprobarHistorial($modificar->length === ($historial ? 1 : 0), 'Modificar fechas debe mostrarse en el historial.');
+        if ($historial) {
+            comprobarHistorial(str_contains(' ' . $modificar->item(0)->getAttribute('class') . ' ', ' accion-acceso ')
+                && str_contains($modificar->item(0)->getAttribute('aria-label'), 'Ana Pérez'),
+                'Modificar fechas debe tener estilo e identificar la reserva.');
+        }
+        $acciones = [[$revertir->item(0), '../Revertir/revertir.php']];
+        if ($historial) $acciones[] = [$modificar->item(0), '../Modificar/modificar.php'];
+        foreach ($acciones as [$enlace, $ruta]) {
+            $url = $enlace->getAttribute('href');
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $parametros);
+            comprobarHistorial(parse_url($url, PHP_URL_PATH) === $ruta
+                && $parametros['empresa'] === '7' && $parametros['embed'] === '1'
+                && $parametros['idEstancia'] === '12' && $parametros['buscar'] === 'Ana'
+                && $parametros['pagina'] === (string) $pagina
+                && isset($parametros['historial']) === $historial,
+                'Las acciones deben conservar su destino y el contexto del listado.');
+        }
+    }
+}
+
 echo "Historial: edición de fechas en reservas cerradas correcta.\n";

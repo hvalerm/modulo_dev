@@ -133,19 +133,22 @@ if ($error !== '') {
     </style>
     <link rel="stylesheet" href="../../../Nucleo/tablas.css">
     <script src="../../../Nucleo/tablas.js" defer></script>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
     <p>Configuración › Mis reservas › Cancelar</p>
     <h1>Cancelar reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p>Se muestran reservas sin check-in cuya salida prevista aún no ha pasado. Cancelar conserva el historial y no procesa devoluciones.</p>
+    <?php if ($seleccionada === null): ?>
+        <p>Se muestran reservas sin check-in cuya salida prevista aún no ha pasado. Cancelar conserva el historial y no procesa devoluciones.</p>
+    <?php endif; ?>
 
-    <?php if ($cancelables === []): ?>
+    <?php if ($seleccionada === null && $cancelables === []): ?>
         <p class="sin-resultados">No hay reservas disponibles para cancelar.</p>
-    <?php else: ?>
+    <?php elseif ($seleccionada === null): ?>
         <div class="filtro">
             <label for="filtro-reservas">Filtrar reservas
                 <input id="filtro-reservas" type="search" maxlength="100" autocomplete="off" placeholder="Huésped, alojamiento o fechas">
@@ -205,7 +208,7 @@ if ($error !== '') {
                 <label for="modalidadCancelacion">¿Cuánto se cobrará?</label>
                 <select name="modalidadCancelacion" id="modalidadCancelacion" required>
                     <option value="">Selecciona una opción</option>
-                    <?php foreach (['gratuita' => 'Cancelación gratuita', 'total' => 'Total de la reserva', 'monto' => 'Monto fijo', 'porcentaje' => 'Porcentaje del total'] as $valor => $etiqueta): ?>
+                    <?php foreach (['gratuita' => 'No cobrar nada', 'total' => 'Cobrar el importe completo', 'monto' => 'Elegir una cantidad específica', 'porcentaje' => 'Calcular según un porcentaje'] as $valor => $etiqueta): ?>
                         <option value="<?= $h($valor) ?>" <?= ($_POST['modalidadCancelacion'] ?? '') === $valor ? 'selected' : '' ?>><?= $h($etiqueta) ?></option>
                     <?php endforeach; ?>
                 </select>

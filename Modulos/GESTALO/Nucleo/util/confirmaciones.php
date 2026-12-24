@@ -300,6 +300,30 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 ['etiqueta' => 'Estado del cobro', 'nuevo' => $cargo['estadoCobroCancelacion'] ?? 'No se cobra'],
             ];
             return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Cancelar reserva', 'detalles' => $detalles, 'sinCambios' => false];
+        case 'reservas_validar_estancia':
+            $idEstancia = $entero('idEstancia');
+            $actual = gestaloBuscarReserva($pdo, $idEmpresa, $idEstancia);
+            if ($actual === null) {
+                throw new DomainException('La reserva no existe o no pertenece a esta empresa.');
+            }
+            $antes = gestaloPrepararValidacionEstancia($pdo, $idEmpresa, $actual);
+            return [
+                'datos' => ['idEstancia' => (string) $idEstancia],
+                'antes' => $antes, 'titulo' => 'Validar la estancia', 'sinCambios' => false,
+                'confirmacionObligatoria' => true,
+                'pregunta' => '¿Confirmas que la estancia se realizó en las fechas previstas y que se pagó el importe completo, incluidos los cargos?',
+                'detalles' => [
+                    ['etiqueta' => 'Reserva', 'nuevo' => (string) $idEstancia],
+                    ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                    ['etiqueta' => 'Entrada que se registrará', 'nuevo' => gestaloMostrarFechaReserva($actual['previstoCheckIn'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Salida que se registrará', 'nuevo' => gestaloMostrarFechaReserva($actual['previstoCheckOut'], $actual['zonaHoraria'])],
+                    ['etiqueta' => 'Noches y cargos previstos', 'nuevo' => $actual['monedaReserva'] . ' ' . $antes['plan']['totalSeleccionado']],
+                    ['etiqueta' => 'Importe declarado pagado', 'nuevo' => $actual['monedaReserva'] . ' ' . $antes['plan']['totalSeleccionado']],
+                    ['etiqueta' => 'Estado', 'anterior' => $actual['estado'], 'nuevo' => 'finalizada'],
+                    ['etiqueta' => 'Importante', 'nuevo' => 'Esta acción registra tu declaración de pago; no realiza un cobro automático.'],
+                ],
+            ];
         case 'reservas_revertir_anulacion':
             $idEstancia = $entero('idEstancia');
             $destino = $texto('estadoDestino');
@@ -376,6 +400,12 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     'opcionTarifa' => is_string($_POST['opcionTarifa'] ?? null) ? $_POST['opcionTarifa'] : '',
                     'precioManual' => is_string($_POST['precioManual'] ?? null) ? trim($_POST['precioManual']) : '',
                 ];
+                if (array_key_exists('huespedes', $_POST)) {
+                    if (!is_string($_POST['huespedes'])) {
+                        throw new InvalidArgumentException('La selección de huéspedes no es válida.');
+                    }
+                    $datos['huespedes'] = $_POST['huespedes'];
+                }
                 $fechas = gestaloFechasUtcModificacion($datos, $actual);
                 gestaloValidarRangoReserva($fechas['previstoCheckIn'], $fechas['previstoCheckOut'], 'previsto');
                 gestaloValidarRangoReserva($fechas['checkIn'], $fechas['checkOut'], 'real');
@@ -428,8 +458,26 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                         'advertencia' => true,
                     ];
                 }
-                $sinCambios = $antes === $despues;
+                $planHuespedes = isset($datos['huespedes'])
+                    ? gestaloPrepararHuespedesModificacion($pdo, $idEmpresa, $actual, $datos['huespedes'])
+                    : null;
+                if ($planHuespedes !== null && $planHuespedes['cambio']) {
+                    foreach ($planHuespedes['huespedes'] as $indice => $huesped) {
+                        $detalles[] = [
+                            'etiqueta' => $indice === 0 ? 'Nuevo titular' : 'Acompañante',
+                            'nuevo' => trim($huesped['nombres'] . ' ' . $huesped['apellidos'])
+                                . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento']
+                                . ((int) $huesped['vetado'] === 1 ? ' — VETADO' : ''),
+                            'advertencia' => (int) $huesped['vetado'] === 1,
+                        ];
+                    }
+                    if ($planHuespedes['acompanantes'] === []) {
+                        $detalles[] = ['etiqueta' => 'Acompañantes', 'nuevo' => 'Ninguno'];
+                    }
+                }
+                $sinCambios = $antes === $despues && !($planHuespedes['cambio'] ?? false);
                 $antes['planTarifas'] = $planTarifas;
+                $antes['planHuespedes'] = $planHuespedes;
                 return ['datos' => $datos, 'antes' => $antes, 'titulo' => 'Modificar reserva',
                     'detalles' => $detalles, 'sinCambios' => $sinCambios,
                     'confirmacionObligatoria' => ($planTarifas['cargosRetirados'] ?? []) !== []];

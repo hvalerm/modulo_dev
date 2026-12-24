@@ -195,16 +195,17 @@ $etiquetasMovimiento = [
         .nota { max-width: 720px; }
         .decision-pendiente { color: #805100; font-weight: 650; }
         .solicitud-acceso { display: block; color: #1b4d63; overflow-wrap: anywhere; }
-        .solicitud-acceso:focus-visible, .volver:focus-visible { outline: 3px solid #77b8d5; outline-offset: 3px; }
+        .solicitud-acceso:focus-visible { outline: 3px solid #77b8d5; outline-offset: 3px; }
         @media (max-width: 700px) { body { padding: 12px; } header, article { padding: 16px; } .filtros { display: block; } }
     </style>
+    <link rel="stylesheet" href="../../Nucleo/accesos.css">
 </head>
 <body>
 <main>
     <header>
         <h1>Solicitudes</h1>
         <?php if ($idSolicitudVista !== null): ?>
-            <p><a class="volver" href="solicitudes.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a solicitudes</a></p>
+            <p><a class="gestalo-volver" href="solicitudes.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a solicitudes</a></p>
             <p>Revisa el contenido y decide por acción o unidad. Aprobar una propuesta no cambia el inventario; los movimientos pueden registrarse ahora o después. Las existencias se vuelven a validar al confirmar.</p>
         <?php else: ?>
         <p>Selecciona el título de una solicitud para revisar su contenido y decidir cómo procesarla.</p>

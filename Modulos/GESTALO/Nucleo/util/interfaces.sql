@@ -261,7 +261,7 @@ FROM almacenes;
 CREATE ALGORITHM = TEMPTABLE SQL SECURITY DEFINER VIEW vw_gestalo_ubicaciones_inventario AS
 SELECT idEmpresa, 'almacen' AS tipoUbicacion, idAlmacen AS idUbicacion,
        idAlmacen, NULL AS idInmueble, nombreAlmacen AS nombreUbicacion,
-       CONCAT(nombreAlmacen, ' (Almacén)') AS etiquetaUbicacion,
+       CONCAT(nombreAlmacen, ' (Independiente)') AS etiquetaUbicacion,
        habilitado AS almacenHabilitado, NULL AS inmuebleHabilitado,
        NULL AS inmuebleEliminado, habilitado AS admiteRecepcionCompra,
        1 AS admiteTrasladoEntrada, 1 AS admiteTrasladoSalida
@@ -329,7 +329,7 @@ SELECT u.idEmpresa, a.idArticulo, a.nombreArticulo, a.idCategoria,
            CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
                 THEN i.nombreInmueble ELSE al.nombreAlmacen END,
            CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
-                THEN ' (Inmueble)' ELSE ' (Almacén)' END
+                THEN ' (Inmueble)' ELSE ' (Independiente)' END
        ) AS etiquetaUbicacion,
        MAX(COALESCE(al.habilitado, almacenInmueble.habilitado)) AS almacenHabilitado,
        i.habilitado AS inmuebleHabilitado,
@@ -380,7 +380,7 @@ GROUP BY u.idEmpresa, a.idArticulo, a.nombreArticulo, a.idCategoria,
              CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
                   THEN i.nombreInmueble ELSE al.nombreAlmacen END,
              CASE WHEN COALESCE(u.idInmueble, al.idInmueble) IS NOT NULL
-                  THEN ' (Inmueble)' ELSE ' (Almacén)' END
+                  THEN ' (Inmueble)' ELSE ' (Independiente)' END
          ),
          i.habilitado, i.eliminado, cd.fechaVencimiento;
 

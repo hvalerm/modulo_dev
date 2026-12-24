@@ -79,10 +79,11 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         .error { color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
     <p>Configuración › Mis reservas › Revertir anulación</p>
     <h1>Revertir anulación</h1>
     <p class="empresa">Empresa <strong><?= $h($nombreEmpresa) ?></strong></p>

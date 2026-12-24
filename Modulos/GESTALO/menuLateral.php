@@ -58,6 +58,8 @@ return static function (array $modulo, string $nombreWeb): array {
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'checkout', $iconoEstado],
                 ['En curso', null, '../Modulos/GESTALO/Nucleo/reservas.php?estado=confirmada'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'confirmados', $iconoEstado],
+                ['Anteriores sin confirmar', null, '../Modulos/GESTALO/Nucleo/anterioressinconfirmar.php'
+                    . (empty($modulo['multiempresa']) ? '?empresa=' . $idEmpresa : ''), 'anteriores-sin-confirmar', $iconoLista],
                 '-',
                 ['Historial', null, '../Modulos/GESTALO/Configuracion/Reservas/Listar/listar.php?historial=1'
                     . (empty($modulo['multiempresa']) ? '&empresa=' . $idEmpresa : ''), 'historial', $iconoLista],

@@ -64,7 +64,7 @@ $ubicacion = static function (array $movimiento, string $extremo) use ($h): stri
     }
     if ($idAlmacen !== null) {
         return is_string($nombreAlmacen) && $nombreAlmacen !== ''
-            ? $nombreAlmacen . ' (Almacén)' : 'Almacén #' . (int) $idAlmacen;
+            ? $nombreAlmacen . ' (Independiente)' : 'Almacén #' . (int) $idAlmacen;
     }
     return 'Sin ubicación';
 };

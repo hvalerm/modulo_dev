@@ -43,4 +43,51 @@ foreach ([false, true] as $completo) {
         }
     }
 }
-echo "Ficha de inmueble: Nuevo inmueble correcto en ambos tipos y modos. Sin BD.\n";
+foreach (['Inmuebles' => 'inmuebles', 'Alojamientos' => 'alojamientos'] as $carpeta => $etiqueta) {
+    $archivo = __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/' . $carpeta . '/Eliminar/detalle.php';
+    $fuente = file_get_contents($archivo);
+    $redireccion = $carpeta === 'Inmuebles' ? "\$ruta = '../Listar/listar.php?'" : "header('Location: ../Listar/listar.php?'";
+    if ($fuente === false || !preg_match('/<a class="gestalo-volver".*?<\/a>/', $fuente, $coincidencias)
+        || !str_contains($fuente, $redireccion . ' . http_build_query($parametros)')
+        || str_contains($fuente, "'eliminar.php?'")) {
+        throw new RuntimeException('El detalle de eliminación debe regresar al listado principal de ' . $etiqueta . '.');
+    }
+    foreach ([false, true] as $integrado) {
+        foreach ([false, true] as $origenListado) {
+            $parametros = ['empresa' => 7] + ($integrado ? ['embed' => '1'] : [])
+                + ($origenListado ? ['origen' => 'listar'] : []);
+            ob_start();
+            eval('?>' . $coincidencias[0]);
+            $html = ob_get_clean();
+            $destino = '../Listar/listar.php?' . htmlspecialchars(http_build_query($parametros), ENT_QUOTES, 'UTF-8');
+            if (!str_contains($html, 'href="' . $destino . '">Volver a los ' . $etiqueta . '</a>')) {
+                throw new RuntimeException('El regreso debe conservar la empresa y el contexto de ' . $etiqueta . '.');
+            }
+        }
+    }
+}
+$archivoAlojamiento = __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Eliminar/detalle.php';
+$fuente = file_get_contents($archivoAlojamiento);
+if ($fuente === false || !preg_match('/<main\b[\s\S]*?<\/main>/', $fuente, $coincidencias)) {
+    throw new RuntimeException('No se encontró el detalle de eliminación del alojamiento.');
+}
+$confirmacion = ['pendiente' => null];
+$parametros = ['empresa' => 7, 'embed' => '1', 'origen' => 'listar'];
+$empresa = ['nombre_empresa' => 'Empresa de prueba'];
+$alojamiento = ['nombreAlojamiento' => 'Habitación', 'disponible' => 1, 'habilitado' => 1, 'idInmueble' => 12];
+$idEmpresa = 7;
+$idAlojamiento = 14;
+$csrf = 'token-prueba';
+$error = '';
+foreach ([0, 1] as $completo) {
+    $inmueble = ['nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima',
+        'habilitado' => 1, 'esAlojamiento' => $completo];
+    ob_start();
+    eval('?>' . $coincidencias[0]);
+    $html = ob_get_clean();
+    if (str_contains($html, '<form method="post" class="eliminar-alojamiento">') !== ($completo === 0)
+        || str_contains($html, 'no se elimina por separado') !== ($completo === 1)) {
+        throw new RuntimeException('Debe conservarse la protección del inmueble completo y la eliminación individual.');
+    }
+}
+echo "Ficha y regresos de eliminación: destinos correctos en ambos modos. Sin BD.\n";

@@ -21,6 +21,16 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $confirmacion = gestaloLeerDecision('huesped_crear', $idEmpresa, $_SESSION['csrf']);
+$popupReserva = ($_GET['popup'] ?? null) === 'reserva';
+$flujoPopup = $_GET['flujo'] ?? '';
+if ($popupReserva && (!is_string($flujoPopup) || !preg_match('/\A[a-f0-9]{32}\z/', $flujoPopup))) {
+    http_response_code(400);
+    exit('No se pudo identificar la ventana de creación. Ábrela nuevamente desde la reserva.');
+}
+$creacionPopup = $popupReserva ? ($_SESSION['gestalo_huesped_popup'][$idEmpresa][$flujoPopup] ?? null) : null;
+if ($popupReserva && $metodo === 'GET') {
+    unset($_SESSION['gestalo_huesped_popup'][$idEmpresa][$flujoPopup]);
+}
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_huesped_creado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_huesped_creado'][$idEmpresa]);
@@ -45,12 +55,22 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                         $datos['numeroDocumento'], $datos['fechaNacimiento'],
                         $datos['nacionalidad'], $datos['telefono'], $datos['correo'], $datos['direccion']
                     );
-                    gestaloCrearHuesped($pdo, $idEmpresa, $datosValidados);
+                    $idCreado = gestaloCrearHuesped($pdo, $idEmpresa, $datosValidados);
                 }
-                $_SESSION['gestalo_huesped_creado'][$idEmpresa] = 'El huésped se creó correctamente.';
                 $parametros = ['empresa' => $idEmpresa];
                 if (($_GET['embed'] ?? null) === '1') {
                     $parametros['embed'] = '1';
+                }
+                if ($popupReserva && !$confirmacion['sinCambios']) {
+                    $_SESSION['gestalo_huesped_popup'][$idEmpresa][$flujoPopup] = [
+                        'id' => $idCreado, 'nombres' => $datosValidados['nombres'],
+                        'apellidos' => $datosValidados['apellidos'], 'tipoDocumento' => $datosValidados['tipoDocumento'],
+                        'numeroDocumento' => $datosValidados['numeroDocumento'],
+                    ];
+                    $parametros['popup'] = 'reserva';
+                    $parametros['flujo'] = $flujoPopup;
+                } else {
+                    $_SESSION['gestalo_huesped_creado'][$idEmpresa] = 'El huésped se creó correctamente.';
                 }
                 header('Location: crear.php?' . http_build_query($parametros), true, 303);
                 exit;
@@ -92,6 +112,9 @@ if ($error !== '') {
         button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
+        .popup-acciones { display: flex; gap: 12px; flex-wrap: wrap; }
+        .popup-acciones .guardar { background: #24743b; }
+        .popup-acciones .retroceder { background: #b52b2b; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .cuadricula { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -113,9 +136,27 @@ if ($error !== '') {
             <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
         </div>
         <label>Dirección<textarea name="direccion" maxlength="255"><?= $h($datos['direccion']) ?></textarea></label>
-        <button type="submit">Crear huésped</button>
+        <?php if ($popupReserva): ?>
+            <div class="popup-acciones"><button class="guardar" type="submit">Guardar</button><button class="retroceder" type="button" id="retroceder-popup">Retroceder</button></div>
+        <?php else: ?>
+            <button type="submit">Crear huésped</button>
+        <?php endif; ?>
     </form>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php if ($popupReserva): ?>
+<?php if ($metodo === 'GET' && is_array($creacionPopup)): ?>
+<script type="application/json" id="huesped-creado"><?= json_encode($creacionPopup, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+<?php endif; ?>
+<script>
+document.getElementById('retroceder-popup').addEventListener('click', () => {
+    window.parent.postMessage({tipo: 'gestalo-huesped-retroceder', empresa: <?= $idEmpresa ?>, flujo: <?= json_encode($flujoPopup, JSON_THROW_ON_ERROR) ?>}, window.location.origin);
+});
+const creado = document.getElementById('huesped-creado');
+if (creado) {
+    window.parent.postMessage({tipo: 'gestalo-huesped-creado', empresa: <?= $idEmpresa ?>, flujo: <?= json_encode($flujoPopup, JSON_THROW_ON_ERROR) ?>, huesped: JSON.parse(creado.textContent)}, window.location.origin);
+}
+</script>
+<?php endif; ?>
 </body>
 </html>

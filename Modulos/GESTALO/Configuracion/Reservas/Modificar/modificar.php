@@ -64,6 +64,9 @@ $tarifaDistinta = false;
 $nochesGuardadas = null;
 $acompanantes = [];
 $cargosExtra = [];
+$huespedesDisponibles = [];
+$seleccionHuespedes = '';
+$flujoHuesped = bin2hex(random_bytes(16));
 
 try {
     $pdo = getGestaloPDO();
@@ -79,6 +82,24 @@ try {
 
     if ($seleccionada !== null) {
         $acompanantes = gestaloAcompanantesReserva($pdo, $idEmpresa, $idEstancia);
+        $huespedesDisponibles = gestaloListarHuespedes($pdo, $idEmpresa);
+        $porId = [];
+        foreach ($huespedesDisponibles as $huesped) {
+            $porId[(int) $huesped['idHuesped']] = $huesped;
+        }
+        $idTitular = (int) $seleccionada['idHuespedTitular'];
+        if (!isset($porId[$idTitular])) {
+            throw new DomainException('El huésped titular no está disponible. Contacta al administrador.');
+        }
+        $entradaHuesped = static fn(array $huesped): array => [
+            'id' => (int) $huesped['idHuesped'], 'vetado' => (string) $huesped['vetado'],
+        ];
+        $inicialHuespedes = [
+            'titular' => $entradaHuesped($porId[$idTitular]),
+            'acompanantes' => array_map($entradaHuesped, $acompanantes),
+        ];
+        $seleccionHuespedes = $metodo === 'POST' && is_string($_POST['huespedes'] ?? null)
+            ? $_POST['huespedes'] : json_encode($inicialHuespedes, JSON_THROW_ON_ERROR);
         $cargosExtra = gestaloCargosExtraReserva($pdo, $idEmpresa, $idEstancia);
         try {
             if (!in_array($seleccionada['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
@@ -122,6 +143,7 @@ try {
                     gestaloModificarReserva($pdo, $idEmpresa, $idEstancia, gestaloFechasUtcModificacion($confirmacion['datos'], $seleccionada) + [
                         'opcionTarifa' => $confirmacion['datos']['opcionTarifa'],
                         'precioManual' => $confirmacion['datos']['precioManual'],
+                        ...(isset($confirmacion['datos']['huespedes']) ? ['huespedes' => $confirmacion['datos']['huespedes']] : []),
                     ], $confirmacion['antes']);
                 }
                 $_SESSION['gestalo_reserva_modificada'][$idEmpresa] = $confirmacion['sinCambios']
@@ -168,8 +190,6 @@ if ($error !== '') {
         .descripcion { max-width: 680px; margin: 10px 0 22px; color: #587080; line-height: 1.45; }
         .empresa { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0; padding: 14px 16px; border: 1px solid #d7e8ef; border-radius: 9px; background: #edf7fb; color: #587080; }
         .empresa strong { color: #123f57; font-size: 1.08em; }
-        .volver { display: inline-flex; align-items: center; min-height: 42px; margin: 0 0 12px; color: #23566e; font-weight: 650; text-decoration: none; }
-        .volver:hover { text-decoration: underline; }
         .seccion, .datos, fieldset { margin-top: 18px; padding: 18px; border: 1px solid #dfe7ec; border-radius: 10px; background: #fbfcfd; }
         .seccion h2 { margin: 0 0 4px; font-size: 1.12rem; }
         .seccion > p:first-of-type { margin-top: 6px; }
@@ -192,6 +212,22 @@ if ($error !== '') {
         .datos dl div { min-width: 0; }
         .datos dt { color: #587080; font-size: .9rem; } .datos dd { margin: 3px 0 0; font-weight: 650; }
         .datos dd p { margin: 3px 0; font-weight: 400; }
+        .huesped-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .boton-icono { min-height: 36px; padding: 6px; background: #e8f3fa; color: #175c78; }
+        .boton-icono:hover { background: #d7eaf3; }
+        .boton-icono svg { display: block; width: 22px; height: 22px; }
+        .boton-quitar { color: #a52323; }
+        .dialogo-huesped { width: min(620px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 0; border-radius: 12px; padding: 24px; }
+        .dialogo-huesped::backdrop { background: rgba(0,0,0,.6); }
+        .dialogo-huesped h2 { margin-top: 0; }
+        .dialogo-huesped .combo-huesped { display: flex; align-items: end; gap: 8px; }
+        .dialogo-huesped .combo-huesped label { flex: 1; min-width: 0; }
+        .dialogo-huesped .acciones { display: flex; gap: 10px; margin-top: 20px; }
+        .dialogo-huesped .guardar { background: #24743b; }
+        .dialogo-huesped .cancelar { background: #b52b2b; }
+        .dialogo-crear-huesped { width: min(900px, calc(100% - 24px)); height: min(800px, calc(100dvh - 24px)); padding: 0; }
+        .dialogo-crear-huesped iframe { width: 100%; height: 100%; border: 0; }
+        .advertencia-huesped { color: #a52323; font-weight: 700; }
         .aviso { margin-top: 18px; padding: 13px 14px; border: 1px solid #b9d7e5; border-radius: 8px; background: #edf7fb; color: #405663; }
         .error { border: 1px solid #efc8c4; background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) {
@@ -201,13 +237,14 @@ if ($error !== '') {
             .acciones-formulario button, .acciones-formulario .boton-secundario { width: 100%; justify-content: center; }
         }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <a class="volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">← <?= ($parametrosRegreso['historial'] ?? '') === '1' ? 'Volver al historial' : 'Volver a reservas' ?></a>
+    <a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">← <?= ($parametrosRegreso['historial'] ?? '') === '1' ? 'Volver al historial' : 'Volver a reservas' ?></a>
     <p class="migas">Configuración › Mis reservas › Modificar</p>
     <h1>Modificar reserva</h1>
-    <p class="descripcion">Actualiza las fechas previstas y reales manteniendo visibles los datos, acompañantes y cargos que forman parte de la reserva.</p>
+    <p class="descripcion">Actualiza los huéspedes y las fechas previstas o reales de la reserva.</p>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <p>Selecciona una reserva o reserva para actualizar sus fechas. Las fechas previstas son las acordadas; las reales registran la entrada y salida confirmadas.</p>
@@ -243,8 +280,11 @@ if ($error !== '') {
         <section class="datos" aria-label="Datos de la reserva">
             <dl>
                 <div><dt>Alojamiento</dt><dd><?= $h($seleccionada['nombreAlojamiento']) ?></dd></div>
-                <div><dt>Huésped titular</dt><dd><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></dd></div>
-                <div><dt>Acompañantes</dt><dd>
+                <div><dt>Huésped titular</dt><dd><div class="huesped-fila">
+                    <span id="nombre-titular"><?= $h(trim($seleccionada['nombres'] . ' ' . $seleccionada['apellidos']) ?: 'No disponible') ?></span>
+                    <button class="boton-icono editar-huesped" type="button" id="editar-titular" hidden aria-label="Cambiar huésped titular" title="Cambiar huésped titular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 10a7 7 0 0 1 12-3l3 5M19 14a7 7 0 0 1-12 3l-3-5"/></svg></button>
+                </div></dd></div>
+                <div><dt>Acompañantes</dt><dd id="acompanantes-reserva">
                     <?php if ($acompanantes === []): ?>Ninguno<?php else: ?>
                         <?php foreach ($acompanantes as $acompanante): ?>
                             <p><?= $h(trim($acompanante['nombres'] . ' ' . $acompanante['apellidos']) . ' — ' . $acompanante['tipoDocumento'] . ' ' . $acompanante['numeroDocumento'] . ((int) $acompanante['vetado'] === 1 ? ' — VETADO' : '')) ?></p>
@@ -269,6 +309,7 @@ if ($error !== '') {
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
             <input type="hidden" name="idEstancia" value="<?= (int) $idEstancia ?>">
+            <input type="hidden" name="huespedes" id="huespedes-seleccionados" value="<?= $h($seleccionHuespedes) ?>">
             <p>Las fechas y horas corresponden a <?= $h($seleccionada['zonaHoraria']) ?>.</p>
             <div class="cuadricula">
                 <label>Previsto check-in
@@ -318,6 +359,28 @@ if ($error !== '') {
                 <button type="submit">Guardar cambios</button>
             </div>
         </form>
+        <noscript><p>Activa JavaScript para cambiar el titular o los acompañantes.</p></noscript>
+        <dialog class="dialogo-huesped" id="dialogo-huesped" aria-labelledby="titulo-dialogo-huesped">
+            <h2 id="titulo-dialogo-huesped">Seleccionar huésped</h2>
+            <p>La selección se aplicará cuando guardes los cambios de la reserva.</p>
+            <label for="filtro-huesped">Filtrar huéspedes</label>
+            <input id="filtro-huesped" type="search" autocomplete="off" placeholder="Nombre o documento">
+            <div class="combo-huesped">
+                <label for="combo-huesped">Huésped<select id="combo-huesped"><option value="">Selecciona un huésped</option></select></label>
+                <button type="button" id="crear-huesped" aria-label="Registrar huésped" title="Registrar huésped">+</button>
+            </div>
+            <p id="aviso-huesped" class="advertencia-huesped" role="status"></p>
+            <div class="acciones"><button type="button" class="guardar" id="guardar-huesped">Guardar</button><button type="button" class="cancelar" id="cancelar-huesped">Cancelar</button></div>
+        </dialog>
+        <dialog class="dialogo-huesped dialogo-crear-huesped" id="dialogo-crear-huesped" aria-label="Registrar huésped">
+            <iframe id="formulario-huesped" title="Formulario para registrar huésped"></iframe>
+        </dialog>
+        <script type="application/json" id="datos-huespedes"><?= json_encode(array_map(static fn(array $huesped): array => [
+            'id' => (int) $huesped['idHuesped'], 'nombres' => $huesped['nombres'], 'apellidos' => $huesped['apellidos'],
+            'tipoDocumento' => $huesped['tipoDocumento'], 'numeroDocumento' => $huesped['numeroDocumento'],
+            'vetado' => (string) $huesped['vetado'],
+        ], $huespedesDisponibles), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+        <script type="application/json" id="flujo-huesped"><?= json_encode($flujoHuesped, JSON_THROW_ON_ERROR) ?></script>
     <?php elseif ($idEstancia === null): ?>
         <p>Selecciona una reserva para editar sus fechas.</p>
     <?php endif; ?>
@@ -325,6 +388,162 @@ if ($error !== '') {
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <script>
+    const campoHuespedes = document.getElementById('huespedes-seleccionados');
+    if (campoHuespedes) {
+        const catalogo = JSON.parse(document.getElementById('datos-huespedes').textContent);
+        const flujo = JSON.parse(document.getElementById('flujo-huesped').textContent);
+        const dialogo = document.getElementById('dialogo-huesped');
+        const dialogoCrear = document.getElementById('dialogo-crear-huesped');
+        const marco = document.getElementById('formulario-huesped');
+        const filtroHuesped = document.getElementById('filtro-huesped');
+        const comboHuesped = document.getElementById('combo-huesped');
+        const avisoHuesped = document.getElementById('aviso-huesped');
+        const listaAcompanantes = document.getElementById('acompanantes-reserva');
+        const editarTitular = document.getElementById('editar-titular');
+        let seleccion;
+        try {
+            seleccion = JSON.parse(campoHuespedes.value);
+            const valida = persona => persona && Number.isSafeInteger(Number(persona.id))
+                && Number(persona.id) > 0 && ['0', '1'].includes(persona.vetado);
+            if (!seleccion || !valida(seleccion.titular) || !Array.isArray(seleccion.acompanantes)
+                || !seleccion.acompanantes.every(valida)) throw new Error();
+        } catch (error) {
+            seleccion = null;
+            document.getElementById('nombre-titular').textContent = 'Selección no válida. Recarga la reserva.';
+            campoHuespedes.form.addEventListener('submit', evento => {
+                evento.preventDefault();
+                alert('La selección de huéspedes no es válida. Recarga la reserva para continuar.');
+            });
+        }
+        if (seleccion) {
+            let indice = null;
+            const buscar = id => catalogo.find(huesped => Number(huesped.id) === Number(id));
+            const nombre = huesped => huesped
+                ? `${huesped.nombres} ${huesped.apellidos} — ${huesped.tipoDocumento} ${huesped.numeroDocumento}${huesped.vetado === '1' ? ' — VETADO' : ''}`
+                : 'Huésped no disponible';
+            const entrada = huesped => ({ id: Number(huesped.id), vetado: String(huesped.vetado) });
+            const icono = (etiqueta, trazo, clase, accion) => {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = 'boton-icono ' + clase;
+                boton.setAttribute('aria-label', etiqueta);
+                boton.title = etiqueta;
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('fill', 'none');
+                svg.setAttribute('stroke', 'currentColor');
+                svg.setAttribute('stroke-width', '2');
+                svg.setAttribute('aria-hidden', 'true');
+                const camino = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                camino.setAttribute('d', trazo);
+                svg.append(camino);
+                boton.append(svg);
+                boton.addEventListener('click', accion);
+                return boton;
+            };
+            const renderizar = () => {
+                campoHuespedes.value = JSON.stringify(seleccion);
+                document.getElementById('nombre-titular').textContent = nombre(buscar(seleccion.titular.id));
+                listaAcompanantes.replaceChildren();
+                if (!seleccion.acompanantes.length) {
+                    const vacio = document.createElement('p');
+                    vacio.textContent = 'Ninguno';
+                    listaAcompanantes.append(vacio);
+                }
+                seleccion.acompanantes.forEach((acompanante, posicion) => {
+                    const fila = document.createElement('div');
+                    fila.className = 'huesped-fila';
+                    const texto = document.createElement('span');
+                    texto.textContent = nombre(buscar(acompanante.id));
+                    fila.append(texto,
+                        icono('Cambiar acompañante ' + (posicion + 1), 'M20 7v5h-5M4 17v-5h5M5 10a7 7 0 0 1 12-3l3 5M19 14a7 7 0 0 1-12 3l-3-5', '', () => abrir(posicion)),
+                        icono('Quitar acompañante ' + (posicion + 1), 'M6 6l12 12M18 6L6 18', 'boton-quitar', () => {
+                            seleccion.acompanantes.splice(posicion, 1);
+                            renderizar();
+                        }));
+                    listaAcompanantes.append(fila);
+                });
+                listaAcompanantes.append(icono('Agregar acompañante', 'M12 5v14M5 12h14', '', () => abrir(-1)));
+            };
+            const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+            const actualizarCombo = (valor = comboHuesped.value) => {
+                const busqueda = normalizar(filtroHuesped.value.trim());
+                const opciones = [new Option('Selecciona un huésped', '')];
+                catalogo.forEach(huesped => {
+                    if (normalizar(nombre(huesped)).includes(busqueda) || String(huesped.id) === valor) {
+                        opciones.push(new Option(nombre(huesped), String(huesped.id)));
+                    }
+                });
+                comboHuesped.replaceChildren(...opciones);
+                comboHuesped.value = valor;
+                if (comboHuesped.selectedIndex < 0) comboHuesped.value = '';
+            };
+            const advertir = () => {
+                const huesped = buscar(comboHuesped.value);
+                avisoHuesped.textContent = huesped && huesped.vetado === '1'
+                    ? 'Este huésped está vetado. Revisa esta advertencia antes de continuar.' : '';
+            };
+            const abrir = posicion => {
+                indice = posicion;
+                document.getElementById('titulo-dialogo-huesped').textContent = posicion === null
+                    ? 'Cambiar huésped titular' : posicion < 0 ? 'Agregar acompañante' : 'Cambiar acompañante';
+                filtroHuesped.value = '';
+                const actual = posicion === null ? seleccion.titular : seleccion.acompanantes[posicion];
+                actualizarCombo(actual ? String(actual.id) : '');
+                advertir();
+                dialogo.showModal();
+                filtroHuesped.focus();
+            };
+            filtroHuesped.addEventListener('input', () => actualizarCombo());
+            comboHuesped.addEventListener('change', advertir);
+            editarTitular.addEventListener('click', () => abrir(null));
+            editarTitular.hidden = false;
+            document.getElementById('cancelar-huesped').addEventListener('click', () => dialogo.close());
+            document.getElementById('guardar-huesped').addEventListener('click', () => {
+                const huesped = buscar(comboHuesped.value);
+                if (!huesped) {
+                    avisoHuesped.textContent = 'Selecciona un huésped.';
+                    return;
+                }
+                const otros = indice === null ? seleccion.acompanantes
+                    : [seleccion.titular, ...seleccion.acompanantes.filter((_, posicion) => posicion !== indice)];
+                if (otros.some(otro => Number(otro.id) === Number(huesped.id))) {
+                    avisoHuesped.textContent = 'El titular y los acompañantes deben ser personas distintas.';
+                    return;
+                }
+                if (indice === null) seleccion.titular = entrada(huesped);
+                else if (indice < 0) seleccion.acompanantes.push(entrada(huesped));
+                else seleccion.acompanantes[indice] = entrada(huesped);
+                renderizar();
+                dialogo.close();
+            });
+            document.getElementById('crear-huesped').addEventListener('click', () => {
+                const parametros = new URLSearchParams({empresa: <?= json_encode((string) $idEmpresa, JSON_THROW_ON_ERROR) ?>, popup: 'reserva', flujo});
+                marco.src = '../../MisHuespedes/Crear/crear.php?' + parametros.toString();
+                dialogoCrear.showModal();
+            });
+            window.addEventListener('message', evento => {
+                if (evento.origin !== window.location.origin || evento.source !== marco.contentWindow
+                    || !dialogoCrear.open || !evento.data || evento.data.empresa !== <?= $idEmpresa ?>
+                    || evento.data.flujo !== flujo) return;
+                if (evento.data.tipo === 'gestalo-huesped-retroceder') {
+                    dialogoCrear.close();
+                } else if (evento.data.tipo === 'gestalo-huesped-creado') {
+                    const huesped = evento.data.huesped;
+                    if (!huesped || !Number.isSafeInteger(huesped.id) || huesped.id < 1
+                        || !['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento'].every(campo => typeof huesped[campo] === 'string')) return;
+                    huesped.vetado = '0';
+                    const anterior = catalogo.findIndex(item => Number(item.id) === huesped.id);
+                    if (anterior < 0) catalogo.push(huesped); else catalogo[anterior] = huesped;
+                    filtroHuesped.value = '';
+                    actualizarCombo(String(huesped.id));
+                    advertir();
+                    dialogoCrear.close();
+                }
+            });
+            renderizar();
+        }
+    }
     const tarifas = document.getElementById('tarifaNoches');
     if (tarifas) {
         const formulario = document.getElementById('modificarReserva');

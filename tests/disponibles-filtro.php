@@ -43,6 +43,12 @@ comprobarDisponibles($vista->query('//section[@class="grupo-tabla" and @data-nom
 comprobarDisponibles($vista->query('//script[@src="reservas-filtro.js"]')->length === 1, 'Falta el filtro compartido.');
 comprobarDisponibles($vista->query('//a[@href="calendario.php?id=1"]')->length === 1, 'La tarjeta debe conservar su enlace.');
 comprobarDisponibles($vista->query('//a[@href="calendario.php?id=2"]')->length === 1, 'La fila debe conservar su enlace.');
+comprobarDisponibles($vista->query('//tbody/tr/td[1]/a[@href="calendario.php?id=2" and normalize-space(.)="Habitación"]')->length === 1,
+    'El nombre debe conservar el acceso al calendario.');
+comprobarDisponibles(preg_match('/tbody a\s*\{[^}]*color:\s*inherit;[^}]*font-weight:\s*700;[^}]*text-decoration:\s*none;/s', $fuente) === 1,
+    'El nombre debe verse como texto en negrita, sin color de enlace ni subrayado.');
+comprobarDisponibles(str_contains($fuente, 'tbody a::after') && str_contains($fuente, 'tbody tr:focus-within'),
+    'La fila debe seguir siendo seleccionable y mostrar el foco del teclado.');
 
 foreach ([renderizarDisponibles($plantilla, []), renderizarDisponibles($plantilla, $grupos, 'Error de prueba')] as $sinResultados) {
     comprobarDisponibles($sinResultados->query('//*[@id="filtroInmuebles"]')->length === 0, 'No debe mostrarse un filtro sin resultados o ante un error.');

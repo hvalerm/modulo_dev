@@ -116,6 +116,7 @@ if ($error !== '') {
         .aviso { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
@@ -128,7 +129,7 @@ if ($error !== '') {
         <p><strong>Estado:</strong> <?= $articulo['habilitado'] === '1' ? 'Habilitado' : 'Inhabilitado' ?></p>
     <?php endif; ?>
     <?php if ($error !== ''): ?><p class="aviso" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <p><a href="../Listar/listar.php?<?= $h(http_build_query($parametros)) ?>">Volver a artículos</a></p>
+    <p><a class="gestalo-volver" href="../Listar/listar.php?<?= $h(http_build_query($parametros)) ?>">Volver a artículos</a></p>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion); ?>
 </body>

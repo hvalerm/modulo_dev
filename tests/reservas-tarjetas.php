@@ -89,6 +89,30 @@ foreach (['pendiente', 'confirmada'] as $estado) {
     }
 }
 
+foreach ([
+    'pendiente' => ['Registrar check-in', '../Configuracion/Reservas/Confirmar/confirmar.php', false],
+    'checkout' => ['Registrar check-out', 'checkout.php', false],
+    'confirmada' => ['Ver datos y modificar', '../Configuracion/Reservas/Modificar/modificar.php', true],
+] as $estado => [$etiqueta, $ruta, $secundaria]) {
+    $vista = renderizarVista($estado, $render, $plantilla, $tituloCodigo[0]);
+    $enlaces = $vista->query('//div[@class="reserva"]/descendant::a[normalize-space(.)="' . $etiqueta . '"]');
+    comprobarTarjeta($enlaces->length === 2, "Falta $etiqueta en la tarjeta o en la tabla.");
+    foreach ($enlaces as $enlace) {
+        $clases = ' ' . $enlace->getAttribute('class') . ' ';
+        comprobarTarjeta(str_contains($clases, ' accion-reserva '), "$etiqueta debe tener estilo de acción.");
+        comprobarTarjeta(str_contains($clases, ' accion-reserva-secundaria ') === $secundaria,
+            "$etiqueta debe conservar su jerarquía visual.");
+        $url = $enlace->getAttribute('href');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $parametros);
+        comprobarTarjeta(parse_url($url, PHP_URL_PATH) === $ruta
+            && $parametros === ['empresa' => '7', 'idEstancia' => '12', 'embed' => '1'],
+            "$etiqueta debe conservar su destino y contexto.");
+    }
+}
+comprobarTarjeta(str_contains($fuente, '.reserva .accion-reserva:focus-visible')
+    && str_contains($fuente, '.reserva .accion-reserva:hover'),
+    'Los accesos deben tener estados visibles para teclado y puntero.');
+
 foreach (['pendiente' => ['manana', 'Mañana'], 'confirmada' => ['ayer', 'Ayer']] as $estado => [$periodo, $etiqueta]) {
     $vista = renderizarVista($estado, $render, $plantilla, $tituloCodigo[0], $periodo);
     comprobarTarjeta($vista->query('//div[@class="tarjeta"]/p[normalize-space(.)="' . $etiqueta . '"]')->length === 1,

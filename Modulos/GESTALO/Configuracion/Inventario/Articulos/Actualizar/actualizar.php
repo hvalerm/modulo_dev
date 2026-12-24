@@ -148,6 +148,7 @@ $categoriasDisponibles = $articulo === null ? [] : array_values(array_filter(
         .ayuda { color: #425563; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
@@ -156,7 +157,7 @@ $categoriasDisponibles = $articulo === null ? [] : array_values(array_filter(
     <p class="empresa">Editando artículos de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
-    <p><a href="../Listar/listar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">Volver a artículos</a></p>
+    <p><a class="gestalo-volver" href="../Listar/listar.php?<?= $h(http_build_query($parametrosRegreso)) ?>">Volver a artículos</a></p>
     <form method="get">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (isset($parametrosRegreso['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>

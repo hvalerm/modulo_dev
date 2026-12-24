@@ -96,6 +96,7 @@ if ($error !== '') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Actualizar datos del personal | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
@@ -122,7 +123,7 @@ if ($error !== '') {
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p class="migas"><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">GESTALO › Configuración › Mi personal</a></p>
+    <p class="migas"><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">Volver a Mi personal</a></p>
     <h1>Actualizar datos del personal</h1>
     <p class="contexto-empresa">Actualizando personal de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>

@@ -140,12 +140,13 @@ if ($error !== '') {
     </style>
     <link rel="stylesheet" href="../../../Nucleo/tablas.css">
     <script src="../../../Nucleo/tablas.js" defer></script>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p class="migas"><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">GESTALO › Configuración › Mi personal</a></p>
+    <p class="migas"><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">Volver a Mi personal</a></p>
     <h1>Habilitar/Inhabilitar personal</h1>
-    <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver al personal</a></p><?php endif; ?>
+    <?php if ($desdeListado): ?><p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver al personal</a></p><?php endif; ?>
     <p class="contexto-empresa">Cambiando el estado operativo del personal de <strong><?= $h($empresa['nombre_empresa']) ?></strong>. Esta acción no modifica los datos personales.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get" class="filtros">

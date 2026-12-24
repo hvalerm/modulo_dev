@@ -15,7 +15,6 @@ Configuracion/
       Actualizar/
         actualizar.php
       Eliminar/
-        eliminar.php
         detalle.php
     Alojamientos/
       Listar/
@@ -27,7 +26,6 @@ Configuracion/
       Actualizar/
         actualizar.php
       Eliminar/
-        eliminar.php
         detalle.php
   Plataformas/
     Elegir/
@@ -95,8 +93,9 @@ acceso principal Configuracion usa un engranaje, independiente del icono de
 alojamiento del menu principal. Los alojamientos listados dinamicamente usan
 un calendario para abrir sus fechas de reserva.
 
-Cada operacion tiene una carpeta con su pagina principal del mismo nombre
-y los archivos que solo usa esa operacion (fichas, recursos propios).
+Cada operacion tiene una carpeta con su pagina principal y los archivos que
+solo usa esa operacion (fichas, recursos propios). La eliminacion de inmuebles
+y alojamientos usa detalle.php desde los listados principales.
 Mis inmuebles y Mis alojamientos son accesos directos separados a sus listados; sus demas
 operaciones se abren desde esas paginas. util contiene recursos compartidos internos
 y debe estar protegido contra acceso HTTP directo, igual que Nucleo/util.
@@ -116,6 +115,8 @@ Tras crear alojamiento quedan bloqueados; Nuevo alojamiento los vacia.
 
 Los avisos de accion y empresa usan un bloque azul destacado con borde
 lateral y el nombre de la empresa en texto mas grande y negrita.
+Los accesos de regreso que eran enlaces simples utilizan el boton secundario
+compartido de Nucleo/accesos.css, sin cambiar sus destinos ni filtros.
 
 Los listados, combos y detalles cargan solo registros no eliminados
 (eliminado = 0), salvo los listados administrativos de inmuebles y
@@ -151,6 +152,10 @@ controles conservan su estilo de foco.
 Configuracion > Mi Personal > Acceso puede generar una contraseña temporal
 aleatoria y mostrar un enlace seguro para abrir directamente el cambio de
 contraseña. El enlace no incluye la contraseña y queda invalidado al cambiarla.
+El acceso superior «Volver a Mi personal» regresa al listado con el estilo
+compartido de navegacion.
+Actualizar datos, Habilitar/Inhabilitar y Eliminar personal usan el mismo acceso
+y conservan empresa y vista embebida al regresar.
 Al crear personal con correo valido, la creación genera automaticamente una
 contraseña temporal de 18 caracteres y prepara el enlace de primer acceso.
 La contraseña y el enlace se muestran una vez tras la creación. Copiar enlace
@@ -394,8 +399,13 @@ hay pendientes se informa sin iniciar el recorrido. Los registros duplicados
 requieren intervencion administrativa y se informa el error.
 
 Mis plataformas > Configurar permite seleccionar una plataforma habilitada
-de la empresa y crear o editar su unica configuracion de cobro. Con JavaScript
-las plataformas ya consultadas se conservan en memoria hasta
+de la empresa en el selector Plataforma seleccionada y crear o editar su unica
+configuracion de cobro. Con JavaScript
+un filtro por nombre, sin distinguir mayusculas ni acentos, reduce las opciones
+sin cambiar la seleccion actual ni descartar cambios; el tacho limpia el filtro.
+El filtro se conserva al cambiar de plataforma mediante la cache. Sin JavaScript
+se muestra el selector completo sin el filtro.
+Con JavaScript, las plataformas ya consultadas se conservan en memoria hasta
 salir de la pagina. Volver a una plataforma consultada no solicita datos al
 servidor; Actualizar datos vuelve a consultarlos y descarta la copia temporal.
 Los cambios de otra sesion no aparecen hasta actualizar. La confirmacion y el
@@ -559,7 +569,8 @@ documento y nacionalidad de huespedes, y guarda las etiquetas completas.
 Requiere personal.tipoDocumento VARCHAR(60) y nacionalidad VARCHAR(50).
 El formulario presenta bloques para datos basicos, documento y datos
 adicionales, marca los campos obligatorios y ofrece cancelar con regreso al
-listado.
+listado. El acceso superior «Volver a Mi personal» tambien regresa al listado
+conservando empresa y embed, sin guardar el formulario.
 Solicita confirmacion previa y escribe mediante vw_gestalo_personal en una
 transaccion, previa validacion de la empresa y CSRF. Cancelar no guarda.
 Crear personal muestra Edad (anios completos) junto a Fecha de nacimiento.
@@ -717,6 +728,9 @@ Todas muestra todas las reservas de la empresa y permite filtrar por huesped,
 alojamiento, inmueble, estado e ingreso en la zona del inmueble. Los filtros se envian al
 servidor y abarcan todos los resultados de la vista; se muestran hasta 25 filas
 por pagina. La paginacion conserva empresa, embed, vista y filtros.
+Los enlaces de paginacion y las acciones Modificar fechas y Revertir anulacion
+usan el estilo de los accesos del listado, con foco visible. El nombre del
+huesped se muestra como texto; en Historial se conserva la seleccion por fila.
 Cada fila muestra Modificar, Confirmar y Revisar cancelacion como accesos
 visibles cuando corresponden; Revisar cancelacion queda fuera del desplegable.
 «Información de acciones» conserva las explicaciones y las demas acciones
@@ -759,9 +773,31 @@ Las vistas Check-in y En curso aclaran que el estado no determina
 si hay cobros; puede haber un pago total, parcial o ninguno antes o despues
 de confirmar.
 Check-in permite registrar solo la entrada real y muestra las noches, cargos
-y el importe previstos. El popup obligatorio vuelve a comprobar el detalle bajo
+y el importe previstos. El boton «Check-In» abre primero un resumen obligatorio
+y solo se guarda al aceptar. Los errores aparecen debajo de la fecha y hora
+real de entrada, antes del boton; si no se puede mostrar el formulario, se
+muestran al inicio de la pagina. La revision vuelve a comprobar el detalle bajo
 bloqueo; guarda una version original y pasa la reserva a en curso sin registrar
-salida real. El alojamiento permanece ocupado hasta Check-out.
+salida real. Al terminar, vuelve al listado de reservas conservando los filtros
+y la pagina de regreso. El alojamiento permanece ocupado hasta Check-out.
+Reservas > Anteriores sin confirmar aparece inmediatamente debajo de En curso.
+Lista todas las reservas pendientes sin entrada ni salida reales cuya salida
+prevista es anterior al instante actual, comparando fechas UTC y mostrando
+las horas en la zona del inmueble. Excluye canceladas, anuladas y finalizadas.
+Tiene filtro por huesped, alojamiento e inmueble, tabla responsive compartida,
+estado visible y boton Validar la estancia en cada fila.
+Validar exige un resumen obligatorio incluso si las confirmaciones estan
+desactivadas. El usuario declara que la estancia se realizo y se pago
+completamente, incluidos todos los cargos originales. Usa las fechas previstas
+como check-in y check-out, guarda la seleccion financiera completa, registra
+el total declarado pagado y pasa a finalizada. No procesa pagos automaticos.
+La transaccion revalida reserva, detalle, version financiera, acumulado y
+disponibilidad. No suma el total a los pagos anteriores: registra una nueva
+revision del acumulado, conservando las previas. Rechaza pagos en otra moneda
+o superiores al total y datos historicos incompletos o inconsistentes.
+Tras guardar regresa a este acceso; la estancia sale de sus pendientes y
+puede consultarse en Historial. Requiere las vistas financieras ya existentes,
+incluida vw_gestalo_cobro_acumulados; no se modifica el esquema.
 Check-out permite elegir la salida real y cobrar hasta la salida real o la
 prevista. Si supera la fecha y hora previstas pregunta por un cargo unico
 opcional y su importe. Se muestran el total acordado y la decision antes de
@@ -801,7 +837,17 @@ moneda configurada cambio, ofrece la guardada o una tarifa manual en la
 moneda original. No convierte monedas. La tarifa elegida para las noches
 nuevas queda como referencia para siguientes ampliaciones. El total y el
 detalle se guardan en la misma transaccion y se revalidan tras confirmacion.
-Modificar muestra los acompanantes y cargos de la reserva. Los cargos se
+Modificar permite cambiar el titular y agregar, cambiar o quitar acompanantes.
+Los selectores tienen filtro y permiten registrar un huesped en una ventana
+anidada. Al guardar esa ventana el huesped queda registrado en el catalogo,
+incluso si luego se cancela la edicion de la reserva. Las selecciones de
+huéspedes permanecen como borrador hasta guardar la reserva, junto con las
+fechas. El titular es obligatorio; se rechazan personas o documentos
+duplicados y se advierte sobre huéspedes vetados. La confirmacion y la
+transaccion vuelven a verificar los huéspedes y sus estados. Para retirar
+acompanantes la cuenta de aplicacion necesita DELETE en
+vw_gestalo_estancias_acompanantes. No se modifica la definicion de la vista.
+Modificar tambien muestra los cargos de la reserva. Los cargos se
 mantienen en sus noches originales; las noches nuevas no reciben cargos.
 Si se excluye alguna noche con cargo, la revision identifica los cargos y
 fechas afectados y exige confirmacion incluso con la preferencia desactivada.
@@ -811,10 +857,10 @@ empresa y revalidacion transaccional mediante vw_gestalo_estancias.
 Modificar una reserva activa requiere su intervalo completo y lo comprueba
 contra las demas reservas o reservas activas antes de guardar.
 
-MisPropiedades/Inmuebles/Eliminar/eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
-inmuebles. Seleccionar un registro no eliminado abre detalle.php en la misma carpeta,
-con sus datos y los alojamientos asignados a la derecha. Eliminar en una fila
-solicita confirmacion y elimina logicamente solo ese alojamiento.
+Desde Mis inmuebles, Eliminar inicia el proceso en
+MisPropiedades/Inmuebles/Eliminar/detalle.php, con sus datos y los alojamientos
+asignados a la derecha. Eliminar en una fila solicita confirmacion y elimina
+logicamente solo ese alojamiento.
 
 Eliminar inmueble solicita confirmacion final directamente si no tiene
 alojamientos no eliminados. Si tiene uno o mas, primero ofrece trasladarlos a
@@ -834,10 +880,9 @@ fallo revierte toda la operacion. La pagina valida permisos y CSRF en cada POST.
 Las redirecciones 303 conservan empresa y embed; la eliminacion individual vuelve
 al detalle y la del inmueble vuelve al listado, con un aviso consumido una vez.
 
-MisPropiedades/Alojamientos/Eliminar/eliminar.php lista los alojamientos no eliminados de la empresa,
-incluidos los deshabilitados, con filtros por nombre e inmueble y Actualizar
-alojamientos. Seleccionar abre detalle.php en la misma carpeta con los datos
-del alojamiento y su inmueble a la derecha. El boton rojo Eliminar alojamiento
+Desde Mis alojamientos, Eliminar inicia el proceso en
+MisPropiedades/Alojamientos/Eliminar/detalle.php con los datos del alojamiento
+y su inmueble a la derecha. El boton rojo Eliminar alojamiento
 solicita confirmacion previa y reutiliza la eliminacion logica individual,
 con CSRF, token de un solo uso y comprobacion transaccional de los datos.
 Solo cambia eliminado a 1: conserva el inmueble, otros alojamientos y registros
@@ -952,6 +997,7 @@ contraste; en pantallas estrechas ocupa el ancho disponible. Un almacen puede
 ser independiente o estar asociado a un unico inmueble de la empresa. Para
 uno independiente se exige nombre de hasta 100 caracteres; el asociado usa
 el nombre vigente del inmueble. La direccion es opcional y admite hasta 255.
+El nombre se muestra con el sufijo (Independiente) o (Inmueble), segun su tipo.
 La primera asociacion incluye unidades, compras e historial previos; una vez
 asociado, no se puede cambiar el vinculo si existen referencias. No se
 reescriben movimientos ni unidades.

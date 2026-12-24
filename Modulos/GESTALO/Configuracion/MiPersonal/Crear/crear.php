@@ -133,10 +133,11 @@ if ($error !== '') {
             .gestalo-con-edad > .ayuda-edad { grid-column: 1; grid-row: auto; }
         }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p class="migas"><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">GESTALO › Configuración › Mi personal</a></p>
+    <p class="migas"><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosNavegacion)) ?>">Volver a Mi personal</a></p>
     <h1>Crear personal</h1>
     <p class="contexto-empresa">Creando personal para <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>

@@ -689,7 +689,7 @@ function gestaloCargosExtraReserva(PDO $pdo, int $empresa, int $idEstancia): arr
 function gestaloAcompanantesReserva(PDO $pdo, int $empresa, int $idEstancia): array
 {
     $stmt = $pdo->prepare(
-        'SELECT h.nombres, h.apellidos, h.tipoDocumento, h.numeroDocumento, h.vetado
+        'SELECT h.idHuesped, h.nombres, h.apellidos, h.tipoDocumento, h.numeroDocumento, h.vetado
          FROM vw_gestalo_estancias_acompanantes a
          INNER JOIN vw_gestalo_huespedes h ON h.idEmpresa = a.idEmpresa AND h.idHuesped = a.idHuesped
          WHERE a.idEmpresa = ? AND a.idEstancia = ?
@@ -697,6 +697,60 @@ function gestaloAcompanantesReserva(PDO $pdo, int $empresa, int $idEstancia): ar
     );
     $stmt->execute([$empresa, $idEstancia]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function gestaloPrepararHuespedesModificacion(PDO $pdo, int $empresa, array $reserva, string $entrada, bool $bloquear = false): array
+{
+    try {
+        $seleccion = json_decode($entrada, true, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException $e) {
+        throw new InvalidArgumentException('La selección de huéspedes no es válida.', 0, $e);
+    }
+    if (!is_array($seleccion) || !is_array($seleccion['titular'] ?? null)
+        || !is_array($seleccion['acompanantes'] ?? null)) {
+        throw new InvalidArgumentException('La selección de huéspedes no es válida.');
+    }
+    $elegidos = [$seleccion['titular'], ...$seleccion['acompanantes']];
+    $ids = [];
+    foreach ($elegidos as $elegido) {
+        $id = is_array($elegido)
+            ? filter_var($elegido['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+        if ($id === false || !in_array($elegido['vetado'] ?? null, ['0', '1'], true)
+            || in_array($id, $ids, true)) {
+            throw new InvalidArgumentException('Selecciona un titular y acompañantes distintos.');
+        }
+        $ids[] = $id;
+    }
+    $anteriores = array_map(
+        static fn(array $fila): int => (int) $fila['idHuesped'],
+        gestaloAcompanantesReserva($pdo, $empresa, (int) $reserva['idEstancia'])
+    );
+    sort($anteriores);
+    $nuevos = array_slice($ids, 1);
+    sort($nuevos);
+    $cambio = $ids[0] !== (int) $reserva['idHuespedTitular'] || $nuevos !== $anteriores;
+    $huespedes = [];
+    $documentos = [];
+    if ($cambio) {
+        foreach ($elegidos as $indice => $elegido) {
+            $huesped = gestaloBuscarHuesped($pdo, $empresa, $ids[$indice], $bloquear);
+            if ($huesped === null || (string) $huesped['vetado'] !== $elegido['vetado']) {
+                throw new DomainException('Un huésped ya no está disponible o su estado cambió. Vuelve a seleccionarlo.');
+            }
+            $documento = mb_strtolower($huesped['tipoDocumento'] . '|' . $huesped['numeroDocumento'], 'UTF-8');
+            if (in_array($documento, $documentos, true)) {
+                throw new InvalidArgumentException('El titular y los acompañantes deben tener documentos distintos.');
+            }
+            $documentos[] = $documento;
+            $huespedes[] = $huesped;
+        }
+    }
+    return [
+        'cambio' => $cambio, 'titularAnterior' => (int) $reserva['idHuespedTitular'],
+        'acompanantesAnteriores' => $anteriores, 'titular' => $ids[0],
+        'acompanantes' => $nuevos, 'huespedes' => $huespedes,
+    ];
 }
 
 function gestaloPlanTarifasReserva(PDO $pdo, int $empresa, array $actual, array $datos): ?array
@@ -811,7 +865,7 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
         }
         if ($confirmados !== null) {
             foreach ($confirmados as $campo => $valor) {
-                if ($campo === 'planTarifas') continue;
+                if ($campo === 'planTarifas' || $campo === 'planHuespedes') continue;
                 if (!array_key_exists($campo, $actual) || $actual[$campo] !== $valor) {
                     throw new DomainException('La reserva cambió desde la confirmación. Revisa y solicita nuevamente la modificación.');
                 }
@@ -835,6 +889,12 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
         }
         if ($confirmados !== null && ($confirmados['planTarifas'] ?? null) !== $plan) {
             throw new DomainException('Las tarifas cambiaron desde la confirmación. Revisa nuevamente la modificación.');
+        }
+        $planHuespedes = isset($datos['huespedes'])
+            ? gestaloPrepararHuespedesModificacion($pdo, $idEmpresa, $actual, $datos['huespedes'], true)
+            : null;
+        if ($confirmados !== null && ($confirmados['planHuespedes'] ?? null) !== $planHuespedes) {
+            throw new DomainException('Los huéspedes cambiaron desde la confirmación. Revisa nuevamente la modificación.');
         }
         if ($plan !== null) {
             $eliminarNocheCargo = $pdo->prepare(
@@ -874,6 +934,32 @@ function gestaloModificarReserva(PDO $pdo, int $idEmpresa, int $idEstancia, arra
             $datos['checkIn'], $datos['checkOut'], $plan['precioNoche'] ?? $actual['precioNoche'],
             $plan['total'] ?? $actual['totalReserva'], $idEmpresa, $idEstancia,
         ]);
+        if ($planHuespedes !== null && $planHuespedes['cambio']) {
+            $retirados = array_diff($planHuespedes['acompanantesAnteriores'], $planHuespedes['acompanantes']);
+            if ($retirados !== []) {
+                $eliminar = $pdo->prepare(
+                    'DELETE FROM vw_gestalo_estancias_acompanantes WHERE idEmpresa = ? AND idEstancia = ? AND idHuesped = ?'
+                );
+                foreach ($retirados as $id) {
+                    $eliminar->execute([$idEmpresa, $idEstancia, $id]);
+                }
+            }
+            if ($planHuespedes['titular'] !== $planHuespedes['titularAnterior']) {
+                $titular = $pdo->prepare(
+                    'UPDATE vw_gestalo_estancias SET idHuespedTitular = ? WHERE idEmpresa = ? AND idEstancia = ?'
+                );
+                $titular->execute([$planHuespedes['titular'], $idEmpresa, $idEstancia]);
+            }
+            $agregados = array_diff($planHuespedes['acompanantes'], $planHuespedes['acompanantesAnteriores']);
+            if ($agregados !== []) {
+                $insertar = $pdo->prepare(
+                    'INSERT INTO vw_gestalo_estancias_acompanantes (idEmpresa, idEstancia, idHuesped) VALUES (?, ?, ?)'
+                );
+                foreach ($agregados as $id) {
+                    $insertar->execute([$idEmpresa, $idEstancia, $id]);
+                }
+            }
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -926,6 +1012,82 @@ function gestaloConfirmarReserva(
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        throw $e;
+    }
+}
+
+function gestaloReservaAnteriorSinConfirmar(array $reserva, ?DateTimeImmutable $ahora = null): bool
+{
+    if (($reserva['estado'] ?? null) !== 'reservada'
+        || ($reserva['checkIn'] ?? null) !== null || ($reserva['checkOut'] ?? null) !== null) {
+        return false;
+    }
+    $salida = $reserva['previstoCheckOut'] ?? null;
+    $fecha = is_string($salida) ? gestaloFechaSqlReserva($salida) : null;
+    return $fecha !== null && $fecha < ($ahora ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
+}
+
+function gestaloPrepararValidacionEstancia(PDO $pdo, int $empresa, array $reserva): array
+{
+    if (!gestaloReservaAnteriorSinConfirmar($reserva)) {
+        throw new DomainException('Solo se pueden validar reservas pendientes sin check-in ni check-out cuya salida prevista ya pasó.');
+    }
+    $plan = gestaloCobrosPrepararSeleccionConfirmacion($pdo, $empresa, $reserva, [
+        'checkIn' => $reserva['previstoCheckIn'], 'checkOut' => $reserva['previstoCheckOut'],
+        'baseCobro' => 'previstas',
+    ]);
+    if ($plan['totalSeleccionado'] !== $reserva['totalReserva']) {
+        throw new DomainException('El total de noches y cargos no coincide con el importe reservado.');
+    }
+    $plan['cabecera']['estado'] = 'finalizada';
+    $acumulado = gestaloCobrosUltimoAcumulado($pdo, $empresa, (int) $reserva['idEstancia']);
+    if ($acumulado !== null && ($acumulado['moneda'] !== $reserva['monedaReserva']
+        || gestaloCentavos((string) $acumulado['importe']) > gestaloCentavos($plan['totalSeleccionado']))) {
+        throw new DomainException('El cobro registrado usa otra moneda o supera el total reservado. Revisa el historial antes de validar la estancia.');
+    }
+    return [
+        'reserva' => $reserva, 'plan' => $plan, 'acumulado' => $acumulado,
+        'version' => gestaloCobrosUltimaVersion($pdo, $empresa, (int) $reserva['idEstancia']),
+    ];
+}
+
+function gestaloValidarEstanciaAnterior(PDO $pdo, int $empresa, int $idEstancia, array $confirmados): void
+{
+    gestaloCobrosIniciarTransaccion($pdo);
+    try {
+        $actual = gestaloCobrosBloquearReserva($pdo, $empresa, $idEstancia);
+        if (gestaloPrepararValidacionEstancia($pdo, $empresa, $actual) !== $confirmados) {
+            throw new DomainException('La reserva o sus cobros cambiaron desde la revisión. Vuelve a validar la estancia.');
+        }
+        gestaloComprobarDisponibilidadReserva(
+            $pdo, $empresa, (int) $actual['idAlojamiento'],
+            $actual['previstoCheckIn'], $actual['previstoCheckOut'], $idEstancia
+        );
+        $original = $pdo->prepare(
+            "SELECT version FROM vw_gestalo_cobro_versiones
+             WHERE idEmpresa = ? AND idEstancia = ? AND clase = 'original' LIMIT 1"
+        );
+        $original->execute([$empresa, $idEstancia]);
+        if ($original->fetchColumn() === false) {
+            gestaloCobrosVersionOriginal($pdo, $empresa, $actual);
+        }
+        gestaloCobrosGuardarSeleccion($pdo, $empresa, $idEstancia, $confirmados['plan']);
+        gestaloCobrosRegistrarAcumulado(
+            $pdo, $empresa, $actual, $confirmados['plan']['totalSeleccionado'],
+            'Estancia anterior validada por el usuario: importe completo declarado pagado, con fechas previstas de entrada y salida'
+        );
+        $stmt = $pdo->prepare(
+            "UPDATE vw_gestalo_estancias SET checkIn = ?, checkOut = ?, estado = 'finalizada'
+             WHERE idEmpresa = ? AND idEstancia = ? AND estado = 'reservada'
+               AND checkIn IS NULL AND checkOut IS NULL"
+        );
+        $stmt->execute([$actual['previstoCheckIn'], $actual['previstoCheckOut'], $empresa, $idEstancia]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('La reserva ya no está pendiente de validación.');
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
 }

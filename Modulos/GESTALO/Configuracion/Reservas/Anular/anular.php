@@ -130,10 +130,11 @@ if ($error !== '') {
     </style>
     <link rel="stylesheet" href="../../../Nucleo/tablas.css">
     <script src="../../../Nucleo/tablas.js" defer></script>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosRegreso)) ?>">Volver a reservas</a></p>
     <p>Configuración › Mis reservas › Anular</p>
     <h1>Anular reserva</h1>
     <div class="empresa">Empresa<strong><?= $h($nombreEmpresa) ?></strong></div>

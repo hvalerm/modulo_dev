@@ -114,6 +114,7 @@ if (is_array($enlaceTemporalSesion)) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Acceso del personal | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 24px; background: #edf2f5; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
@@ -141,7 +142,7 @@ if (is_array($enlaceTemporalSesion)) {
 </head>
 <body>
 <main>
-    <p><a href="../Listar/listar.php?<?= $h(http_build_query($parametros)) ?>">GESTALO › Configuración › Mi personal</a></p>
+    <p><a class="gestalo-volver" href="../Listar/listar.php?<?= $h(http_build_query($parametros)) ?>">Volver a Mi personal</a></p>
     <h1>Acceso a solicitudes</h1>
     <p class="contexto">Configura el acceso de <strong><?= $h($empresa['nombre_empresa']) ?></strong>. El personal solo podrá presentar y consultar sus solicitudes; no podrá resolverlas ni modificar existencias.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>

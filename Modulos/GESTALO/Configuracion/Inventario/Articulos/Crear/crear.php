@@ -150,7 +150,7 @@ if (($_GET['embed'] ?? null) === '1') {
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
     <?php if (!$popupAcciones): ?><p>
         <?php if ($volverOperaciones): ?>
-            <a href="../../../../Inventario/RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a operaciones</a>
+            <a class="boton boton-volver" href="../../../../Inventario/RegistrarMovimiento/registrarmovimiento.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a operaciones</a>
         <?php else: ?>
             <a class="boton boton-volver" href="../Listar/listar.php?<?= $h(http_build_query($parametrosLista)) ?>">Volver a artículos</a>
         <?php endif; ?>

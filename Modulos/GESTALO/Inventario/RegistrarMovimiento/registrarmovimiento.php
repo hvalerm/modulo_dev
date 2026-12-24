@@ -283,6 +283,9 @@ if (($_GET['embed'] ?? null) === '1') {
         .fila-unidad input { width: auto; margin: 2px 8px 0 0; }
         .unidad { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
         .nota, small { color: #425563; }
+        .enlace-contextual { color: #175c78; font-weight: 700; text-decoration: none; }
+        .enlace-contextual:hover { text-decoration: underline; }
+        .enlace-contextual:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         .aviso { padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
         .vacio { padding: 14px; border-radius: 8px; background: #f3f6f8; }
@@ -298,7 +301,7 @@ if (($_GET['embed'] ?? null) === '1') {
     <p>GESTALO › Inventario</p>
     <h1>Acciones</h1>
     <p class="empresa">Gestionando unidades de <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras</a>.</p>
+    <p class="nota">Solo Administrador y Anfitrión pueden confirmar estas acciones. Cada unidad conserva su propio historial. Puedes agrupar hasta <?= GESTALO_MAX_UNIDADES_MOVIMIENTO ?> unidades del mismo artículo en una operación; el motivo es opcional. Para crear compras o registrar recepciones, usa <a class="enlace-contextual" href="../ComprasRecepcion/comprasrecepcion.php?<?= $h(http_build_query($parametrosLista)) ?>">Compras</a>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($confirmacion['cancelada']): ?><p role="status">Acción cancelada. No se realizaron cambios.</p><?php endif; ?>
     <p><a class="boton boton-enlace" href="../Situacion/situacion.php?<?= $h(http_build_query($parametrosLista)) ?>">Situación del inventario</a></p>
@@ -390,7 +393,7 @@ if (($_GET['embed'] ?? null) === '1') {
                             $ubicacionActual = ($unidad['idInmueble'] !== null || $unidad['idInmuebleAlmacen'] !== null)
                                 ? $unidad['nombreInmueble'] . ' (Inmueble)'
                                 : ($unidad['idAlmacen'] !== null
-                                    ? $unidad['nombreAlmacen'] . ' (Almacén)'
+                                    ? $unidad['nombreAlmacen'] . ' (Independiente)'
                                     : 'Sin ubicación');
                             $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($unidad['fechaVencimiento'] ?? ''));
                             $vencimiento = $unidad['fechaVencimiento'] === null

@@ -1948,7 +1948,7 @@ function gestaloPrepararDatosMovimiento(
         $origen = ($unidad['idInmueble'] !== null || $unidad['idInmuebleAlmacen'] !== null)
             ? ($unidad['nombreInmueble'] ?? 'No disponible') . ' (Inmueble)'
             : ($unidad['idAlmacen'] !== null
-                ? ($unidad['nombreAlmacen'] ?? 'No disponible') . ' (Almacén)'
+                ? ($unidad['nombreAlmacen'] ?? 'No disponible') . ' (Independiente)'
                 : 'Sin ubicación');
         $origenes[$origen] = true;
         $estadosNuevos[$transiciones[$indice]['estadoNuevo']] = true;

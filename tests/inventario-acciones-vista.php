@@ -53,13 +53,13 @@ class ConsultaAccionesSimulada extends PDOStatement
             return ($this->parametros[1] ?? null) !== 1 ? [] : [[
                 'idUnidad' => 3, 'idArticulo' => 1, 'estado' => 'en_almacen', 'idAlmacen' => 4,
                 'idInmueble' => null, 'idInmuebleAlmacen' => null, 'nombreAlmacen' => 'Almacén', 'nombreInmueble' => null,
-                'tipoArticulo' => 'consumible', 'requiereVencimiento' => 0,
+                'nombreArticulo' => 'Jabón', 'tipoArticulo' => 'consumible', 'requiereVencimiento' => 0,
                 'fechaVencimiento' => null, 'fechaRegistro' => '2026-01-01 10:00:00',
             ]];
         }
         if (str_contains($this->sql, 'FROM vw_gestalo_ubicaciones_inventario')) return [
             ['tipoUbicacion' => 'inmueble', 'idUbicacion' => 6, 'etiquetaUbicacion' => 'Casa (Inmueble)'],
-            ['tipoUbicacion' => 'almacen', 'idUbicacion' => 7, 'etiquetaUbicacion' => 'Depósito (Almacén)'],
+            ['tipoUbicacion' => 'almacen', 'idUbicacion' => 7, 'etiquetaUbicacion' => 'Depósito (Independiente)'],
         ];
         throw new LogicException('Consulta simulada inesperada: ' . $this->sql);
     }
@@ -136,6 +136,13 @@ comprobarAcciones($vista->query('//select[@id="idCategoria"]/following-sibling::
     'Cada selector debe ofrecer su acceso accesible y una ventana de creación.');
 
 $vista = renderizarAcciones(['embed' => '1']);
+$compras = $vista->query('//p[@class="nota"]/a[normalize-space(.)="Compras" and @class="enlace-contextual"]');
+comprobarAcciones($compras->length === 1, 'El acceso a Compras debe permanecer dentro de la explicación.');
+$hrefCompras = $compras->item(0)->getAttribute('href');
+parse_str((string) parse_url($hrefCompras, PHP_URL_QUERY), $parametrosCompras);
+comprobarAcciones(parse_url($hrefCompras, PHP_URL_PATH) === '../ComprasRecepcion/comprasrecepcion.php'
+    && $parametrosCompras === ['empresa' => '1', 'embed' => '1'],
+    'El enlace a Compras debe conservar destino, empresa y modo embebido.');
 $acceso = $vista->query('//a[normalize-space(.)="Situación del inventario" and contains(concat(" ", normalize-space(@class), " "), " boton-enlace ")]');
 comprobarAcciones($acceso->length === 1, 'Debe mostrarse el acceso destacado a Situación del inventario.');
 $href = $acceso->item(0)->getAttribute('href');
@@ -159,9 +166,18 @@ comprobarAcciones($vista->query('//select[@id="tipoMovimiento"]/option[@value="c
 $vista = renderizarAcciones(['idCategoria' => '10', 'idArticulo' => '1', 'tipoMovimiento' => 'traslado']);
 comprobarAcciones(
     $vista->query('//select[@id="destino"]/option[@value="inmueble:6" and contains(., "Casa (Inmueble)")]')->length === 1
-    && $vista->query('//select[@id="destino"]/option[@value="almacen:7" and contains(., "Depósito (Almacén)")]')->length === 1,
+    && $vista->query('//select[@id="destino"]/option[@value="almacen:7" and contains(., "Depósito (Independiente)")]')->length === 1
+    && $vista->query('//td[normalize-space(.)="Almacén (Independiente)"]')->length === 1,
     'Los destinos deben conservar su tipo y mostrar la etiqueta de ubicación canónica.'
 );
+$confirmacionMovimiento = gestaloPrepararDatosMovimiento($conexion, 1, 'Prueba', [
+    'tipoMovimiento' => 'baja', 'idArticulo' => '1', 'idUnidades' => ['3'],
+]);
+$ubicacionConfirmada = array_values(array_filter($confirmacionMovimiento['detalles'],
+    static fn(array $detalle): bool => $detalle['etiqueta'] === 'Ubicación actual'));
+comprobarAcciones(count($ubicacionConfirmada) === 1
+    && $ubicacionConfirmada[0]['nuevo'] === 'Almacén (Independiente)',
+    'La confirmación debe identificar el almacén independiente.');
 $consultaDestinos = array_values(array_filter($conexion->consultas,
     static fn(array $consulta): bool => str_contains($consulta[0], 'FROM vw_gestalo_ubicaciones_inventario')));
 comprobarAcciones(count($consultaDestinos) === 1

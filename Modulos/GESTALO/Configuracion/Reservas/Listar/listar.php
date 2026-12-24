@@ -85,6 +85,7 @@ session_write_close();
         .acciones-rapidas form { margin: 0; }
         .accion-acceso { display: inline-flex; align-items: center; min-height: 36px; padding: 8px 10px; border: 1px solid #a8c8d6; border-radius: 7px; background: #edf7fb; color: #175c78; font-size: .92rem; font-weight: 700; text-decoration: none; }
         .accion-acceso:hover { border-color: #77aabd; background: #dcecf3; }
+        .accion-acceso:focus-visible { outline: 3px solid #77b8d5; outline-offset: 2px; }
         .accion-confirmar { border-color: #236d8e; background: #236d8e; color: #fff; }
         .accion-confirmar:hover { background: #175c78; }
         .acciones details { position: relative; }
@@ -98,8 +99,8 @@ session_write_close();
         .acciones-contenido a, .acciones-contenido button { display: inline-block; margin: 4px 0; padding: 8px 10px; }
         .acciones-contenido form { margin: 4px 0; }
         .paginacion { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0; }
-        .paginacion a { color: #17668a; }
-        @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .paginacion { align-items: flex-start; flex-direction: column; } }
+        .paginacion .accion-acceso { min-height: 42px; }
+        @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .paginacion { align-items: flex-start; flex-direction: column; } .paginacion > span:empty { display: none; } }
     </style>
     <link rel="stylesheet" href="../../../Nucleo/pestanas.css">
     <link rel="stylesheet" href="../../../Nucleo/tablas.css">
@@ -181,14 +182,14 @@ session_write_close();
                     $parametrosAccion = array_merge($parametros, ['idEstancia' => $id]);
                 ?>
                     <tr<?= $historial ? ' data-reserva-url="' . $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) . '"' : '' ?>>
-                        <td><?php if ($historial): ?><a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>" aria-label="<?= $h('Modificar reserva de ' . $nombre . ' en ' . $reserva['nombreAlojamiento']) ?>"><?= $h($nombre) ?></a><?php else: ?><?= $h($nombre) ?><?php endif; ?></td>
+                        <td><?= $h($nombre) ?></td>
                         <td><?= $h($reserva['nombreAlojamiento']) ?></td>
                         <td><?= $h($reserva['estado']) ?></td>
                         <td><?= $h(gestaloMostrarFechaReserva($ingreso, $reserva['zonaHoraria'])) ?></td>
                         <td><?= $h(gestaloMostrarFechaReserva($salida, $reserva['zonaHoraria'])) ?></td>
                         <td class="acciones">
                             <?php if ($historial): ?>
-                                <a href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>">Modificar fechas</a>
+                                <a class="accion-acceso" href="<?= $h('../Modificar/modificar.php?' . http_build_query($parametrosAccion)) ?>" aria-label="<?= $h('Modificar fechas de la reserva de ' . $nombre . ' en ' . $reserva['nombreAlojamiento']) ?>">Modificar fechas</a>
                             <?php endif; ?>
                             <?php if (in_array(true, $acciones, true)): ?>
                                 <?php if ((!$historial && ($acciones['modificar'] || $acciones['confirmar'])) || $acciones['cancelar']): ?>
@@ -220,7 +221,7 @@ session_write_close();
                                         <?php if ($acciones['revertir']): ?><p>Revertir permite recuperar el estado anterior de la reserva anulada.</p><?php endif; ?>
                                         <?php if (in_array(true, $acciones, true)): ?><p>Según las preferencias de la empresa, algunas acciones pueden ejecutarse sin confirmación adicional.</p><?php endif; ?>
                                         <?php if ($acciones['revertir']): ?>
-                                            <p><a href="<?= $h('../Revertir/revertir.php?' . http_build_query($parametrosAccion)) ?>">Revertir anulación</a></p>
+                                            <p><a class="accion-acceso" href="<?= $h('../Revertir/revertir.php?' . http_build_query($parametrosAccion)) ?>">Revertir anulación</a></p>
                                         <?php endif; ?>
                                         <?php if ($acciones['anular']): ?>
                                             <form method="post" action="<?= $h('../Anular/anular.php?' . http_build_query($parametros)) ?>">
@@ -246,12 +247,12 @@ session_write_close();
             <nav class="paginacion" aria-label="Paginación de reservas">
                 <?php if ($pagina > 1): ?>
                     <?php $parametrosAnterior = $parametros; $parametrosAnterior['pagina'] = $pagina - 1; ?>
-                    <a rel="prev" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosAnterior)) ?>">Página anterior</a>
+                    <a class="accion-acceso" rel="prev" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosAnterior)) ?>">Página anterior</a>
                 <?php else: ?><span></span><?php endif; ?>
                 <span>Página <?= $pagina ?> de <?= $paginas ?></span>
                 <?php if ($pagina < $paginas): ?>
                     <?php $parametrosSiguiente = $parametros; $parametrosSiguiente['pagina'] = $pagina + 1; ?>
-                    <a rel="next" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosSiguiente)) ?>">Página siguiente</a>
+                    <a class="accion-acceso" rel="next" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosSiguiente)) ?>">Página siguiente</a>
                 <?php endif; ?>
             </nav>
         <?php endif; ?>

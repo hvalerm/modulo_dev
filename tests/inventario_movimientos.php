@@ -243,7 +243,7 @@ class ConsultaReferenciasCompraSimulada extends PDOStatement
     {
         if (str_contains($this->sql, 'vw_gestalo_proveedores')) return ['idProveedor' => 1, 'nombreProveedor' => 'Proveedor', 'habilitado' => 1];
         if (str_contains($this->sql, 'vw_gestalo_almacenes')) return ['idAlmacen' => 3, 'idInmueble' => null, 'nombreAlmacen' => 'Depósito', 'habilitado' => 1];
-        if (str_contains($this->sql, 'vw_gestalo_ubicaciones_inventario')) return ['admiteRecepcionCompra' => 1, 'etiquetaUbicacion' => 'Depósito (Almacén)'];
+        if (str_contains($this->sql, 'vw_gestalo_ubicaciones_inventario')) return ['admiteRecepcionCompra' => 1, 'etiquetaUbicacion' => 'Depósito (Independiente)'];
         if (str_contains($this->sql, 'vw_gestalo_articulos')) return [
             'idArticulo' => $this->parametros[1], 'idCategoria' => 1, 'nombreArticulo' => 'Artículo',
             'requiereVencimiento' => (int) $this->parametros[1] === 2 ? 1 : 0, 'habilitado' => 1,
@@ -269,7 +269,7 @@ esperarMovimientoInvalido(
 );
 $referenciasCompra['lineas'][1]['fechaVencimiento'] = '2027-01-01';
 comprobarMovimiento(
-    gestaloValidarReferenciasCompra($conexionCompra, 1, $referenciasCompra)['etiquetaUbicacion'] === 'Depósito (Almacén)',
+    gestaloValidarReferenciasCompra($conexionCompra, 1, $referenciasCompra)['etiquetaUbicacion'] === 'Depósito (Independiente)',
     'No valida todas las líneas o no devuelve la etiqueta del destino.'
 );
 

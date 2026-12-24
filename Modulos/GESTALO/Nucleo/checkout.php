@@ -66,9 +66,9 @@ main { max-width: 800px; margin: auto; padding: 28px; background: #fff; border-r
 label { display: block; margin: 16px 0; font-weight: 600; } input, select { display: block; width: 100%; padding: 10px; margin-top: 6px; font: inherit; }
 button { padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; cursor: pointer; }
 .aviso { padding: 14px; background: #e8f3fa; } .error { color: #8c241d; } a { color: #155878; }
-</style></head><body>
+</style><link rel="stylesheet" href="accesos.css"></head><body>
 <main<?= $decision['pendiente'] !== null ? ' inert' : '' ?>>
-<a href="<?= $h('reservas.php?' . http_build_query($retorno)) ?>">← Volver a Check-out</a>
+<a class="gestalo-volver" href="<?= $h('reservas.php?' . http_build_query($retorno)) ?>">← Volver a Check-out</a>
 <h1>Registrar check-out</h1><p>Empresa: <strong><?= $h($nombreEmpresa) ?></strong></p>
 <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
 <?php if ($reserva !== null): ?>

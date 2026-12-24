@@ -175,6 +175,10 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         .gestalo-flujo-superior .gestalo-omitir { background: #526977; }
         .gestalo-mensaje-bienvenida { margin: 18px 0; padding: 16px 18px; border: 1px solid #b8d9e8; border-radius: 10px; background: linear-gradient(135deg, #edf8fc, #f7fbef); color: #184a60; font-size: 1.05em; line-height: 1.5; }
         .gestalo-mensaje-bienvenida strong { display: block; margin-bottom: 4px; color: #236d8e; }
+        .filtro-plataforma { display: flex; gap: 8px; align-items: end; }
+        .filtro-plataforma input { flex: 1; min-width: 0; }
+        .filtro-plataforma button { flex-shrink: 0; margin: 0; padding: 11px; background: #b52b2b; }
+        .filtro-plataforma svg { display: block; width: 22px; height: 22px; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
     <link rel="stylesheet" href="../../../Nucleo/pestanas.css">
@@ -216,7 +220,17 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
     <form method="get">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
-        <label for="seleccionar-plataforma">Plataforma habilitada</label>
+        <div id="controles-filtro-plataforma" hidden>
+            <label for="filtro-plataforma">Filtrar plataformas seleccionadas</label>
+            <div class="filtro-plataforma">
+                <input id="filtro-plataforma" type="search" autocomplete="off" aria-controls="seleccionar-plataforma" aria-describedby="resultado-filtro-plataforma">
+                <button id="limpiar-filtro-plataforma" type="button" title="Borrar filtro" aria-label="Borrar filtro de plataformas">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                </button>
+            </div>
+            <p id="resultado-filtro-plataforma" role="status" aria-live="polite"></p>
+        </div>
+        <label for="seleccionar-plataforma">Plataforma seleccionada</label>
         <select id="seleccionar-plataforma" name="idPlataforma" required>
             <option value="">Selecciona una plataforma</option>
             <?php foreach ($opciones as $opcion): ?>
@@ -312,6 +326,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
     const paginas = new Map();
     let urlActual = new URL(window.location.href);
     let secuencia = 0;
+    let filtroActual = '';
     if (cachePermitida) paginas.set(urlActual.searchParams.get('idPlataforma') || '', principal.innerHTML);
 
     const activarCampos = () => {
@@ -352,6 +367,28 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
     const activar = () => {
         const selector = document.getElementById('seleccionar-plataforma');
         if (selector) {
+            const controlesFiltro = document.getElementById('controles-filtro-plataforma');
+            const filtro = document.getElementById('filtro-plataforma');
+            const resultado = document.getElementById('resultado-filtro-plataforma');
+            const limpiar = document.getElementById('limpiar-filtro-plataforma');
+            controlesFiltro.hidden = false;
+            filtro.value = filtroActual;
+            window.gestaloFiltrarCombo(filtro, selector, undefined, {
+                conservarSeleccion: true,
+                alFiltrar: cantidad => {
+                    resultado.textContent = cantidad === 1
+                        ? '1 plataforma coincide con el filtro.'
+                        : `${cantidad} plataformas coinciden con el filtro.`;
+                    if (selector.value !== '') resultado.textContent += ' La selección actual se conserva.';
+                },
+            });
+            filtro.addEventListener('input', () => { filtroActual = filtro.value; });
+            filtro.dispatchEvent(new Event('input'));
+            limpiar.addEventListener('click', () => {
+                filtro.value = '';
+                filtro.dispatchEvent(new Event('input', { bubbles: true }));
+                filtro.focus();
+            });
             if (!cachePermitida) {
                 selector.addEventListener('change', () => {
                     if (selector.value !== '') selector.form.requestSubmit();

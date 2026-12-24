@@ -110,10 +110,11 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; } .error { background: #fff0ef; color: #8c241d; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } .cuadricula { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" href="../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <p><a href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a huéspedes</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a huéspedes</a></p>
     <h1>Actualizar datos de huésped</h1>
     <p class="contexto-empresa">Actualizando huésped de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>

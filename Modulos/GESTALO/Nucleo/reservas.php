@@ -112,12 +112,12 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         <?php if ($estado !== 'pendiente'): ?><strong><?= $h($etiqueta) ?></strong><?php endif; ?>
         <span>Ingreso: <?= $h($reserva['fechaLocal']) ?> (<?= $h($reserva['zonaHoraria']) ?>)</span>
         <?php if ($estado === 'confirmada'): ?>
-            <a href="<?= $h($modificar) ?>">Ver datos y modificar</a>
+            <a class="accion-reserva accion-reserva-secundaria" href="<?= $h($modificar) ?>">Ver datos y modificar</a>
         <?php endif; ?>
         <?php if ($estado === 'pendiente' && gestaloReservaConfirmable($reserva)): ?>
-            <p><a href="<?= $h($confirmar) ?>">Registrar check-in</a></p>
+            <p><a class="accion-reserva" href="<?= $h($confirmar) ?>">Registrar check-in</a></p>
         <?php elseif ($estado === 'checkout'): ?>
-            <p><a href="<?= $h($checkout) ?>">Registrar check-out</a></p>
+            <p><a class="accion-reserva" href="<?= $h($checkout) ?>">Registrar check-out</a></p>
         <?php elseif ($estado === 'confirmada'): ?>
             <form method="post">
                 <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
@@ -151,7 +151,12 @@ $renderReserva = static function (array $reserva) use ($estado, $idEmpresa, $csr
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; }
         th { background: #f3f6f8; } summary { cursor: pointer; font-weight: 600; }
         .reserva { display: grid; gap: 7px; padding: 14px; margin: 10px 0; background: #f2f7fa; border-radius: 8px; }
-        .reserva form { margin: 0; } .reserva a { color: #155878; }
+        .reserva form, .reserva p { margin: 0; }
+        .reserva .accion-reserva { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 42px; max-width: 100%; padding: 10px 14px; border: 1px solid #236d8e; border-radius: 7px; background: #236d8e; color: #fff; font-weight: 600; line-height: 1.35; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+        .reserva .accion-reserva:hover { background: #175c78; }
+        .reserva .accion-reserva:focus-visible { outline: 3px solid #77b8d5; outline-offset: 3px; }
+        .reserva .accion-reserva-secundaria { border-color: #a8c8d6; background: #edf7fb; color: #175c78; }
+        .reserva .accion-reserva-secundaria:hover { border-color: #77aabd; background: #dcecf3; }
         button { padding: 10px 15px; border: 0; border-radius: 7px; background: #236d8e; color: white; font: inherit; cursor: pointer; }
         .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 250px)); gap: 12px; }
         .tarjeta { min-height: 200px; padding: 16px; border: 1px solid #aebdc6; border-radius: 9px; }

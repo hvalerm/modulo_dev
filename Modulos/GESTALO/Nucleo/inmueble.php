@@ -68,10 +68,11 @@ session_write_close();
         a:hover { background: #d5eaf7; }
         .error { color: #8c241d; }
     </style>
+    <link rel="stylesheet" href="accesos.css">
 </head>
 <body>
 <main>
-    <p><a href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a Reservar</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('listar.php?' . http_build_query(['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []))) ?>">Volver a Reservar</a></p>
     <?php if ($error !== ''): ?>
         <p class="error" role="alert"><?= $h($error) ?></p>
     <?php else: ?>

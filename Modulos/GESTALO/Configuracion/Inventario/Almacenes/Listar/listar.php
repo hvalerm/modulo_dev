@@ -120,7 +120,7 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
                     $accionParametros = $parametrosFiltro + ['idAlmacen' => $id];
                 ?>
                     <tr>
-                        <td><?= $h($almacen['nombreAlmacen'] . ($almacen['idInmueble'] === null ? ' (Almacén)' : ' (Inmueble)')) ?></td>
+                        <td><?= $h($almacen['nombreAlmacen'] . ($almacen['idInmueble'] === null ? ' (Independiente)' : ' (Inmueble)')) ?></td>
                         <td><?= ($almacen['direccion'] ?? '') !== '' ? $h($almacen['direccion']) : 'Sin dirección registrada' ?></td>
                         <td><?= $habilitado ? 'Habilitado' : 'Inhabilitado' ?></td>
                         <td>

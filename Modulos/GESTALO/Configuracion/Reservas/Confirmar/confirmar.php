@@ -48,7 +48,7 @@ try {
         if (gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_confirmar', $idEmpresa, $nombreEmpresa, null, true)) {
             gestaloConfirmarReserva($pdo, $idEmpresa, (int) $id, $decision['antes']);
             $_SESSION['gestalo_reserva_confirmada'][$idEmpresa] = 'El check-in se registró correctamente.';
-            header('Location: confirmar.php?' . http_build_query($retorno), true, 303);
+            header('Location: ../Listar/listar.php?' . http_build_query($retorno), true, 303);
             exit;
         }
     }
@@ -72,12 +72,12 @@ main { max-width: 800px; margin: auto; padding: 28px; background: white; border-
 label { display: block; margin: 16px 0; font-weight: 600; } input, select { display: block; width: 100%; padding: 10px; margin-top: 6px; font: inherit; }
 button { padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: white; font: inherit; cursor: pointer; }
 .aviso { padding: 14px; background: #e8f3fa; } .error { color: #8c241d; } a { color: #155878; }
-</style></head><body>
+</style><link rel="stylesheet" href="../../../Nucleo/accesos.css"></head><body>
 <main<?= $decision['pendiente'] !== null ? ' inert' : '' ?>>
-<a href="<?= $h('../Listar/listar.php?' . http_build_query($retorno)) ?>">← Volver a reservas</a>
+<a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($retorno)) ?>">← Volver a reservas</a>
 <h1>Check-in</h1><p>Empresa: <strong><?= $h($nombreEmpresa) ?></strong></p>
-<p>Registra solo la entrada real. La salida prevista y el total reservado se conservan; el cobro definitivo se revisa en Check-out.</p>
-<?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+<p>Registra la entrada real sin modificar la salida prevista ni el total reservado. Después se mostrará un resumen para confirmar antes de guardar.</p>
+<?php if ($error !== '' && ($seleccionada === null || $detalleReservado === null)): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
 <?php if ($reservas === []): ?><p>No hay reservas pendientes con fechas previstas válidas.</p><?php else: ?>
 <form method="get">
     <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
@@ -116,10 +116,11 @@ button { padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e;
     <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <input type="hidden" name="idEstancia" value="<?= (int) $id ?>">
-    <label>Fecha y hora del check-in (<?= $h($seleccionada['zonaHoraria']) ?>)
-        <input type="datetime-local" name="checkInConfirmado" required value="<?= $h(is_string($_POST['checkInConfirmado'] ?? null) ? $_POST['checkInConfirmado'] : '') ?>">
+    <label>Fecha y hora real de entrada (<?= $h($seleccionada['zonaHoraria']) ?>)
+        <input type="datetime-local" name="checkInConfirmado" required<?= $error !== '' ? ' aria-describedby="error-check-in"' : '' ?> value="<?= $h(is_string($_POST['checkInConfirmado'] ?? null) ? $_POST['checkInConfirmado'] : '') ?>">
     </label>
-    <button type="submit">Revisar check-in</button>
+    <?php if ($error !== ''): ?><p id="error-check-in" class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <button type="submit">Check-In</button>
 </form>
 <?php endif; ?>
 </main>

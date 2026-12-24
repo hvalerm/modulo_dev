@@ -143,12 +143,13 @@ if ($error !== '' || $errorTabla !== '') {
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
     <script src="../../../../Nucleo/tablas.js" defer></script>
+    <link rel="stylesheet" href="../../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <h1>Habilitar/Deshabilitar inmuebles</h1>
     <p class="contexto-empresa">Realizando cambios a empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <?php if ($desdeListado): ?><p><a href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver a los inmuebles</a></p><?php endif; ?>
+    <?php if ($desdeListado): ?><p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametrosListado)) ?>">Volver a los inmuebles</a></p><?php endif; ?>
     <?php if ($error !== ''): ?>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>
     <?php endif; ?>

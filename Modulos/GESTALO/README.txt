@@ -15,6 +15,11 @@ para la activa, foco visible y ajuste responsive. Se aplica al portal e
 historial del personal, a las vistas de reservas y a las plataformas.
 php tests\pestanas_diseno.php verifica que las vistas utilicen esta hoja comun.
 
+Los accesos de regreso que antes se mostraban como enlaces simples utilizan
+Nucleo/accesos.css: estilo de boton secundario, respuesta al pasar el puntero
+y foco visible. Conservan sus destinos y parametros de navegacion.
+php tests\accesos_regreso.php verifica los recursos y accesos sin usar BD.
+
 Contenido de esta etapa
 ----------------------
 El menu declara los accesos solicitados. Los accesos sin pagina propia se
@@ -58,10 +63,16 @@ Nucleo contiene la logica y las utilidades propias. Configuracion contiene
 las paginas y recursos propios de ajustes, organizados por los submenus
 MisPropiedades/Inmuebles, MisPropiedades/Alojamientos y Plataformas.
 Las paginas de cada operacion estan en una carpeta con su pagina principal
-del mismo nombre en minusculas y los archivos que solo usa esa operacion,
-como las fichas detalle.php. Configuracion/util contiene
+y los archivos que solo usa esa operacion. La eliminacion de inmuebles y
+alojamientos se inicia desde sus listados y usa las fichas detalle.php.
+Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
+Al actualizar una instalacion existente, retirar las antiguas rutas
+Configuracion/MisPropiedades/Inmuebles/Eliminar/eliminar.php,
+Configuracion/MisPropiedades/Alojamientos/Eliminar/eliminar.php y
+Configuracion/Reservas/Anteriores/anteriores.php: no tienen acceso desde el
+recorrido habitual. La pestana Anteriores permanece en Mis reservas.
 Preferencias aparece al final del submenu de Configuracion de GESTALO.
 Configuracion > Preferencias abre directamente la pagina que guarda por empresa la opcion de
 mostrar confirmaciones; esta activada por defecto. Solo Administrador y
@@ -215,6 +226,8 @@ incompletos. El boton se oculta si no hay pendientes; al pulsarlo se vuelven a
 comprobar y, si ya no hay pendientes, se informa al usuario.
 Mis plataformas > Configurar crea o edita una unica configuracion de cobro
 por plataforma habilitada, con frecuencia compatible con la modalidad.
+Con JavaScript permite filtrar plataformas por nombre sin cambiar la seleccion
+actual; el filtro se conserva al navegar entre plataformas consultadas.
 Con JavaScript conserva temporalmente las plataformas consultadas y permite
 actualizar los datos; el servidor sigue validando la confirmacion y el guardado.
 Las fechas de vigencia se muestran solo en suscripcion y son opcionales.
@@ -457,8 +470,17 @@ solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
 
 El menu principal Reservas incluye «Reservar» y, en el grupo «Disponibilidad y reservas»,
-«Disponible para hoy», «Check-in», «Check-out», «En curso», «Historial», «Anulados» y «Cancelados».
+«Disponible para hoy», «Check-in», «Check-out», «En curso», «Anteriores sin confirmar»,
+«Historial», «Anulados» y «Cancelados».
 Check-in abre las reservas pendientes y Check-out las reservas en curso.
+Anteriores sin confirmar aparece debajo de En curso y muestra todas las
+reservas en estado reservada, sin check-in ni check-out, cuya salida prevista
+ya paso. Validar la estancia exige confirmar que se realizo y se pago el
+importe completo de sus noches y cargos previstos. Registra las fechas
+previstas como entrada y salida, finaliza y guarda el total declarado pagado
+en el historial de acumulados, sin realizar cobros automaticos. Todo se guarda
+en una transaccion mediante las vistas existentes, con revalidacion de
+reserva, detalle financiero, pagos y disponibilidad. No modifica tablas.
 Anulados abre Mis reservas con
 el filtro de estado anulada y permite revertir la anulacion tras una revision. Cancelados abre
 Mis reservas con el filtro de estado cancelada.
@@ -468,6 +490,8 @@ Disponibles muestra una tabla por inmueble
 y tarjetas para inmuebles-alojamientos, con precio por noche, dias desde hoy
 hasta el proximo ingreso activo y fecha de ese ingreso. Si no existe un ingreso
 futuro se indica expresamente. Cada alojamiento abre su calendario.
+Los nombres de alojamiento en las tablas aparecen en negrita, sin color azul
+ni subrayado; se conserva el acceso al calendario por fila y por teclado.
 Se incluyen alojamientos habilitados, no eliminados, de inmuebles habilitados y
 no eliminados, con disponible=1 y sin ingreso local hoy en reservas pendientes,
 en curso o finalizadas. El check-out no afecta este filtro: un alojamiento puede
@@ -478,7 +502,10 @@ y periodo de ingreso local. Check-out muestra tambien las reservas en curso,
 incluidas las anteriores al cambio que ya tengan una salida registrada, para
 revisar su salida real. Las reservas de inmuebles-alojamientos aparecen
 en tarjetas visibles sin desplegarlas; En curso conserva las
-acciones de consultar, modificar y anular. En Disponibles, Check-in, Check-out y
+acciones de consultar, modificar y anular. Los accesos Registrar check-in,
+Registrar check-out y Ver datos y modificar se muestran como botones con
+foco visible, sin cambiar sus destinos ni el contexto de la reserva.
+En Disponibles, Check-in, Check-out y
 En curso, cada tabla de inmueble
 se presenta separada dentro de un recuadro de bordes redondeados, conservando
 el desplazamiento horizontal en pantallas estrechas.
@@ -740,6 +767,8 @@ Las unidades recibidas conservan ademas el responsable en su historial de
 movimientos. Las operaciones usan vistas, transacciones, bloqueo de empresa y
 CSRF.
 
+Inventario > Acciones incluye en la explicacion un enlace contextual a Compras,
+con estilo discreto, foco visible y los parametros de empresa y vista embebida.
 Inventario > Acciones permite a Administrador y Anfitrion registrar
 traslados, asignaciones a inmuebles, inicio/fin de mantenimiento, consumo, bajas
 y perdidas. Se pueden seleccionar hasta 100 unidades del mismo articulo; cada
@@ -769,7 +798,7 @@ Las acciones usan vistas, confirmacion de cambios segun la preferencia de la
 empresa, token CSRF y revalidacion bajo bloqueo. No se usa el modelo anterior
 productos/kardex_movimientos.
 Los destinos muestran una sola opcion por ubicacion logica, con el nombre
-actual y el sufijo Almacen o Inmueble. No se admite un traslado entre un
+actual y el sufijo Independiente o Inmueble. No se admite un traslado entre un
 almacen y su propio inmueble. Los traslados entrantes y salientes se permiten
 en almacenes o inmuebles inhabilitados; un inmueble eliminado conserva su
 inventario e historial y permite salidas, pero no nuevas entradas. Antes de
@@ -922,7 +951,7 @@ Instalacion
    vw_gestalo_inmuebles, vw_gestalo_alojamientos, vw_gestalo_huespedes y
    vw_gestalo_estancias;
    SELECT, INSERT y DELETE en vw_gestalo_estancias_noches;
-   SELECT e INSERT en vw_gestalo_estancias_acompanantes;
+   SELECT, INSERT y DELETE en vw_gestalo_estancias_acompanantes;
    SELECT, INSERT y DELETE en vw_gestalo_estancias_cargos_extra y
    vw_gestalo_estancias_cargos_extra_noches;
    SELECT, INSERT y UPDATE en vw_gestalo_personal, vw_gestalo_categorias,

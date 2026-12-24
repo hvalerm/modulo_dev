@@ -1,0 +1,27 @@
+.gestalo-volver {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 42px;
+    max-width: 100%;
+    padding: 9px 13px;
+    border: 1px solid #97b7c6;
+    border-radius: 7px;
+    background: #f0f7fa;
+    color: #17536c;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.gestalo-volver:hover {
+    border-color: #236d8e;
+    background: #dceef5;
+}
+
+.gestalo-volver:focus-visible {
+    outline: 3px solid #236d8e;
+    outline-offset: 3px;
+}
+

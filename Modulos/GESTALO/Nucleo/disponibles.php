@@ -46,9 +46,10 @@ $fecha = static fn(array $alojamiento): string => $alojamiento['proximoIngreso']
         .grupo-tabla h2 { margin-top: 0; }
         .tabla { overflow-x: auto; } table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; border-bottom: 1px solid #d8e0e5; text-align: left; }
-        th { background: #f3f6f8; } tbody tr { position: relative; }
+        th { background: #f3f6f8; } tbody tr { position: relative; cursor: pointer; }
         tbody tr:hover, tbody tr:focus-within { background: #e8f3fa; }
-        tbody a { color: #155878; font-weight: 600; } tbody a::after { content: ''; position: absolute; inset: 0; }
+        tbody tr:focus-within { outline: 2px solid #236d8e; outline-offset: -2px; }
+        tbody a { color: inherit; font-weight: 700; text-decoration: none; } tbody a::after { content: ''; position: absolute; inset: 0; }
         .tarjeta { display: block; padding: 20px; margin: 16px 0; border: 1px solid #aebdc6; border-radius: 10px; color: inherit; text-decoration: none; }
         .tarjeta[hidden] { display: none; }
         .tarjeta:hover, .tarjeta:focus-visible { background: #e8f3fa; }

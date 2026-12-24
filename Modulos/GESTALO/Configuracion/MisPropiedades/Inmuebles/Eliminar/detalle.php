@@ -90,7 +90,7 @@ if ($error === '') {
                         $ruta = 'detalle.php?' . http_build_query($parametros + ['idInmueble' => $idInmueble]);
                     } else {
                         $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa] = $mensaje;
-                        $ruta = ($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros);
+                        $ruta = '../Listar/listar.php?' . http_build_query($parametros);
                     }
                     header('Location: ' . $ruta, true, 303);
                     exit;
@@ -149,12 +149,13 @@ $mostrarAcciones = $error === '' && $inmueble !== null && (int) $inmueble['elimi
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
     <script src="../../../../Nucleo/tablas.js" defer></script>
+    <link rel="stylesheet" href="../../../../Nucleo/accesos.css">
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null || $seleccionEliminacion !== null ? ' inert' : '' ?>>
     <h1>Eliminar inmueble</h1>
     <p class="contexto-empresa">Eliminando inmueble de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
-    <p><a href="<?= $h(($desdeListado ? '../Listar/listar.php?' : 'eliminar.php?') . http_build_query($parametros)) ?>">Volver a los inmuebles</a></p>
+    <p><a class="gestalo-volver" href="<?= $h('../Listar/listar.php?' . http_build_query($parametros)) ?>">Volver a los inmuebles</a></p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($inmueble !== null): ?>
         <div class="datos-y-alojamientos">
