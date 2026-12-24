@@ -950,7 +950,8 @@ Instalacion
    Para instalaciones existentes, la asociacion almacen-inmueble requiere la
    migracion puntual actualizar_almacenes_inmuebles.sql y sus permisos, previa
    inspeccion, respaldo, plan de recuperacion y autorizacion especifica. No
-   ejecutar el SQL de instalacion completa como migracion.
+   ejecutar el SQL de instalacion completa como migracion. La migracion
+   conserva la purga de registros de mas de seis meses.
    Antes de desplegar devoluciones en instalaciones existentes, ejecutar
    Nucleo/util/actualizar_devolucion_proveedor.sql. Esta migracion agrega solo
    el valor devolucion_proveedor al ENUM movimientos_inventario.tipoMovimiento.

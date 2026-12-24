@@ -277,6 +277,9 @@ BEGIN
             AND (movimiento.idInmuebleOrigen = i.idInmueble
                  OR movimiento.idInmuebleDestino = i.idInmueble)
       );
+
+    DELETE FROM logs_gestalo
+    WHERE fecha < UTC_TIMESTAMP(6) - INTERVAL 6 MONTH;
 END$$
 DELIMITER ;
 

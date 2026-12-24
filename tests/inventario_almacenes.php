@@ -109,4 +109,12 @@ comprobarAlmacen($confirmacion['datos']['idInmueble'] === '6'
     && $confirmacion['antes']['idInmueble'] === null && !$confirmacion['sinCambios'],
     'No prepara la primera asociación de un almacén independiente.');
 
+$migracion = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/actualizar_almacenes_inmuebles.sql');
+comprobarAlmacen(
+    $migracion !== false
+    && preg_match('/ALTER\s+EVENT\s+ev_gestalo_purgar_logs\b(.*?)END\$\$/is', $migracion, $evento) === 1
+    && preg_match('/DELETE\s+FROM\s+logs_gestalo\s+WHERE\s+fecha\s*<\s*UTC_TIMESTAMP\s*\(\s*6\s*\)\s*-\s*INTERVAL\s+6\s+MONTH\s*;/i', $evento[1]) === 1,
+    'La migración debe conservar la purga de registros con su periodo original.'
+);
+
 echo "Validación de almacenes de inventario: correcta.\n";
