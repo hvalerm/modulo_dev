@@ -136,6 +136,13 @@ if (count($operacionesActivacion) !== 1 || $operacionesActivacion[0]['accion'] !
     || $operacionesActivacion[0]['idGasto'] !== 5 || $operacionesActivacion[0]['importe'] !== '10.00') {
     throw new RuntimeException('El lote debe incluir la activación del gasto fijo sin configurar.');
 }
+$activacionCero = gestaloPrepararLoteGastos($pdo, 1, 9, 12, 'Empresa', [[
+    'accionGasto' => 'actualizar', 'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1',
+    'importe' => '0', 'moneda' => 'PEN', 'diaCobro' => '31',
+]]);
+if (gestaloOperacionesLoteGastos($activacionCero)[0]['importe'] !== '0.00') {
+    throw new RuntimeException('La activación conjunta debe admitir un importe igual a cero.');
+}
 $pdo->gastos[0]['configurado'] = 1;
 $pdo->gastos[0]['habilitado'] = 1;
 $pdo->gastos[0]['tipoGasto'] = 'personalizado';
