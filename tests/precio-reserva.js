@@ -178,7 +178,7 @@ class Evento { constructor(tipo) { this.type = tipo; } }
 const archivo = path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Nucleo', 'reserva.js');
 assert.equal(elementos.formularioReserva.querySelector('[name=tipoHuesped]:checked').value, 'existente');
 const contexto = { document, window: {}, Event: Evento, Array, Intl, Date };
-const interacciones = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion', 'util', 'interacciones.php'), 'utf8');
+const interacciones = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion', 'util', 'interacciones-filtros.php'), 'utf8');
 const filtroCompartido = interacciones.match(/window\.gestaloFiltrarCombo = [\s\S]*?\n\s*};/);
 assert.ok(filtroCompartido, 'Debe existir el filtro compartido');
 vm.runInNewContext(filtroCompartido[0], contexto);

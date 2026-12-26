@@ -303,33 +303,6 @@ foreach ($articulosSugeridos as $clave => $articulo) {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
-<script>
-    document.querySelectorAll('.grupo-sugerencias').forEach(grupo => {
-        const control = grupo.querySelector('.sugerencia-seleccionar-todas');
-        const seleccionarTodos = control.querySelector('input');
-        const articulos = Array.from(grupo.querySelectorAll('input[name="articulosSugeridos[]"]'));
-        const actualizarSeleccion = () => {
-            const cantidad = articulos.filter(articulo => articulo.checked).length;
-            seleccionarTodos.checked = cantidad === articulos.length;
-            seleccionarTodos.indeterminate = cantidad > 0 && cantidad < articulos.length;
-        };
-        seleccionarTodos.addEventListener('change', () => {
-            articulos.forEach(articulo => { articulo.checked = seleccionarTodos.checked; });
-            actualizarSeleccion();
-        });
-        articulos.forEach(articulo => articulo.addEventListener('change', actualizarSeleccion));
-        actualizarSeleccion();
-        control.hidden = false;
-    });
-    const panelSugerencias = document.querySelector('.sugerencias');
-    if (panelSugerencias) {
-        const cerrarSugerencias = panelSugerencias.querySelector('.cerrar-sugerencias');
-        cerrarSugerencias.addEventListener('click', () => {
-            panelSugerencias.open = false;
-            panelSugerencias.querySelector('summary').focus();
-        });
-        cerrarSugerencias.hidden = false;
-    }
-</script>
+<script src="../../sugerencias.js" data-sugerencias="articulosSugeridos[]"></script>
 </body>
 </html>

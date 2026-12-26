@@ -7,8 +7,10 @@ const vm = require('node:vm');
 
 const pagina = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
     'MisPropiedades', 'Inmuebles', 'Actualizar', 'actualizar.php'), 'utf8');
-const script = pagina.match(/<script id="script-gastos-inmueble">([\s\S]*?)<\/script>/);
-assert.ok(script, 'No se encontró el controlador de gastos.');
+assert.ok(pagina.includes('<script id="script-gastos-inmueble" src="editar-gastos.js"></script>'),
+    'La página debe cargar el controlador de gastos.');
+const script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
+    'MisPropiedades', 'Inmuebles', 'Actualizar', 'editar-gastos.js'), 'utf8');
 
 function control(extra = {}) {
     return {
@@ -54,7 +56,7 @@ const lista = control({
 });
 const iniciados = [];
 let permitirEliminar = true;
-vm.runInNewContext(script[1], {
+vm.runInNewContext(script, {
     document: {
         querySelectorAll: () => [fijoActivo, fijoInactivo],
         getElementById: id => ({ 'agregar-gasto': boton, 'nuevo-gasto': nuevo,

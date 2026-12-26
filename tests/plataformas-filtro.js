@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const fuente = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
-    'util', 'interacciones.php'), 'utf8');
+    'util', 'interacciones-filtros.php'), 'utf8');
 const helper = fuente.match(/window\.gestaloFiltrarCombo = [\s\S]*?\n\s*};/);
 assert.ok(helper, 'No se encontró el filtro compartido.');
 class Evento { constructor(type) { this.type = type; } }
@@ -77,9 +77,10 @@ assert.equal(existente.combo.value, '2', 'El filtro debe funcionar al volver a h
 
 const pagina = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
     'Plataformas', 'Configurar', 'configurar.php'), 'utf8');
-const inicioScript = pagina.lastIndexOf('<script>');
-let script = pagina.slice(inicioScript + '<script>'.length, pagina.indexOf('</script>', inicioScript));
-script = script.replace(/<\?=[\s\S]*?\?>/, 'false');
+assert.ok(pagina.includes('<script src="configurar-plataforma.js" data-cache-permitida='),
+    'La página debe cargar el controlador de configuración.');
+let script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
+    'Plataformas', 'Configurar', 'configurar-plataforma.js'), 'utf8');
 script = script.replace(/    activar\(\);\s*\}\)\(\);\s*$/, `
     window.probarFiltroRestaurado = texto => { filtroActual = texto; activar(); };
 })();`);
@@ -116,7 +117,8 @@ function restaurarFiltro(valor, texto) {
     };
     vm.runInNewContext(script, {
         window: ventana, URL, Event: Evento,
-        document: { querySelector: () => ({ innerHTML: '' }), getElementById: id => elementos[id] || null },
+        document: { currentScript: {dataset: {cachePermitida: '0'}},
+            querySelector: () => ({ innerHTML: '' }), getElementById: id => elementos[id] || null },
     });
     ventana.probarFiltroRestaurado(texto);
     return { filtro, selector };
@@ -169,13 +171,12 @@ async function comprobarCargaFallida() {
         addEventListener() {},
     };
     const documento = {
+        currentScript: {dataset: {cachePermitida: '1'}},
         querySelector: () => ({ innerHTML: '' }),
         getElementById: id => elementos[id] || null,
         createElement: () => control(),
     };
-    const scriptConCache = script.replace('const cachePermitida = false;', 'const cachePermitida = true;');
-    assert.notEqual(scriptConCache, script, 'No se encontró la configuración de caché.');
-    vm.runInNewContext(scriptConCache, {
+    vm.runInNewContext(script, {
         window: ventana, document: documento, URL, URLSearchParams, Event: Evento,
         FormData: function (form) {
             return [['empresa', '1'], ['idPlataforma', form === formulario ? selector.value : '2']];

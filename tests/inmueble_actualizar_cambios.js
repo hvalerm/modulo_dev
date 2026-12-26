@@ -13,8 +13,10 @@ const seccionGastos = pagina.indexOf("require __DIR__ . '/gastos.php'", cierreFo
 const botonActualizar = pagina.indexOf('<button type="submit" class="guardar" form="editarInmueble"');
 assert.ok(inicioFormulario !== -1 && cierreFormulario > inicioFormulario && seccionGastos > cierreFormulario
     && botonActualizar > seccionGastos, 'Actualizar datos debe quedar después de los gastos y enviar el formulario del inmueble.');
-const script = pagina.match(/<script id="script-editar-inmueble">([\s\S]*?)<\/script>/);
-assert.ok(script, 'No se encontró el controlador de cambios pendientes.');
+assert.ok(pagina.includes('<script id="script-editar-inmueble" src="editar-inmueble.js"></script>'),
+    'La página debe cargar el controlador de cambios pendientes.');
+const script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
+    'MisPropiedades', 'Inmuebles', 'Actualizar', 'editar-inmueble.js'), 'utf8');
 
 function control(extra = {}) {
     return {
@@ -33,7 +35,7 @@ const gasto = control();
 let confirmar = false;
 const ventana = control({ gestaloFiltrarCombo() {}, confirm() { return confirmar; } });
 const elementos = { idInmueble: combo, seleccionarInmueble: selector, filtroInmueble: {} };
-vm.runInNewContext(script[1], {
+vm.runInNewContext(script, {
     window: ventana,
     document: {
         getElementById: id => elementos[id],
@@ -93,7 +95,7 @@ assert.equal(salida.defaultPrevented, false, 'Los borradores descartados no debe
 const restaurado = control({ dataset: { cambiosPendientes: '1' } });
 const otro = control();
 const ventanaRestaurada = control({ gestaloFiltrarCombo() {}, confirm() { return false; } });
-vm.runInNewContext(script[1], {
+vm.runInNewContext(script, {
     window: ventanaRestaurada,
     document: {
         getElementById: id => elementos[id],
@@ -132,7 +134,7 @@ const personalizado = control({
         ['versionCargo', 'ausente'], ['decisionCargo', 'sin_cargo']],
 });
 const ventanaLote = control({ gestaloFiltrarCombo() {}, alert() {}, confirm: () => false });
-vm.runInNewContext(script[1], {
+vm.runInNewContext(script, {
     window: ventanaLote,
     document: {
         getElementById: id => ({ ...elementos, editarInmueble: editar, gastosLote: campoLote })[id],

@@ -7,9 +7,10 @@ const vm = require('node:vm');
 
 const fuente = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Inventario',
     'ComprasRecepcion', 'comprasrecepcion.php'), 'utf8');
-const scripts = [...fuente.matchAll(/<script>\s*(\(\(\) => \{[\s\S]*?\}\)\(\);)\s*<\/script>/g)];
-const script = scripts.find(item => item[1].includes("getElementById('dialogo-proveedor')"));
-assert.ok(script, 'Falta el controlador del popup de proveedores.');
+assert.ok(fuente.includes('<script src="proveedor-popup.js"></script>'),
+    'La página debe cargar el controlador del popup de proveedores.');
+const script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Inventario',
+    'ComprasRecepcion', 'proveedor-popup.js'), 'utf8');
 const listener = objeto => Object.assign(objeto, {
     addEventListener(tipo, callback) { this[tipo + 'Handler'] = callback; },
 });
@@ -35,7 +36,7 @@ const elementos = {
     'crear-proveedor': enlace, 'dialogo-proveedor': dialogo, 'formulario-proveedor': marco,
     idProveedor: selector, 'estado-proveedor': estado, 'cerrar-dialogo-proveedor': cerrar,
 };
-vm.runInNewContext(script[1], {
+vm.runInNewContext(script, {
     URL, Number, String, Array, Uint8Array, window: ventana,
     document: {getElementById: id => elementos[id], createElement: nombre => {
         assert.equal(nombre, 'option'); return {};

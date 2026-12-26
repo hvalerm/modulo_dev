@@ -7,8 +7,10 @@ const vm = require('node:vm');
 
 const pagina = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
     'Preferencias', 'Confirmaciones', 'confirmaciones.php'), 'utf8');
-const script = pagina.match(/<script id="script-filtro-empresas">([\s\S]*?)<\/script>/);
-assert.ok(script, 'No se encontró el filtro de empresas.');
+assert.ok(pagina.includes('<script id="script-filtro-empresas" src="filtro-empresas.js"></script>'),
+    'La página debe cargar el filtro de empresas.');
+const script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
+    'Preferencias', 'Confirmaciones', 'filtro-empresas.js'), 'utf8');
 
 function control(extra = {}) {
     return {
@@ -40,7 +42,7 @@ const elementos = {
     limpiarFiltroEmpresas: limpiar,
     estadoFiltroEmpresas: estado,
 };
-vm.runInNewContext(script[1], {
+vm.runInNewContext(script, {
     document: {
         getElementById: id => elementos[id],
         querySelectorAll: selector => selector === '#listaEmpresas .empresa-opcion' ? opciones : [],

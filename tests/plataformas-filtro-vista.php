@@ -3,9 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/pestanas_plataformas.php';
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/moneda.php';
-$interacciones = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php');
-$interacciones = preg_replace('/^require_once .*;\r?$/m', '', $interacciones);
-eval(substr($interacciones, strlen('<?php')));
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones-filtros.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones-dialogos.php';
 
 class ConsultaFiltroPlataformasSimulada extends PDOStatement
 {
@@ -75,6 +74,11 @@ libxml_clear_errors();
 libxml_use_internal_errors($anterior);
 if (!$cargado) throw new RuntimeException('No se pudo analizar la página de plataformas.');
 $vista = new DOMXPath($documento);
+$cacheEsperada = ($argv[1] ?? '') === 'flujo' ? '0' : '1';
+if (PHP_SAPI !== 'cli-server'
+    && $vista->query('//script[@src="configurar-plataforma.js" and @data-cache-permitida="' . $cacheEsperada . '"]')->length !== 1) {
+    throw new RuntimeException('El controlador debe recibir el indicador correcto de cache.');
+}
 if (($argv[1] ?? '') === 'flujo') {
     if ($vista->query('//*[@id="controles-filtro-plataforma"]')->length !== 0) {
         throw new RuntimeException('El recorrido no debe mostrar el filtro del selector.');

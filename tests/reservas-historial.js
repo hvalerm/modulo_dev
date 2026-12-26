@@ -32,8 +32,10 @@ seleccion = 'texto seleccionado';
 click({ target: { closest: () => null } });
 assert.equal(window.location.href, '', 'Seleccionar texto no debe abrir la reserva.');
 
-const scriptAnular = scripts.find(contenido => contenido.includes("const dialogoAnular = document.getElementById('dialogo-anular-reserva')"));
-assert.ok(scriptAnular, 'Historial debe gestionar el popup de Anular.');
+assert.ok(pagina.includes('<script src="anular-reserva.js"></script>'),
+    'Historial debe cargar el controlador del popup de Anular.');
+const scriptAnular = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
+    'Reservas', 'Listar', 'anular-reserva.js'), 'utf8');
 
 function prepararPopupAnular() {
     const formulario = {

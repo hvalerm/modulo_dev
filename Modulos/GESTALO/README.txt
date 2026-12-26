@@ -34,14 +34,18 @@ GESTALO conserva el contrato de modulo integrable:
     Nucleo/
     Inventario/
       ComprasRecepcion/comprasrecepcion.php
+      ComprasRecepcion/proveedor-popup.js
       RegistrarMovimiento/registrarmovimiento.php
+      RegistrarMovimiento/seleccion-acciones.js
       Solicitudes/solicitudes.php
       Situacion/situacion.php
       Historial/historial.php
     Personal/
       Solicitudes/{acceso.php,clave.php,solicitudes.php,salir.php}
+      Solicitudes/progreso-tareas.js
       Situacion/situacion.php
       Tareas/tareas.php
+      Tareas/reasignar-tarea.js
       Vacaciones/vacaciones.php
       Historial/historial.php
       Turnos/turnos.php
@@ -62,6 +66,19 @@ GESTALO conserva el contrato de modulo integrable:
 Nucleo contiene la logica y las utilidades propias. Configuracion contiene
 las paginas y recursos propios de ajustes, organizados por los submenus
 MisPropiedades/Inmuebles, MisPropiedades/Alojamientos y Plataformas.
+En Nucleo/util, consultas.php, inventario.php, reservas-consulta.php,
+reservas-cobros.php, compras.php, solicitudes.php, eliminaciones.php y
+confirmaciones.php conservan sus rutas de entrada y cargan los archivos de
+cada area funcional. Los componentes internos se organizan en Compartidos,
+Confirmaciones, Inventario, Personal, Plataformas, Propiedades, Reservas y
+Solicitudes; dentro de esas carpetas se agrupan por responsabilidad. Por
+ejemplo, las confirmaciones de reservas estan en Confirmaciones/Reservas y
+las operaciones de personal en Personal. El cargador
+confirmaciones-reservas.php conserva su ubicacion anterior.
+Las entradas compartidas, los catalogos JSON, Composer, vendor y los archivos
+SQL permanecen en Nucleo/util. Al desplegar deben copiarse tambien todas las
+subcarpetas y mantenerse protegidas contra acceso HTTP directo. La
+organizacion facilita el mantenimiento, pero no garantiza una carga mas rapida.
 Las paginas de cada operacion estan en una carpeta con su pagina principal
 y los archivos que solo usa esa operacion. La eliminacion de inmuebles y
 alojamientos se inicia desde sus listados y usa las fichas detalle.php.

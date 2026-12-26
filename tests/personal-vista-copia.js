@@ -5,7 +5,11 @@ const vm = require('node:vm');
 
 const archivo = path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion', 'MiPersonal', 'Listar', 'listar.php');
 const fuente = fs.readFileSync(archivo, 'utf8');
-const script = fuente.match(/document\.querySelectorAll\('\[data-copiar-vista-personal\]:not\(\[disabled\]\)'\)[\s\S]*?(?=<\/script>)/)[0];
+assert.ok(fuente.includes('<script src="acciones-personal.js"></script>'));
+const acciones = fs.readFileSync(path.join(path.dirname(archivo), 'acciones-personal.js'), 'utf8');
+const inicioCopia = acciones.indexOf("document.querySelectorAll('[data-copiar-vista-personal]:not([disabled])')");
+assert.notEqual(inicioCopia, -1, 'No se encontró la acción de copiar.');
+const script = acciones.slice(inicioCopia);
 
 function crearBoton(token) {
     const campo = { value: '', seleccionado: false, select() { this.seleccionado = true; } };

@@ -10,10 +10,13 @@ Configuracion/
       Crear/
         crear.php
         detalle.php
+        crear-gastos.js
       Habilitar/
         habilitar.php
       Actualizar/
         actualizar.php
+        editar-inmueble.js
+        editar-gastos.js
       Eliminar/
         detalle.php
     Alojamientos/
@@ -30,14 +33,25 @@ Configuracion/
   Plataformas/
     Elegir/
       elegir.php
+      seleccion-plataformas.js
     Configurar/
       configurar.php
+      configurar-plataforma.js
   Preferencias/
     Confirmaciones/
       confirmaciones.php
+      filtro-empresas.js
+  Reservas/
+    Listar/
+      listar.php
+      anular-reserva.js
+    Modificar/
+      modificar.php
+      tarifas-reserva.js
   MiPersonal/
     Listar/
       listar.php
+      acciones-personal.js
     Crear/
       crear.php
     Habilitar/
@@ -47,6 +61,7 @@ Configuracion/
     Eliminar/
       eliminar.php
   Inventario/
+    sugerencias.js
     Categorias/
       Listar/
         listar.php

@@ -306,33 +306,6 @@ $abrirSugerencias = $confirmacion['cancelada']
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
-<script>
-    document.querySelectorAll('.grupo-sugerencias').forEach(grupo => {
-        const control = grupo.querySelector('.sugerencia-seleccionar-todas');
-        const seleccionarTodas = control.querySelector('input');
-        const categorias = Array.from(grupo.querySelectorAll('input[name="categoriasSugeridas[]"]'));
-        const actualizarSeleccion = () => {
-            const cantidad = categorias.filter(categoria => categoria.checked).length;
-            seleccionarTodas.checked = cantidad === categorias.length;
-            seleccionarTodas.indeterminate = cantidad > 0 && cantidad < categorias.length;
-        };
-        seleccionarTodas.addEventListener('change', () => {
-            categorias.forEach(categoria => { categoria.checked = seleccionarTodas.checked; });
-            actualizarSeleccion();
-        });
-        categorias.forEach(categoria => categoria.addEventListener('change', actualizarSeleccion));
-        actualizarSeleccion();
-        control.hidden = false;
-    });
-    const panelSugerencias = document.querySelector('.sugerencias');
-    if (panelSugerencias) {
-        const cerrarSugerencias = panelSugerencias.querySelector('.cerrar-sugerencias');
-        cerrarSugerencias.addEventListener('click', () => {
-            panelSugerencias.open = false;
-            panelSugerencias.querySelector('summary').focus();
-        });
-        cerrarSugerencias.hidden = false;
-    }
-</script>
+<script src="../../sugerencias.js" data-sugerencias="categoriasSugeridas[]"></script>
 </body>
 </html>

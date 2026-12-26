@@ -7,8 +7,10 @@ const vm = require('node:vm');
 
 const fuente = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Inventario',
     'RegistrarMovimiento', 'registrarmovimiento.php'), 'utf8');
-const script = fuente.match(/<script>\s*(\(\(\) => \{[\s\S]*?\}\)\(\);)\s*<\/script>/);
-assert.ok(script, 'No se encontró el controlador de selección.');
+assert.ok(fuente.includes('<script src="seleccion-acciones.js"></script>'),
+    'La página debe cargar el controlador de selección.');
+const script = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Inventario',
+    'RegistrarMovimiento', 'seleccion-acciones.js'), 'utf8');
 const selector = valor => ({
     value: valor, disabled: false, options: [],
     addEventListener(tipo, callback) { this[tipo] = callback; },
@@ -37,7 +39,7 @@ const elementos = {
     idArticulo: articulo, tipoMovimiento: tipo, 'cargar-acciones': boton,
     'resultado-acciones': resultado, 'ayuda-seleccion': ayuda,
 };
-vm.runInNewContext(script[1], {document: {
+vm.runInNewContext(script, {document: {
     getElementById: id => elementos[id],
     createElement: etiqueta => { assert.equal(etiqueta, 'option'); return {}; },
 }});

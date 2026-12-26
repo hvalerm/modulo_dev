@@ -112,10 +112,7 @@ if ($caso !== false) {
         exit;
     }
 
-    $util = file_get_contents($raiz . 'Nucleo/util/solicitudes.php');
-    $inicio = strpos($util, 'function gestaloDecodificarPropuestaSolicitud(');
-    $fin = strpos($util, 'function gestaloPrepararResolucionSolicitudInventario(', $inicio);
-    eval(substr($util, $inicio, $fin - $inicio));
+    require_once $raiz . 'Nucleo/util/solicitudes-consulta.php';
     $confirmaciones = file_get_contents($raiz . 'Nucleo/util/confirmaciones.php');
     $inicio = strpos($confirmaciones, 'function gestaloLeerDecision(');
     $fin = strpos($confirmaciones, 'function gestaloConfirmacionesHabilitadas(', $inicio);
