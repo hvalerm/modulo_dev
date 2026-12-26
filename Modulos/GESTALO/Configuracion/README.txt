@@ -115,6 +115,9 @@ Si no hay preferencia se mantiene el comportamiento anterior. Se requiere la
 migracion puntual de moneda preferida de la referencia SQL; no se ejecuta
 automaticamente. Tras un resultado de guardado incierto, comprobar el estado
 antes de volver a guardar.
+En Preferencias, el filtro de moneda busca por codigo, simbolo, nombre o pais,
+sin distinguir acentos ni mayusculas; conserva la seleccion al filtrar y permite
+limpiar la busqueda. Sin JavaScript se muestra el selector completo.
 El catalogo local incluye monedas de curso legal vigentes, simbolo, nombre y paises/
 territorios. El combo muestra CODIGO - SIMBOLO - NOMBRE DE MONEDA - PAISES,
 con filtro por codigo, simbolo, nombre o pais. El precio es obligatorio,

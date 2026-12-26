@@ -126,4 +126,36 @@ try {
 } catch (RuntimeException $e) {
     if (!str_contains($e->getMessage(), 'Comprueba') || $modulo->revertida) throw $e;
 }
+
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
+$plantilla = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php');
+$inicio = $plantilla === false ? false : strpos($plantilla, '<!DOCTYPE html>');
+if ($inicio === false) {
+    throw new RuntimeException('No se pudo leer la plantilla de preferencias.');
+}
+$h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$empresa = ['nombre_empresa' => 'Empresa de ejemplo'];
+$idEmpresa = 1;
+$csrf = 'prueba';
+$error = $mensaje = $advertencia = '';
+$configuracionDisponible = $confirmarAcciones = true;
+$vigenciaEnlacePersonal = 48;
+$monedaPreferida = 'PEN';
+$catalogoMonedas = gestaloMonedas();
+$empresasMoneda = [['id_empresa' => 1, 'nombre_empresa' => 'Empresa de ejemplo']];
+ob_start();
+eval('?>' . substr($plantilla, $inicio));
+$vista = ob_get_clean();
+if (!str_contains($vista, 'id="controlesFiltroMoneda" class="controles-filtro" hidden')
+    || !str_contains($vista, 'id="filtroMonedaPreferida" type="search" autocomplete="off" aria-controls="monedaPreferida"')
+    || !preg_match('/<option value="PEN" data-paises="[^"]*Perú[^"]*" selected>/', $vista)
+    || substr_count($vista, 'data-paises=') !== count($catalogoMonedas)) {
+    throw new RuntimeException('El selector sin JavaScript o los datos de búsqueda no son correctos.');
+}
+ob_start();
+gestaloMostrarInteracciones(null);
+$interacciones = ob_get_clean();
+if (substr_count($interacciones, 'window.gestaloFiltrarCombo =') !== 1) {
+    throw new RuntimeException('Las interacciones compartidas deben conservar el filtro de combos.');
+}
 echo "Preferencia de moneda validada con conexiones simuladas. Sin BD.\n";

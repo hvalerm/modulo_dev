@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../../Nucleo/util/confirmaciones.php';
 require_once __DIR__ . '/../../../Nucleo/util/personal_acceso.php';
+require_once __DIR__ . '/../../util/interacciones.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
@@ -188,9 +189,17 @@ try {
         .descripcion { margin-top: 5px; color: #526977; font-size: .92rem; }
         fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
         legend, .etiqueta { display: block; margin-bottom: 8px; color: #263f4c; font-weight: 700; }
-        select { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid #aebfc8; border-radius: 8px; background: #fff; color: #1b2a35; font: inherit; }
+        select, input[type=search] { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid #aebfc8; border-radius: 8px; background: #fff; color: #1b2a35; font: inherit; }
         select:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid #81bcd4; outline-offset: 3px; }
         input[type=radio], input[type=checkbox] { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: #236d8e; }
+        .controles-filtro { margin-bottom: 18px; }
+        .controles-filtro[hidden] { display: none; }
+        .fila-filtro { display: flex; gap: 8px; }
+        .fila-filtro input { flex: 1 1 auto; }
+        .fila-filtro .limpiar-filtro { display: grid; width: 46px; min-width: 46px; min-height: 46px; padding: 10px; place-items: center; border: 1px solid #aebfc8; background: #fff; color: #405e6c; }
+        .fila-filtro .limpiar-filtro:hover:not(:disabled) { background: #e8f4f8; }
+        .limpiar-filtro svg { width: 20px; height: 20px; }
+        .estado-filtro { margin-top: 6px; color: #526977; font-size: .88rem; }
         .grupo-empresas { margin-top: 22px; }
         .ayuda { color: #526977; font-size: .88rem; }
         .lista-empresas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-top: 12px; }
@@ -254,11 +263,21 @@ try {
                         <p class="descripcion">Ahorra tiempo al registrar importes: la moneda aparecerá seleccionada, pero podrás cambiarla en cada formulario.</p>
                     </div>
                 </div>
+                <div id="controlesFiltroMoneda" class="controles-filtro" hidden>
+                    <label class="etiqueta" for="filtroMonedaPreferida">Filtrar por código, símbolo, nombre o país</label>
+                    <div class="fila-filtro">
+                        <input id="filtroMonedaPreferida" type="search" autocomplete="off" aria-controls="monedaPreferida" aria-describedby="estadoFiltroMoneda">
+                        <button id="limpiarFiltroMoneda" class="limpiar-filtro" type="button" title="Borrar filtro" aria-label="Borrar filtro de monedas">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                        </button>
+                    </div>
+                    <p id="estadoFiltroMoneda" class="estado-filtro" role="status" aria-live="polite"></p>
+                </div>
                 <label class="etiqueta" for="monedaPreferida">Moneda preferida</label>
                 <select id="monedaPreferida" name="monedaPreferida" aria-describedby="ayudaMoneda">
                     <option value="">Sin preferencia</option>
                     <?php foreach ($catalogoMonedas ?? [] as $codigo => $moneda): ?>
-                        <option value="<?= $h($codigo) ?>" <?= $codigo === $monedaPreferida ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $moneda['simbolo'] . ' - ' . $moneda['nombre']) ?></option>
+                        <option value="<?= $h($codigo) ?>" data-paises="<?= $h(implode(', ', $moneda['paises'])) ?>" <?= $codigo === $monedaPreferida ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $moneda['simbolo'] . ' - ' . $moneda['nombre']) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <p id="ayudaMoneda" class="nota">Esta preferencia no convierte importes ni modifica registros existentes.</p>
@@ -327,5 +346,30 @@ try {
         </div>
     </form>
 </main>
+<?php gestaloMostrarScriptFiltrarCombo(); ?>
+<script>
+(() => {
+    const controles = document.getElementById('controlesFiltroMoneda');
+    const filtro = document.getElementById('filtroMonedaPreferida');
+    const combo = document.getElementById('monedaPreferida');
+    const estado = document.getElementById('estadoFiltroMoneda');
+    if (filtro.matches(':disabled') || combo.matches(':disabled')) return;
+    window.gestaloFiltrarCombo(filtro, combo,
+        opcion => opcion.textContent + ' ' + (opcion.dataset.paises || ''), {
+            conservarSeleccion: true,
+            alFiltrar: cantidad => {
+                estado.textContent = cantidad === 0
+                    ? 'No hay monedas que coincidan. La selección actual se conserva.'
+                    : `${cantidad} ${cantidad === 1 ? 'moneda coincide' : 'monedas coinciden'}. La selección actual se conserva.`;
+            },
+        });
+    document.getElementById('limpiarFiltroMoneda').addEventListener('click', () => {
+        filtro.value = '';
+        filtro.dispatchEvent(new Event('input', { bubbles: true }));
+        filtro.focus();
+    });
+    controles.hidden = false;
+})();
+</script>
 </body>
 </html>

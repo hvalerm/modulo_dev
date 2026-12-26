@@ -59,6 +59,36 @@ function gestaloMostrarFiltroResultadosCargados(): void
     <?php
 }
 
+function gestaloMostrarScriptFiltrarCombo(): void
+{
+    ?>
+    <script>
+        window.gestaloFiltrarCombo = (filtro, combo, obtenerTexto = opcion => opcion.textContent || '',
+            { conservarSeleccion = false, alFiltrar = null } = {}) => {
+            if (!filtro || !combo || filtro.disabled || combo.disabled) return;
+            const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
+            const normalizar = texto => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+            filtro.addEventListener('input', () => {
+                const seleccionado = combo.value;
+                const texto = normalizar(filtro.value.trim());
+                const coincidencias = opciones.filter(opcion => opcion.value !== '' && !opcion.disabled
+                    && normalizar(obtenerTexto(opcion)).includes(texto));
+                combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || coincidencias.includes(opcion)
+                    || (conservarSeleccion && opcion.value === seleccionado))
+                    .map(opcion => opcion.cloneNode(true)));
+                const nuevoValor = conservarSeleccion ? seleccionado
+                    : coincidencias.length === 1
+                        ? coincidencias[0].value
+                        : coincidencias.some(opcion => opcion.value === seleccionado) ? seleccionado : '';
+                combo.value = nuevoValor;
+                if (nuevoValor !== seleccionado) combo.dispatchEvent(new Event('change', { bubbles: true }));
+                if (alFiltrar) alFiltrar(coincidencias.length);
+            });
+        };
+    </script>
+    <?php
+}
+
 function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?array $seleccionEliminacion = null, ?array $seleccionPersonal = null): void
 {
     $pendiente = $estado['pendiente'] ?? null;
@@ -242,29 +272,8 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
     <div id="gestalo-procesando" class="gestalo-notificacion gestalo-procesando" role="status" aria-live="polite" hidden>
         Procesando, por favor espere...
     </div>
+    <?php gestaloMostrarScriptFiltrarCombo(); ?>
     <script>
-        window.gestaloFiltrarCombo = (filtro, combo, obtenerTexto = opcion => opcion.textContent || '',
-            { conservarSeleccion = false, alFiltrar = null } = {}) => {
-            if (!filtro || !combo || filtro.disabled || combo.disabled) return;
-            const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
-            const normalizar = texto => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-            filtro.addEventListener('input', () => {
-                const seleccionado = combo.value;
-                const texto = normalizar(filtro.value.trim());
-                const coincidencias = opciones.filter(opcion => opcion.value !== '' && !opcion.disabled
-                    && normalizar(obtenerTexto(opcion)).includes(texto));
-                combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || coincidencias.includes(opcion)
-                    || (conservarSeleccion && opcion.value === seleccionado))
-                    .map(opcion => opcion.cloneNode(true)));
-                const nuevoValor = conservarSeleccion ? seleccionado
-                    : coincidencias.length === 1
-                        ? coincidencias[0].value
-                        : coincidencias.some(opcion => opcion.value === seleccionado) ? seleccionado : '';
-                combo.value = nuevoValor;
-                if (nuevoValor !== seleccionado) combo.dispatchEvent(new Event('change', { bubbles: true }));
-                if (alFiltrar) alFiltrar(coincidencias.length);
-            });
-        };
         const avisoProcesandoGestalo = document.getElementById('gestalo-procesando');
         document.addEventListener('submit', evento => {
             if (!(evento.target instanceof HTMLFormElement) || evento.target.method.toLowerCase() === 'dialog') return;
