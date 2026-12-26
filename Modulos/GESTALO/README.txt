@@ -276,8 +276,10 @@ El check Es tambien un alojamiento muestra el tipo original y esta bloqueado.
 En inmuebles completos se editan tambien descripcion, Disponible y
 Habilitado de su alojamiento unico; su nombre sigue al del inmueble.
 El popup compara los valores anteriores
-y nuevos de ambos registros, y el guardado es atomico. Se verifica nuevamente
-el estado confirmado bajo bloqueo; no cambia el tipo ni la asignacion.
+y nuevos de ambos registros, y el guardado es atomico. El estado confirmado de
+esos registros se verifica nuevamente bajo bloqueo; no cambia el tipo ni la asignacion. La
+confirmacion tambien muestra todos los gastos fijos configurados, incluidos los
+deshabilitados, y distingue los cambios pendientes.
 La seccion Gastos fijos mensuales permite guardar cada gasto por separado o
 incluir los cambios pendientes junto al inmueble y su alojamiento unico con
 Actualizar datos. El guardado conjunto es atomico mediante

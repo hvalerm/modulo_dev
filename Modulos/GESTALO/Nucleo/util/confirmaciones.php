@@ -1818,9 +1818,27 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             ];
         }
     }
-    if ($accion === 'inmueble_actualizar' && $loteGastos !== null) {
-        foreach ($loteGastos as $gastoPreparado) {
-            foreach (array_slice($gastoPreparado['detalles'], 2) as $detalle) $detalles[] = $detalle;
+    if ($accion === 'inmueble_actualizar') {
+        $gastosGuardados = array_filter(
+            gestaloListarGastosMensuales($pdo, $idEmpresa, (int) ($_SESSION['usuario_id'] ?? 0), (int) $datos['idInmueble']),
+            static fn(array $gasto): bool => (int) $gasto['configurado'] === 1
+        );
+        if ($gastosGuardados === []) {
+            $detalles[] = ['etiqueta' => 'Gastos fijos guardados', 'nuevo' => 'No hay gastos fijos configurados.'];
+        }
+        foreach ($gastosGuardados as $gasto) {
+            $detalles[] = [
+                'etiqueta' => 'Gasto fijo guardado — ' . $gasto['nombreGasto'],
+                'nuevo' => $gasto['importe'] . ' ' . $gasto['moneda'] . ' al mes; día de pago '
+                    . $gasto['diaCobro'] . '; ' . ((int) $gasto['habilitado'] === 1 ? 'activo' : 'deshabilitado'),
+            ];
+        }
+        foreach ($loteGastos ?? [] as $gastoPreparado) {
+            if ($gastoPreparado['sinCambios']) continue;
+            foreach (array_slice($gastoPreparado['detalles'], 2) as $detalle) {
+                $detalle['etiqueta'] = 'Cambio pendiente — ' . $detalle['etiqueta'];
+                $detalles[] = $detalle;
+            }
         }
     }
     $titulos = [

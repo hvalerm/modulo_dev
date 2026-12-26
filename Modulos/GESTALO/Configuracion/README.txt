@@ -341,9 +341,10 @@ El boton + agrega formularios para gastos personalizados. El boton Actualizar
 datos aparece al final y guarda atomicamente el inmueble, su alojamiento unico
 y todos los gastos pendientes; tambien se mantienen los botones individuales.
 Para deshabilitar o quitar un gasto personalizado en el guardado conjunto se
-elige la accion conjunta y la decision sobre el cargo. La confirmacion incluye
-los gastos y la reactivacion siempre requiere confirmacion. La operacion conjunta
-requiere sp_gestalo_actualizar_inmueble_con_gastos, su migracion y permisos;
+elige la accion conjunta y la decision sobre el cargo. La confirmacion muestra
+todos los gastos configurados, incluidos los deshabilitados, y distingue los
+cambios pendientes; si no hay gastos lo indica. La reactivacion siempre requiere
+confirmacion. La operacion conjunta requiere sp_gestalo_actualizar_inmueble_con_gastos, su migracion y permisos;
 si no esta disponible no se guardan los cambios por separado.
 Sin JavaScript, los campos y un formulario nuevo permanecen visibles y los gastos
 se guardan individualmente. Al

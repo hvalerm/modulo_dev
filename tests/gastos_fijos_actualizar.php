@@ -13,6 +13,9 @@ class ConsultaGastoActualizacionSimulada extends PDOStatement
                 'horaEntrada' => '15:00:00', 'horaSalida' => '11:00:00',
                 'habilitado' => 1, 'esAlojamiento' => 0, 'eliminado' => 0]];
         } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_listar')) {
+            if ($this->conexion->falloLectura) {
+                throw new PDOException('No se pudieron consultar los gastos.');
+            }
             $this->filas = $this->conexion->gastos;
         } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_historial_cargos')) {
             $this->filas = $this->conexion->cargos;
@@ -48,6 +51,7 @@ class ConexionGastoActualizacionSimulada extends PDO
     public ?array $parametrosLote = null;
     public int $confirmaciones = 1;
     public bool $transaccion = false;
+    public bool $falloLectura = false;
     public function __construct() {}
     public function inTransaction(): bool { return $this->transaccion; }
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -251,8 +255,12 @@ if (gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empr
     throw new RuntimeException('La actualización conjunta debe solicitar confirmación.');
 }
 $detalles = $estado['pendiente']['detalles'];
-if (count(array_filter($detalles, static fn(array $detalle): bool => ($detalle['etiqueta'] ?? '') === 'Gasto')) !== 2) {
+if (count(array_filter($detalles, static fn(array $detalle): bool => ($detalle['etiqueta'] ?? '') === 'Cambio pendiente — Gasto')) !== 2) {
     throw new RuntimeException('La confirmación debe mostrar ambos gastos pendientes.');
+}
+if (!in_array(['etiqueta' => 'Gasto fijo guardado — Alquiler',
+    'nuevo' => '10.00 PEN al mes; día de pago 1; activo'], $detalles, true)) {
+    throw new RuntimeException('La confirmación debe distinguir el gasto guardado del cambio pendiente.');
 }
 $_POST = ['empresa' => '1', 'csrf' => 'token', 'gestalo_token' => $estado['pendiente']['token'],
     'gestalo_decision' => 'aceptar'];
@@ -296,11 +304,71 @@ try {
     // Esperado.
 }
 $pdo->transaccion = false;
+$gastosOriginales = $pdo->gastos;
+$pdo->gastos[] = ['idGasto' => 7, 'tipoGasto' => 'mantenimiento', 'nombreGasto' => 'Mantenimiento',
+    'configurado' => 1, 'importe' => '35.00', 'moneda' => 'USD', 'diaCobro' => 8,
+    'habilitado' => 0, 'versionActual' => 3];
+$pdo->gastos[] = ['idGasto' => 8, 'tipoGasto' => 'administracion', 'nombreGasto' => 'Administracion',
+    'configurado' => 0, 'importe' => null, 'moneda' => null, 'diaCobro' => null,
+    'habilitado' => 0, 'versionActual' => 0];
+$pdo->gastos[] = ['idGasto' => 6, 'tipoGasto' => 'personalizado', 'nombreGasto' => '<Internet>',
+    'configurado' => 1, 'importe' => '0.00', 'moneda' => 'PEN', 'diaCobro' => 4,
+    'habilitado' => 1, 'versionActual' => 1];
+$_POST = ['idInmueble' => '12', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle 1',
+    'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00'];
+$preparada = gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+if (!$preparada['sinCambios']
+    || !in_array(['etiqueta' => 'Gasto fijo guardado — Mantenimiento',
+        'nuevo' => '35.00 USD al mes; día de pago 8; deshabilitado'], $preparada['detalles'], true)
+    || !in_array(['etiqueta' => 'Gasto fijo guardado — <Internet>',
+        'nuevo' => '0.00 PEN al mes; día de pago 4; activo'], $preparada['detalles'], true)
+    || count(array_filter($preparada['detalles'], static fn(array $detalle): bool =>
+        str_starts_with($detalle['etiqueta'], 'Gasto fijo guardado — '))) !== 3) {
+    throw new RuntimeException('Deben mostrarse todos los gastos configurados, incluso deshabilitados y con importe cero.');
+}
+$estado = gestaloLeerDecision('inmueble_actualizar', 1, 'token');
+gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa');
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
+ob_start();
+gestaloMostrarInteracciones($estado);
+$popup = ob_get_clean();
+if (!str_contains($popup, 'Gasto fijo guardado — &lt;Internet&gt;')
+    || !str_contains($popup, '35.00 USD al mes; día de pago 8; deshabilitado')) {
+    throw new RuntimeException('El popup debe mostrar los gastos guardados y escapar sus nombres.');
+}
+$pdo->gastos[1]['importe'] = '36.00';
+$_POST = ['empresa' => '1', 'csrf' => 'token', 'gestalo_token' => $estado['pendiente']['token'],
+    'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('inmueble_actualizar', 1, 'token');
+try {
+    gestaloConfirmarProcesamiento($aceptada, $pdo, 'inmueble_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Un gasto mostrado que cambió debe exigir una nueva confirmación.');
+} catch (DomainException $e) {
+    // Esperado.
+}
+$_POST = ['idInmueble' => '12', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle 1',
+    'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00'];
+$pdo->gastos = [$pdo->gastos[2]];
+$vacia = gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+if (!in_array(['etiqueta' => 'Gastos fijos guardados', 'nuevo' => 'No hay gastos fijos configurados.'], $vacia['detalles'], true)) {
+    throw new RuntimeException('Debe indicarse cuando no hay gastos configurados.');
+}
+$pdo->falloLectura = true;
+try {
+    gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Un error al consultar gastos no debe presentarse como una lista vacía.');
+} catch (PDOException $e) {
+    // Esperado.
+}
+$pdo->falloLectura = false;
+$pdo->gastos = $gastosOriginales;
 $_POST = ['idInmueble' => '12', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle 1',
     'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00',
     'gastosLote' => json_encode([array_replace($formulariosLote[0], ['importe' => '10.00'])])];
 $sinCambiosConjunto = gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
-if (!$sinCambiosConjunto['sinCambios'] || gestaloOperacionesLoteGastos($sinCambiosConjunto['antes']['gastosLote']) !== []) {
+if (!$sinCambiosConjunto['sinCambios'] || gestaloOperacionesLoteGastos($sinCambiosConjunto['antes']['gastosLote']) !== []
+    || count(array_filter($sinCambiosConjunto['detalles'], static fn(array $detalle): bool =>
+        str_starts_with($detalle['etiqueta'], 'Cambio pendiente — '))) !== 0) {
     throw new RuntimeException('Una edición conjunta equivalente no debe generar operaciones de gasto.');
 }
 $pdo->gastos[0]['habilitado'] = 0;

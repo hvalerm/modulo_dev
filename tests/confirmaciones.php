@@ -14,8 +14,9 @@ $pdo = crearBaseTemporalPrueba();
 $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
 $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES (1, 1, 'Casa', 'Calle 1', 'America/Lima', 1, 0), (2, 1, 'Edificio', 'Calle 2', 'America/Lima', 1, 0), (3, 2, 'Otra empresa', 'Calle 3', 'America/Lima', 1, 0)");
 $pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado) VALUES (1, 1, 1, 'Habitación', 1, 1, 0)");
+$pdo->exec("CREATE PROCEDURE sp_gestalo_gastos_mensuales_listar(IN p_empresa INT, IN p_actor INT, IN p_inmueble INT) SELECT 0 AS configurado WHERE 1 = 0");
 $_SERVER['REQUEST_METHOD'] = 'POST';
-$_SESSION = ['csrf' => str_repeat('c', 64)];
+$_SESSION = ['csrf' => str_repeat('c', 64), 'usuario_id' => 1];
 $csrf = $_SESSION['csrf'];
 verificarConfirmacion(gestaloConfirmacionesHabilitadas($pdo, 1),
     'La confirmacion debe estar activada si la empresa no tiene preferencia guardada.');

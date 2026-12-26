@@ -14,6 +14,8 @@ class PdoUnidadPrueba extends PDO
     {
         if ($query === 'CALL sp_gestalo_bloquear_empresa(?)') {
             $query = 'SELECT idEmpresa FROM vw_gestalo_empresas WHERE idEmpresa = ?';
+        } elseif ($query === 'CALL sp_gestalo_gastos_mensuales_listar(?, ?, ?)') {
+            $query = 'SELECT NULL AS configurado WHERE ? IS NULL AND ? IS NULL AND ? IS NULL AND 1 = 0';
         }
         return parent::prepare($query, $options);
     }
@@ -424,7 +426,7 @@ comprobarNombreUnidad($creacion['datos']['nombreAlojamiento'] === 'Casa nueva'
     'La confirmación de creación no usa el nombre normalizado del inmueble.');
 $formulario = $_POST;
 $_SERVER['REQUEST_METHOD'] = 'POST';
-$_SESSION = ['csrf' => str_repeat('c', 64)];
+$_SESSION = ['csrf' => str_repeat('c', 64), 'usuario_id' => 1];
 $estado = gestaloLeerDecision('inmueble_crear', 1, $_SESSION['csrf']);
 comprobarNombreUnidad(!gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_crear', 1, 'Empresa'),
     'No solicita confirmación al crear el inmueble.');
