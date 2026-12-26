@@ -161,6 +161,7 @@ assert.deepEqual(lote.map(gasto => gasto.accionGasto), ['actualizar', 'actualiza
 assert.equal(lote[0].importe, '12.50');
 assert.equal(lote[1].idGasto, '8', 'Un gasto no configurado debe activarse mediante el lote.');
 assert.equal(lote[1].gastoActivo, '1');
+assert.equal(lote[1].revision, '0', 'Debe conservarse la revisión inicial del gasto.');
 assert.equal(lote[2].decisionCargo, 'sin_cargo');
 assert.equal('csrf' in lote[0], false);
 campoLote.dataset.incompleto = '1';
