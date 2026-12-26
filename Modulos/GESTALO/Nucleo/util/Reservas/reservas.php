@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/consultas.php';
+require_once __DIR__ . '/../Compartidos/consultas.php';
 
 function gestaloIntervaloReserva(array $alojamiento, string $entrada, string $salida, ?DateTimeImmutable $ahora = null): array
 {

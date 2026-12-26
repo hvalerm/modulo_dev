@@ -1,8 +1,8 @@
 <?php
-require_once __DIR__ . '/Confirmaciones/Reservas/confirmaciones-reservas-creacion.php';
-require_once __DIR__ . '/Confirmaciones/Reservas/confirmaciones-reservas-cancelacion.php';
-require_once __DIR__ . '/Confirmaciones/Reservas/confirmaciones-reservas-estancia.php';
-require_once __DIR__ . '/Confirmaciones/Reservas/confirmaciones-reservas-cambios.php';
+require_once __DIR__ . '/confirmaciones-reservas-creacion.php';
+require_once __DIR__ . '/confirmaciones-reservas-cancelacion.php';
+require_once __DIR__ . '/confirmaciones-reservas-estancia.php';
+require_once __DIR__ . '/confirmaciones-reservas-cambios.php';
 function gestaloDatosConfirmacionReservas(
     PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa, ?array $plataformaActual,
     Closure $entero, Closure $texto, Closure $check

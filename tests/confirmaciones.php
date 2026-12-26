@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
 require_once __DIR__ . '/mysql_prueba.php';
 

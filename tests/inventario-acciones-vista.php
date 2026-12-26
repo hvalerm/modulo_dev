@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/inventario.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/inventario.php';
 
 class ConexionAccionesSimulada extends PDO
 {

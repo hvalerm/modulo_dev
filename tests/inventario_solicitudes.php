@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/solicitudes.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Solicitudes/solicitudes.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Personal/Acceso/personal_acceso.php';
 
 function comprobarSolicitudInventario(bool $condicion, string $mensaje): void
 {

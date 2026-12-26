@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/monedas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/monedas.php';
 
 class ConsultaMonedaSimulada extends PDOStatement
 {

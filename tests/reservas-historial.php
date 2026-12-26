@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/consultas.php';
 
 function comprobarHistorial(bool $condicion, string $mensaje): void
 {

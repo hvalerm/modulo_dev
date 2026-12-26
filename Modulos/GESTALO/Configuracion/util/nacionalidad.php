@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../Nucleo/util/nacionalidades.php';
+require_once __DIR__ . '/../../Nucleo/util/Compartidos/Personas/nacionalidades.php';
 require_once __DIR__ . '/combo.php';
 
 function gestaloCampoNacionalidad(?string $valor, ?string $anterior = null): void

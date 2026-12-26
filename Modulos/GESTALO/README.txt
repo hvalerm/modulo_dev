@@ -66,19 +66,22 @@ GESTALO conserva el contrato de modulo integrable:
 Nucleo contiene la logica y las utilidades propias. Configuracion contiene
 las paginas y recursos propios de ajustes, organizados por los submenus
 MisPropiedades/Inmuebles, MisPropiedades/Alojamientos y Plataformas.
-En Nucleo/util, consultas.php, inventario.php, reservas-consulta.php,
-reservas-cobros.php, compras.php, solicitudes.php, eliminaciones.php y
-confirmaciones.php conservan sus rutas de entrada y cargan los archivos de
-cada area funcional. Los componentes internos se organizan en Compartidos,
+Los PHP de Nucleo/util se organizan por responsabilidad en Compartidos,
 Confirmaciones, Inventario, Personal, Plataformas, Propiedades, Reservas y
-Solicitudes; dentro de esas carpetas se agrupan por responsabilidad. Por
-ejemplo, las confirmaciones de reservas estan en Confirmaciones/Reservas y
-las operaciones de personal en Personal. El cargador
-confirmaciones-reservas.php conserva su ubicacion anterior.
-Las entradas compartidas, los catalogos JSON, Composer, vendor y los archivos
-SQL permanecen en Nucleo/util. Al desplegar deben copiarse tambien todas las
+Solicitudes. Sus puntos de entrada estan en esas carpetas; por ejemplo,
+Compartidos/consultas.php, Confirmaciones/confirmaciones.php e
+Inventario/Compras/compras.php. Las rutas anteriores en la raiz de util ya
+no estan disponibles: cualquier integracion externa debe actualizar sus
+referencias. Las migraciones estan en Nucleo/util/Migraciones, agrupadas por
+Inventario, Personal, Propiedades y Reservas; moverlas no las ejecuta.
+interfaces.sql, esquema.sql, los catalogos JSON, Composer y vendor permanecen
+en Nucleo/util. Al desplegar deben copiarse tambien todas las
 subcarpetas y mantenerse protegidas contra acceso HTTP directo. La
 organizacion facilita el mantenimiento, pero no garantiza una carga mas rapida.
+Solicitudes conserva sus entradas en la carpeta principal y agrupa sus
+componentes de gestion, portal y registro en subcarpetas. El calendario
+conserva su pagina y carga las plantillas internas de acompanantes y cargos
+desde Nucleo/util/Reservas/Calendario.
 Las paginas de cada operacion estan en una carpeta con su pagina principal
 y los archivos que solo usa esa operacion. La eliminacion de inmuebles y
 alojamientos se inicia desde sus listados y usa las fichas detalle.php.
@@ -124,7 +127,7 @@ Faltas registradas incluye filtros por personal/motivo, estado y periodo.
 Anular libera la disponibilidad sin devolver automaticamente tareas reasignadas.
 Historial incorpora Faltas; el CRUD utiliza vw_gestalo_personal_faltas.
 La confirmacion de registro siempre aparece porque implica resolver tareas.
-Preparacion SQL: Nucleo/util/actualizar_faltas_personal.sql y referencia oficial;
+Preparacion SQL: Nucleo/util/Migraciones/Personal/actualizar_faltas_personal.sql y referencia oficial;
 no ejecutadas. Desplegar solo despues de aplicar la migracion autorizada.
 El evento de purga existente no cambia. La relacion empresa-personal de faltas
 es compuesta; la purga fisica de personal retira sus faltas por cascada.
@@ -420,10 +423,10 @@ Situacion actual permite abrir el mismo popup de Asignar tarea desde cada fila
 del personal. Ambos accesos comparten el formulario y sus interacciones;
 la confirmacion y el guardado se procesan en Tareas.
 Las instalaciones existentes requieren la migracion preparada
-Nucleo/util/actualizar_tareas_personal.sql si aun no cuentan con esa interfaz y,
-despues, Nucleo/util/actualizar_titulo_tareas_personal.sql; no se ejecutan
+Nucleo/util/Migraciones/Personal/actualizar_tareas_personal.sql si aun no cuentan con esa interfaz y,
+despues, Nucleo/util/Migraciones/Personal/actualizar_titulo_tareas_personal.sql; no se ejecutan
 automaticamente. Antes de publicar esta version tambien requiere
-Nucleo/util/actualizar_instrucciones_tareas_personal.sql y los permisos de
+Nucleo/util/Migraciones/Personal/actualizar_instrucciones_tareas_personal.sql y los permisos de
 la vista de instrucciones; la migracion requiere autorizacion, respaldo y
 revision del estado previo, pues contiene DDL no atomico.
 Menu principal > Personal > Vacaciones permite al administrador registrar
@@ -618,7 +621,8 @@ historial disponible, pide elegir entre en curso y finalizada. El historial
 se purga despues de seis meses. Antes de volver a en curso comprueba fechas,
 alojamiento y ausencia de solapamientos bajo bloqueo. Requiere la vista
 vw_gestalo_estancias_cambios_estado; para instalaciones existentes revisar
-instalar_vista_cambios_estado_reservas.sql antes de su instalacion autorizada.
+Nucleo/util/Migraciones/Reservas/instalar_vista_cambios_estado_reservas.sql
+antes de su instalacion autorizada.
 Las paginas requieren sesion, validan empresa y conservan el modo embebido.
 
 El menu de GESTALO sigue la distribucion del anfitrion: opciones principales
@@ -964,30 +968,30 @@ Instalacion
    Nucleo/util/esquema.sql es una copia inicial que puede estar desactualizada:
    no usarla como migracion ni ejecutarla sobre una base existente.
    Para una base existente anterior a los horarios, revisar y ejecutar una
-   sola vez Nucleo/util/actualizar_horarios_inmuebles.sql con respaldo previo.
+   sola vez Nucleo/util/Migraciones/Propiedades/actualizar_horarios_inmuebles.sql con respaldo previo.
    El script agrega las columnas sin asignar horarios a los registros previos
    y altera la vista y los disparadores de auditoria. Antes, comparar y
    respaldar sus definiciones y DEFINER, comprobar permisos y detener escrituras.
    MySQL confirma los cambios DDL por separado: si falla el reemplazo de un
    disparador, restaurarlo antes de reanudar las escrituras.
    Para reservar o cancelar con importes en instalaciones existentes, revisar
-   y ejecutar una sola vez Nucleo/util/actualizar_reservas_importes.sql. El
+   y ejecutar una sola vez Nucleo/util/Migraciones/Reservas/actualizar_reservas_importes.sql. El
    usuario indico que no hay reservas anteriores. Antes, respaldar, comparar
    tablas, vista, triggers y DEFINER, comprobar permisos y detener escrituras.
    El DDL no es atomico; reparar/restaurar vista y triggers si falla.
-   Aplicar despues Nucleo/util/actualizar_estancias_noches.sql para crear el
+   Aplicar despues Nucleo/util/Migraciones/Reservas/actualizar_estancias_noches.sql para crear el
    detalle por noche, su vista y auditoria. Las reservas existentes sin
    detalle se reconstruyen al cambiar sus fechas solo si su total coincide
    con la tarifa y fechas guardadas; de lo contrario se informa el problema
    y no se modifica la reserva. Revisar la zona horaria del inmueble antes de
    modificar reservas antiguas. Antes de desplegar acompanantes y cargos,
-   revisar y aplicar una vez Nucleo/util/actualizar_reservas_extras.sql,
+   revisar y aplicar una vez Nucleo/util/Migraciones/Reservas/actualizar_reservas_extras.sql,
    que crea las tablas de cargos, su auditoria y las tres vistas necesarias.
    Respalda y revisa DEFINER, permisos y objetos existentes; detiene las
    escrituras, ya que el DDL no es atomico. No ejecutar dos veces ninguna
    migracion ni repetir sus vistas mediante interfaces.sql.
    Para el soporte de cobros de reservas se preparo
-   Nucleo/util/actualizar_cobros_reservas.sql. Agrega tablas y vistas de
+   Nucleo/util/Migraciones/Reservas/actualizar_cobros_reservas.sql. Agrega tablas y vistas de
    liquidacion y el valor `por_noches`, reemplazando el CHECK de cancelacion
    para permitir un cargo por noches superior a `totalReserva` sin cambiar
    ese total; conserva las otras modalidades y sus validaciones. No se ha
@@ -1010,8 +1014,8 @@ Instalacion
    ejecutar el archivo completo despues de la migracion de cobros, pues esta
    crea sus trece vistas y duplicarlas falla. La migracion de cobros va despues
    de las migraciones legadas de reservas, noches y extras.
-   El script antiguo Nucleo/util/actualizar_vw_gestalo_estancias.sql no debe
-   ejecutarse despues de actualizar_reservas_importes.sql, pues retiraria de
+   El script antiguo Nucleo/util/Migraciones/Reservas/actualizar_vw_gestalo_estancias.sql no debe
+   ejecutarse despues de Migraciones/Reservas/actualizar_reservas_importes.sql, pues retiraria de
    la vista los campos nuevos. Antes de migrar, comprobar que existen
    reservas.previstoCheckIn y reservas.previstoCheckOut. Si falta
    otra vista indicada por el error de la pagina, instalar solo esa interfaz.
@@ -1059,22 +1063,23 @@ Instalacion
    procedimiento necesita SELECT, INSERT y UPDATE. No conceder acceso directo
    a tablas GESTALO ni permitirlo por permisos globales o de toda la base.
    Para instalaciones existentes, la asociacion almacen-inmueble requiere la
-   migracion puntual actualizar_almacenes_inmuebles.sql y sus permisos, previa
+   migracion puntual Nucleo/util/Migraciones/Inventario/actualizar_almacenes_inmuebles.sql
+   y sus permisos, previa
    inspeccion, respaldo, plan de recuperacion y autorizacion especifica. No
    ejecutar el SQL de instalacion completa como migracion. La migracion
    conserva la purga de registros de mas de seis meses.
    Antes de desplegar devoluciones en instalaciones existentes, ejecutar
-   Nucleo/util/actualizar_devolucion_proveedor.sql. Esta migracion agrega solo
+   Nucleo/util/Migraciones/Inventario/actualizar_devolucion_proveedor.sql. Esta migracion agrega solo
    el valor devolucion_proveedor al ENUM movimientos_inventario.tipoMovimiento.
    Para registrar responsables de compras en instalaciones existentes,
    respaldar y detener escrituras; ejecutar una sola vez
-   Nucleo/util/actualizar_auditoria_inventario.sql. Crea el registro inmutable
+   Nucleo/util/Migraciones/Inventario/actualizar_auditoria_inventario.sql. Crea el registro inmutable
    de eventos de compra y las vistas de cuentas/eventos. No puede atribuir
    retroactivamente acciones anteriores a la migracion. Conceder SELECT sobre
    vw_gestalo_cuentas y SELECT e INSERT sobre vw_gestalo_compras_eventos.
    Para habilitar solicitudes autenticadas del personal en una instalacion
    existente, respaldar la base, detener escrituras y revisar
-   Nucleo/util/actualizar_solicitudes_personal.sql. Su preflight identifica
+   Nucleo/util/Migraciones/Personal/actualizar_solicitudes_personal.sql. Su preflight identifica
    correos repetidos por empresa, incluidos valores vacios repetidos;
    resolverlos antes de ejecutar la migracion.
    Esta agrega credenciales hash al personal, permite solicitudes asociadas

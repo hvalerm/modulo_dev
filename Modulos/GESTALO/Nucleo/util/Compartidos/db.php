@@ -2,7 +2,7 @@
 
 function gestaloDirectorioUtil(): string
 {
-    $raiz = dirname(__DIR__, 4);
+    $raiz = dirname(__DIR__, 5);
     return is_dir($raiz . '/util') ? $raiz . '/util' : $raiz . '/Complementos/util';
 }
 

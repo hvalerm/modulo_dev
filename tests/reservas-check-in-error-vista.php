@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/reservas-consulta.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Reservas/Consultas/reservas-consulta.php';
 
 function gestaloMostrarInteracciones($decision, string $mensaje): void {}
 function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}

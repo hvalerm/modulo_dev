@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 
 function comprobarConfirmacion(bool $condicion, string $mensaje): void
 {

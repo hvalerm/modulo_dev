@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/consultas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 
 class ConsultaGastosSimulada extends PDOStatement
 {

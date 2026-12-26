@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../../../Nucleo/util/db.php';
+require_once __DIR__ . '/../../../Nucleo/util/Compartidos/db.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
-require_once __DIR__ . '/../../../Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../../../Nucleo/util/Confirmaciones/confirmaciones.php';
 require_once __DIR__ . '/../../util/interacciones.php';
 
 requerirSesion();

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/consultas.php';
+require_once __DIR__ . '/../Compartidos/consultas.php';
 
 function gestaloValidarFechasFalta(string $inicio, string $fin, string $motivo): array
 {

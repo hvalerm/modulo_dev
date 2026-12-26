@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/inventario.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/inventario.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 
 function comprobarAlmacen(bool $condicion, string $mensaje): void
 {
@@ -187,7 +187,7 @@ comprobarAlmacen($confirmacion['datos']['idInmueble'] === '6'
     && $confirmacion['antes']['idInmueble'] === null && !$confirmacion['sinCambios'],
     'No prepara la primera asociación de un almacén independiente.');
 
-$migracion = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/actualizar_almacenes_inmuebles.sql');
+$migracion = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/Migraciones/Inventario/actualizar_almacenes_inmuebles.sql');
 comprobarAlmacen(
     $migracion !== false
     && preg_match('/ALTER\s+EVENT\s+ev_gestalo_purgar_logs\b(.*?)END\$\$/is', $migracion, $evento) === 1

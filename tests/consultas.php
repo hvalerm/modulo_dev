@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/consultas.php';
 require_once __DIR__ . '/mysql_prueba.php';
 
 function comprobar(bool $condicion, string $mensaje): void

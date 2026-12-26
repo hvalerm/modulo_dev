@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../../Nucleo/util/db.php';
-require_once __DIR__ . '/../../Nucleo/util/personal_acceso.php';
+require_once __DIR__ . '/../../Nucleo/util/Compartidos/db.php';
+require_once __DIR__ . '/../../Nucleo/util/Personal/Acceso/personal_acceso.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 
 gestaloIniciarSesionPersonal();

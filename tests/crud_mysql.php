@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/eliminaciones.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/plataformas.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/inventario.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/compras.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/eliminaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Plataformas/plataformas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/inventario.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/Compras/compras.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 
 $puerto = filter_var(getenv('GESTALO_TEST_MYSQL_PORT'), FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1, 'max_range' => 65535],

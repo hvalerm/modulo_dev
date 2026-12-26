@@ -39,6 +39,22 @@
   la lista exacta de rutas de Complementos/ElementosVistaBasica/router.php,
   las pruebas y los README correspondientes.
 
+### Nuevas funcionalidades
+
+- Organizar el codigo por area y responsabilidad, siguiendo la estructura
+  existente. Mantener cada archivo centrado en una funcion clara y separar
+  logica, presentacion y recursos cuando facilite su comprension.
+- Evitar archivos excesivamente extensos, sin dividirlos ni crear carpetas
+  innecesarias solo para reducir lineas.
+- Usar nombres descriptivos y reutilizar los componentes existentes.
+- Mantener correctas las rutas, la seguridad, la documentacion y las pruebas
+  relacionadas. Verificar la funcionalidad nueva y sus integraciones sin
+  alterar el comportamiento existente.
+- Antes de cualquier accion sobre una base de datos, solicitar autorizacion
+  explicita conforme a la seccion Acceso a datos de GESTALO.
+- Priorizar el mantenimiento y la comprension: dividir archivos no garantiza
+  mayor velocidad.
+
 ## Acceso a datos de GESTALO
 
 - Las reglas que debe cumplir la base de datos de Aiven estan en

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/mysql_prueba.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 
 function comprobarReservaMysql(bool $condicion, string $mensaje): void
 {

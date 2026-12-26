@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/inventario.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/inventario.php';
 
 function comprobarCategoria(bool $condicion, string $mensaje): void
 {

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
 
 function comprobarReversion(bool $condicion, string $mensaje): void
@@ -164,7 +164,7 @@ foreach ([null, ['idLog' => '51', 'estado' => 'en curso']] as $historial) {
 }
 
 $interfaces = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/interfaces.sql');
-$instalacion = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/instalar_vista_cambios_estado_reservas.sql');
+$instalacion = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/util/Migraciones/Reservas/instalar_vista_cambios_estado_reservas.sql');
 $patronVista = '/CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias_cambios_estado AS[\s\S]*?;/';
 comprobarReversion($interfaces !== false && $instalacion !== false
     && preg_match($patronVista, $interfaces, $vistaInterfaces) === 1

@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../../Nucleo/util/db.php';
-require_once __DIR__ . '/../../Nucleo/util/compras.php';
+require_once __DIR__ . '/../../Nucleo/util/Compartidos/db.php';
+require_once __DIR__ . '/../../Nucleo/util/Inventario/Compras/compras.php';
 require_once __DIR__ . '/../../Configuracion/util/interacciones.php';
 require_once __DIR__ . '/../../Configuracion/util/moneda.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';

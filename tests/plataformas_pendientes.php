@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/pestanas_plataformas.php';
 
 function comprobarPendientes(bool $condicion, string $mensaje): void

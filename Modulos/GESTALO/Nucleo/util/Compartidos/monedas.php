@@ -3,7 +3,7 @@ function gestaloMonedas(): array
 {
     static $monedas = null;
     if ($monedas === null) {
-        $contenido = file_get_contents(__DIR__ . '/monedas.json');
+        $contenido = file_get_contents(__DIR__ . '/../monedas.json');
         if ($contenido === false) {
             throw new RuntimeException('No se pudo cargar el catalogo de monedas.');
         }

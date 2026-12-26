@@ -49,7 +49,11 @@ foreach (['inmuebles', 'reservas'] as $tabla) {
             FOR EACH ROW INSERT INTO logs_gestalo (entidad, operacion) VALUES ('{$tabla}', '{$operacion}')");
     }
 }
-foreach (['actualizar_horarios_inmuebles.sql', 'actualizar_reservas_importes.sql', 'actualizar_reservas_noches.sql'] as $migracion) {
+foreach ([
+    'Migraciones/Propiedades/actualizar_horarios_inmuebles.sql',
+    'Migraciones/Reservas/actualizar_reservas_importes.sql',
+    'actualizar_reservas_noches.sql',
+] as $migracion) {
     ejecutarMigracion($pdo, $migracion);
 }
 $pdo->exec("INSERT INTO vw_gestalo_inmuebles

@@ -61,7 +61,7 @@ if (in_array($argv[1] ?? '', ['cargar-simulado', 'crear-simulado', 'cancelar-sim
     exit;
 }
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/solicitudes.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Solicitudes/solicitudes.php';
 
 class ConsultaSolicitudSimulada extends PDOStatement
 {

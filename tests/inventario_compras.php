@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/compras.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/Compras/compras.php';
 
 function comprobarCompra(bool $condicion, string $mensaje): void
 {

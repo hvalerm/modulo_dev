@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../../Nucleo/util/db.php';
+require_once __DIR__ . '/../../../Nucleo/util/Compartidos/db.php';
 require_once __DIR__ . '/../../util/interacciones.php';
 require_once __DIR__ . '/../../util/pestanas_plataformas.php';
 require_once __DIR__ . '/../../util/moneda.php';

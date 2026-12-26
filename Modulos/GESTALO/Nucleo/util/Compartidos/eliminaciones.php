@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__ . '/consultas.php';
-require_once __DIR__ . '/faltas.php';
-require_once __DIR__ . '/Personal/personal-turnos.php';
-require_once __DIR__ . '/Personal/personal-tareas.php';
-require_once __DIR__ . '/Personal/personal-vacaciones.php';
-require_once __DIR__ . '/Personal/personal-eliminacion.php';
+require_once __DIR__ . '/../Personal/faltas.php';
+require_once __DIR__ . '/../Personal/personal-turnos.php';
+require_once __DIR__ . '/../Personal/personal-tareas.php';
+require_once __DIR__ . '/../Personal/personal-vacaciones.php';
+require_once __DIR__ . '/../Personal/personal-eliminacion.php';
 
 function gestaloPrepararEliminacionInmueble(
     PDO $pdo, int $idEmpresa, int $idInmueble, string $modo, ?int $idDestino = null, bool $bloquear = false

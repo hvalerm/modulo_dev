@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../Nucleo/util/documentos.php';
+require_once __DIR__ . '/../../Nucleo/util/Compartidos/Personas/documentos.php';
 require_once __DIR__ . '/combo.php';
 
 function gestaloCampoTipoDocumento(string $valor, ?string $anterior = null): void

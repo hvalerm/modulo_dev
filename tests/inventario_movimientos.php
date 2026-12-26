@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/inventario.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/compras.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/inventario.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Inventario/Compras/compras.php';
 
 function comprobarMovimiento(bool $condicion, string $mensaje): void
 {

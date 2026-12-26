@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../Nucleo/util/monedas.php';
+require_once __DIR__ . '/../../Nucleo/util/Compartidos/monedas.php';
 
 function gestaloSelectorMoneda(
     string $id,

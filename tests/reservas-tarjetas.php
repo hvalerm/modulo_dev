@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/consultas.php';
 
 $fuente = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/reservas.php');
 if ($fuente === false

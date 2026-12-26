@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/eliminaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/eliminaciones.php';
 
 class ConsultaInstruccionesSimulada extends PDOStatement
 {

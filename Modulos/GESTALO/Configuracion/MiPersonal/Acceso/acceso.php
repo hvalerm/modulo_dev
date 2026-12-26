@@ -1,8 +1,8 @@
 <?php
-require_once __DIR__ . '/../../../Nucleo/util/db.php';
-require_once __DIR__ . '/../../../Nucleo/util/consultas.php';
-require_once __DIR__ . '/../../../Nucleo/util/personal_acceso.php';
-require_once __DIR__ . '/../../../Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../../../Nucleo/util/Compartidos/db.php';
+require_once __DIR__ . '/../../../Nucleo/util/Compartidos/consultas.php';
+require_once __DIR__ . '/../../../Nucleo/util/Personal/Acceso/personal_acceso.php';
+require_once __DIR__ . '/../../../Nucleo/util/Confirmaciones/confirmaciones.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 

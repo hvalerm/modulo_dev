@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/consultas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Personal/Acceso/personal_acceso.php';
 
 class ConsultaVistaPersonalSimulada extends PDOStatement
 {

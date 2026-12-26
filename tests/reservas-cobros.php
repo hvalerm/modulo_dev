@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/importes.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Reservas/importes.php';
 
 function comprobarCobros(bool $condicion, string $mensaje): void
 {

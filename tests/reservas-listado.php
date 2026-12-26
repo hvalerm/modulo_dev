@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/reservas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Reservas/reservas.php';
 
 function comprobarReserva(bool $condicion, string $mensaje): void
 {

@@ -1,16 +1,16 @@
 <?php
-require_once __DIR__ . '/consultas.php';
-require_once __DIR__ . '/eliminaciones.php';
-require_once __DIR__ . '/plataformas.php';
-require_once __DIR__ . '/reservas.php';
-require_once __DIR__ . '/inventario.php';
-require_once __DIR__ . '/compras.php';
-require_once __DIR__ . '/solicitudes.php';
-require_once __DIR__ . '/confirmaciones-reservas.php';
-require_once __DIR__ . '/Confirmaciones/confirmaciones-plataformas.php';
-require_once __DIR__ . '/Confirmaciones/Personal/confirmaciones-personal.php';
-require_once __DIR__ . '/Confirmaciones/Inventario/confirmaciones-inventario.php';
-require_once __DIR__ . '/Confirmaciones/confirmaciones-datos.php';
+require_once __DIR__ . '/../Compartidos/consultas.php';
+require_once __DIR__ . '/../Compartidos/eliminaciones.php';
+require_once __DIR__ . '/../Plataformas/plataformas.php';
+require_once __DIR__ . '/../Reservas/reservas.php';
+require_once __DIR__ . '/../Inventario/inventario.php';
+require_once __DIR__ . '/../Inventario/Compras/compras.php';
+require_once __DIR__ . '/../Solicitudes/solicitudes.php';
+require_once __DIR__ . '/Reservas/confirmaciones-reservas.php';
+require_once __DIR__ . '/confirmaciones-plataformas.php';
+require_once __DIR__ . '/Personal/confirmaciones-personal.php';
+require_once __DIR__ . '/Inventario/confirmaciones-inventario.php';
+require_once __DIR__ . '/confirmaciones-datos.php';
 
 function cuentaPuedeAdministrarConfirmacionesGestalo(PDO $pdo, int $idCuenta, int $idEmpresa): bool
 {

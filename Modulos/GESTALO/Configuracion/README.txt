@@ -248,9 +248,9 @@ como botones adaptables. Si falta el telefono
 o su formato no permite llamar, se indica; si no permite WhatsApp, se solicita
 actualizarlo con codigo de pais.
 En instalaciones existentes, aplicar las migraciones que correspondan,
-incluidas Nucleo/util/actualizar_tareas_personal.sql y
-Nucleo/util/actualizar_titulo_tareas_personal.sql y
-Nucleo/util/actualizar_instrucciones_tareas_personal.sql, con autorizacion,
+incluidas Nucleo/util/Migraciones/Personal/actualizar_tareas_personal.sql y
+Nucleo/util/Migraciones/Personal/actualizar_titulo_tareas_personal.sql y
+Nucleo/util/Migraciones/Personal/actualizar_instrucciones_tareas_personal.sql, con autorizacion,
 respaldo y revision del estado previo. El DDL no es atomico.
 Configuracion > Preferencias permite elegir una vigencia de 24, 48, 72 horas
 o 7 dias; la opcion predeterminada es 48 horas y se guarda por empresa en
@@ -272,7 +272,7 @@ mostrarlo u ocultarlo antes de definirlo.
 
 Crear, habilitar/deshabilitar, guardar datos y eliminar muestran confirmacion
 previa cuando la preferencia de la empresa esta activada.
-Nucleo/util/confirmaciones.php valida sin escribir y conserva los datos y los
+Nucleo/util/Confirmaciones/confirmaciones.php valida sin escribir y conserva los datos y los
 detalles en la sesion mediante un token aleatorio de un solo uso, vinculado
 a la accion y empresa. El token expira en diez minutos. Aceptar vuelve a
 validar permisos (mediante la pagina), CSRF, campos y datos presentados.
@@ -608,7 +608,7 @@ y muestran la falta. Situacion actual identifica Ausente por falta.
 Anular una falta libera disponibilidad sin restaurar asignaciones anteriores.
 El registro exige confirmacion incluso con Preferencias desactivadas.
 Usa vista, transaccion, bloqueo de empresa, auditoria y eliminacion logica.
-SQL preparado, no ejecutado: Nucleo/util/actualizar_faltas_personal.sql y
+SQL preparado, no ejecutado: Nucleo/util/Migraciones/Personal/actualizar_faltas_personal.sql y
 referencia oficial; aplicar antes de desplegar.
 
 Mi personal > Historial ofrece pestañas Personal, Tareas, Vacaciones, Turnos y Faltas,
@@ -703,7 +703,7 @@ de primer acceso y ofrece Copiar enlace y Compartir por WhatsApp.
 Las claves se almacenan como hash. El personal debe cambiar la clave temporal
 al primer acceso, y solo el personal habilitado puede iniciar sesion. La
 configuracion usa vw_gestalo_personal_acceso y requiere instalar la migracion
-Nucleo/util/actualizar_solicitudes_personal.sql antes de habilitarla en bases
+Nucleo/util/Migraciones/Personal/actualizar_solicitudes_personal.sql antes de habilitarla en bases
 existentes.
 
 Configuracion > Mis huespedes abre directamente el listado de la empresa,
@@ -730,7 +730,7 @@ mayusculas. El boton SVG a su derecha limpia solo el filtro y devuelve el
 foco a la busqueda; no cambia el documento seleccionado. La seleccion se
 conserva tambien al filtrar. Sin JavaScript sigue disponible el combo completo.
 Configuracion/util/documento.php presenta el control y
-Nucleo/util/documentos.php contiene el catalogo local, sin conexion externa.
+Nucleo/util/Compartidos/Personas/documentos.php contiene el catalogo local, sin conexion externa.
 Tipo y Numero de documento comparten las mismas filas de etiqueta y control
 en Crear y Actualizar; el numero queda a la altura del selector, no del filtro.
 En pantallas de hasta 650px se muestran uno debajo del otro.
@@ -748,7 +748,7 @@ que Tipo/Numero de documento. En movil Nacionalidad aparece antes de la fecha.
 Sin especificar guarda NULL. Los codigos anteriores (como PE) pueden
 conservarse solo al editar el mismo huesped, sin inferir ni convertir su pais.
 Configuracion/util/nacionalidad.php presenta el selector y
-Nucleo/util/nacionalidades.php valida el catalogo local. Gentilicios basados en:
+Nucleo/util/Compartidos/Personas/nacionalidades.php valida el catalogo local. Gentilicios basados en:
 https://www.rae.es/dpd/ayuda/paises-y-capitales-con-sus-gentilicios
 Se mantienen los nombres comunes de pais del catalogo de documentos;
 Suazilandia figura como Esuatini y Ciudad del Vaticano como Santa Sede.
@@ -964,7 +964,7 @@ deja una sola alternativa, la selecciona automaticamente.
 Cada alternativa abre una segunda confirmacion con los registros afectados.
 Cancelar cualquiera de los dialogos no escribe.
 
-Nucleo/util/eliminaciones.php realiza el traslado o la eliminacion logica dentro
+Nucleo/util/Compartidos/eliminaciones.php realiza el traslado o la eliminacion logica dentro
 de una transaccion. Solo cambia eliminado a 1 o idInmueble al trasladar; no hay
 DELETE fisico. Incluye alojamientos deshabilitados, pero conserva los registros
 historicos ya eliminados sin trasladarlos. Antes de escribir vuelve a comprobar,
@@ -1022,7 +1022,7 @@ no haya articulos asociados. Cuando existen articulos, el tipo queda bloqueado
 para conservar su clasificacion. Inhabilitar no elimina la categoria ni sus
 articulos asociados; los futuros formularios de articulos no deben ofrecer
 categorias inhabilitadas.
-Nucleo/util/inventario.php contiene la logica del acceso. Las consultas y
+Nucleo/util/Inventario/inventario.php contiene la logica del acceso. Las consultas y
 escrituras usan las vistas; las escrituras bloquean la empresa en transaccion,
 revalidan los valores confirmados, validan CSRF y muestran confirmacion segun
 la preferencia de la empresa. La creacion multiple revalida las categorias
@@ -1075,7 +1075,7 @@ categoria habilitada; si la categoria actual fue inhabilitada, se puede
 conservar para editar los demas datos, pero no asignarla a otro articulo.
 Habilitar/inhabilitar solo cambia el estado del articulo y conserva sus datos
 relacionados. No hay eliminacion fisica ni logica en el esquema.
-Nucleo/util/inventario.php centraliza validacion y consultas. Las operaciones
+Nucleo/util/Inventario/inventario.php centraliza validacion y consultas. Las operaciones
 validan empresa y CSRF, usan vw_gestalo_articulos y bloquean la empresa y las
 categorias relevantes en transacciones; las confirmaciones siguen la
 preferencia de la empresa. La base instalada requiere vw_gestalo_articulos en
@@ -1106,7 +1106,7 @@ inhabilitado permite traslados, pero no recepciones de compras. Un inmueble
 inhabilitado admite entradas y salidas; uno eliminado mantiene su asociacion
 y permite salidas, pero bloquea entradas. No existe eliminacion
 fisica ni logica en el esquema, y el nombre no tiene una restriccion de
-unicidad. Nucleo/util/inventario.php centraliza validacion y consultas; todas
+unicidad. Nucleo/util/Inventario/inventario.php centraliza validacion y consultas; todas
 las lecturas y escrituras usan vw_gestalo_almacenes, filtran por empresa y
 bloquean la empresa en transacciones. La instalacion requiere reflejar la
 vista en interfaces.sql y en el SQL de referencia oficial, y conceder a la

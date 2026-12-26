@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/gastos_fijos.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Propiedades/GastosFijos/gastos_fijos.php';
 
 $fijo = ['tipo' => 'alquiler', 'nombre' => '', 'importe' => '0',
     'moneda' => 'PEN', 'diaCobro' => '31'];

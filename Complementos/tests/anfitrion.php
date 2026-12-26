@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../util/Seguridad/verificar.php';
 require_once __DIR__ . '/../util/Seguridad/modulos.php';
 require_once __DIR__ . '/../util/menuEmpresas.php';
-require_once __DIR__ . '/../../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/../../Modulos/GESTALO/Nucleo/util/Confirmaciones/confirmaciones.php';
 
 $renderOriginal = getenv('RENDER');
 $servidorOriginal = $_SERVER;

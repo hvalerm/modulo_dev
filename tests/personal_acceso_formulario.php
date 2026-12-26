@@ -7,7 +7,7 @@ if (getenv('GESTALO_PRUEBA_ACCESO') === '1') {
         }
     });
     if (getenv('GESTALO_PRUEBA_SALIDA') === '1') {
-        require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
+        require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Personal/Acceso/personal_acceso.php';
         gestaloIniciarSesionPersonal();
         $_SESSION['idEmpresa'] = 123;
         $_SESSION['idPersonal'] = 7;
@@ -90,7 +90,7 @@ function formularioAcceso(string $html): DOMXPath
     return new DOMXPath($documento);
 }
 
-require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/personal_acceso.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Personal/Acceso/personal_acceso.php';
 $sesion = ['idEmpresa' => 123, 'correo' => 'Persona@example.test'];
 comprobarAccesoFormulario(gestaloSesionCoincideConAccesoPersonal($sesion, 123, ''), 'El enlace sin correo debe conservar el acceso existente.');
 comprobarAccesoFormulario(gestaloSesionCoincideConAccesoPersonal($sesion, 123, 'persona@example.test'), 'El correo debe compararse sin distinguir mayúsculas.');
