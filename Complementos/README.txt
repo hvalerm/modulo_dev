@@ -20,8 +20,9 @@ deshabilitadas o no vinculadas.
 El panel obtiene el usuario y la condicion multiempresa en la validacion
 de sesion de la propia solicitud. Cuenta todas las vinculaciones, incluso las
 deshabilitadas, pero solo concede acceso a empresas habilitadas. empresaModulo
-usa la misma lista habilitada para elegir y validar la empresa y comprueba la
-licencia por separado. No se almacenan permisos entre solicitudes.
+reutiliza esa lista validada durante la misma solicitud para elegir y validar
+la empresa y comprueba la licencia por separado. El contexto es temporal y
+aislado por cuenta; no se guarda en la sesion ni se reutiliza entre solicitudes.
 
 Con varias empresas, la estructura visible es Modulo > Empresa >
 Configuracion > opciones.

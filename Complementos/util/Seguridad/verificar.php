@@ -48,6 +48,29 @@ function empresasHabilitadasCuenta(PDO $pdo, int $idCuenta): array
     return filtrarEmpresasHabilitadas(empresasCuenta($pdo, $idCuenta));
 }
 
+function guardarEmpresasSesionValidada(int $idCuenta, array $empresas): void
+{
+    $GLOBALS['opendoors_empresas_sesion_validada'] = [
+        'idCuenta' => $idCuenta,
+        'empresas' => $empresas,
+    ];
+}
+
+function empresasSesionValidada(int $idCuenta): ?array
+{
+    $contexto = $GLOBALS['opendoors_empresas_sesion_validada'] ?? null;
+    if (!is_array($contexto) || ($contexto['idCuenta'] ?? null) !== $idCuenta
+        || !is_array($contexto['empresas'] ?? null)) {
+        return null;
+    }
+    return $contexto['empresas'];
+}
+
+function limpiarEmpresasSesionValidada(): void
+{
+    unset($GLOBALS['opendoors_empresas_sesion_validada']);
+}
+
 function filtrarEmpresasHabilitadas(array $vinculadas): array
 {
     $empresas = array_values(array_filter($vinculadas,
@@ -92,6 +115,7 @@ function cerrarSesion(): void
 
 function sesionValidada(): ?array
 {
+    limpiarEmpresasSesionValidada();
     iniciarSesionSegura();
     if (empty($_SESSION['usuario_id'])) {
         return null;
@@ -104,7 +128,7 @@ function sesionValidada(): ?array
     }
     try {
         $vinculadas = empresasCuenta(getPDO(), (int) $_SESSION['usuario_id']);
-        filtrarEmpresasHabilitadas($vinculadas);
+        $habilitadas = filtrarEmpresasHabilitadas($vinculadas);
     } catch (DomainException $e) {
         error_log('Sesión invalidada: ' . $e->getMessage());
         cerrarSesion();
@@ -115,6 +139,7 @@ function sesionValidada(): ?array
         exit('No se pudo validar la sesión. Inténtalo más tarde.');
     }
     $_SESSION['ultima_actividad'] = time();
+    guardarEmpresasSesionValidada((int) $_SESSION['usuario_id'], $habilitadas);
     return [
         'usuario' => ['id' => $_SESSION['usuario_id'], 'nombre' => $_SESSION['nombre'] ?? ''],
         'multiempresa' => count($vinculadas) > 1,

@@ -1,6 +1,11 @@
 <?php
 require_once __DIR__ . '/../BaseDatos/db.php';
 
+function empresasHabilitadasParaModulo(PDO $pdo, int $idCuenta): array
+{
+    return empresasSesionValidada($idCuenta) ?? empresasHabilitadasCuenta($pdo, $idCuenta);
+}
+
 function empresaModulo(string $nombreModulo): array
 {
     $get = $_GET['empresa'] ?? null;
@@ -11,7 +16,7 @@ function empresaModulo(string $nombreModulo): array
         exit('Empresa no válida.');
     }
     try {
-        $empresas = empresasHabilitadasCuenta(getPDO(), (int) $_SESSION['usuario_id']);
+        $empresas = empresasHabilitadasParaModulo(getPDO(), (int) $_SESSION['usuario_id']);
         $parametro = $get ?? $post ?? (count($empresas) === 1 ? $empresas[0]['id_empresa'] : null);
         $idEmpresa = filter_var($parametro, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($idEmpresa === false) {
