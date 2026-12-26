@@ -330,13 +330,23 @@ En Actualizar datos, a la derecha de Alojamientos asignados, Crear alojamiento
 abre un formulario nuevo con el inmueble seleccionado, conservando empresa y embed.
 Solo se ofrece al cargar un inmueble que no se alquila completo.
 La cabecera se adapta al espacio disponible en pantallas estrechas.
-Actualizar datos incluye gastos fijos mensuales con guardado individual:
+Actualizar datos incluye gastos fijos mensuales con guardado individual o conjunto:
 permite configurar, modificar, deshabilitar y reactivar las categorias fijas,
 ademas de agregar y eliminar logicamente gastos personalizados. Las casillas
 se cargan segun el estado guardado y muestran u ocultan los campos, como en
 Crear; al desmarcar un gasto activo se muestra su decision de deshabilitacion.
-El boton + agrega formularios para gastos personalizados, que se guardan
-individualmente. Sin JavaScript, los campos y un formulario nuevo permanecen visibles. Al
+Un gasto fijo aun no configurado se activa con Actualizar datos, sin mostrar un
+boton individual cuando JavaScript esta disponible.
+El boton + agrega formularios para gastos personalizados. El boton Actualizar
+datos aparece al final y guarda atomicamente el inmueble, su alojamiento unico
+y todos los gastos pendientes; tambien se mantienen los botones individuales.
+Para deshabilitar o quitar un gasto personalizado en el guardado conjunto se
+elige la accion conjunta y la decision sobre el cargo. La confirmacion incluye
+los gastos y la reactivacion siempre requiere confirmacion. La operacion conjunta
+requiere sp_gestalo_actualizar_inmueble_con_gastos, su migracion y permisos;
+si no esta disponible no se guardan los cambios por separado.
+Sin JavaScript, los campos y un formulario nuevo permanecen visibles y los gastos
+se guardan individualmente. Al
 deshabilitar o eliminar se elige que hacer con el cargo simulado del mes
 actual; los meses anteriores conservan su historial. Modificar o reactivar
 crea o actualiza el cargo actual; guardar sin cambios no lo modifica.

@@ -103,6 +103,7 @@ function gestaloCargoMensualActual(PDO $pdo, int $empresa, int $actor, int $gast
             $actual = [
                 'versionCargo' => (string) $fila['versionCargo'], 'estado' => $fila['estado'],
                 'importe' => $fila['importe'], 'moneda' => $fila['moneda'],
+                'zonaHoraria' => $fila['zonaHoraria'],
             ];
         }
     }
@@ -110,10 +111,11 @@ function gestaloCargoMensualActual(PDO $pdo, int $empresa, int $actor, int $gast
     return $actual;
 }
 
-function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string $nombreEmpresa): array
+function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string $nombreEmpresa, ?array $formulario = null): array
 {
-    $idInmueble = filter_var($_POST['idInmueble'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $accion = $_POST['accionGasto'] ?? null;
+    $formulario ??= $_POST;
+    $idInmueble = filter_var($formulario['idInmueble'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $accion = $formulario['accionGasto'] ?? null;
     if ($actor < 1 || $idInmueble === false || $idInmueble === null || !is_string($accion)
         || !in_array($accion, ['crear_personalizado', 'actualizar', 'reactivar', 'deshabilitar', 'eliminar_personalizado'], true)) {
         throw new InvalidArgumentException('La solicitud del gasto no es válida.');
@@ -133,8 +135,8 @@ function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string 
     $idGasto = null;
     $revision = null;
     if ($accion !== 'crear_personalizado') {
-        $idGasto = filter_var($_POST['idGasto'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $revision = filter_var($_POST['revision'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $idGasto = filter_var($formulario['idGasto'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $revision = filter_var($formulario['revision'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         if ($idGasto === false || $idGasto === null || $revision === false || $revision === null) {
             throw new InvalidArgumentException('El gasto o su revisión no son válidos.');
         }
@@ -156,8 +158,8 @@ function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string 
             throw new DomainException('La acción no corresponde al estado actual del gasto.');
         }
         if ($gasto['tipoGasto'] !== 'personalizado'
-            && ((in_array($accion, ['actualizar', 'reactivar'], true) && ($_POST['gastoActivo'] ?? null) !== '1')
-                || ($accion === 'deshabilitar' && array_key_exists('gastoActivo', $_POST)))) {
+            && ((in_array($accion, ['actualizar', 'reactivar'], true) && ($formulario['gastoActivo'] ?? null) !== '1')
+                || ($accion === 'deshabilitar' && array_key_exists('gastoActivo', $formulario)))) {
             throw new InvalidArgumentException('La casilla del gasto no corresponde a la acción seleccionada.');
         }
     }
@@ -178,10 +180,10 @@ function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string 
         $tipo = $gasto['tipoGasto'] ?? 'personalizado';
         $entrada = [[
             'tipo' => $tipo,
-            'nombre' => $tipo === 'personalizado' ? ($_POST['nombre'] ?? null) : '',
-            'importe' => $_POST['importe'] ?? null,
-            'moneda' => $_POST['moneda'] ?? null,
-            'diaCobro' => $_POST['diaCobro'] ?? null,
+            'nombre' => $tipo === 'personalizado' ? ($formulario['nombre'] ?? null) : '',
+            'importe' => $formulario['importe'] ?? null,
+            'moneda' => $formulario['moneda'] ?? null,
+            'diaCobro' => $formulario['diaCobro'] ?? null,
         ]];
         $validado = gestaloValidarGastosFijos($entrada)[0];
         $datos += ['nombre' => $validado['nombre'] ?? '', 'importe' => $validado['importe'],
@@ -201,11 +203,11 @@ function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string 
         $cargo = gestaloCargoMensualActual($pdo, $empresa, $actor, $idGasto, $anio, $mes);
         $periodo = sprintf('%04d-%02d', $anio, $mes);
         $versionCargo = $cargo['versionCargo'] ?? 'ausente';
-        if (($_POST['periodoCargo'] ?? null) !== $periodo
-            || ($_POST['versionCargo'] ?? null) !== $versionCargo) {
+        if (($formulario['periodoCargo'] ?? null) !== $periodo
+            || ($formulario['versionCargo'] ?? null) !== $versionCargo) {
             throw new DomainException('El cargo o el mes cambió. Recarga la página y vuelve a elegir.');
         }
-        $decision = $_POST['decisionCargo'] ?? null;
+        $decision = $formulario['decisionCargo'] ?? null;
         $opciones = $cargo === null ? ['crear', 'sin_cargo'] : ['mantener', 'deshabilitar'];
         if (!is_string($decision) || !in_array($decision, $opciones, true)) {
             throw new InvalidArgumentException('Elige qué hacer con el cargo del mes actual.');
@@ -226,6 +228,66 @@ function gestaloPrepararGestionGasto(PDO $pdo, int $empresa, int $actor, string 
         'detalles' => $detalles, 'titulo' => 'Confirmar gasto fijo', 'sinCambios' => $sinCambios,
         'confirmacionObligatoria' => $accion === 'reactivar',
     ];
+}
+
+function gestaloPrepararLoteGastos(PDO $pdo, int $empresa, int $actor, int $idInmueble, string $nombreEmpresa, mixed $formularios): array
+{
+    if (!is_array($formularios) || !array_is_list($formularios)) {
+        throw new InvalidArgumentException('Los gastos pendientes no son válidos.');
+    }
+    $preparados = [];
+    $ids = [];
+    foreach ($formularios as $formulario) {
+        if (!is_array($formulario) || array_is_list($formulario)
+            || array_diff(array_keys($formulario), ['accionGasto', 'idGasto', 'revision', 'gastoActivo',
+                'nombre', 'importe', 'moneda', 'diaCobro', 'periodoCargo', 'versionCargo', 'decisionCargo'])) {
+            throw new InvalidArgumentException('Los datos de un gasto pendiente no son válidos.');
+        }
+        foreach ($formulario as $valor) {
+            if (!is_string($valor)) throw new InvalidArgumentException('Los datos de un gasto pendiente no son válidos.');
+        }
+        if (isset($formulario['idGasto'])) {
+            $id = filter_var($formulario['idGasto'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false || isset($ids[$id])) {
+                throw new InvalidArgumentException('Un gasto pendiente es inválido o está repetido.');
+            }
+            $ids[$id] = true;
+        }
+        $formulario['idInmueble'] = (string) $idInmueble;
+        $preparados[] = gestaloPrepararGestionGasto($pdo, $empresa, $actor, $nombreEmpresa, $formulario);
+    }
+    return $preparados;
+}
+
+function gestaloOperacionesLoteGastos(array $preparados): array
+{
+    $operaciones = [];
+    foreach ($preparados as $preparado) {
+        if ($preparado['sinCambios']) continue;
+        $datos = $preparado['datos'];
+        $antes = $preparado['antes'];
+        $cargo = $antes['cargo'];
+        $requiereCargo = in_array($datos['accionGasto'], ['deshabilitar', 'eliminar_personalizado'], true);
+        $operaciones[] = [
+            'idGasto' => isset($datos['idGasto']) ? (int) $datos['idGasto'] : null,
+            'accion' => $datos['accionGasto'],
+            'revisionEsperada' => isset($datos['revision']) ? (int) $datos['revision'] : null,
+            'nombrePersonalizado' => ($datos['nombre'] ?? '') !== '' ? $datos['nombre'] : null,
+            'importe' => $datos['importe'] ?? null,
+            'moneda' => $datos['moneda'] ?? null,
+            'diaCobro' => isset($datos['diaCobro']) ? (int) $datos['diaCobro'] : null,
+            'decisionCargoActual' => $datos['decisionCargo'] ?? null,
+            'cargoEsperado' => $requiereCargo ? [
+                'periodoAnio' => $antes['anio'], 'periodoMes' => $antes['mes'],
+                'zonaPeriodoConfirmado' => $antes['zona'],
+                'existe' => $cargo === null ? 0 : 1,
+                'versionCargo' => $cargo === null ? null : (int) $cargo['versionCargo'],
+                'zonaCargoHoraria' => $cargo['zonaHoraria'] ?? null,
+            ] : null,
+            'motivo' => null,
+        ];
+    }
+    return $operaciones;
 }
 
 function gestaloGuardarGestionGasto(PDO $pdo, int $empresa, int $actor, array $confirmacion): bool

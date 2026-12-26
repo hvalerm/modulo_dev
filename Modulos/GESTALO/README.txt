@@ -269,7 +269,7 @@ un formulario nuevo con ese inmueble seleccionado, conservando empresa y embed.
 No se ofrece sin inmueble seleccionado ni para inmuebles que se alquilan completos.
 Debajo permite
 editar nombre, direccion y zona horaria. Cada boton SVG de tacho limpia
-su campo. Guardar datos valida los campos y evita nombres duplicados dentro
+su campo. Actualizar datos aparece al final de la pagina, valida los campos y evita nombres duplicados dentro
 de la empresa sin considerar el propio inmueble como duplicado. No modifica
 el estado del inmueble ni los alojamientos de inmuebles normales.
 El check Es tambien un alojamiento muestra el tipo original y esta bloqueado.
@@ -278,14 +278,24 @@ Habilitado de su alojamiento unico; su nombre sigue al del inmueble.
 El popup compara los valores anteriores
 y nuevos de ambos registros, y el guardado es atomico. Se verifica nuevamente
 el estado confirmado bajo bloqueo; no cambia el tipo ni la asignacion.
-La seccion Gastos fijos mensuales guarda cada gasto por separado de los datos
-del inmueble. Permite configurar, modificar y deshabilitar alquiler,
+La seccion Gastos fijos mensuales permite guardar cada gasto por separado o
+incluir los cambios pendientes junto al inmueble y su alojamiento unico con
+Actualizar datos. El guardado conjunto es atomico mediante
+sp_gestalo_actualizar_inmueble_con_gastos en una conexion dedicada y requiere
+la migracion correspondiente y permisos de ejecucion; no se sustituye por
+guardados parciales si la rutina no esta disponible.
+Permite configurar, modificar y deshabilitar alquiler,
 mantenimiento y administracion, y agregar, modificar, deshabilitar o eliminar
 logicamente gastos personalizados. Las casillas se marcan segun el estado
 guardado y muestran u ocultan los campos como en Crear. Desmarcar un gasto
 activo ofrece la decision de su cargo antes de guardarlo como deshabilitado;
-el boton + permite agregar varios gastos personalizados y guardarlos
-individualmente. Los deshabilitados conservan sus datos
+un gasto fijo aun no configurado se activa con Actualizar datos, sin boton
+individual cuando JavaScript esta disponible.
+el boton + permite agregar varios gastos personalizados y guardarlos individualmente
+o en conjunto. Para incluir la deshabilitacion o eliminacion de un gasto
+personalizado, se selecciona la accion conjunta junto a la decision del cargo.
+Sin JavaScript los gastos deben guardarse individualmente.
+Los deshabilitados conservan sus datos
 para reactivarlos; los personalizados eliminados no se restauran. Al
 reactivar se revisan y confirman sus valores incluso si las confirmaciones
 generales estan desactivadas. Al

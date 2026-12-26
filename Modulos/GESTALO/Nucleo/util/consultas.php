@@ -279,6 +279,58 @@ function gestaloActualizarInmueble(
     }
 }
 
+function gestaloActualizarInmuebleConGastos(
+    PDO $pdo, int $idEmpresa, int $idInmueble, int $actor, string $nombre, string $direccion,
+    string $zonaHoraria, string $horaEntrada, string $horaSalida, ?array $alojamiento, array $confirmados
+): void {
+    [$nombre, $direccion, $zonaHoraria] = gestaloValidarDatosInmueble($idEmpresa, $nombre, $direccion, $zonaHoraria);
+    $horaEntrada = gestaloValidarHoraInmueble($horaEntrada, 'entrada');
+    $horaSalida = gestaloValidarHoraInmueble($horaSalida, 'salida');
+    if ($idInmueble < 1 || $actor < 1 || $pdo->inTransaction()) {
+        throw new InvalidArgumentException('La actualización conjunta requiere una conexión sin transacción y una cuenta válida.');
+    }
+    if ($alojamiento !== null) {
+        $alojamiento['nombre'] = $nombre;
+        $alojamiento = gestaloValidarDatosAlojamientoUnico($alojamiento);
+    }
+    $inmuebleAnterior = $confirmados['inmueble'];
+    $alojamientoAnterior = $confirmados['alojamiento'];
+    $snapshot = ['inmueble' => [
+        'nombreInmueble' => $inmuebleAnterior['nombreInmueble'],
+        'direccionInmueble' => $inmuebleAnterior['direccionInmueble'],
+        'zonaHoraria' => $inmuebleAnterior['zonaHoraria'],
+        'horaEntrada' => $inmuebleAnterior['horaEntrada'],
+        'horaSalida' => $inmuebleAnterior['horaSalida'],
+        'habilitado' => (int) $inmuebleAnterior['habilitado'],
+        'esAlojamiento' => (int) $inmuebleAnterior['esAlojamiento'],
+        'eliminado' => (int) $inmuebleAnterior['eliminado'],
+    ], 'alojamiento' => $alojamientoAnterior === null ? null : [
+        'idAlojamiento' => (int) $alojamientoAnterior['idAlojamiento'],
+        'nombreAlojamiento' => $alojamientoAnterior['nombreAlojamiento'],
+        'tipoMoneda' => $alojamientoAnterior['tipoMoneda'],
+        'precio' => (string) $alojamientoAnterior['precio'],
+        'disponible' => (int) $alojamientoAnterior['disponible'],
+        'habilitado' => (int) $alojamientoAnterior['habilitado'],
+        'descripcion' => $alojamientoAnterior['descripcion'],
+        'eliminado' => (int) $alojamientoAnterior['eliminado'],
+    ]];
+    try {
+        $snapshotJson = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $gastosJson = json_encode(gestaloOperacionesLoteGastos($confirmados['gastosLote']), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    } catch (JsonException $e) {
+        throw new InvalidArgumentException('Los datos de la actualización conjunta no son válidos.', 0, $e);
+    }
+    $stmt = $pdo->prepare('CALL sp_gestalo_actualizar_inmueble_con_gastos(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $stmt->execute([
+        $idEmpresa, $actor, $idInmueble, $snapshotJson, $nombre, $direccion, $zonaHoraria,
+        $horaEntrada, $horaSalida, (int) $inmuebleAnterior['habilitado'],
+        $alojamiento['tipoMoneda'] ?? null, $alojamiento['precio'] ?? null,
+        $alojamiento['descripcion'] ?? null, $alojamiento === null ? null : (int) $alojamiento['disponible'],
+        $alojamiento === null ? null : (int) $alojamiento['habilitado'], $gastosJson,
+    ]);
+    $stmt->closeCursor();
+}
+
 function gestaloListarInmuebles(
     PDO $pdo, int $idEmpresa, string $nombre = '', string $direccion = '', string $zonaHoraria = '',
     bool $incluirEliminados = false, string $estado = ''

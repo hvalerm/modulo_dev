@@ -6,7 +6,7 @@ if (!isset($inmueble, $idEmpresa, $h)) {
 ?>
 <section id="gastos-mensuales" aria-labelledby="tituloGastos">
     <h2 id="tituloGastos">Gastos fijos mensuales</h2>
-    <p>Guarda cada gasto por separado. El día de pago es informativo; los cargos son simulados, no pagos realizados.</p>
+    <p>Puedes guardar cada gasto por separado o actualizar todos los cambios al final. El día de pago es informativo; los cargos son simulados, no pagos realizados.</p>
     <p>Al guardar un gasto, los cambios pendientes de otros formularios no se guardan.</p>
     <p>Al guardar o reactivar un gasto se crea o actualiza su cargo del mes actual. Los meses anteriores conservan su historial.</p>
     <?php if ($errorGastos !== ''): ?>
@@ -107,7 +107,7 @@ if (!isset($inmueble, $idEmpresa, $h)) {
             if (($_POST['accionGasto'] ?? null) === 'deshabilitar') $marcado = false;
         }
         ?>
-        <form method="post" class="gasto-fijo"<?= $restaurado && $esPostGasto($gasto)
+        <form method="post" class="gasto-fijo" data-lote="fijo" data-activo="<?= $activo ? '1' : '0' ?>" data-configurado="<?= $configurado ? '1' : '0' ?>"<?= $restaurado && $esPostGasto($gasto)
             && (in_array($_POST['accionGasto'] ?? null, ['actualizar', 'reactivar'], true)
                 || ($errorGastos !== '' && ($_POST['accionGasto'] ?? null) === 'deshabilitar'))
             ? ' data-cambios-pendientes="1"' : '' ?>>
@@ -120,9 +120,13 @@ if (!isset($inmueble, $idEmpresa, $h)) {
                 <?php $camposConfiguracion($gasto); ?>
             </div>
             <div class="gasto-guardar">
-                <button type="submit" name="accionGasto" value="<?= $configurado && !$activo ? 'reactivar' : 'actualizar' ?>">
-                    <?= !$configurado ? 'Activar gasto' : ($activo ? 'Guardar gasto' : 'Reactivar gasto') ?>
+                <?php if (!$configurado): ?>
+                <noscript><button type="submit" name="accionGasto" value="actualizar">Guardar gasto</button></noscript>
+                <?php else: ?>
+                <button type="submit" name="accionGasto" value="<?= $activo ? 'actualizar' : 'reactivar' ?>">
+                    <?= $activo ? 'Guardar gasto' : 'Reactivar gasto' ?>
                 </button>
+                <?php endif; ?>
             </div>
             <div class="gasto-desactivar">
                 <?php if ($activo): ?>
@@ -140,7 +144,7 @@ if (!isset($inmueble, $idEmpresa, $h)) {
         ?>
         <div class="gasto-personalizado">
             <p>Estado: <?= $activo ? 'Activo' : 'Deshabilitado' ?>.</p>
-            <form method="post"<?= $restaurado && $esPostGasto($gasto)
+            <form method="post" data-lote="personalizado" data-activo="<?= $activo ? '1' : '0' ?>"<?= $restaurado && $esPostGasto($gasto)
                 && in_array($_POST['accionGasto'] ?? null, ['actualizar', 'reactivar'], true)
                 ? ' data-cambios-pendientes="1"' : '' ?>>
                 <?php $camposComunes($gasto); ?>
@@ -150,8 +154,15 @@ if (!isset($inmueble, $idEmpresa, $h)) {
             </form>
             <details>
                 <summary><?= $activo ? 'Deshabilitar o quitar gasto' : 'Quitar gasto' ?></summary>
-                <form method="post">
+                <form method="post" data-lote="decision">
                     <?php $camposComunes($gasto); $camposDecision($gasto, true); ?>
+                    <label>Acción para la actualización conjunta
+                        <select name="accionPendiente">
+                            <option value="">Sin acción conjunta</option>
+                            <?php if ($activo): ?><option value="deshabilitar">Deshabilitar gasto</option><?php endif; ?>
+                            <option value="eliminar_personalizado">Quitar gasto definitivamente</option>
+                        </select>
+                    </label>
                     <?php if ($activo): ?><button type="submit" name="accionGasto" value="deshabilitar">Deshabilitar gasto</button><?php endif; ?>
                     <button type="submit" name="accionGasto" value="eliminar_personalizado">Quitar gasto definitivamente</button>
                 </form>
@@ -163,7 +174,7 @@ if (!isset($inmueble, $idEmpresa, $h)) {
         <div id="gastos-nuevos">
             <div id="nuevo-gasto" class="gasto-personalizado" data-abrir="<?= $accionInteraccion === 'gasto_mensual'
                 && ($_POST['accionGasto'] ?? null) === 'crear_personalizado' ? '1' : '0' ?>">
-                <form method="post"<?= $restaurado && $accionInteraccion === 'gasto_mensual'
+                <form method="post" data-lote="nuevo"<?= $restaurado && $accionInteraccion === 'gasto_mensual'
                     && ($_POST['accionGasto'] ?? null) === 'crear_personalizado'
                     ? ' data-cambios-pendientes="1"' : '' ?>>
                     <?php $camposComunes(null); ?>
@@ -177,7 +188,7 @@ if (!isset($inmueble, $idEmpresa, $h)) {
         <button type="button" id="agregar-gasto" aria-controls="gastos-nuevos" hidden>+ Agregar otro gasto fijo</button>
         <template id="plantilla-gasto-nuevo">
             <div class="gasto-personalizado">
-                <form method="post">
+                <form method="post" data-lote="nuevo">
                     <?php $camposComunes(null); ?>
                     <div class="gasto-fila"><?php $camposConfiguracion(null, 'nuevo-__INDEX__'); ?></div>
                     <input type="hidden" name="accionGasto" value="crear_personalizado">

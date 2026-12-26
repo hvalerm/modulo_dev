@@ -7,6 +7,12 @@ const vm = require('node:vm');
 
 const pagina = fs.readFileSync(path.join(__dirname, '..', 'Modulos', 'GESTALO', 'Configuracion',
     'MisPropiedades', 'Inmuebles', 'Actualizar', 'actualizar.php'), 'utf8');
+const inicioFormulario = pagina.indexOf('<form method="post" id="editarInmueble"');
+const cierreFormulario = pagina.indexOf('</form>', inicioFormulario);
+const seccionGastos = pagina.indexOf("require __DIR__ . '/gastos.php'", cierreFormulario);
+const botonActualizar = pagina.indexOf('<button type="submit" class="guardar" form="editarInmueble"');
+assert.ok(inicioFormulario !== -1 && cierreFormulario > inicioFormulario && seccionGastos > cierreFormulario
+    && botonActualizar > seccionGastos, 'Actualizar datos debe quedar después de los gastos y enviar el formulario del inmueble.');
 const script = pagina.match(/<script id="script-editar-inmueble">([\s\S]*?)<\/script>/);
 assert.ok(script, 'No se encontró el controlador de cambios pendientes.');
 
@@ -102,4 +108,58 @@ otro.listeners.submit(envio);
 assert.equal(envio.defaultPrevented, true, 'Los datos restaurados deben protegerse al guardar otro formulario.');
 assert.equal(ventanaRestaurada.gestaloDescartarFormularioGasto(restaurado), false,
     'No se deben descartar datos restaurados sin confirmación.');
+
+const editar = control();
+const campoLote = { dataset: {}, disabled: true, value: '' };
+const alquiler = control({
+    dataset: { lote: 'fijo', activo: '1', configurado: '1' },
+    querySelector: () => ({ checked: true }), reportValidity: () => true,
+    entradas: [['idGasto', '5'], ['revision', '2'], ['gastoActivo', '1'], ['importe', '12.50'],
+        ['moneda', 'PEN'], ['diaCobro', '1'], ['csrf', 'no enviar']],
+});
+const nuevoFijo = control({
+    dataset: { lote: 'fijo', activo: '0', configurado: '0' },
+    querySelector: () => ({ checked: true }), reportValidity: () => true,
+    entradas: [['idGasto', '8'], ['revision', '0'], ['gastoActivo', '1'], ['importe', '20'],
+        ['moneda', 'PEN'], ['diaCobro', '15']],
+});
+const decision = { value: 'eliminar_personalizado', focus() {} };
+const cargo = { value: '', setCustomValidity() {}, reportValidity() {} };
+const personalizado = control({
+    dataset: { lote: 'decision' }, reportValidity: () => true,
+    elements: { namedItem: nombre => nombre === 'accionPendiente' ? decision : cargo },
+    entradas: [['idGasto', '6'], ['revision', '1'], ['periodoCargo', '2026-01'],
+        ['versionCargo', 'ausente'], ['decisionCargo', 'sin_cargo']],
+});
+const ventanaLote = control({ gestaloFiltrarCombo() {}, alert() {}, confirm: () => false });
+vm.runInNewContext(script[1], {
+    window: ventanaLote,
+    document: {
+        getElementById: id => ({ ...elementos, editarInmueble: editar, gastosLote: campoLote })[id],
+        querySelectorAll: selector => selector === '[data-limpiar]' ? [] : [editar, alquiler, nuevoFijo, personalizado],
+    },
+    FormData: class { constructor(formulario) { return formulario.entradas; } },
+});
+assert.equal(campoLote.disabled, false);
+alquiler.listeners.input({ target: { matches: () => false } });
+nuevoFijo.listeners.change({ target: { matches: () => false } });
+personalizado.listeners.change({ target: { matches: () => false } });
+envio = evento();
+editar.listeners.submit(envio);
+assert.equal(envio.defaultPrevented, true, 'No debe omitirse la decisión sobre el cargo.');
+cargo.value = 'sin_cargo';
+envio = evento();
+editar.listeners.submit(envio);
+const lote = JSON.parse(campoLote.value);
+assert.equal(envio.defaultPrevented, false);
+assert.deepEqual(lote.map(gasto => gasto.accionGasto), ['actualizar', 'actualizar', 'eliminar_personalizado']);
+assert.equal(lote[0].importe, '12.50');
+assert.equal(lote[1].idGasto, '8', 'Un gasto no configurado debe activarse mediante el lote.');
+assert.equal(lote[1].gastoActivo, '1');
+assert.equal(lote[2].decisionCargo, 'sin_cargo');
+assert.equal('csrf' in lote[0], false);
+campoLote.dataset.incompleto = '1';
+envio = evento();
+editar.listeners.submit(envio);
+assert.equal(envio.defaultPrevented, true, 'No debe enviarse un lote parcialmente recuperado.');
 console.log('Actualizar inmueble: protección de cambios pendientes correcta.');

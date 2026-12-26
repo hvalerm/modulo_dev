@@ -192,6 +192,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     $etiquetas = [];
     $identificacion = [];
     $estadoInmueble = null;
+    $loteGastos = null;
     switch ($accion) {
         case 'gasto_mensual':
             return gestaloPrepararGestionGasto($pdo, $idEmpresa, (int) ($_SESSION['usuario_id'] ?? 0), $nombreEmpresa);
@@ -1580,6 +1581,33 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $estadoInmueble = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $id);
                 $registro = $estadoInmueble['inmueble'];
                 $datos['idInmueble'] = (string) $id;
+                if (array_key_exists('gastosLote', $_POST)) {
+                    if (!is_string($_POST['gastosLote'])) {
+                        throw new InvalidArgumentException('Los gastos pendientes no son válidos.');
+                    }
+                    try {
+                        if (!is_array(json_decode($_POST['gastosLote'], false, 64, JSON_THROW_ON_ERROR))) {
+                            throw new InvalidArgumentException('Los gastos pendientes deben formar una lista.');
+                        }
+                        $formularios = json_decode($_POST['gastosLote'], true, 64, JSON_THROW_ON_ERROR);
+                    } catch (JsonException $e) {
+                        throw new InvalidArgumentException('No se pudieron leer los gastos pendientes.', 0, $e);
+                    }
+                    $loteGastos = gestaloPrepararLoteGastos(
+                        $pdo, $idEmpresa, (int) ($_SESSION['usuario_id'] ?? 0), $id, $nombreEmpresa, $formularios
+                    );
+                    foreach ($loteGastos as $gastoPreparado) {
+                        if ($gastoPreparado['antes']['cargo'] !== null
+                            || isset($gastoPreparado['datos']['decisionCargo'])) {
+                            $mesDestino = (new DateTimeImmutable('now', new DateTimeZone($zona)))->format('Y-n');
+                            if ($mesDestino !== $gastoPreparado['antes']['anio'] . '-' . $gastoPreparado['antes']['mes']) {
+                                throw new DomainException('La nueva zona cambia el mes del cargo. Guarda primero la zona y vuelve a elegir qué hacer con el cargo.');
+                            }
+                        }
+                    }
+                    $datos['gastosLote'] = $_POST['gastosLote'];
+                    $estadoInmueble['gastosLote'] = $loteGastos;
+                }
                 $antes = array_intersect_key($registro, $etiquetas);
                 $identificacion['Inmueble (ID)'] = (string) $id;
                 gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre, $id);
@@ -1790,6 +1818,11 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             ];
         }
     }
+    if ($accion === 'inmueble_actualizar' && $loteGastos !== null) {
+        foreach ($loteGastos as $gastoPreparado) {
+            foreach (array_slice($gastoPreparado['detalles'], 2) as $detalle) $detalles[] = $detalle;
+        }
+    }
     $titulos = [
         'inmueble_crear' => 'Crear inmueble', 'alojamiento_crear' => 'Crear alojamiento',
         'inmueble_actualizar' => 'Guardar datos del inmueble', 'alojamiento_actualizar' => 'Guardar datos del alojamiento',
@@ -1802,7 +1835,11 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     ];
     return [
         'datos' => $datos, 'antes' => $estadoInmueble ?? $antes, 'detalles' => $detalles,
-        'titulo' => $titulos[$accion], 'sinCambios' => $antes !== null && $antes === $despues,
+        'titulo' => $titulos[$accion],
+        'sinCambios' => $antes !== null && $antes === $despues
+            && ($loteGastos === null || !array_filter($loteGastos, static fn(array $gasto): bool => !$gasto['sinCambios'])),
+        'confirmacionObligatoria' => $loteGastos !== null
+            && (bool) array_filter($loteGastos, static fn(array $gasto): bool => $gasto['confirmacionObligatoria']),
     ];
 }
 

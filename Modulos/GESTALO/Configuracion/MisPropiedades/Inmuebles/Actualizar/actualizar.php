@@ -53,6 +53,7 @@ $alojamientoUnico = null;
 $disponibleAlojamiento = false;
 $habilitadoAlojamiento = false;
 $guardado = false;
+$guardandoLote = false;
 $valores = [];
 $gastosMensuales = [];
 $cargosActuales = [];
@@ -93,22 +94,41 @@ try {
                 try {
                     if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'inmueble_actualizar', $idEmpresa, $empresa['nombre_empresa'])) {
                         if (!$confirmacion['sinCambios']) {
-                            gestaloActualizarInmueble(
-                                $pdo, $idEmpresa, $idInmueble,
-                                $valores['nombreInmueble'], $valores['direccionInmueble'], $valores['zonaHoraria'],
-                                $valores['horaEntrada'], $valores['horaSalida'],
-                                $alojamientoUnico !== null ? [
-                                    'descripcion' => $valores['descripcionAlojamiento'],
-                                    'tipoMoneda' => $valores['tipoMonedaAlojamiento'], 'precio' => $valores['precioAlojamiento'],
-                                    'disponible' => $disponibleAlojamiento, 'habilitado' => $habilitadoAlojamiento,
-                                ] : null,
-                                $confirmacion['antes']
-                            );
+                            $alojamientoNuevo = $alojamientoUnico !== null ? [
+                                'descripcion' => $valores['descripcionAlojamiento'],
+                                'tipoMoneda' => $valores['tipoMonedaAlojamiento'], 'precio' => $valores['precioAlojamiento'],
+                                'disponible' => $disponibleAlojamiento, 'habilitado' => $habilitadoAlojamiento,
+                            ] : null;
+                            $lote = $confirmacion['antes']['gastosLote'] ?? [];
+                            if (gestaloOperacionesLoteGastos($lote) !== []) {
+                                $nombreBase = getenv('DB_NAME_GESTALO');
+                                if (!is_string($nombreBase) || trim($nombreBase) === '') {
+                                    throw new RuntimeException('Falta configurar DB_NAME_GESTALO.');
+                                }
+                                $conexionLote = crearConexionPDO($nombreBase, '+00:00');
+                                $guardandoLote = true;
+                                gestaloActualizarInmuebleConGastos(
+                                    $conexionLote, $idEmpresa, $idInmueble, (int) ($_SESSION['usuario_id'] ?? 0),
+                                    $valores['nombreInmueble'], $valores['direccionInmueble'], $valores['zonaHoraria'],
+                                    $valores['horaEntrada'], $valores['horaSalida'], $alojamientoNuevo, $confirmacion['antes']
+                                );
+                                $guardandoLote = false;
+                            } else {
+                                $anteriores = $confirmacion['antes'];
+                                unset($anteriores['gastosLote']);
+                                gestaloActualizarInmueble(
+                                    $pdo, $idEmpresa, $idInmueble, $valores['nombreInmueble'], $valores['direccionInmueble'],
+                                    $valores['zonaHoraria'], $valores['horaEntrada'], $valores['horaSalida'],
+                                    $alojamientoNuevo, $anteriores
+                                );
+                            }
                             $guardado = true;
                         }
                         $mensaje = $confirmacion['sinCambios'] ? 'No hay cambios que guardar.'
-                            : ($alojamientoUnico !== null ? 'Los datos del inmueble y su alojamiento se guardaron correctamente.'
-                                : 'Los datos del inmueble se guardaron correctamente.');
+                            : (gestaloOperacionesLoteGastos($confirmacion['antes']['gastosLote'] ?? []) !== []
+                                ? 'Los datos del inmueble y los gastos pendientes se actualizaron correctamente.'
+                                : ($alojamientoUnico !== null ? 'Los datos del inmueble y su alojamiento se guardaron correctamente.'
+                                    : 'Los datos del inmueble se guardaron correctamente.'));
                         $_SESSION['gestalo_inmueble_actualizado'][$idEmpresa] = $mensaje;
                         $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
                         if (($_GET['embed'] ?? null) === '1') {
@@ -123,6 +143,17 @@ try {
                 } catch (DomainException $e) {
                     http_response_code(409);
                     $error = $e->getMessage();
+                } catch (PDOException | RuntimeException $e) {
+                    error_log('GESTALO: no se pudo actualizar el inmueble y sus gastos: ' . $e->getMessage());
+                    http_response_code(503);
+                    if ($guardandoLote && $e instanceof PDOException
+                        && in_array((int) ($e->errorInfo[1] ?? 0), [1305, 1370], true)) {
+                        $error = 'Falta una rutina o permiso para actualizar conjuntamente. Solicita revisar la migración y los permisos; vuelve a cargar el inmueble y revisa el resultado antes de reintentar.';
+                    } else {
+                        $error = $guardandoLote
+                            ? 'No se pudo confirmar si se guardaron el inmueble y los gastos. Vuelve a cargar el inmueble y revisa el resultado antes de reintentar.'
+                            : 'No se pudo preparar o guardar la actualización. Inténtalo más tarde.';
+                    }
                 }
             }
             if ($error === '' || $accionInteraccion === 'inmueble_actualizar') {
@@ -198,8 +229,10 @@ try {
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudo actualizar o cargar el inmueble: ' . $e->getMessage());
     http_response_code(503);
-    $error = $guardado ? 'Los datos se guardaron, pero no se pudieron cargar. Actualiza la página.'
-        : 'No se pudieron cargar o guardar los datos. Inténtalo más tarde.';
+    $error = $guardandoLote
+        ? 'No se pudo confirmar si se guardaron el inmueble y los gastos. Vuelve a cargar el inmueble y revisa el resultado antes de reintentar.'
+        : ($guardado ? 'Los datos se guardaron, pero no se pudieron cargar. Actualiza la página.'
+            : 'No se pudieron cargar o guardar los datos. Inténtalo más tarde.');
     if ($errorGastos !== '') $error .= ' ' . $errorGastos;
     $inmueble = null;
     $mensaje = '';
@@ -273,8 +306,16 @@ $urlRecargaGastos = 'actualizar.php?' . http_build_query([
     <h1>Actualizar datos de inmueble</h1>
     <p class="contexto-empresa">Actualizando inmueble de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-    <?php if ($errorGastos !== '' && $inmueble === null && $idInmueble !== null && $idInmueble !== false): ?>
+    <?php if (($guardandoLote || ($errorGastos !== '' && $inmueble === null)) && $idInmueble !== null && $idInmueble !== false): ?>
         <p><a class="boton" href="<?= $h($urlRecargaGastos) ?>">Volver a cargar el inmueble</a></p>
+    <?php endif; ?>
+    <?php if ($inmueble === null && $metodo === 'POST' && is_string($_POST['gastosLote'] ?? null)
+        && $_POST['gastosLote'] !== ''): ?>
+        <details open>
+            <summary>No se pudieron cargar los gastos pendientes</summary>
+            <p>Copia estos datos antes de volver a cargar el inmueble.</p>
+            <textarea readonly rows="6"><?= $h($_POST['gastosLote']) ?></textarea>
+        </details>
     <?php endif; ?>
     <div class="seleccion">
         <form method="get" id="seleccionarInmueble">
@@ -327,12 +368,17 @@ $urlRecargaGastos = 'actualizar.php?' . http_build_query([
     </div>
     <?php if ($inmueble !== null): ?>
         <form method="post" id="editarInmueble"<?= $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
-            && ($error !== '' || $confirmacion['cancelada']) && $confirmacion['pendiente'] === null
+            && ($error !== '' || $errorGastos !== '' || $confirmacion['cancelada']) && $confirmacion['pendiente'] === null
             ? ' data-cambios-pendientes="1"' : '' ?>>
             <h2>Datos de <?= $h($inmueble['nombreInmueble']) ?></h2>
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="idInmueble" value="<?= $h($idInmueble) ?>">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+            <input type="hidden" name="gastosLote" id="gastosLote" disabled value="<?= $h(
+                $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
+                && ($error !== '' || $errorGastos !== '' || $confirmacion['cancelada']) && $confirmacion['pendiente'] === null
+                && is_string($_POST['gastosLote'] ?? null) ? $_POST['gastosLote'] : ''
+            ) ?>">
             <?php foreach ([
                 'nombreInmueble' => ['Nombre del inmueble', 100],
                 'direccionInmueble' => ['Dirección del inmueble', 255],
@@ -384,9 +430,16 @@ $urlRecargaGastos = 'actualizar.php?' . http_build_query([
             <datalist id="zonasHorarias">
                 <?php foreach (DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC) as $zona): ?><option value="<?= $h($zona) ?>"></option><?php endforeach; ?>
             </datalist>
-            <button type="submit" class="guardar">Guardar datos</button>
         </form>
         <?php require __DIR__ . '/gastos.php'; ?>
+        <details id="recuperacion-gastos" hidden>
+            <summary>No se pudieron restaurar todos los gastos pendientes</summary>
+            <p>Copia estos datos antes de volver a cargar el inmueble.</p>
+            <textarea id="datos-recuperacion-gastos" readonly rows="6"></textarea>
+        </details>
+        <p>Actualiza conjuntamente los datos del inmueble y los gastos pendientes.</p>
+        <noscript><p>Sin JavaScript, actualiza cada gasto por separado antes de guardar el inmueble.</p></noscript>
+        <button type="submit" class="guardar" form="editarInmueble"<?= $guardandoLote ? ' disabled' : '' ?>>Actualizar datos</button>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
@@ -408,7 +461,58 @@ $urlRecargaGastos = 'actualizar.php?' . http_build_query([
     });
     const formulariosEditables = Array.from(document.querySelectorAll('#editarInmueble, #gastos-mensuales form'));
     const modificados = new WeakSet();
+    const formularioInmueble = document.getElementById('editarInmueble');
+    const campoLote = document.getElementById('gastosLote');
+    if (campoLote) campoLote.disabled = false;
     let navegacionAutorizada = false;
+    const prepararLote = () => {
+        if (campoLote.dataset.incompleto === '1') {
+            window.alert('No se pudieron restaurar todos los gastos. Copia los datos pendientes y vuelve a cargar el inmueble.');
+            return null;
+        }
+        const lote = [];
+        const campos = new Set(['idGasto', 'revision', 'gastoActivo', 'nombre', 'importe', 'moneda',
+            'diaCobro', 'periodoCargo', 'versionCargo', 'decisionCargo']);
+        for (const formulario of formulariosEditables) {
+            if (!formulario.dataset.lote || !modificados.has(formulario)) continue;
+            const tipo = formulario.dataset.lote;
+            if (tipo === 'nuevo' && formulario.closest('.gasto-personalizado').hidden) continue;
+            let accion;
+            if (tipo === 'fijo') {
+                const marcado = formulario.querySelector('.gasto-activo').checked;
+                if (!marcado && formulario.dataset.activo !== '1') continue;
+                accion = marcado ? (formulario.dataset.configurado === '1' && formulario.dataset.activo !== '1'
+                    ? 'reactivar' : 'actualizar') : 'deshabilitar';
+            } else if (tipo === 'personalizado') {
+                accion = formulario.dataset.activo === '1' ? 'actualizar' : 'reactivar';
+            } else if (tipo === 'decision') {
+                accion = formulario.elements.namedItem('accionPendiente').value;
+                if (!accion) {
+                    window.alert('Selecciona la acción conjunta para el gasto personalizado.');
+                    formulario.elements.namedItem('accionPendiente').focus();
+                    return null;
+                }
+            } else {
+                accion = 'crear_personalizado';
+            }
+            if (!formulario.reportValidity()) return null;
+            if (accion === 'deshabilitar' || accion === 'eliminar_personalizado') {
+                const decision = formulario.elements.namedItem('decisionCargo');
+                if (!decision.value) {
+                    decision.setCustomValidity('Elige qué hacer con el cargo del mes actual.');
+                    decision.reportValidity();
+                    decision.setCustomValidity('');
+                    return null;
+                }
+            }
+            const datos = { accionGasto: accion };
+            for (const [nombre, valor] of new FormData(formulario)) {
+                if (campos.has(nombre) && typeof valor === 'string') datos[nombre] = valor;
+            }
+            lote.push(datos);
+        }
+        return lote;
+    };
     const registrarFormularioEditable = formulario => {
         if (formulario.dataset.cambiosPendientes === '1') modificados.add(formulario);
         const marcar = evento => {
@@ -418,6 +522,16 @@ $urlRecargaGastos = 'actualizar.php?' . http_build_query([
         formulario.addEventListener('input', marcar);
         formulario.addEventListener('change', marcar);
         formulario.addEventListener('submit', evento => {
+            if (formulario === formularioInmueble && campoLote) {
+                const lote = prepararLote();
+                if (lote === null) {
+                    evento.preventDefault();
+                    return;
+                }
+                campoLote.value = JSON.stringify(lote);
+                navegacionAutorizada = true;
+                return;
+            }
             if (formulariosEditables.some(otro => otro !== formulario && modificados.has(otro))
                 && !window.confirm('Hay cambios sin guardar en otro formulario. Si continúas, se perderán. ¿Deseas continuar?')) {
                 evento.preventDefault();
@@ -510,6 +624,74 @@ $urlRecargaGastos = 'actualizar.php?' . http_build_query([
             if (window.gestaloDescartarFormularioGasto(gasto.querySelector('form'))) gasto.remove();
         });
     }
+</script>
+<script>
+    (() => {
+        const campo = document.getElementById('gastosLote');
+        if (!campo || !campo.value) return;
+        const mostrarRecuperacion = () => {
+            campo.dataset.incompleto = '1';
+            document.getElementById('datos-recuperacion-gastos').value = campo.value;
+            const aviso = document.getElementById('recuperacion-gastos');
+            aviso.hidden = false;
+            aviso.open = true;
+        };
+        let lote;
+        try {
+            lote = JSON.parse(campo.value);
+        } catch (error) {
+            console.error('No se pudieron leer los gastos pendientes.', error);
+            mostrarRecuperacion();
+            return;
+        }
+        if (!Array.isArray(lote)) {
+            mostrarRecuperacion();
+            return;
+        }
+        for (const datos of lote) {
+            if (!datos || typeof datos !== 'object' || Array.isArray(datos)
+                || typeof datos.accionGasto !== 'string') {
+                mostrarRecuperacion();
+                return;
+            }
+            let formulario;
+            if (datos.accionGasto === 'crear_personalizado') {
+                const agregar = document.getElementById('agregar-gasto');
+                if (!agregar) { mostrarRecuperacion(); return; }
+                agregar.click();
+                const visibles = Array.from(document.querySelectorAll('#gastos-nuevos .gasto-personalizado'))
+                    .filter(elemento => !elemento.hidden);
+                formulario = visibles.at(-1)?.querySelector('form');
+            } else {
+                const candidatos = Array.from(document.querySelectorAll('#gastos-mensuales form[data-lote]'))
+                    .filter(elemento => elemento.elements.namedItem('idGasto')?.value === datos.idGasto);
+                formulario = candidatos.find(elemento => elemento.dataset.lote === 'fijo')
+                    || candidatos.find(elemento => elemento.dataset.lote === (
+                        ['deshabilitar', 'eliminar_personalizado'].includes(datos.accionGasto) ? 'decision' : 'personalizado'));
+            }
+            if (!formulario) { mostrarRecuperacion(); return; }
+            const check = formulario.querySelector('.gasto-activo');
+            if (check) {
+                check.checked = datos.accionGasto !== 'deshabilitar';
+                check.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            for (const [nombre, valor] of Object.entries(datos)) {
+                if (nombre === 'accionGasto' || nombre === 'gastoActivo') continue;
+                const control = formulario.elements.namedItem(nombre);
+                if (!control || typeof valor !== 'string') { mostrarRecuperacion(); return; }
+                control.value = valor;
+                if (control.value !== valor) { mostrarRecuperacion(); return; }
+            }
+            const accion = formulario.elements.namedItem('accionPendiente');
+            if (accion) {
+                accion.value = datos.accionGasto;
+                if (accion.value !== datos.accionGasto) { mostrarRecuperacion(); return; }
+            }
+            const detalle = formulario.closest('details');
+            if (detalle) detalle.open = true;
+            formulario.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    })();
 </script>
 </body>
 </html>

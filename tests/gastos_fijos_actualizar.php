@@ -8,14 +8,18 @@ class ConsultaGastoActualizacionSimulada extends PDOStatement
     public function execute(?array $params = null): bool
     {
         if (str_contains($this->sql, 'FROM vw_gestalo_inmuebles')) {
-            $this->filas = [['idInmueble' => 12, 'nombreInmueble' => 'Casa',
-                'zonaHoraria' => 'America/Lima', 'eliminado' => 0]];
+            $this->filas = [['idInmueble' => 12, 'idEmpresa' => 1, 'nombreInmueble' => 'Casa',
+                'direccionInmueble' => 'Calle 1', 'zonaHoraria' => 'America/Lima',
+                'horaEntrada' => '15:00:00', 'horaSalida' => '11:00:00',
+                'habilitado' => 1, 'esAlojamiento' => 0, 'eliminado' => 0]];
         } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_listar')) {
             $this->filas = $this->conexion->gastos;
         } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_historial_cargos')) {
             $this->filas = $this->conexion->cargos;
         } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_guardar')) {
             $this->conexion->parametros = $params;
+        } elseif (str_contains($this->sql, 'sp_gestalo_actualizar_inmueble_con_gastos')) {
+            $this->conexion->parametrosLote = $params;
         }
         return true;
     }
@@ -26,6 +30,7 @@ class ConsultaGastoActualizacionSimulada extends PDOStatement
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->filas; }
     public function fetchColumn(int $column = 0): mixed
     {
+        if (str_contains($this->sql, 'SELECT 1 FROM vw_gestalo_inmuebles')) return false;
         return str_contains($this->sql, 'vw_gestalo_configuracion_empresa') ? $this->conexion->confirmaciones : 1;
     }
     public function closeCursor(): bool { return true; }
@@ -40,8 +45,11 @@ class ConexionGastoActualizacionSimulada extends PDO
     ]];
     public array $cargos = [];
     public ?array $parametros = null;
+    public ?array $parametrosLote = null;
     public int $confirmaciones = 1;
+    public bool $transaccion = false;
     public function __construct() {}
+    public function inTransaction(): bool { return $this->transaccion; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         return new ConsultaGastoActualizacionSimulada($this, $query);
@@ -54,6 +62,11 @@ $_SERVER['REQUEST_METHOD'] = 'POST';
 $_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'actualizar', 'idInmueble' => '12',
     'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1', 'importe' => '12.5', 'moneda' => 'PEN', 'diaCobro' => '31'];
 $postValido = $_POST;
+$otroFormulario = array_replace($postValido, ['importe' => '15.00']);
+$preparado = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa', $otroFormulario);
+if ($preparado['datos']['importe'] !== '15.00' || $_POST !== $postValido) {
+    throw new RuntimeException('Preparar un formulario explícito no debe modificar ni usar los datos de otro formulario.');
+}
 unset($_POST['gastoActivo']);
 try {
     gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
@@ -131,11 +144,25 @@ $pdo->gastos[0]['nombreGasto'] = 'Alquiler';
 
 $fecha = new DateTimeImmutable('now', new DateTimeZone('America/Lima'));
 $pdo->cargos = [['periodoAnio' => $fecha->format('Y'), 'periodoMes' => $fecha->format('n'),
-    'versionCargo' => 3, 'estado' => 'vigente', 'importe' => '10.00', 'moneda' => 'PEN']];
+    'versionCargo' => 3, 'estado' => 'vigente', 'importe' => '10.00', 'moneda' => 'PEN',
+    'zonaHoraria' => 'America/Bogota']];
 $_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'deshabilitar', 'idInmueble' => '12',
     'idGasto' => '5', 'revision' => '2', 'periodoCargo' => $fecha->format('Y-m'),
     'versionCargo' => '3', 'decisionCargo' => 'mantener'];
 $preparada = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+$lote = gestaloPrepararLoteGastos($pdo, 1, 9, 12, 'Empresa', [array_diff_key($_POST, ['idInmueble' => true, 'accion' => true])]);
+$operaciones = gestaloOperacionesLoteGastos($lote);
+if ($operaciones[0]['cargoEsperado']['zonaPeriodoConfirmado'] !== 'America/Lima'
+    || $operaciones[0]['cargoEsperado']['zonaCargoHoraria'] !== 'America/Bogota'
+    || $operaciones[0]['cargoEsperado']['versionCargo'] !== 3) {
+    throw new RuntimeException('El lote debe preservar el periodo y la versión y zona históricas del cargo.');
+}
+try {
+    gestaloPrepararLoteGastos($pdo, 1, 9, 12, 'Empresa', array_fill(0, 2, array_diff_key($_POST, ['idInmueble' => true, 'accion' => true])));
+    throw new RuntimeException('El lote no debe admitir gastos duplicados.');
+} catch (InvalidArgumentException $e) {
+    // Esperado.
+}
 gestaloGuardarGestionGasto($pdo, 1, 9, $preparada);
 if ($pdo->parametros[13] !== 'mantener' || $pdo->parametros[7] !== null) {
     throw new RuntimeException('La decisión sobre el cargo no se conservó.');
@@ -187,6 +214,89 @@ if (gestaloConfirmarProcesamiento($estado, $pdo, 'gasto_mensual', 1, 'Empresa')
     throw new RuntimeException('La reactivación siempre debe pedir confirmación.');
 }
 
+$pdo->gastos[0]['habilitado'] = 1;
+$pdo->confirmaciones = 1;
+$formulariosLote = [
+    ['accionGasto' => 'actualizar', 'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1',
+        'importe' => '12.50', 'moneda' => 'PEN', 'diaCobro' => '1'],
+    ['accionGasto' => 'crear_personalizado', 'nombre' => 'Internet',
+        'importe' => '20.00', 'moneda' => 'PEN', 'diaCobro' => '15'],
+];
+$_POST = ['accion' => 'inmueble_actualizar', 'idInmueble' => '12',
+    'nombreInmueble' => 'Casa nueva', 'direccionInmueble' => 'Calle 1', 'zonaHoraria' => 'America/Lima',
+    'horaEntrada' => '15:00', 'horaSalida' => '11:00', 'gastosLote' => json_encode($formulariosLote)];
+$estado = gestaloLeerDecision('inmueble_actualizar', 1, 'token');
+if (gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa')) {
+    throw new RuntimeException('La actualización conjunta debe solicitar confirmación.');
+}
+$detalles = $estado['pendiente']['detalles'];
+if (count(array_filter($detalles, static fn(array $detalle): bool => ($detalle['etiqueta'] ?? '') === 'Gasto')) !== 2) {
+    throw new RuntimeException('La confirmación debe mostrar ambos gastos pendientes.');
+}
+$_POST = ['empresa' => '1', 'csrf' => 'token', 'gestalo_token' => $estado['pendiente']['token'],
+    'gestalo_decision' => 'aceptar'];
+$estado = gestaloLeerDecision('inmueble_actualizar', 1, 'token');
+if (!gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa')) {
+    throw new RuntimeException('No se pudo confirmar la actualización conjunta.');
+}
+gestaloActualizarInmuebleConGastos($pdo, 1, 12, 9, 'Casa nueva', 'Calle 1',
+    'America/Lima', '15:00', '11:00', null, $estado['antes']);
+$parametros = $pdo->parametrosLote;
+$snapshot = json_decode($parametros[3], true, 64, JSON_THROW_ON_ERROR);
+$operaciones = json_decode($parametros[15], true, 64, JSON_THROW_ON_ERROR);
+if (count($parametros) !== 16 || array_slice($parametros, 0, 3) !== [1, 9, 12]
+    || $snapshot['inmueble']['nombreInmueble'] !== 'Casa' || $snapshot['alojamiento'] !== null
+    || $parametros[4] !== 'Casa nueva' || count($operaciones) !== 2
+    || $operaciones[0]['accion'] !== 'actualizar' || $operaciones[0]['importe'] !== '12.50'
+    || $operaciones[1]['accion'] !== 'crear_personalizado' || $operaciones[1]['nombrePersonalizado'] !== 'Internet') {
+    throw new RuntimeException('El procedimiento de lote no recibió el inmueble y ambos gastos confirmados.');
+}
+$conAlojamiento = $estado['antes'];
+$conAlojamiento['inmueble']['esAlojamiento'] = 1;
+$conAlojamiento['alojamiento'] = [
+    'idAlojamiento' => 42, 'nombreAlojamiento' => 'Casa', 'tipoMoneda' => 'PEN', 'precio' => '50.00',
+    'disponible' => 1, 'habilitado' => 1, 'descripcion' => 'Anterior', 'eliminado' => 0,
+];
+gestaloActualizarInmuebleConGastos($pdo, 1, 12, 9, 'Casa nueva', 'Calle 1',
+    'America/Lima', '15:00', '11:00', ['descripcion' => 'Nueva', 'tipoMoneda' => 'USD',
+        'precio' => '75', 'disponible' => true, 'habilitado' => false], $conAlojamiento);
+$snapshotAlojamiento = json_decode($pdo->parametrosLote[3], true, 64, JSON_THROW_ON_ERROR);
+if ($snapshotAlojamiento['alojamiento']['idAlojamiento'] !== 42
+    || $snapshotAlojamiento['alojamiento']['precio'] !== '50.00'
+    || array_slice($pdo->parametrosLote, 10, 5) !== ['USD', '75.00', 'Nueva', 1, 0]) {
+    throw new RuntimeException('El alojamiento único debe incluirse en la misma operación y snapshot.');
+}
+$pdo->transaccion = true;
+try {
+    gestaloActualizarInmuebleConGastos($pdo, 1, 12, 9, 'Casa nueva', 'Calle 1',
+        'America/Lima', '15:00', '11:00', null, $estado['antes']);
+    throw new RuntimeException('No debe usarse una conexión con transacción activa para el lote.');
+} catch (InvalidArgumentException $e) {
+    // Esperado.
+}
+$pdo->transaccion = false;
+$_POST = ['idInmueble' => '12', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle 1',
+    'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00',
+    'gastosLote' => json_encode([array_replace($formulariosLote[0], ['importe' => '10.00'])])];
+$sinCambiosConjunto = gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+if (!$sinCambiosConjunto['sinCambios'] || gestaloOperacionesLoteGastos($sinCambiosConjunto['antes']['gastosLote']) !== []) {
+    throw new RuntimeException('Una edición conjunta equivalente no debe generar operaciones de gasto.');
+}
+$pdo->gastos[0]['habilitado'] = 0;
+$_POST['gastosLote'] = json_encode([array_replace($formulariosLote[0], ['accionGasto' => 'reactivar'])]);
+$reactivacion = gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+if (!$reactivacion['confirmacionObligatoria']) {
+    throw new RuntimeException('La reactivación conjunta debe exigir confirmación.');
+}
+$pdo->gastos[0]['habilitado'] = 1;
+$_POST['gastosLote'] = '{}';
+try {
+    gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Un objeto JSON no debe aceptarse como lista de gastos.');
+} catch (InvalidArgumentException $e) {
+    // Esperado.
+}
+
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/moneda.php';
 $inmueble = ['nombreInmueble' => 'Casa'];
 $idEmpresa = 1;
@@ -223,6 +333,10 @@ if ($xpath->query('//form//form')->length !== 0
     || $xpath->query('//input[@class="gasto-activo" and @checked and @aria-controls="campos-gasto-5"]')->length !== 1
     || $xpath->query('//input[@class="gasto-activo" and not(@checked) and @aria-controls="campos-gasto-7"]')->length !== 1
     || $xpath->query('//input[@class="gasto-activo" and not(@checked) and @aria-controls="campos-gasto-8"]')->length !== 1
+    || $xpath->query('//form[input[@name="idGasto" and @value="8"]]//button[not(ancestor::noscript) and @name="accionGasto"]')->length !== 0
+    || $xpath->query('//form[input[@name="idGasto" and @value="8"]]//noscript/button[@name="accionGasto" and @value="actualizar"]')->length !== 1
+    || $xpath->query('//form[input[@name="idGasto" and @value="5"]]//button[@name="accionGasto" and @value="actualizar"]')->length !== 1
+    || $xpath->query('//form[input[@name="idGasto" and @value="7"]]//button[@name="accionGasto" and @value="reactivar"]')->length !== 1
     || $xpath->query('//button[@id="agregar-gasto" and @type="button"]')->length !== 1
     || $xpath->query('//select[@name="decisionCargo"]/option[@value="sin_cargo"]')->length !== 1
     || $xpath->query('//select[@name="decisionCargo"]/option[@value="mantener"]')->length !== 1
