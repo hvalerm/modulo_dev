@@ -127,6 +127,15 @@ $_POST['importe'] = '10.00';
 if (gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa')['sinCambios']) {
     throw new RuntimeException('Activar un gasto sin configurar debe guardarse.');
 }
+$activacion = gestaloPrepararLoteGastos($pdo, 1, 9, 12, 'Empresa', [[
+    'accionGasto' => 'actualizar', 'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1',
+    'importe' => '10.00', 'moneda' => 'PEN', 'diaCobro' => '1',
+]]);
+$operacionesActivacion = gestaloOperacionesLoteGastos($activacion);
+if (count($operacionesActivacion) !== 1 || $operacionesActivacion[0]['accion'] !== 'actualizar'
+    || $operacionesActivacion[0]['idGasto'] !== 5 || $operacionesActivacion[0]['importe'] !== '10.00') {
+    throw new RuntimeException('El lote debe incluir la activación del gasto fijo sin configurar.');
+}
 $pdo->gastos[0]['configurado'] = 1;
 $pdo->gastos[0]['habilitado'] = 1;
 $pdo->gastos[0]['tipoGasto'] = 'personalizado';

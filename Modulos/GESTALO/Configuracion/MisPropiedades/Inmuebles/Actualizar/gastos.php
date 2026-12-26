@@ -6,7 +6,7 @@ if (!isset($inmueble, $idEmpresa, $h)) {
 ?>
 <section id="gastos-mensuales" aria-labelledby="tituloGastos">
     <h2 id="tituloGastos">Gastos fijos mensuales</h2>
-    <p>Puedes guardar cada gasto por separado o actualizar todos los cambios al final. El día de pago es informativo; los cargos son simulados, no pagos realizados.</p>
+    <p>Puedes usar los botones individuales disponibles o actualizar todos los cambios al final. El día de pago es informativo; los cargos son simulados, no pagos realizados.</p>
     <p>Al guardar un gasto, los cambios pendientes de otros formularios no se guardan.</p>
     <p>Al guardar o reactivar un gasto se crea o actualiza su cargo del mes actual. Los meses anteriores conservan su historial.</p>
     <?php if ($errorGastos !== ''): ?>
