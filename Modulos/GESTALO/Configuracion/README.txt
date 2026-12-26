@@ -316,8 +316,12 @@ actualizar y eliminar. La columna Gastos
 ofrece Ver para abrir un popup informativo con los gastos fijos configurados,
 incluidos los deshabilitados, su importe, moneda y dia de pago. La consulta se
 hace solo al solicitarla, respeta empresa y actor, e informa los errores. Sin
-JavaScript se puede abrir y cerrar el detalle de gastos. La purga existente
-puede ejecutarse despues de seis meses.
+JavaScript se puede abrir y cerrar el detalle de gastos, regresando a la fila
+seleccionada. Con JavaScript se conserva la posicion del listado y se devuelve
+el foco al boton Ver al cerrar el popup. La purga existente puede ejecutarse
+despues de seis meses.
+php tests/inmuebles_listado_gastos.php y node tests/inmuebles-gastos-posicion.js
+comprueban el listado y el regreso sin utilizar una base de datos.
 
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria, horas de entrada y salida y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos

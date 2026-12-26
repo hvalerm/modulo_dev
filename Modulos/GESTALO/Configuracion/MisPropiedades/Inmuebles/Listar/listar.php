@@ -113,6 +113,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
     <script src="../../../../Nucleo/tablas.js" defer></script>
+    <script src="gastos-posicion.js" defer></script>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
@@ -155,7 +156,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                         <td><?= $h($inmueble['direccionInmueble']) ?></td>
                         <td><?= $h($inmueble['zonaHoraria']) ?></td>
                         <td><?= $habilitado ? 'Habilitado' : 'Deshabilitado' ?></td>
-                        <td><a class="boton" href="<?= $h('listar.php?' . http_build_query($parametros + $filtros + ['gastos' => $id])) ?>" aria-label="<?= $h('Ver gastos de ' . $inmueble['nombreInmueble']) ?>">Ver</a></td>
+                        <td><a class="boton" id="ver-gastos-<?= $id ?>" data-inmueble="<?= $id ?>" href="<?= $h('listar.php?' . http_build_query($parametros + $filtros + ['gastos' => $id])) ?>" aria-label="<?= $h('Ver gastos de ' . $inmueble['nombreInmueble']) ?>">Ver</a></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$inmuebles): ?><tr><td colspan="5">No hay inmuebles para estos filtros.</td></tr><?php endif; ?>
@@ -191,7 +192,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
             </dialog>
         <?php endforeach; ?>
         <?php if ($inmuebleGastos !== null): ?>
-            <dialog open id="gastos-inmueble" aria-labelledby="titulo-gastos">
+            <dialog open id="gastos-inmueble" data-inmueble="<?= $idInmueble ?>" aria-labelledby="titulo-gastos">
                 <h2 id="titulo-gastos">Gastos fijos de <?= $h($inmuebleGastos['nombreInmueble']) ?></h2>
                 <?php if (!$gastos): ?>
                     <p>Este inmueble no tiene gastos fijos configurados.</p>
@@ -205,7 +206,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                         <?php endforeach; ?>
                     </dl>
                 <?php endif; ?>
-                <a class="boton" href="<?= $h('listar.php?' . http_build_query($parametros + $filtros)) ?>">Cerrar</a>
+                <a class="boton" data-cerrar-gastos href="<?= $h('listar.php?' . http_build_query($parametros + $filtros) . '#ver-gastos-' . $idInmueble) ?>">Cerrar</a>
             </dialog>
         <?php endif; ?>
         <noscript><p>Activa JavaScript para abrir las acciones de cada inmueble.</p></noscript>
@@ -222,14 +223,6 @@ if ($error !== '') $confirmacion['pendiente'] = null;
             if (!evento.target.closest('button, a, input, select')) abrir();
         });
     });
-    const gastos = document.getElementById('gastos-inmueble');
-    if (gastos) {
-        gastos.removeAttribute('open');
-        gastos.showModal();
-        gastos.addEventListener('close', () => {
-            window.history.replaceState(null, '', gastos.querySelector('a').href);
-        });
-    }
 </script>
 </body>
 </html>

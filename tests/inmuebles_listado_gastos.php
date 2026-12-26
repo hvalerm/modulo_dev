@@ -58,6 +58,8 @@ comprobarListadoGastos(str_contains($pagina, '<th>Gastos</th>')
     && !str_contains($pagina, '<th>Acciones</th>')
     && str_contains($pagina, 'data-dialogo="inmueble-12"')
     && str_contains($pagina, 'class="seleccionar-inmueble" aria-label="Gestionar Casa &lt;principal&gt;"')
+    && str_contains($pagina, 'id="ver-gastos-12" data-inmueble="12"')
+    && str_contains($pagina, 'src="gastos-posicion.js"')
     && !str_contains($pagina, '<tr tabindex="0" role="button"')
     && str_contains($pagina, 'gastos=12')
     && $GLOBALS['lecturasGastos'] === 0,
@@ -69,7 +71,9 @@ comprobarListadoGastos(str_contains($popup, '<dialog open id="gastos-inmueble"')
     && str_contains($popup, 'Internet')
     && str_contains($popup, 'deshabilitado')
     && !str_contains($popup, 'Administracion')
-    && str_contains($popup, 'filtroNombre=Casa'),
+    && str_contains($popup, 'filtroNombre=Casa')
+    && str_contains($popup, 'data-cerrar-gastos href="listar.php?empresa=1&amp;filtroNombre=Casa')
+    && str_contains($popup, '#ver-gastos-12"'),
     'El popup debe mostrar los gastos configurados, escapar sus nombres y conservar filtros.');
 $lecturas = $GLOBALS['lecturasGastos'];
 $ajeno = renderizarListadoGastos(['empresa' => '1', 'gastos' => '99']);
