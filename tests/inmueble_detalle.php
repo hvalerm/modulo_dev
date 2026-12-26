@@ -1,4 +1,27 @@
 <?php
+class ConexionFichaInmuebleSimulada extends PDO { public function __construct() {} }
+function requerirSesion(): void {}
+function empresaModulo(string $modulo): array { return ['id_empresa' => 1]; }
+function getGestaloPDO(): PDO { return new ConexionFichaInmuebleSimulada(); }
+function gestaloBuscarInmueble(PDO $pdo, int $empresa, int $inmueble): ?array
+{
+    return ['habilitado' => 1, 'eliminado' => 1];
+}
+function gestaloListarAlojamientos(PDO $pdo, int $empresa): array
+{
+    throw new RuntimeException('No debe cargarse un inmueble eliminado.');
+}
+$controlador = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/inmueble.php');
+$controlador = preg_replace('/^require_once .*;\r?$/m', '', $controlador);
+$finControlador = strpos($controlador, 'session_write_close();');
+if ($finControlador === false) throw new RuntimeException('No se encontró el controlador del inmueble.');
+$_GET = ['id' => '1'];
+http_response_code(200);
+eval(substr($controlador, strlen('<?php'), $finControlador - strlen('<?php')));
+if (http_response_code() !== 404 || $error === '') {
+    throw new RuntimeException('Un acceso directo no debe mostrar un inmueble eliminado aunque esté habilitado.');
+}
+
 $pagina = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Crear/detalle.php');
 $inicioEnlaces = strpos($pagina, '$urlNuevoInmueble =');
 $finEnlaces = $inicioEnlaces === false ? false : strpos($pagina, '?>', $inicioEnlaces);

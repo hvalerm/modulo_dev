@@ -36,7 +36,7 @@ $buscarPersonal = $_GET['buscarPersonal'] ?? '';
 $documentoPersonal = $_GET['documentoPersonal'] ?? '';
 $estadoPersonal = $_GET['estadoPersonal'] ?? '';
 if (!is_string($buscar) || mb_strlen(trim($buscar), 'UTF-8') > 100
-    || !is_string($estado) || !in_array($estado, ['', 'pendiente', 'en proceso', 'completada', 'eliminada'], true)
+    || !is_string($estado) || !in_array($estado, ['', 'pendiente', 'en proceso', 'completada'], true)
     || !is_string($desde) || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
     || !is_string($hasta) || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
     || ($crear && (!is_string($buscarPersonal) || mb_strlen(trim($buscarPersonal), 'UTF-8') > 100
@@ -307,7 +307,7 @@ if ($error !== '') {
                     <?php endif; ?>
                     <label>Descripción o personal<input name="buscar" type="search" maxlength="100" value="<?= $h($buscar) ?>"></label>
                     <label>Estado<select name="estado">
-                        <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes', 'en proceso' => 'En proceso', 'completada' => 'Completadas', 'eliminada' => 'Anuladas'] as $clave => $etiqueta): ?>
+                        <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes', 'en proceso' => 'En proceso', 'completada' => 'Completadas'] as $clave => $etiqueta): ?>
                             <option value="<?= $h($clave) ?>"<?= $estado === $clave ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
                         <?php endforeach; ?>
                     </select></label>

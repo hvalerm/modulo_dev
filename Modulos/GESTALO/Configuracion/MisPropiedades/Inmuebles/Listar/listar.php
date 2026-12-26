@@ -8,21 +8,19 @@ requerirSesion();
 $empresa = empresaModulo('GESTALO');
 $idEmpresa = (int) $empresa['id_empresa'];
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if (!in_array($metodo, ['GET', 'POST'], true)) {
+if ($metodo !== 'GET') {
     http_response_code(405);
-    header('Allow: GET, POST');
+    header('Allow: GET');
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['csrf'];
-$confirmacion = gestaloLeerDecision('inmueble_restaurar', $idEmpresa, $csrf);
-$error = $confirmacion['error'];
-$mensaje = $_SESSION['gestalo_inmueble_restaurado'][$idEmpresa]
-    ?? $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa]
+$confirmacion = ['pendiente' => null, 'cancelada' => false];
+$error = '';
+$mensaje = $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa]
     ?? $_SESSION['gestalo_estado_inmueble'][$idEmpresa] ?? '';
-unset($_SESSION['gestalo_inmueble_restaurado'][$idEmpresa],
-    $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa], $_SESSION['gestalo_estado_inmueble'][$idEmpresa]);
+unset($_SESSION['gestalo_inmueble_eliminado'][$idEmpresa], $_SESSION['gestalo_estado_inmueble'][$idEmpresa]);
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $filtros = [];
 foreach (['filtroNombre' => 100, 'filtroDireccion' => 255, 'filtroZonaHoraria' => 64] as $campo => $limite) {
@@ -35,34 +33,33 @@ foreach (['filtroNombre' => 100, 'filtroDireccion' => 255, 'filtroZonaHoraria' =
     $filtros[$campo] = trim($valor);
 }
 $estado = $_GET['estado'] ?? '';
-if (!is_string($estado) || !in_array($estado, ['', 'habilitado', 'deshabilitado', 'eliminado'], true)) {
+if (!is_string($estado) || !in_array($estado, ['', 'habilitado', 'deshabilitado'], true)) {
     http_response_code(400);
     $error = 'El estado seleccionado no es válido.';
     $estado = '';
 }
 $filtros['estado'] = $estado;
 $inmuebles = [];
+$inmuebleGastos = null;
+$gastos = [];
 if ($error === '') {
     try {
         $pdo = getGestaloPDO();
-        if ($metodo === 'POST' && !$confirmacion['cancelada']) {
-            $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
-            $idInmueble = filter_var($_POST['idInmueble'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if (!hash_equals($csrf, $token)) {
-                http_response_code(403);
-                throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
-            }
-            if ($idInmueble === false) throw new InvalidArgumentException('El inmueble indicado no es válido.');
-            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'inmueble_restaurar', $idEmpresa, $empresa['nombre_empresa'])) {
-                gestaloRestaurarInmueble($pdo, $idEmpresa, $idInmueble, $confirmacion['antes']);
-                $_SESSION['gestalo_inmueble_restaurado'][$idEmpresa] = 'El inmueble y sus alojamientos asociados se restauraron correctamente.';
-                header('Location: listar.php?' . http_build_query($parametros + $filtros), true, 303);
-                exit;
-            }
-        }
         $inmuebles = gestaloListarInmuebles(
-            $pdo, $idEmpresa, $filtros['filtroNombre'], $filtros['filtroDireccion'], $filtros['filtroZonaHoraria'], true, $estado
+            $pdo, $idEmpresa, $filtros['filtroNombre'], $filtros['filtroDireccion'], $filtros['filtroZonaHoraria'], false, $estado
         );
+        if (array_key_exists('gastos', $_GET)) {
+            $idInmueble = filter_var($_GET['gastos'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($idInmueble === false) throw new InvalidArgumentException('El inmueble indicado no es válido.');
+            $inmuebleGastos = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble);
+            if ($inmuebleGastos === null || (int) $inmuebleGastos['eliminado'] !== 0) {
+                throw new DomainException('El inmueble no existe o ya no está disponible.');
+            }
+            $gastos = array_filter(
+                gestaloListarGastosMensuales($pdo, $idEmpresa, (int) ($_SESSION['usuario_id'] ?? 0), $idInmueble),
+                static fn(array $gasto): bool => (int) $gasto['configurado'] === 1
+            );
+        }
     } catch (InvalidArgumentException $e) {
         if (http_response_code() < 400) http_response_code(400);
         $error = $e->getMessage();
@@ -70,9 +67,9 @@ if ($error === '') {
         http_response_code(409);
         $error = $e->getMessage();
     } catch (PDOException | RuntimeException $e) {
-        error_log('GESTALO: no se pudieron listar o restaurar los inmuebles: ' . $e->getMessage());
+        error_log('GESTALO: no se pudieron cargar los inmuebles o sus gastos: ' . $e->getMessage());
         http_response_code(503);
-        $error = 'No se pudieron cargar o restaurar los inmuebles. Inténtalo más tarde.';
+        $error = 'No se pudieron cargar los inmuebles o sus gastos. Inténtalo más tarde.';
     }
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
@@ -99,6 +96,8 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         th { background: #f3f6f8; }
         tbody tr { cursor: pointer; }
         button, .boton { display: inline-block; padding: 10px; border: 0; border-radius: 6px; background: #236d8e; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+        .seleccionar-inmueble { padding: 0; background: none; color: #175c78; font-weight: 600; text-align: left; text-decoration: underline; }
+        .seleccionar-inmueble:focus-visible { outline: 3px solid #236d8e; outline-offset: 3px; }
         .boton-crear-inmueble { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 14px 20px; border-radius: 9px; background: #175c78; box-shadow: 0 3px 8px rgba(23, 92, 120, .22); font-size: 1.05rem; font-weight: 750; white-space: nowrap; }
         .boton-crear-inmueble:hover { background: #104a62; box-shadow: 0 5px 12px rgba(23, 92, 120, .3); transform: translateY(-1px); }
         .boton-crear-inmueble svg { width: 21px; height: 21px; flex: 0 0 auto; }
@@ -120,6 +119,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     <p>Configuración › Mis inmuebles</p>
     <h1>Inmuebles registrados</h1>
     <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
+    <p>Selecciona un inmueble para gestionarlo o usa Ver para consultar sus gastos fijos.</p>
     <p><a class="boton boton-crear-inmueble" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
             <path d="M12 5v14M5 12h14"></path>
@@ -133,7 +133,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         <label>Dirección<input name="filtroDireccion" type="search" maxlength="255" value="<?= $h($filtros['filtroDireccion']) ?>"></label>
         <label>Zona horaria<input name="filtroZonaHoraria" type="search" maxlength="64" value="<?= $h($filtros['filtroZonaHoraria']) ?>"></label>
         <label>Estado<select name="estado">
-            <?php foreach (['' => 'Todos', 'habilitado' => 'Habilitados', 'deshabilitado' => 'Deshabilitados', 'eliminado' => 'Eliminados'] as $valor => $etiqueta): ?>
+            <?php foreach (['' => 'Todos', 'habilitado' => 'Habilitados', 'deshabilitado' => 'Deshabilitados'] as $valor => $etiqueta): ?>
                 <option value="<?= $h($valor) ?>"<?= $estado === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
             <?php endforeach; ?>
         </select></label>
@@ -144,19 +144,18 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     <?php else: ?>
         <div class="tabla-contenedor">
             <table>
-                <thead><tr><th>Inmueble</th><th>Dirección</th><th>Zona horaria</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Inmueble</th><th>Dirección</th><th>Zona horaria</th><th>Estado</th><th>Gastos</th></tr></thead>
                 <tbody>
                 <?php foreach ($inmuebles as $inmueble):
                     $id = (int) $inmueble['idInmueble'];
-                    $eliminado = (int) $inmueble['eliminado'] === 1;
                     $habilitado = (int) $inmueble['habilitado'] === 1;
                 ?>
-                    <tr>
-                        <td><?= $h($inmueble['nombreInmueble']) ?></td>
+                    <tr data-dialogo="inmueble-<?= $id ?>">
+                        <td><button type="button" class="seleccionar-inmueble" aria-label="<?= $h('Gestionar ' . $inmueble['nombreInmueble']) ?>"><?= $h($inmueble['nombreInmueble']) ?></button></td>
                         <td><?= $h($inmueble['direccionInmueble']) ?></td>
                         <td><?= $h($inmueble['zonaHoraria']) ?></td>
-                        <td><?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Deshabilitado') ?></td>
-                        <td><button type="button" data-dialogo="inmueble-<?= $id ?>" aria-label="<?= $h('Acciones para ' . $inmueble['nombreInmueble']) ?>">Seleccionar</button></td>
+                        <td><?= $habilitado ? 'Habilitado' : 'Deshabilitado' ?></td>
+                        <td><a class="boton" href="<?= $h('listar.php?' . http_build_query($parametros + $filtros + ['gastos' => $id])) ?>" aria-label="<?= $h('Ver gastos de ' . $inmueble['nombreInmueble']) ?>">Ver</a></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$inmuebles): ?><tr><td colspan="5">No hay inmuebles para estos filtros.</td></tr><?php endif; ?>
@@ -165,25 +164,13 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         </div>
         <?php foreach ($inmuebles as $inmueble):
             $id = (int) $inmueble['idInmueble'];
-            $eliminado = (int) $inmueble['eliminado'] === 1;
             $habilitado = (int) $inmueble['habilitado'] === 1;
             $accionParametros = $parametros + ['origen' => 'listar'] + $filtros;
         ?>
             <dialog id="inmueble-<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
                 <h2 id="titulo-<?= $id ?>"><?= $h($inmueble['nombreInmueble']) ?></h2>
-                <p>Estado: <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Deshabilitado') ?>.</p>
-                <?php if ($eliminado): ?>
-                    <p>Restaurar también recupera todos los alojamientos eliminados que aún pertenezcan a este inmueble, incluso si se eliminaron individualmente. Los trasladados no cambian.</p>
-                <?php endif; ?>
+                <p>Estado: <?= $habilitado ? 'Habilitado' : 'Deshabilitado' ?>.</p>
                 <div class="acciones">
-                    <?php if ($eliminado): ?>
-                        <form method="post" action="<?= $h('listar.php?' . http_build_query($parametros + $filtros)) ?>">
-                            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                            <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
-                            <input type="hidden" name="idInmueble" value="<?= $id ?>">
-                            <button type="submit">Restaurar</button>
-                        </form>
-                    <?php else: ?>
                         <form method="post" action="<?= $h('../Habilitar/habilitar.php?' . http_build_query($accionParametros)) ?>">
                             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
@@ -199,11 +186,28 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                             <input type="hidden" name="tipo" value="inmueble">
                             <button type="submit">Eliminar</button>
                         </form>
-                    <?php endif; ?>
                     <form method="dialog"><button type="submit">Cerrar</button></form>
                 </div>
             </dialog>
         <?php endforeach; ?>
+        <?php if ($inmuebleGastos !== null): ?>
+            <dialog open id="gastos-inmueble" aria-labelledby="titulo-gastos">
+                <h2 id="titulo-gastos">Gastos fijos de <?= $h($inmuebleGastos['nombreInmueble']) ?></h2>
+                <?php if (!$gastos): ?>
+                    <p>Este inmueble no tiene gastos fijos configurados.</p>
+                <?php else: ?>
+                    <dl>
+                        <?php foreach ($gastos as $gasto): ?>
+                            <dt><strong><?= $h($gasto['nombreGasto']) ?></strong></dt>
+                            <dd><?= $h($gasto['importe']) ?> <?= $h($gasto['moneda']) ?> al mes;
+                                día de pago <?= $h($gasto['diaCobro']) ?>;
+                                <?= (int) $gasto['habilitado'] === 1 ? 'activo' : 'deshabilitado' ?></dd>
+                        <?php endforeach; ?>
+                    </dl>
+                <?php endif; ?>
+                <a class="boton" href="<?= $h('listar.php?' . http_build_query($parametros + $filtros)) ?>">Cerrar</a>
+            </dialog>
+        <?php endif; ?>
         <noscript><p>Activa JavaScript para abrir las acciones de cada inmueble.</p></noscript>
     <?php endif; ?>
 </main>
@@ -211,12 +215,21 @@ if ($error !== '') $confirmacion['pendiente'] = null;
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 <script>
-    document.querySelectorAll('[data-dialogo]').forEach(boton => boton.addEventListener('click', () => {
-        document.getElementById(boton.dataset.dialogo).showModal();
-    }));
-    document.querySelectorAll('tbody tr').forEach(fila => fila.addEventListener('click', evento => {
-        if (!evento.target.closest('button')) fila.querySelector('[data-dialogo]')?.click();
-    }));
+    document.querySelectorAll('tr[data-dialogo]').forEach(fila => {
+        const abrir = () => document.getElementById(fila.dataset.dialogo).showModal();
+        fila.querySelector('.seleccionar-inmueble').addEventListener('click', abrir);
+        fila.addEventListener('click', evento => {
+            if (!evento.target.closest('button, a, input, select')) abrir();
+        });
+    });
+    const gastos = document.getElementById('gastos-inmueble');
+    if (gastos) {
+        gastos.removeAttribute('open');
+        gastos.showModal();
+        gastos.addEventListener('close', () => {
+            window.history.replaceState(null, '', gastos.querySelector('a').href);
+        });
+    }
 </script>
 </body>
 </html>

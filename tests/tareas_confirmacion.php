@@ -25,6 +25,8 @@ class ConsultaConfirmacionTarea extends PDOStatement
 
 class DatosConfirmacionTarea extends PDO
 {
+    public int $confirmar = 1;
+
     public function __construct()
     {
     }
@@ -35,7 +37,7 @@ class DatosConfirmacionTarea extends PDO
             return new ConsultaConfirmacionTarea(['idEmpresa' => 1]);
         }
         if (str_contains($query, 'FROM vw_gestalo_configuracion_empresa')) {
-            return new ConsultaConfirmacionTarea(['confirmarAcciones' => 1]);
+            return new ConsultaConfirmacionTarea(['confirmarAcciones' => $this->confirmar]);
         }
         if (str_contains($query, 'FROM vw_gestalo_personal_faltas')) {
             return new ConsultaConfirmacionTarea([]);
@@ -90,6 +92,7 @@ $casos = [
     'personal_tarea_anular' => ['idTarea' => '1'],
 ];
 foreach ($casos as $accionEsperada => $datos) {
+    $pdo->confirmar = $accionEsperada === 'personal_tarea_anular' ? 0 : 1;
     foreach (['aceptar', 'cancelar'] as $decision) {
         $_POST = $datos + ['accion' => $accionEsperada, 'csrf' => $csrf, 'empresa' => '1'];
         eval($controlador[0]);
@@ -104,6 +107,11 @@ foreach ($casos as $accionEsperada => $datos) {
             comprobarConfirmacionTarea(str_contains($html, 'Abrir &lt;agua&gt;')
                 && str_contains($html, 'Cerrar agua') && !str_contains($html, 'Omitir esta'),
                 'La confirmación debe mostrar únicamente las instrucciones seleccionadas y escapadas.');
+        }
+        if ($accionEsperada === 'personal_tarea_anular') {
+            comprobarConfirmacionTarea(str_contains($html, 'Acción irreversible')
+                && str_contains($html, 'Los registros eliminados no podrán recuperarse desde GESTALO.'),
+                'Anular debe advertir de la irreversibilidad incluso con las confirmaciones desactivadas.');
         }
         preg_match('/<form method="post" class="gestalo-decision">([\s\S]*?)<\/form>/', $html, $formulario);
         preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $formulario[1], $campos, PREG_SET_ORDER);

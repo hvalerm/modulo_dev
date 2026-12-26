@@ -33,7 +33,7 @@ $estado = $_GET['estado'] ?? '';
 $desde = $_GET['desde'] ?? '';
 $hasta = $_GET['hasta'] ?? '';
 if (!is_string($buscar) || mb_strlen(trim($buscar), 'UTF-8') > 100
-    || !is_string($estado) || !in_array($estado, ['', 'pendiente', 'en curso', 'completado', 'anulado', 'eliminado'], true)
+    || !is_string($estado) || !in_array($estado, ['', 'pendiente', 'en curso', 'completado', 'anulado'], true)
     || !is_string($desde) || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
     || !is_string($hasta) || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
     || ($desde !== '' && $hasta !== '' && $hasta < $desde)) {
@@ -227,7 +227,7 @@ if ($error !== '') {
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
             <label>Personal o descripción<input name="buscar" type="search" maxlength="100" value="<?= $h($buscar) ?>"></label>
             <label>Estado<select name="estado">
-                <?php foreach (['' => 'Todos', 'pendiente' => 'Pendientes', 'en curso' => 'En curso', 'completado' => 'Completados', 'anulado' => 'Anulados', 'eliminado' => 'Eliminados'] as $clave => $etiqueta): ?>
+                <?php foreach (['' => 'Todos', 'pendiente' => 'Pendientes', 'en curso' => 'En curso', 'completado' => 'Completados', 'anulado' => 'Anulados'] as $clave => $etiqueta): ?>
                     <option value="<?= $h($clave) ?>"<?= $estado === $clave ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
                 <?php endforeach; ?>
             </select></label>
@@ -246,8 +246,8 @@ if ($error !== '') {
                         $nombre = trim(($turno['nombres'] ?? '') . ' ' . ($turno['apellidos'] ?? ''));
                     ?>
                         <tr>
-                            <td><?= $h($nombre !== '' ? $nombre : 'Sin personal') ?></td>
-                            <td><?= $h($turno['nombreAlojamiento'] ?: 'General') ?></td>
+                            <td><?= $h($nombre !== '' ? $nombre : 'Personal no disponible') ?></td>
+                            <td><?= $h($turno['nombreAlojamiento'] ?: ($turno['idAlojamiento'] === null ? 'General' : 'Alojamiento no disponible')) ?></td>
                             <td><?= $h($turno['inicio']) ?></td>
                             <td><?= $h($turno['fin']) ?></td>
                             <td><span class="estado estado-<?= $h(str_replace(' ', '-', $estadoTurno)) ?>"><?= $h(ucfirst($estadoTurno)) ?></span>
@@ -269,6 +269,9 @@ if ($error !== '') {
                                             <input type="hidden" name="accion" value="personal_turno_actualizar">
                                             <input type="hidden" name="idTurno" value="<?= $h($turno['idTurno']) ?>">
                                             <label>Personal<select name="idPersonal" required>
+                                                <?php if (!in_array((string) $turno['idPersonal'], array_map('strval', array_column($personal, 'idPersonal')), true)): ?>
+                                                    <option value="" selected disabled>Selecciona personal disponible</option>
+                                                <?php endif; ?>
                                                 <?php foreach ($personal as $persona): ?>
                                                     <option value="<?= $h($persona['idPersonal']) ?>"<?= (string) $persona['idPersonal'] === (string) $turno['idPersonal'] ? ' selected' : '' ?>>
                                                         <?= $h(trim($persona['nombres'] . ' ' . $persona['apellidos'])) ?>
@@ -276,6 +279,10 @@ if ($error !== '') {
                                                 <?php endforeach; ?>
                                             </select></label>
                                             <label>Alojamiento<select name="idAlojamiento">
+                                                <?php if ($turno['idAlojamiento'] !== null
+                                                    && !in_array((string) $turno['idAlojamiento'], array_map('strval', array_column($alojamientos, 'idAlojamiento')), true)): ?>
+                                                    <option value="<?= $h($turno['idAlojamiento']) ?>" selected>Alojamiento no disponible — selecciona otra opción si es necesario</option>
+                                                <?php endif; ?>
                                                 <option value="">General / sin alojamiento</option>
                                                 <?php foreach ($alojamientos as $alojamiento): ?>
                                                     <option value="<?= $h($alojamiento['idAlojamiento']) ?>"<?= (string) $alojamiento['idAlojamiento'] === (string) ($turno['idAlojamiento'] ?? '') ? ' selected' : '' ?>>

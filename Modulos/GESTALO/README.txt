@@ -131,35 +131,27 @@ Todas las paginas del modulo usan img/SIM.png como favicon. La imagen viaja
 con el modulo al copiarlo al anfitrion. Mantenerla igual a
 Complementos/ElementosVistaBasica/img/SIM.png cuando se cambie el icono.
 
-Configuracion > Mis inmuebles es un acceso al listado de todos
-los inmuebles de la empresa, incluidos los eliminados. Permite filtrar por
+Configuracion > Mis inmuebles es un acceso al listado de los
+inmuebles no eliminados de la empresa. Permite filtrar por
 nombre, direccion, zona horaria y estado. Crear inmueble se destaca como accion
 principal con icono, mayor tamano y contraste, y ocupa el ancho disponible en
 pantallas estrechas. Al seleccionar una fila se puede habilitar o deshabilitar,
-actualizar o eliminar.
-En un inmueble eliminado ofrece Restaurar: recupera tambien todos los
-alojamientos eliminados que aun pertenezcan a el, incluso los eliminados por
-separado; los trasladados no cambian. Las operaciones usan las vistas y
-confirmaciones existentes. La purga puede haber borrado registros fisicamente
-despues de seis meses; no es posible restaurar lo que ya no existe.
+actualizar o eliminar. La columna Gastos permite ver en un popup informativo
+los gastos fijos configurados, incluso deshabilitados, al solicitar cada inmueble.
+Los registros eliminados logicamente no se recuperan desde GESTALO. La
+eliminacion siempre advierte y pide confirmacion; cuando existe, deshabilitar
+es la alternativa reversible. El historial sigue sujeto a la retencion y purga
+existentes.
 Configuracion > Mis alojamientos es un acceso directo a la
-tabla filtrable de la empresa. Incluye habilitados, deshabilitados y
-eliminados, tambien los de inmuebles eliminados; identifica estos inmuebles.
+tabla filtrable de la empresa. Incluye habilitados y deshabilitados que no
+estan eliminados ni pertenecen a un inmueble eliminado.
 Crear alojamiento se destaca como accion principal con icono, mayor tamano y
 contraste, y ocupa el ancho disponible en pantallas estrechas. Ofrece acciones
-por fila. Un alojamiento eliminado de
-un inmueble no eliminado puede restaurarse conservando sus estados.
-Si el inmueble esta eliminado, se puede restaurar desde Inmuebles o trasladar
-el alojamiento eliminado a otro inmueble no eliminado de la empresa, salvo
-si cualquiera es un inmueble que se alquila completo o el alojamiento ya
-tuvo alguna reserva, incluso cancelada o anulada. Esta prohibicion tambien
-aplica al cambiar inmueble al actualizar datos y al trasladar alojamientos
-al eliminar un inmueble. Tras el traslado se
-pregunta si se restaura ahora; elegir que no conserva el traslado y deja el
-alojamiento eliminado. La pregunta sigue apareciendo con confirmaciones
-desactivadas porque requiere una decision. Los registros purgados fisicamente
-no pueden recuperarse; el traslado sin restauracion no reinicia su plazo
-de purga. Las acciones usan vistas y revalidacion bajo bloqueo.
+por fila. Los alojamientos eliminados no se restauran ni trasladan. Un
+alojamiento con reservas no puede cambiar de inmueble, incluso si las reservas
+estan canceladas o anuladas; la regla tambien aplica al trasladar alojamientos
+no eliminados durante la eliminacion de un inmueble. Las acciones usan vistas
+y revalidacion bajo bloqueo.
 
 La opcion Crear inmueble guarda
 nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a
@@ -369,12 +361,12 @@ y usa resumen visual, estados claramente identificados y una tabla responsive.
 Es una consulta de operacion y no administra ni modifica los datos personales.
 
 Menu principal > Mi personal > Tareas es un acceso directo que lista tareas
-pendientes, en proceso, completadas y anuladas de la empresa. Permite filtrar
+pendientes, en proceso y completadas de la empresa. Permite filtrar
 por titulo, descripcion o personal y cambiar la asignacion activa a otro personal
 habilitado o inhabilitado de la empresa, o dejarla sin asignar. Reasignar abre
 un popup para seleccionar el destino y guardar el cambio; Anular permanece
 como accion independiente. Anular conserva
-el registro con eliminado=1 y deja de mostrarla como activa. Las tareas
+el registro con eliminado=1 y deja de mostrarla en el listado. Las tareas
 completadas no ofrecen reasignacion ni anulacion. Las operaciones usan
 vw_gestalo_personal_tarea, confirmacion, CSRF y revalidacion bajo bloqueo.
 El popup conserva la accion de crear, asignar o anular al aceptar o cancelar.
@@ -431,24 +423,28 @@ Menu principal > Mi personal > Turnos permite crear, actualizar y anular turnos
 de una persona. Puede asignarse a un alojamiento concreto o quedar general.
 Valida entrada/salida y solapamientos; no modifica turnos completados o
 anulados. Usa personal_turnos y vw_gestalo_personal_turnos.
+Si el personal asignado ya no esta disponible, actualizar exige elegir otro;
+un alojamiento fuera de las opciones conserva su identificador y se valida
+antes de guardar, sin sustituirlo automaticamente por General.
 Crear turno se separa con una linea del titulo Turnos registrados, seguido
 de los filtros y la tabla.
 La situacion actual incluye En turno cuando el intervalo confirmado contiene
 la hora actual; Ausente por vacaciones aprobadas tiene prioridad.
+Los turnos, vacaciones y faltas vigentes conservan sus relaciones historicas,
+pero muestran una indicacion generica si el personal o alojamiento relacionado
+fue eliminado; no exponen el registro eliminado en estos listados.
 No permite solapar vacaciones registradas o solicitudes pendientes anteriores
 del mismo personal. No requiere cambiar el esquema ni ejecutar una migracion.
 
 Configuracion > Mi personal es un acceso directo al listado de la empresa,
-con filtros por nombre, documento y estado, incluidos los eliminados. Permite
-mostrar un resumen visual de habilitados, inhabilitados y eliminados dentro
+con filtros por nombre, documento y estado, sin incluir eliminados. Permite
+mostrar un resumen visual de habilitados e inhabilitados dentro
 del listado y distinguir cada estado con una etiqueta clara. Crear personal se
 destaca en la cabecera del listado con icono, mayor tamano y contraste, tambien
 en pantallas estrechas. Debajo del resumen de estados hay 2rem de espacio y una
 linea divisora antes de los filtros. Permite seleccionar una fila para habilitar,
-inhabilitar, actualizar datos en otra pagina o eliminar; los eliminados ofrecen
-Restaurar. Restaurar conserva el estado de habilitacion y las asignaciones
-actuales de tareas; no devuelve tareas reasignadas o sin asignar. Las acciones
-usan confirmacion cuando esta habilitada en la configuracion de la empresa.
+inhabilitar, actualizar datos en otra pagina o eliminar. La eliminacion siempre
+requiere confirmacion y no permite restauracion.
 Crear registra nombres, apellidos, tipo y
 numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
 correo y direccion son opcionales. Usa los catalogos y controles de

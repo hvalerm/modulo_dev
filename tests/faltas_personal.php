@@ -166,7 +166,18 @@ gestaloValidarTurnoPersonal($pdo, 1, 1, null, '2026-12-19T20:00', '2026-12-20T00
 gestaloValidarTurnoPersonal($pdo, 1, 1, null, '2026-12-20T08:00', '2026-12-20T12:00', 1);
 rechazarFalta(fn() => gestaloValidarTurnoPersonal($pdo, 1, 1, null, '2026-12-20T08:00', '2026-12-20T13:00', 1), DomainException::class);
 $falta = gestaloBuscarFaltaPersonal($pdo, 1, 1);
-gestaloAnularFaltaPersonal($pdo, 1, 1, $falta);
+$_POST = ['idFalta' => '1', 'accion' => 'personal_falta_anular'];
+$decisionAnulacion = gestaloLeerDecision('personal_falta_anular', 1, $_SESSION['csrf']);
+comprobarFalta(!gestaloConfirmarProcesamiento($decisionAnulacion, $pdo, 'personal_falta_anular', 1, 'Empresa')
+    && in_array('Acción irreversible', array_column($decisionAnulacion['pendiente']['detalles'], 'etiqueta'), true)
+    && (int) $pdo->faltas[0]['eliminado'] === 0,
+    'Anular debe advertir y exigir confirmacion aunque este desactivada.');
+$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'accion' => 'personal_falta_anular',
+    'gestalo_token' => $decisionAnulacion['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$decisionAnulacion = gestaloLeerDecision('personal_falta_anular', 1, $_SESSION['csrf']);
+comprobarFalta(gestaloConfirmarProcesamiento($decisionAnulacion, $pdo, 'personal_falta_anular', 1, 'Empresa'),
+    'La anulacion confirmada debe poder procesarse.');
+gestaloAnularFaltaPersonal($pdo, 1, 1, $decisionAnulacion['antes']);
 gestaloValidarPersonalSinFalta($pdo, 1, 1, '2026-12-20', '2026-12-20');
 comprobarFalta($pdo->tareas[0]['idPersonal'] === 2 && $pdo->tareas[1]['idPersonal'] === null, 'Anular recupero asignaciones.');
 rechazarFalta(fn() => gestaloAnularFaltaPersonal($pdo, 1, 1, $falta), DomainException::class);

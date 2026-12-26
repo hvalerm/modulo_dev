@@ -40,8 +40,8 @@ if ($error === '') {
     try {
         $pdo = getGestaloPDO();
         $inmueble = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble);
-        if ($inmueble === null) {
-            throw new DomainException('El inmueble no existe o no pertenece a esta empresa.');
+        if ($inmueble === null || (int) $inmueble['eliminado'] !== 0) {
+            throw new DomainException('El inmueble no existe o no está disponible.');
         }
         $alojamientos = gestaloListarEstadosAlojamientos($pdo, $idEmpresa, '', '', $idInmueble);
         if ($metodo === 'POST' && !$confirmacion['cancelada']) {

@@ -134,11 +134,13 @@ lateral y el nombre de la empresa en texto mas grande y negrita.
 Los accesos de regreso que eran enlaces simples utilizan el boton secundario
 compartido de Nucleo/accesos.css, sin cambiar sus destinos ni filtros.
 
-Los listados, combos y detalles cargan solo registros no eliminados
-(eliminado = 0), salvo los listados administrativos de inmuebles y
-alojamientos, que tambien muestran eliminados para restaurarlos. Los demas
-accesos de alojamientos requieren tambien un inmueble no eliminado. Los
-deshabilitados siguen disponibles para su administracion.
+Los listados, combos y detalles de gestion cargan solo registros no eliminados
+(eliminado = 0); el historial existente conserva sus registros segun la
+retencion configurada. La eliminacion logica no se puede deshacer desde GESTALO.
+Siempre exige confirmacion con una advertencia, incluso con confirmaciones
+desactivadas. Cuando existe deshabilitacion se propone como alternativa para
+conservar el registro disponible para el futuro. Los alojamientos requieren
+tambien un inmueble no eliminado.
 En los combos que seleccionan un registro para editarlo o cargar sus datos,
 el cambio de seleccion carga automaticamente el registro. Si JavaScript esta
 desactivado, se conserva un boton de carga como alternativa.
@@ -290,18 +292,17 @@ incluso con la preferencia desactivada. Cargar la seleccion guardada de
 plataformas tampoco pide confirmacion cuando la opcion esta desactivada.
 
 MisPropiedades/Inmuebles/Listar/listar.php es el acceso directo Mis inmuebles.
-Muestra los inmuebles de la empresa habilitados, deshabilitados y eliminados,
+Muestra los inmuebles de la empresa habilitados y deshabilitados,
 con filtros por nombre, direccion, zona horaria y estado. Crear inmueble se
 destaca como accion principal con icono, mayor tamano y contraste; en pantallas
-estrechas ocupa el ancho disponible. Cada fila abre acciones: habilitar o
-deshabilitar, actualizar y eliminar; los eliminados ofrecen Restaurar. La
-restauracion recupera todos los alojamientos eliminados aun asociados, incluidos
-los eliminados individualmente, conserva sus estados y no mueve alojamientos
-trasladados. Exige confirmacion segun la preferencia, valida CSRF y revalida
-los datos en una transaccion con bloqueo. Un inmueble completo necesita un
-unico alojamiento asociado.
-Los registros ya purgados fisicamente no se pueden restaurar; la purga
-existente puede ejecutarse despues de seis meses.
+estrechas ocupa el ancho disponible. Cada fila abre acciones con clic; el boton
+del nombre permite abrirlas con Enter o Espacio: habilitar o deshabilitar,
+actualizar y eliminar. La columna Gastos
+ofrece Ver para abrir un popup informativo con los gastos fijos configurados,
+incluidos los deshabilitados, su importe, moneda y dia de pago. La consulta se
+hace solo al solicitarla, respeta empresa y actor, e informa los errores. Sin
+JavaScript se puede abrir y cerrar el detalle de gastos. La purga existente
+puede ejecutarse despues de seis meses.
 
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria, horas de entrada y salida y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
@@ -361,30 +362,22 @@ enlace para volver a cargar el inmueble abre una consulta nueva sin reenviar
 el formulario; se debe revisar el resultado antes de reintentar.
 
 MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
-Mis alojamientos. Muestra los registros de la empresa, incluso eliminados y los
-de inmuebles eliminados, con nombre, inmueble, disponibilidad y estado.
+Mis alojamientos. Muestra los registros no eliminados de inmuebles no eliminados,
+con nombre, inmueble, disponibilidad y estado.
 Permite filtrar por nombre, inmueble y estado. Crear alojamiento se destaca
 como accion principal con icono, mayor tamano y contraste; en pantallas estrechas
 ocupa el ancho disponible. Las filas ofrecen acciones para habilitar o
-deshabilitar, actualizar y eliminar. Si el alojamiento
-esta eliminado y su inmueble no, se ofrece restaurarlo; si ambos estan
-eliminados, se puede restaurar el inmueble o trasladar el alojamiento a un
-inmueble no eliminado de la misma empresa. El destino puede estar
-deshabilitado pero no ser un inmueble completo. Al terminar el traslado se
-pregunta si restaurar el alojamiento; si no, permanece eliminado en el
-destino. Esta pregunta de decision no se omite al desactivar confirmaciones.
+deshabilitar, actualizar y eliminar. Los alojamientos eliminados no se
+restauran ni trasladan.
 Los inmuebles completos y sus alojamientos son indivisibles y no se trasladan
 por separado. Ningun alojamiento con reservas puede cambiar de inmueble,
 incluso si todas las reservas estan canceladas o anuladas. La regla tambien
 se comprueba al actualizar alojamiento y al trasladar alojamientos durante
 la eliminacion del inmueble; si alguno tiene reservas se rechaza el traslado
 completo, sin impedir la eliminacion logica sin traslado. Los registros
-inconsistentes con inmueble eliminado y
-alojamiento no eliminado requieren revision administrativa.
-La restauracion y el traslado conservan disponibilidad y habilitacion,
-validan CSRF y revalidan los datos en transacciones con bloqueo. La purga
-puede borrar fisicamente alojamientos tras seis meses; trasladar sin
-restaurar no reinicia ese plazo y lo ya purgado no puede recuperarse.
+inconsistentes con inmueble eliminado y alojamiento no eliminado requieren
+revision administrativa. La purga puede borrar fisicamente alojamientos
+tras seis meses.
 
 MisPropiedades/Alojamientos/Crear/crear.php es el formulario compartido por el boton
 Crear alojamiento del listado y por el boton en el detalle del inmueble.
@@ -555,7 +548,7 @@ El formulario envia la tarea a Personal > Tareas, que confirma y valida el
 guardado existente conservando empresa y embed.
 
 Mi personal > Tareas es un acceso directo del menu principal. Lista tareas
-activas e historicas por filtros de titulo, descripcion, personal y estado. Dentro de
+no eliminadas por filtros de titulo, descripcion, personal y estado. Dentro de
 cada fila ofrece Reasignar y Anular para tareas pendientes o en proceso.
 Reasignar abre un popup para seleccionar otro personal o usar Sin asignar y
 guardar el cambio. Las acciones requieren confirmacion y escriben
@@ -580,6 +573,12 @@ que intersectan las fechas indicadas.
 Mi personal > Turnos permite crear, actualizar y anular turnos con entrada,
 salida, personal, alojamiento opcional y descripcion. Valida el intervalo,
 el solapamiento activo y la empresa mediante vw_gestalo_personal_turnos.
+Al actualizar un turno, si su personal no esta disponible se debe elegir otro;
+el alojamiento que ya no figura en las opciones no se cambia automaticamente
+por General y se vuelve a validar al guardar.
+Turnos, vacaciones y faltas vigentes mantienen sus relaciones historicas, pero
+indican cuando el personal o alojamiento relacionado fue eliminado sin mostrar
+sus datos en estos listados.
 Debajo de Crear turno, una linea divisora y el titulo Turnos registrados
 encabezan los filtros y el listado, igual que en Vacaciones.
 La situacion actual usa turnos vigentes para identificar En turno y conserva
@@ -602,28 +601,26 @@ filtros por texto y fechas y una lectura cronologica de logs_gestalo. No
 realiza escrituras ni permite exportar o cambiar registros.
 
 Configuracion > Mi personal abre directamente el listado de la empresa, con
-filtros por nombre, documento y estado (habilitado, inhabilitado o eliminado)
+filtros por nombre, documento y estado (habilitado o inhabilitado)
 y un boton principal Crear personal, destacado en la cabecera con icono, mayor
 tamaño y contraste; en pantallas estrechas ocupa el ancho disponible. El listado
-muestra un resumen didactico y enlaces filtrables de los tres estados; debajo
+muestra un resumen didactico y enlaces filtrables de ambos estados; debajo
 de esas tarjetas hay 2rem de espacio y una linea divisora antes de los filtros.
 Conserva una accion Limpiar cuando hay filtros activos e indica cuantas personas
 coinciden.
 Las etiquetas de estado y la tabla se adaptan a pantallas estrechas: en ese
 formato cada dato conserva su etiqueta visible y las filas pueden gestionarse
 con clic, Enter o Espacio. Al seleccionar una fila se ofrecen Habilitar o
-Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar;
-para los eliminados se ofrece Restaurar. Copiar enlace de vista de personal copia la URL completa
+Inhabilitar segun corresponda, Actualizar datos en otra pagina y Eliminar.
+Copiar enlace de vista de personal copia la URL completa
 del portal con la empresa y el correo cifrados en un unico parametro; si falla
 el portapapeles permite copiarla manualmente. Sin correo valido o sin la clave
 GESTALO_ENC_KEY la accion se deshabilita y explica el motivo. El enlace debe
 compartirse solo con la persona indicada; no contiene contrasena ni sustituye
 la autenticacion. El formulario conserva el token y no envia la empresa en claro.
 Cambiar la clave invalida estos enlaces. El ingreso requiere
-personal habilitado y acceso configurado. La restauracion conserva el
-estado de habilitacion y las asignaciones actuales: no recupera tareas
-reasignadas ni sin asignar. Las acciones respetan la preferencia de
-confirmacion de la empresa y las escrituras revalidan los datos bajo bloqueo.
+personal habilitado y acceso configurado. Las escrituras revalidan los datos
+bajo bloqueo; la eliminacion siempre exige confirmacion.
 Habilitar, eliminar o cancelar desde el listado retorna conservando filtros,
 empresa y embed.
 

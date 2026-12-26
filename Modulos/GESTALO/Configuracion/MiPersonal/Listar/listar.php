@@ -9,21 +9,19 @@ requerirSesion();
 $empresa = empresaModulo('GESTALO');
 $idEmpresa = (int) $empresa['id_empresa'];
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if (!in_array($metodo, ['GET', 'POST'], true)) {
+if ($metodo !== 'GET') {
     http_response_code(405);
-    header('Allow: GET, POST');
+    header('Allow: GET');
     exit('Método no permitido.');
 }
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['csrf'];
-$confirmacion = gestaloLeerDecision('personal_restaurar', $idEmpresa, $csrf);
-$error = $confirmacion['error'];
-$mensaje = $_SESSION['gestalo_personal_restaurado'][$idEmpresa]
-    ?? $_SESSION['gestalo_personal_eliminado'][$idEmpresa]
+$confirmacion = ['pendiente' => null, 'cancelada' => false];
+$error = '';
+$mensaje = $_SESSION['gestalo_personal_eliminado'][$idEmpresa]
     ?? $_SESSION['gestalo_personal_estado'][$idEmpresa] ?? '';
-unset($_SESSION['gestalo_personal_restaurado'][$idEmpresa],
-    $_SESSION['gestalo_personal_eliminado'][$idEmpresa], $_SESSION['gestalo_personal_estado'][$idEmpresa]);
+unset($_SESSION['gestalo_personal_eliminado'][$idEmpresa], $_SESSION['gestalo_personal_estado'][$idEmpresa]);
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $filtros = [];
 foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
@@ -36,37 +34,17 @@ foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
     $filtros[$campo] = trim($valor);
 }
 $estado = $_GET['estado'] ?? '';
-if (!is_string($estado) || !in_array($estado, ['', 'habilitado', 'inhabilitado', 'eliminado'], true)) {
+if (!is_string($estado) || !in_array($estado, ['', 'habilitado', 'inhabilitado'], true)) {
     http_response_code(400);
     $error = 'El estado seleccionado no es válido.';
     $estado = '';
 }
 $filtros['estado'] = $estado;
-if ($confirmacion['cancelada'] && $error === '') {
-    $_SESSION['gestalo_personal_restaurado'][$idEmpresa] = 'Acción cancelada. No se realizaron cambios.';
-    header('Location: listar.php?' . http_build_query($parametros + $filtros), true, 303);
-    exit;
-}
 $personal = [];
 if ($error === '') {
     try {
         $pdo = getGestaloPDO();
-        if ($metodo === 'POST' && !$confirmacion['cancelada']) {
-            $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
-            $idPersonal = filter_var($_POST['idPersonal'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if (!hash_equals($csrf, $token)) {
-                http_response_code(403);
-                throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
-            }
-            if ($idPersonal === false) throw new InvalidArgumentException('El personal indicado no es válido.');
-            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'personal_restaurar', $idEmpresa, $empresa['nombre_empresa'])) {
-                gestaloRestaurarPersonal($pdo, $idEmpresa, $idPersonal, $confirmacion['antes']);
-                $_SESSION['gestalo_personal_restaurado'][$idEmpresa] = 'El personal se restauró. Las asignaciones actuales de tareas se conservaron.';
-                header('Location: listar.php?' . http_build_query($parametros + $filtros), true, 303);
-                exit;
-            }
-        }
-        $personal = gestaloListarPersonal($pdo, $idEmpresa, $filtros['buscar'], $filtros['documento'], true, $estado, true);
+        $personal = gestaloListarPersonal($pdo, $idEmpresa, $filtros['buscar'], $filtros['documento'], false, $estado, true);
     } catch (InvalidArgumentException $e) {
         if (http_response_code() < 400) http_response_code(400);
         $error = $e->getMessage();
@@ -74,9 +52,9 @@ if ($error === '') {
         http_response_code(409);
         $error = $e->getMessage();
     } catch (PDOException | RuntimeException $e) {
-        error_log('GESTALO: no se pudo listar o restaurar el personal: ' . $e->getMessage());
+        error_log('GESTALO: no se pudo listar el personal: ' . $e->getMessage());
         http_response_code(503);
-        $error = 'No se pudo cargar o restaurar el personal. Inténtalo más tarde.';
+        $error = 'No se pudo cargar el personal. Inténtalo más tarde.';
     }
 }
 if ($error !== '') $confirmacion['pendiente'] = null;
@@ -100,12 +78,9 @@ try {
 $totales = [
     'habilitado' => 0,
     'inhabilitado' => 0,
-    'eliminado' => 0,
 ];
 foreach ($personal as $persona) {
-    if ((int) $persona['eliminado'] === 1) {
-        $totales['eliminado']++;
-    } elseif ((int) $persona['habilitado'] === 1) {
+    if ((int) $persona['habilitado'] === 1) {
         $totales['habilitado']++;
     } else {
         $totales['inhabilitado']++;
@@ -129,7 +104,7 @@ foreach ($personal as $persona) {
         .empresa { margin: 12px 0 0; color: #587080; }
         .empresa strong { color: #1b2a35; }
         .descripcion { max-width: 680px; margin: 10px 0 0; color: #587080; line-height: 1.45; }
-        .resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+        .resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
         .resumen a { min-width: 0; padding: 16px; border: 1px solid #dfe7ec; border-radius: 10px; background: #f8fafb; color: inherit; text-decoration: none; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
         .resumen a:hover { border-color: #77aabd; background: #eff7fa; transform: translateY(-1px); }
         .resumen a.activo { border: 2px solid #236d8e; background: #edf7fb; }
@@ -211,7 +186,7 @@ foreach ($personal as $persona) {
         <div>
             <h1>Personal registrado</h1>
             <p class="empresa">Empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong></p>
-            <p class="descripcion">Consulta quién está habilitado, quién necesita revisión y quién fue eliminado. Selecciona una persona para actualizar sus datos o gestionar su acceso.</p>
+            <p class="descripcion">Consulta quién está habilitado y quién necesita revisión. Selecciona una persona para actualizar sus datos o gestionar su acceso.</p>
         </div>
         <a class="boton boton-crear-personal" href="<?= $h('../Crear/crear.php?' . http_build_query($parametros)) ?>">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
@@ -221,7 +196,7 @@ foreach ($personal as $persona) {
         </a>
     </div>
     <section class="resumen" aria-label="Resumen del personal">
-        <?php foreach (['habilitado' => 'Habilitado', 'inhabilitado' => 'Inhabilitado', 'eliminado' => 'Eliminado'] as $valor => $etiqueta): ?>
+        <?php foreach (['habilitado' => 'Habilitado', 'inhabilitado' => 'Inhabilitado'] as $valor => $etiqueta): ?>
             <a class="<?= $estado === $valor ? 'activo' : '' ?>" href="listar.php?<?= $h(http_build_query($parametros + ['estado' => $valor])) ?>" aria-label="Filtrar personal <?= strtolower($etiqueta) ?>">
                 <span><?= $etiqueta ?></span><strong><?= $totales[$valor] ?></strong>
             </a>
@@ -234,7 +209,7 @@ foreach ($personal as $persona) {
         <label>Nombre<input name="buscar" type="search" maxlength="100" value="<?= $h($filtros['buscar']) ?>"></label>
         <label>Documento<input name="documento" type="search" maxlength="30" value="<?= $h($filtros['documento']) ?>"></label>
         <label>Estado<select name="estado">
-            <?php foreach (['' => 'Todos', 'habilitado' => 'Habilitados', 'inhabilitado' => 'Inhabilitados', 'eliminado' => 'Eliminados'] as $valor => $etiqueta): ?>
+            <?php foreach (['' => 'Todos', 'habilitado' => 'Habilitados', 'inhabilitado' => 'Inhabilitados'] as $valor => $etiqueta): ?>
                 <option value="<?= $h($valor) ?>"<?= $estado === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
             <?php endforeach; ?>
         </select></label>
@@ -259,7 +234,6 @@ foreach ($personal as $persona) {
                 <?php foreach ($personal as $persona):
                     $id = (int) $persona['idPersonal'];
                     $nombre = trim($persona['nombres'] . ' ' . $persona['apellidos']);
-                    $eliminado = (int) $persona['eliminado'] === 1;
                     $habilitado = (int) $persona['habilitado'] === 1;
                 ?>
                     <tr tabindex="0" role="button" aria-label="<?= $h('Gestionar a ' . $nombre) ?>" data-dialogo="personal-<?= $id ?>">
@@ -267,8 +241,8 @@ foreach ($personal as $persona) {
                         <td data-etiqueta="Tipo de documento"><?= $h($persona['tipoDocumento']) ?></td>
                         <td data-etiqueta="Documento"><span class="persona-documento"><?= $h($persona['numeroDocumento']) ?></span></td>
                         <td data-etiqueta="Estado">
-                            <span class="estado <?= $eliminado ? 'estado-eliminado' : ($habilitado ? 'estado-habilitado' : 'estado-inhabilitado') ?>">
-                                <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?>
+                            <span class="estado <?= $habilitado ? 'estado-habilitado' : 'estado-inhabilitado' ?>">
+                                <?= $habilitado ? 'Habilitado' : 'Inhabilitado' ?>
                             </span>
                         </td>
                         <td data-etiqueta="Acciones"><button type="button" class="boton-secundario" data-dialogo="personal-<?= $id ?>" aria-label="<?= $h('Ver acciones para ' . $nombre) ?>">Gestionar</button></td>
@@ -283,7 +257,6 @@ foreach ($personal as $persona) {
         <?php foreach ($personal as $persona):
             $id = (int) $persona['idPersonal'];
             $nombre = trim($persona['nombres'] . ' ' . $persona['apellidos']);
-            $eliminado = (int) $persona['eliminado'] === 1;
             $habilitado = (int) $persona['habilitado'] === 1;
             $accionParametros = $parametros + ['origen' => 'listar'] + $filtros;
             $correo = is_string($persona['correo'] ?? null) ? trim($persona['correo']) : '';
@@ -293,21 +266,12 @@ foreach ($personal as $persona) {
             <dialog id="personal-<?= $id ?>" aria-labelledby="titulo-<?= $id ?>">
                 <h2 id="titulo-<?= $id ?>"><?= $h($nombre) ?></h2>
                 <p class="dialogo-estado">Estado actual:
-                    <span class="estado <?= $eliminado ? 'estado-eliminado' : ($habilitado ? 'estado-habilitado' : 'estado-inhabilitado') ?>">
-                        <?= $eliminado ? 'Eliminado' : ($habilitado ? 'Habilitado' : 'Inhabilitado') ?>
+                    <span class="estado <?= $habilitado ? 'estado-habilitado' : 'estado-inhabilitado' ?>">
+                        <?= $habilitado ? 'Habilitado' : 'Inhabilitado' ?>
                     </span>
                 </p>
-                <?php if ($eliminado): ?><p>Al restaurar se conservan las asignaciones actuales de tareas.</p><?php endif; ?>
                 <h3 class="acciones-titulo">Acciones disponibles</h3>
                 <div class="acciones">
-                    <?php if ($eliminado): ?>
-                        <form method="post" action="<?= $h('listar.php?' . http_build_query($parametros + $filtros)) ?>">
-                            <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
-                            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-                            <input type="hidden" name="idPersonal" value="<?= $id ?>">
-                            <button type="submit">Restaurar</button>
-                        </form>
-                    <?php else: ?>
                         <form method="post" action="<?= $h('../Habilitar/habilitar.php?' . http_build_query($accionParametros)) ?>">
                             <input type="hidden" name="empresa" value="<?= $idEmpresa ?>">
                             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -323,7 +287,6 @@ foreach ($personal as $persona) {
                             <input type="hidden" name="idPersonal" value="<?= $id ?>">
                             <button type="submit" name="paso" value="iniciar" class="accion-eliminar">Eliminar</button>
                         </form>
-                    <?php endif; ?>
                     <button type="button" data-copiar-vista-personal="<?= $h($urlVistaPersonal) ?>"<?= $urlVistaPersonal !== '' ? '' : ' disabled' ?>>Copiar enlace de vista de personal</button>
                     <form method="dialog"><button type="submit">Cerrar</button></form>
                 </div>

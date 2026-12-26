@@ -19,7 +19,7 @@ if ($idInmueble === false) {
     try {
         $pdo = getGestaloPDO();
         $inmueble = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble);
-        if ($inmueble === null || (int) $inmueble['habilitado'] !== 1) {
+        if ($inmueble === null || (int) $inmueble['eliminado'] !== 0 || (int) $inmueble['habilitado'] !== 1) {
             http_response_code(404);
             $error = 'El inmueble no existe o no está disponible.';
         } else {

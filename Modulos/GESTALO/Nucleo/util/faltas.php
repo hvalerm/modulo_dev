@@ -148,20 +148,17 @@ function gestaloAnularFaltaPersonal(PDO $pdo, int $idEmpresa, int $idFalta, arra
 
 function gestaloListarFaltasPersonal(PDO $pdo, int $idEmpresa, string $buscar, string $estado, string $desde, string $hasta): array
 {
-    if (mb_strlen($buscar, 'UTF-8') > 100 || !in_array($estado, ['', 'registrada', 'anulada'], true)) {
+    if (mb_strlen($buscar, 'UTF-8') > 100 || !in_array($estado, ['', 'registrada'], true)) {
         throw new InvalidArgumentException('Los filtros de faltas no son válidos.');
     }
     if ($desde !== '' || $hasta !== '') {
         gestaloValidarFechasFalta($desde !== '' ? $desde : $hasta, $hasta !== '' ? $hasta : $desde, '');
     }
     $sql = 'SELECT f.*, p.nombres, p.apellidos FROM vw_gestalo_personal_faltas f
-        INNER JOIN vw_gestalo_personal p ON p.idEmpresa = f.idEmpresa AND p.idPersonal = f.idPersonal
-        WHERE f.idEmpresa = ?';
+        LEFT JOIN vw_gestalo_personal p
+          ON p.idEmpresa = f.idEmpresa AND p.idPersonal = f.idPersonal AND p.eliminado = 0
+        WHERE f.idEmpresa = ? AND f.eliminado = 0';
     $params = [$idEmpresa];
-    if ($estado !== '') {
-        $sql .= ' AND f.eliminado = ?';
-        $params[] = $estado === 'anulada' ? 1 : 0;
-    }
     if ($buscar !== '') {
         $sql .= ' AND (p.nombres LIKE ? OR p.apellidos LIKE ? OR p.numeroDocumento LIKE ? OR f.motivo LIKE ?)';
         array_push($params, ...array_fill(0, 4, '%' . $buscar . '%'));

@@ -48,7 +48,7 @@ $datos = ['nombreAlmacen' => '', 'direccion' => ''];
 try {
     $pdo = getGestaloPDO();
     $almacenes = gestaloListarAlmacenes($pdo, $idEmpresa);
-    $inmuebles = gestaloListarInmuebles($pdo, $idEmpresa, '', '', '', true);
+    $inmuebles = gestaloListarInmuebles($pdo, $idEmpresa);
     if ($idAlmacen !== null && $idAlmacen !== false) {
         $almacen = gestaloBuscarAlmacen($pdo, $idEmpresa, $idAlmacen);
         if ($almacen === null && $error === '') {
@@ -158,10 +158,13 @@ if ($error !== '') {
             <label for="idInmueble">Ubicación</label>
             <select id="idInmueble" name="idInmueble">
                 <option value="">Almacén independiente</option>
+                <?php if (($almacen['idInmueble'] ?? null) !== null
+                    && !in_array((string) $almacen['idInmueble'], array_map('strval', array_column($inmuebles, 'idInmueble')), true)): ?>
+                    <option value="<?= $h($almacen['idInmueble']) ?>"<?= (string) $almacen['idInmueble'] === (string) ($datos['idInmueble'] ?? '') ? ' selected' : '' ?>>Conservar ubicación actual no disponible</option>
+                <?php endif; ?>
                 <?php foreach ($inmuebles as $inmueble): ?>
-                    <?php if ((int) $inmueble['eliminado'] === 1 && (string) $inmueble['idInmueble'] !== (string) ($almacen['idInmueble'] ?? '')) continue; ?>
                     <option value="<?= $h($inmueble['idInmueble']) ?>"<?= (string) $inmueble['idInmueble'] === (string) ($datos['idInmueble'] ?? '') ? ' selected' : '' ?>>
-                        <?= $h($inmueble['nombreInmueble'] . ((int) $inmueble['eliminado'] === 1 ? ' — Eliminado' : ((int) $inmueble['habilitado'] === 1 ? '' : ' — Inhabilitado'))) ?>
+                        <?= $h($inmueble['nombreInmueble'] . ((int) $inmueble['habilitado'] === 1 ? '' : ' — Inhabilitado')) ?>
                     </option>
                 <?php endforeach; ?>
             </select>

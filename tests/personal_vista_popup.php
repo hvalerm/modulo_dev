@@ -32,11 +32,12 @@ $filas = [
     ['idPersonal' => 2, 'nombres' => 'Luis', 'apellidos' => 'Prueba', 'eliminado' => 0, 'habilitado' => 1, 'correo' => ''],
     ['idPersonal' => 3, 'nombres' => 'Eva', 'apellidos' => 'Prueba', 'eliminado' => 1, 'habilitado' => 0, 'correo' => 'eva@example.test'],
 ];
-$pdo = new PdoVistaPersonalSimulado($filas);
+$pdo = new PdoVistaPersonalSimulado(array_slice($filas, 0, 2));
 gestaloListarPersonal($pdo, 123);
 comprobarVistaPersonal(!str_contains($pdo->sql, ', correo'), 'Las demás listas no deben solicitar el correo.');
-$personal = gestaloListarPersonal($pdo, 123, '', '', true, '', true);
+$personal = gestaloListarPersonal($pdo, 123, '', '', false, '', true);
 comprobarVistaPersonal(str_contains($pdo->sql, ', correo') && str_contains($pdo->sql, 'FROM vw_gestalo_personal')
+    && str_contains($pdo->sql, 'AND eliminado = 0')
     && $pdo->consulta->parametros === [123], 'El listado debe obtener el correo desde la vista de la empresa.');
 
 $archivo = __DIR__ . '/../Modulos/GESTALO/Configuracion/MiPersonal/Listar/listar.php';
@@ -73,8 +74,8 @@ comprobarVistaPersonal($vista->query('//dialog[@id="personal-1"]//label[@data-en
 comprobarVistaPersonal($vista->query('//dialog[@id="personal-2"]//button[@data-copiar-vista-personal and @disabled]')->length === 1
     && str_contains($vista->query('//dialog[@id="personal-2"]')->item(0)->textContent, 'Registra un correo válido'),
     'Sin correo válido la acción debe deshabilitarse con una explicación.');
-comprobarVistaPersonal($vista->query('//dialog[@id="personal-3"]//button[@data-copiar-vista-personal and not(@disabled)]')->length === 1,
-    'La acción debe estar disponible también para una persona eliminada con correo válido.');
+comprobarVistaPersonal($vista->query('//dialog[@id="personal-3"]')->length === 0,
+    'No debe mostrarse un diálogo para una persona eliminada.');
 if ($claveAnterior === false) {
     putenv('GESTALO_ENC_KEY');
 } else {

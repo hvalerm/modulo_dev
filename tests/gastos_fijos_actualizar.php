@@ -225,6 +225,28 @@ if ($pdo->parametros[3] !== null || $pdo->parametros[5] !== null
     || $pdo->parametros[6] !== 'Internet' || $pdo->parametros[7] !== '0.00') {
     throw new RuntimeException('No se creó correctamente el gasto personalizado.');
 }
+$pdo->gastos[0]['tipoGasto'] = 'personalizado';
+$pdo->gastos[0]['nombreGasto'] = 'Internet';
+$pdo->confirmaciones = 0;
+$_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'eliminar_personalizado', 'idInmueble' => '12',
+    'idGasto' => '5', 'revision' => '2', 'periodoCargo' => $fecha->format('Y-m'),
+    'versionCargo' => 'ausente', 'decisionCargo' => 'sin_cargo'];
+$estado = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (gestaloConfirmarProcesamiento($estado, $pdo, 'gasto_mensual', 1, 'Empresa')
+    || !in_array('Acción irreversible', array_column($estado['pendiente']['detalles'], 'etiqueta'), true)) {
+    throw new RuntimeException('Eliminar un gasto debe advertir y exigir confirmación incluso si está desactivada.');
+}
+$eliminacionLote = array_diff_key($_POST, ['idInmueble' => true, 'accion' => true]);
+$_POST = ['idInmueble' => '12', 'nombreInmueble' => 'Casa', 'direccionInmueble' => 'Calle 1',
+    'zonaHoraria' => 'America/Lima', 'horaEntrada' => '15:00', 'horaSalida' => '11:00',
+    'gastosLote' => json_encode([$eliminacionLote])];
+$estado = gestaloLeerDecision('inmueble_actualizar', 1, 'token');
+if (gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa')
+    || !in_array('Acción irreversible', array_column($estado['pendiente']['detalles'], 'etiqueta'), true)) {
+    throw new RuntimeException('Eliminar un gasto en el lote debe exigir la misma advertencia.');
+}
+$pdo->gastos[0]['tipoGasto'] = 'alquiler';
+$pdo->gastos[0]['nombreGasto'] = 'Alquiler';
 $pdo->gastos[0]['habilitado'] = 0;
 $_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'reactivar', 'idInmueble' => '12',
     'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1', 'importe' => '10', 'moneda' => 'PEN', 'diaCobro' => '1'];

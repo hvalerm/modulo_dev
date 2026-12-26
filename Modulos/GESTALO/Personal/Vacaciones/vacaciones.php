@@ -33,7 +33,7 @@ $estado = $_GET['estado'] ?? '';
 $desde = $_GET['desde'] ?? '';
 $hasta = $_GET['hasta'] ?? '';
 if (!is_string($buscar) || mb_strlen(trim($buscar), 'UTF-8') > 100
-    || !is_string($estado) || !in_array($estado, ['', 'pendiente', 'aprobada', 'rechazada', 'anulada', 'finalizada', 'eliminada'], true)
+    || !is_string($estado) || !in_array($estado, ['', 'pendiente', 'aprobada', 'rechazada', 'anulada', 'finalizada'], true)
     || !is_string($desde) || ($desde !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $desde))
     || !is_string($hasta) || ($hasta !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $hasta))
     || ($desde !== '' && $hasta !== '' && $hasta < $desde)) {
@@ -219,7 +219,7 @@ if ($error !== '') {
             <?php if (isset($parametros['embed'])): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
             <label>Personal o motivo<input name="buscar" type="search" maxlength="100" value="<?= $h($buscar) ?>"></label>
             <label>Estado<select name="estado">
-                <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes anteriores', 'aprobada' => 'Registradas', 'rechazada' => 'Rechazadas', 'anulada' => 'Anuladas', 'finalizada' => 'Finalizadas', 'eliminada' => 'Eliminadas'] as $clave => $etiqueta): ?>
+                <?php foreach (['' => 'Todas', 'pendiente' => 'Pendientes anteriores', 'aprobada' => 'Registradas', 'rechazada' => 'Rechazadas', 'anulada' => 'Anuladas', 'finalizada' => 'Finalizadas'] as $clave => $etiqueta): ?>
                     <option value="<?= $h($clave) ?>"<?= $estado === $clave ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
                 <?php endforeach; ?>
             </select></label>
@@ -236,9 +236,10 @@ if ($error !== '') {
                         $estadoVacacion = (int) $vacacion['eliminado'] === 1 ? 'eliminada' : $vacacion['estado'];
                         $pendiente = $estadoVacacion === 'pendiente';
                         $puedeAnular = in_array($estadoVacacion, ['pendiente', 'aprobada'], true);
+                        $nombre = trim(($vacacion['nombres'] ?? '') . ' ' . ($vacacion['apellidos'] ?? ''));
                     ?>
                         <tr>
-                            <td><?= $h(trim(($vacacion['nombres'] ?? '') . ' ' . ($vacacion['apellidos'] ?? ''))) ?></td>
+                            <td><?= $h($nombre !== '' ? $nombre : 'Personal no disponible') ?></td>
                             <td><?= $h($vacacion['fechaInicio'] . ' al ' . $vacacion['fechaFin']) ?></td>
                             <td><?= $h($vacacion['motivo'] ?: 'Sin motivo') ?></td>
                             <td><span class="estado estado-<?= $h($estadoVacacion) ?>"><?= $h($estadoVacacion === 'aprobada' ? 'Registrada' : ucfirst($estadoVacacion)) ?></span></td>

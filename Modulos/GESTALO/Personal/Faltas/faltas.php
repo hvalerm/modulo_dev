@@ -204,7 +204,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
             <?php foreach ($parametros as $campo => $valor): ?><input type="hidden" name="<?= $h($campo) ?>" value="<?= $h($valor) ?>"><?php endforeach; ?>
             <label>Personal o motivo<input type="search" name="buscar" maxlength="100" value="<?= $h($buscar) ?>"></label>
             <label>Estado<select name="estado">
-                <?php foreach (['' => 'Todas', 'registrada' => 'Registradas', 'anulada' => 'Anuladas'] as $valor => $etiqueta): ?>
+                <?php foreach (['' => 'Todas', 'registrada' => 'Registradas'] as $valor => $etiqueta): ?>
                     <option value="<?= $h($valor) ?>"<?= $estado === $valor ? ' selected' : '' ?>><?= $h($etiqueta) ?></option>
                 <?php endforeach; ?>
             </select></label>
@@ -215,8 +215,10 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         <?php if ($faltas): ?>
             <div class="tabla-contenedor"><table>
                 <thead><tr><th>Personal</th><th>Periodo</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr></thead>
-                <tbody><?php foreach ($faltas as $falta): ?><tr>
-                    <td><?= $h(trim($falta['nombres'] . ' ' . $falta['apellidos'])) ?></td>
+                <tbody><?php foreach ($faltas as $falta):
+                    $nombre = trim(($falta['nombres'] ?? '') . ' ' . ($falta['apellidos'] ?? ''));
+                ?><tr>
+                    <td><?= $h($nombre !== '' ? $nombre : 'Personal no disponible') ?></td>
                     <td><?= $h($falta['fechaInicio'] . ' al ' . $falta['fechaFin']) ?></td>
                     <td><?= $h($falta['motivo'] !== '' ? $falta['motivo'] : 'Sin motivo') ?></td>
                     <td><?= (int) $falta['eliminado'] === 1 ? 'ANULADA' : 'REGISTRADA' ?></td>

@@ -152,38 +152,18 @@ comprobarNombreUnidad(count($todosAlojamientos) === 5
     && count(gestaloListarEstadosAlojamientos($pdo, 1, '', '', null, true, 'habilitado')) === 2
     && !in_array(201, array_column(gestaloListarEstadosAlojamientos($pdo, 1), 'idAlojamiento')),
     'El listado administrativo de alojamientos no respeta filtros, eliminados o empresa.');
-$_SESSION = ['csrf' => str_repeat('d', 64)];
-$_SERVER['REQUEST_METHOD'] = 'POST';
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idAlojamiento' => '202'];
-$confirmacionAlojamiento = gestaloLeerDecision('alojamiento_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(!gestaloConfirmarProcesamiento($confirmacionAlojamiento, $pdo, 'alojamiento_restaurar', 1, 'Empresa'),
-    'Restaurar alojamiento debe pedir confirmación por defecto.');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'gestalo_token' => $confirmacionAlojamiento['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
-comprobarNombreUnidad(gestaloLeerDecision('alojamiento_restaurar', 1, $_SESSION['csrf'])['cancelada']
-    && (int) $pdo->query('SELECT eliminado FROM vw_gestalo_alojamientos WHERE idAlojamiento=202')->fetchColumn() === 1,
-    'Cancelar debe conservar el alojamiento eliminado.');
-$pdo->exec('INSERT INTO vw_gestalo_configuracion_empresa VALUES (1, 0)');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idAlojamiento' => '202'];
-$confirmacionAlojamiento = gestaloLeerDecision('alojamiento_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(gestaloConfirmarProcesamiento($confirmacionAlojamiento, $pdo, 'alojamiento_restaurar', 1, 'Empresa')
-    && $confirmacionAlojamiento['pendiente'] === null, 'No se omite la confirmación desactivada.');
-gestaloRestaurarAlojamiento($pdo, 1, 202, $confirmacionAlojamiento['antes']);
-comprobarNombreUnidad((int) $pdo->query('SELECT eliminado FROM vw_gestalo_alojamientos WHERE idAlojamiento=202')->fetchColumn() === 0
-    && (int) $pdo->query('SELECT habilitado FROM vw_gestalo_alojamientos WHERE idAlojamiento=202')->fetchColumn() === 0,
-    'Restaurar debe conservar el estado del alojamiento.');
-foreach ([[201, null], [201, 1], [201, 100], [201, 101], [203, 2], [205, 2], [206, null]] as [$idPrueba, $destinoPrueba]) {
+foreach ([201, 202, 203, 204, 205, 206] as $idPrueba) {
     try {
-        gestaloPrepararGestionAlojamientoEliminado($pdo, 1, $idPrueba, $destinoPrueba);
-        throw new RuntimeException('Se aceptó una restauración o traslado inválido.');
-    } catch (DomainException | InvalidArgumentException $e) {
-        comprobarNombreUnidad($e->getMessage() !== '', 'No se informó el rechazo.');
+        gestaloRestaurarAlojamiento($pdo, 1, $idPrueba, []);
+        throw new RuntimeException('Se aceptó restaurar un alojamiento eliminado.');
+    } catch (DomainException $e) {
+        comprobarNombreUnidad($e->getMessage() !== '', 'No se informó que la eliminación es irreversible.');
     }
 }
 $pdo->exec("INSERT INTO vw_gestalo_estancias VALUES (1, 201, 'cancelada'), (1, 2, 'anulada')");
 comprobarNombreUnidad((int) gestaloListarEstadosAlojamientos($pdo, 1, 'Para trasladar', '', null, true)[0]['tieneReservas'] === 1,
     'El listado debe identificar las reservas canceladas de un alojamiento eliminado.');
 foreach ([
-    fn() => gestaloPrepararGestionAlojamientoEliminado($pdo, 1, 201, 2),
     fn() => gestaloActualizarAlojamiento($pdo, 1, 2, $idVacio, 'Habitación', true, true),
     fn() => gestaloPrepararEliminacionInmueble($pdo, 1, 2, 'trasladar', $idVacio),
 ] as $operacionConReserva) {
@@ -199,159 +179,25 @@ gestaloActualizarAlojamiento($pdo, 1, 2, 2, 'Habitación', true, true);
 comprobarNombreUnidad(gestaloPrepararEliminacionInmueble($pdo, 1, 2, 'todos')['alojamientos'] !== [],
     'La regla de traslado no debe impedir actualizar ni eliminar lógicamente sin trasladar.');
 $pdo->exec('DELETE FROM vw_gestalo_estancias');
-$pdo->exec("INSERT INTO vw_gestalo_estancias VALUES (2, 201, 'reservada')");
-$pdo->exec('DELETE FROM vw_gestalo_configuracion_empresa');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idAlojamiento' => '201', 'idDestino' => '2'];
-$confirmacionAlojamiento = gestaloLeerDecision('alojamiento_trasladar_eliminado', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(!gestaloConfirmarProcesamiento($confirmacionAlojamiento, $pdo, 'alojamiento_trasladar_eliminado', 1, 'Empresa'),
-    'El traslado debe pedir confirmación por defecto.');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'gestalo_token' => $confirmacionAlojamiento['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
-comprobarNombreUnidad(gestaloLeerDecision('alojamiento_trasladar_eliminado', 1, $_SESSION['csrf'])['cancelada']
-    && (int) $pdo->query('SELECT idInmueble FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 101,
-    'Cancelar el traslado no debe modificar la asignación.');
-$pdo->exec('INSERT INTO vw_gestalo_configuracion_empresa VALUES (1, 0)');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idAlojamiento' => '201', 'idDestino' => '2'];
-$confirmacionAlojamiento = gestaloLeerDecision('alojamiento_trasladar_eliminado', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(gestaloConfirmarProcesamiento($confirmacionAlojamiento, $pdo, 'alojamiento_trasladar_eliminado', 1, 'Empresa'),
-    'No se prepara el traslado sin confirmación.');
-$despuesTraslado = gestaloTrasladarAlojamientoEliminado($pdo, 1, 201, 2, $confirmacionAlojamiento['antes']);
-comprobarNombreUnidad((int) $pdo->query('SELECT idInmueble FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 2
-    && (int) $pdo->query('SELECT eliminado FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 1,
-    'El traslado debe dejar el alojamiento eliminado hasta la decisión posterior.');
-$pdo->exec("UPDATE vw_gestalo_alojamientos SET nombreAlojamiento='Modificado' WHERE idAlojamiento=201");
 try {
-    gestaloRestaurarAlojamiento($pdo, 1, 201, $despuesTraslado);
-    throw new RuntimeException('Se aceptó restaurar datos obsoletos.');
+    gestaloTrasladarAlojamientoEliminado($pdo, 1, 201, 2, []);
+    throw new RuntimeException('Se aceptó trasladar un alojamiento eliminado.');
 } catch (DomainException $e) {
     comprobarNombreUnidad(!$pdo->inTransaction()
-        && (int) $pdo->query('SELECT eliminado FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 1,
-        'Una restauración obsoleta no debe escribir.');
+        && (int) $pdo->query('SELECT idInmueble FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 101,
+        'El traslado rechazado no debe modificar la asignación.');
 }
-gestaloRestaurarAlojamiento($pdo, 1, 201, gestaloPrepararGestionAlojamientoEliminado($pdo, 1, 201));
-comprobarNombreUnidad((int) $pdo->query('SELECT eliminado FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 0
-    && (int) $pdo->query('SELECT habilitado FROM vw_gestalo_alojamientos WHERE idAlojamiento=201')->fetchColumn() === 0,
-    'La restauración posterior al traslado no conserva el estado.');
-$trasladoObsoleto = gestaloPrepararGestionAlojamientoEliminado($pdo, 1, 204, 2);
-$pdo->exec("UPDATE vw_gestalo_inmuebles SET nombreInmueble='Destino cambiado' WHERE idInmueble=2");
-try {
-    gestaloTrasladarAlojamientoEliminado($pdo, 1, 204, 2, $trasladoObsoleto);
-    throw new RuntimeException('Se aceptó un traslado con destino modificado.');
-} catch (DomainException $e) {
-    comprobarNombreUnidad(!$pdo->inTransaction()
-        && (int) $pdo->query('SELECT idInmueble FROM vw_gestalo_alojamientos WHERE idAlojamiento=204')->fetchColumn() === 101,
-        'Un traslado obsoleto no debe modificar la asignación.');
-}
-$pdo->exec("UPDATE vw_gestalo_inmuebles SET nombreInmueble='Edificio' WHERE idInmueble=2");
-$trasladoConReservaNueva = gestaloPrepararGestionAlojamientoEliminado($pdo, 1, 204, 2);
-$pdo->exec("INSERT INTO vw_gestalo_estancias VALUES (1, 204, 'reservada')");
-try {
-    gestaloTrasladarAlojamientoEliminado($pdo, 1, 204, 2, $trasladoConReservaNueva);
-    throw new RuntimeException('Se aceptó el traslado tras aparecer una reserva.');
-} catch (DomainException $e) {
-    comprobarNombreUnidad(str_contains($e->getMessage(), 'reservas') && !$pdo->inTransaction()
-        && (int) $pdo->query('SELECT idInmueble FROM vw_gestalo_alojamientos WHERE idAlojamiento=204')->fetchColumn() === 101,
-        'Una reserva nueva debe bloquear el traslado y revertir la transacción.');
-}
-$pdo->exec('DELETE FROM vw_gestalo_estancias');
-$trasladoFallido = gestaloPrepararGestionAlojamientoEliminado($pdo, 1, 204, 2);
-$pdo->exec("CREATE TRIGGER fallo_traslado BEFORE UPDATE OF idInmueble ON vw_gestalo_alojamientos
-    BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END");
-try {
-    gestaloTrasladarAlojamientoEliminado($pdo, 1, 204, 2, $trasladoFallido);
-    throw new RuntimeException('No se provocó el fallo de traslado.');
-} catch (PDOException $e) {
-    comprobarNombreUnidad(!$pdo->inTransaction()
-        && (int) $pdo->query('SELECT idInmueble FROM vw_gestalo_alojamientos WHERE idAlojamiento=204')->fetchColumn() === 101,
-        'Un fallo de traslado debe revertir la transacción.');
-}
-$pdo->exec('DROP TRIGGER fallo_traslado');
-$pdo->exec('DELETE FROM vw_gestalo_estancias');
 $pdo->exec('DELETE FROM vw_gestalo_alojamientos WHERE idAlojamiento IN (201, 202, 203, 204, 205, 206)');
 $pdo->exec('DELETE FROM vw_gestalo_inmuebles WHERE idInmueble=102');
 $pdo->exec('DELETE FROM vw_gestalo_configuracion_empresa');
 
-$restauracion = new PdoUnidadPrueba('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$restauracion->exec('CREATE TABLE vw_gestalo_empresas (idEmpresa INTEGER PRIMARY KEY)');
-$restauracion->exec('CREATE TABLE vw_gestalo_configuracion_empresa (idEmpresa INTEGER, confirmarAcciones INTEGER)');
-$restauracion->exec('CREATE TABLE vw_gestalo_inmuebles (idInmueble INTEGER PRIMARY KEY, idEmpresa INTEGER, nombreInmueble TEXT, habilitado INTEGER, esAlojamiento INTEGER, eliminado INTEGER)');
-$restauracion->exec('CREATE TABLE vw_gestalo_alojamientos (idAlojamiento INTEGER PRIMARY KEY, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER)');
-$restauracion->exec("INSERT INTO vw_gestalo_empresas VALUES (1), (2)");
-$restauracion->exec("INSERT INTO vw_gestalo_inmuebles VALUES
-    (1,1,'Origen',0,0,1), (2,1,'Destino',1,0,0), (3,1,'Completo',1,1,1),
-    (4,1,'Sin alojamiento',1,1,1), (5,2,'Ajeno',1,0,1), (6,1,'Sin confirmación',1,0,1)");
-$restauracion->exec("INSERT INTO vw_gestalo_alojamientos VALUES
-    (1,1,1,'Historico individual',0,0,1), (2,1,1,'Eliminado con inmueble',1,1,1),
-    (3,1,2,'Trasladado',1,1,0), (4,1,3,'Completo',1,1,1),
-    (5,2,5,'Ajeno',1,1,1)");
-$_SESSION = ['csrf' => str_repeat('c', 64)];
-$_SERVER['REQUEST_METHOD'] = 'POST';
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idInmueble' => '1'];
-$decisionRestaurar = gestaloLeerDecision('inmueble_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(!gestaloConfirmarProcesamiento($decisionRestaurar, $restauracion, 'inmueble_restaurar', 1, 'Empresa')
-    && (int) $restauracion->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=1')->fetchColumn() === 1,
-    'Preparar la restauración no solicita confirmación o escribe antes de aceptarla.');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'gestalo_token' => $decisionRestaurar['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
-$canceladaRestaurar = gestaloLeerDecision('inmueble_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad($canceladaRestaurar['cancelada']
-    && (int) $restauracion->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=1')->fetchColumn() === 1,
-    'Cancelar la restauración no conserva el inmueble eliminado.');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idInmueble' => '1'];
-$decisionRestaurar = gestaloLeerDecision('inmueble_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(!gestaloConfirmarProcesamiento($decisionRestaurar, $restauracion, 'inmueble_restaurar', 1, 'Empresa'),
-    'No se solicita confirmación al volver a intentar la restauración.');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'gestalo_token' => $decisionRestaurar['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
-$decisionRestaurar = gestaloLeerDecision('inmueble_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(gestaloConfirmarProcesamiento($decisionRestaurar, $restauracion, 'inmueble_restaurar', 1, 'Empresa'),
-    'No acepta la restauración confirmada.');
-gestaloRestaurarInmueble($restauracion, 1, 1, $decisionRestaurar['antes']);
-$recuperados = $restauracion->query('SELECT idAlojamiento, idInmueble, habilitado, eliminado FROM vw_gestalo_alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC);
-comprobarNombreUnidad((int) $restauracion->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=1')->fetchColumn() === 0
-    && (int) $restauracion->query('SELECT habilitado FROM vw_gestalo_inmuebles WHERE idInmueble=1')->fetchColumn() === 0
-    && (int) $recuperados[0]['eliminado'] === 0 && (int) $recuperados[0]['habilitado'] === 0
-    && (int) $recuperados[1]['eliminado'] === 0 && (int) $recuperados[2]['idInmueble'] === 2
-    && (int) $recuperados[4]['eliminado'] === 1,
-    'La restauración no conserva estados, omite alojamientos históricos o cambia trasladados u otra empresa.');
-$confirmadosRestauracion = gestaloPrepararRestauracionInmueble($restauracion, 1, 3);
-$restauracion->exec("UPDATE vw_gestalo_alojamientos SET nombreAlojamiento='Cambio' WHERE idAlojamiento=4");
 try {
-    gestaloRestaurarInmueble($restauracion, 1, 3, $confirmadosRestauracion);
-    throw new RuntimeException('Acepta datos de restauración modificados.');
+    gestaloRestaurarInmueble($pdo, 1, 101, []);
+    throw new RuntimeException('Se aceptó restaurar un inmueble eliminado.');
 } catch (DomainException $e) {
-    comprobarNombreUnidad(!$restauracion->inTransaction()
-        && (int) $restauracion->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=3')->fetchColumn() === 1,
-        'Una restauración obsoleta modifica el inmueble o deja abierta la transacción.');
+    comprobarNombreUnidad((int) $pdo->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=101')->fetchColumn() === 1,
+        'La restauración rechazada no debe modificar el inmueble.');
 }
-foreach ([4, 5, 999] as $invalido) {
-    try {
-        gestaloPrepararRestauracionInmueble($restauracion, 1, $invalido);
-        throw new RuntimeException('Acepta restaurar un inmueble inválido o sin alojamiento único.');
-    } catch (DomainException $e) {
-        comprobarNombreUnidad($e->getMessage() !== '', 'No se informó el rechazo de restauración.');
-    }
-}
-$confirmadosRestauracion = gestaloPrepararRestauracionInmueble($restauracion, 1, 3);
-$restauracion->exec("CREATE TRIGGER fallo_restauracion BEFORE UPDATE ON vw_gestalo_alojamientos
-    BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END");
-try {
-    gestaloRestaurarInmueble($restauracion, 1, 3, $confirmadosRestauracion);
-    throw new RuntimeException('No se provocó el fallo de restauración.');
-} catch (PDOException $e) {
-    comprobarNombreUnidad(!$restauracion->inTransaction()
-        && (int) $restauracion->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=3')->fetchColumn() === 1,
-        'El fallo de alojamiento no revierte la restauración del inmueble.');
-}
-$restauracion->exec('DROP TRIGGER fallo_restauracion');
-gestaloRestaurarInmueble($restauracion, 1, 3, $confirmadosRestauracion);
-comprobarNombreUnidad((int) $restauracion->query('SELECT eliminado FROM vw_gestalo_alojamientos WHERE idAlojamiento=4')->fetchColumn() === 0,
-    'No se restaura el alojamiento único junto con su inmueble.');
-$restauracion->exec('INSERT INTO vw_gestalo_configuracion_empresa VALUES (1, 0)');
-$_POST = ['empresa' => '1', 'csrf' => $_SESSION['csrf'], 'idInmueble' => '6'];
-$sinPopupRestaurar = gestaloLeerDecision('inmueble_restaurar', 1, $_SESSION['csrf']);
-comprobarNombreUnidad(gestaloConfirmarProcesamiento($sinPopupRestaurar, $restauracion, 'inmueble_restaurar', 1, 'Empresa')
-    && $sinPopupRestaurar['pendiente'] === null, 'No se omite la confirmación desactivada al restaurar.');
-gestaloRestaurarInmueble($restauracion, 1, 6, $sinPopupRestaurar['antes']);
-comprobarNombreUnidad((int) $restauracion->query('SELECT eliminado FROM vw_gestalo_inmuebles WHERE idInmueble=6')->fetchColumn() === 0,
-    'No se restaura el inmueble con las confirmaciones desactivadas.');
 $alojamientosMenu = gestaloListarAlojamientos($pdo, 1);
 $menuInmuebles = gestaloInmueblesMenu(gestaloListarInmueblesNoEliminados($pdo, 1), 1, $alojamientosMenu);
 comprobarNombreUnidad(array_column(array_filter($menuInmuebles, 'is_array'), 0)

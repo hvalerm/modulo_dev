@@ -660,18 +660,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 ],
             ];
         case 'personal_restaurar':
-            $id = $entero('idPersonal');
-            $actual = gestaloPrepararRestauracionPersonal($pdo, $idEmpresa, $id);
-            return [
-                'datos' => ['idPersonal' => (string) $id], 'antes' => $actual,
-                'titulo' => 'Restaurar personal', 'sinCambios' => false,
-                'detalles' => [
-                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
-                    ['etiqueta' => 'Personal', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
-                    ['etiqueta' => 'Documento', 'nuevo' => $actual['tipoDocumento'] . ' ' . $actual['numeroDocumento']],
-                    ['etiqueta' => 'Tareas', 'nuevo' => 'Las asignaciones actuales se conservan; no se reasignan tareas.'],
-                ],
-            ];
+            throw new DomainException('El personal eliminado no se puede restaurar.');
         case 'personal_eliminar':
             $id = $entero('idPersonal');
             $asignaciones = $_POST['asignaciones'] ?? [];
@@ -1524,42 +1513,9 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return gestaloDatosConfirmacionEliminacion($pdo, $idEmpresa, $nombreEmpresa);
         case 'alojamiento_restaurar':
         case 'alojamiento_trasladar_eliminado':
-            $id = $entero('idAlojamiento');
-            $idDestino = $accion === 'alojamiento_trasladar_eliminado' ? $entero('idDestino') : null;
-            $actuales = gestaloPrepararGestionAlojamientoEliminado($pdo, $idEmpresa, $id, $idDestino);
-            $alojamiento = $actuales['alojamiento'];
-            $detalles = [
-                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
-                ['etiqueta' => 'Alojamiento', 'nuevo' => $alojamiento['nombreAlojamiento']],
-                ['etiqueta' => 'Inmueble de origen', 'nuevo' => $alojamiento['nombreInmueble']],
-            ];
-            $datos = ['idAlojamiento' => (string) $id];
-            if ($idDestino !== null) {
-                $datos['idDestino'] = (string) $idDestino;
-                $detalles[] = ['etiqueta' => 'Inmueble destino', 'nuevo' => $actuales['destino']['nombreInmueble']];
-                $detalles[] = ['etiqueta' => 'Acción', 'nuevo' => 'Trasladar el alojamiento sin restaurarlo todavía.'];
-            }
-            return [
-                'datos' => $datos, 'antes' => $actuales, 'detalles' => $detalles,
-                'titulo' => $idDestino === null ? 'Restaurar alojamiento' : 'Trasladar alojamiento eliminado',
-                'sinCambios' => false,
-            ];
+            throw new DomainException('Los alojamientos eliminados no se pueden restaurar ni trasladar.');
         case 'inmueble_restaurar':
-            $id = $entero('idInmueble');
-            $actuales = gestaloPrepararRestauracionInmueble($pdo, $idEmpresa, $id);
-            $cantidad = count(array_filter($actuales['alojamientos'], static fn(array $a): bool => (int) $a['eliminado'] === 1));
-            return [
-                'datos' => ['idInmueble' => (string) $id],
-                'antes' => $actuales,
-                'detalles' => [
-                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
-                    ['etiqueta' => 'Inmueble', 'nuevo' => $actuales['inmueble']['nombreInmueble']],
-                    ['etiqueta' => 'Alojamientos', 'nuevo' => 'Se restaurarán ' . $cantidad
-                        . ' alojamientos eliminados asociados, incluidos los eliminados individualmente.'],
-                ],
-                'titulo' => 'Restaurar inmueble',
-                'sinCambios' => false,
-            ];
+            throw new DomainException('Los inmuebles eliminados no se pueden restaurar.');
         case 'inmueble_eliminar':
             return gestaloDatosConfirmacionEliminacion($pdo, $idEmpresa, $nombreEmpresa);
         case 'inmueble_crear':
@@ -1926,6 +1882,28 @@ function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion,
         throw new InvalidArgumentException('No se puede procesar una decisión cancelada o inválida.');
     }
     $preparada = gestaloDatosConfirmacion($pdo, $accion, $idEmpresa, $nombreEmpresa, $plataformaActual);
+    $eliminacion = in_array($accion, ['inmueble_eliminar', 'alojamiento_eliminar', 'personal_eliminar',
+        'personal_falta_anular', 'personal_tarea_anular', 'personal_vacaciones_anular', 'personal_turno_anular'], true);
+    $gastoEliminado = $accion === 'gasto_mensual' && ($preparada['datos']['accionGasto'] ?? '') === 'eliminar_personalizado';
+    if ($accion === 'inmueble_actualizar') {
+        foreach ($preparada['antes']['gastosLote'] ?? [] as $gasto) {
+            if (($gasto['datos']['accionGasto'] ?? '') === 'eliminar_personalizado' && !$gasto['sinCambios']) {
+                $gastoEliminado = true;
+                break;
+            }
+        }
+    }
+    if ($eliminacion || $gastoEliminado) {
+        $conDeshabilitacion = in_array($accion, ['inmueble_eliminar', 'alojamiento_eliminar', 'personal_eliminar', 'gasto_mensual'], true)
+            || $gastoEliminado;
+        $preparada['detalles'][] = [
+            'etiqueta' => 'Acción irreversible',
+            'nuevo' => 'Los registros eliminados no podrán recuperarse desde GESTALO.'
+                . ($conDeshabilitacion ? ' Si deseas conservarlos para usarlos después, deshabilítalos en lugar de eliminarlos.' : ''),
+            'advertencia' => true,
+        ];
+        $preparada['confirmacionObligatoria'] = true;
+    }
     if ($estado['aceptada']) {
         if ($estado['datos'] !== $preparada['datos'] || $estado['antes'] !== $preparada['antes']
             || $estado['detalles'] !== $preparada['detalles']) {

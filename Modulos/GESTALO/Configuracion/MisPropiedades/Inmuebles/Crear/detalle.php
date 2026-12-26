@@ -20,9 +20,9 @@ if ($idInmueble === false) {
 } else {
     try {
         $inmueble = gestaloBuscarInmueble(getGestaloPDO(), $idEmpresa, $idInmueble);
-        if ($inmueble === null) {
+        if ($inmueble === null || (int) $inmueble['eliminado'] !== 0) {
             http_response_code(404);
-            $error = 'El inmueble no existe o no pertenece a esta empresa.';
+            $error = 'El inmueble no existe o no está disponible.';
         } elseif ((int) $inmueble['esAlojamiento'] === 1) {
             $alojamientos = gestaloListarEstadosAlojamientos(getGestaloPDO(), $idEmpresa, '', '', $idInmueble);
             if (count($alojamientos) !== 1) {
