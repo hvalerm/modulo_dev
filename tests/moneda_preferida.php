@@ -143,7 +143,10 @@ $configuracionDisponible = $confirmarAcciones = true;
 $vigenciaEnlacePersonal = 48;
 $monedaPreferida = 'PEN';
 $catalogoMonedas = gestaloMonedas();
-$empresasMoneda = [['id_empresa' => 1, 'nombre_empresa' => 'Empresa de ejemplo']];
+$empresasMoneda = [
+    ['id_empresa' => 1, 'nombre_empresa' => 'Empresa de ejemplo'],
+    ['id_empresa' => 2, 'nombre_empresa' => 'Águila & Norte'],
+];
 ob_start();
 eval('?>' . substr($plantilla, $inicio));
 $vista = ob_get_clean();
@@ -152,6 +155,17 @@ if (!str_contains($vista, 'class="gestalo-controles-moneda" hidden')
     || !str_contains($vista, '<option value="PEN" selected>PEN - S/. - sol peruano - Perú</option>')
     || substr_count($vista, '<option value=') < count($catalogoMonedas)) {
     throw new RuntimeException('El selector sin JavaScript o los datos de búsqueda no son correctos.');
+}
+$documento = new DOMDocument();
+$anterior = libxml_use_internal_errors(true);
+$documento->loadHTML('<?xml encoding="UTF-8">' . $vista);
+libxml_clear_errors();
+libxml_use_internal_errors($anterior);
+$xpath = new DOMXPath($documento);
+if ($xpath->query('//*[@id="controlesFiltroEmpresas" and @hidden]//input[@id="filtroEmpresas" and @type="search" and not(@name)]')->length !== 1
+    || $xpath->query('//*[@id="listaEmpresas"]//input[@name="empresasMoneda[]" and @value="1" and @checked]')->length !== 1
+    || $xpath->query('//*[@id="listaEmpresas"]//input[@name="empresasMoneda[]" and @value="2" and not(@checked)]')->length !== 1) {
+    throw new RuntimeException('El filtro de empresas no debe modificar el formulario ni ocultar la lista sin JavaScript.');
 }
 ob_start();
 gestaloMostrarInteracciones(null);

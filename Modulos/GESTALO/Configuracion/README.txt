@@ -111,6 +111,9 @@ empresas administradas en una sola transaccion. La moneda se preselecciona
 en formularios nuevos de inmuebles, gastos, alojamientos, compras y nuevas
 configuraciones de plataformas; se puede cambiar en cada formulario. Los
 registros existentes conservan su moneda y no se realizan conversiones.
+El filtro de empresas busca por nombre sin distinguir mayusculas ni acentos;
+no marca casillas automaticamente y conserva tambien las selecciones ocultas.
+Permite limpiar la busqueda y, sin JavaScript, muestra todas las empresas.
 Si no hay preferencia se mantiene el comportamiento anterior. Se requiere la
 migracion puntual de moneda preferida de la referencia SQL; no se ejecuta
 automaticamente. Tras un resultado de guardado incierto, comprobar el estado

@@ -195,6 +195,16 @@ try {
         input[type=radio], input[type=checkbox] { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: #236d8e; }
         .grupo-empresas { margin-top: 22px; }
         .ayuda { color: #526977; font-size: .88rem; }
+        .filtro-empresas { margin-top: 14px; }
+        .filtro-empresas[hidden], .empresa-opcion[hidden] { display: none; }
+        .filtro-empresas-fila { display: flex; gap: 8px; }
+        .filtro-empresas-fila input { flex: 1 1 auto; }
+        #filtroEmpresas { border-style: dotted; }
+        #filtroEmpresas:focus { outline: 2px dashed #000; outline-offset: 2px; }
+        .filtro-empresas-fila .limpiar-empresas { display: grid; flex: 0 0 46px; width: 46px; min-height: 46px; padding: 10px; place-items: center; border: 1px solid #aebfc8; background: #fff; color: #405e6c; }
+        .filtro-empresas-fila .limpiar-empresas:hover:not(:disabled) { background: #e8f4f8; }
+        .limpiar-empresas svg { width: 20px; height: 20px; }
+        .estado-filtro-empresas { margin-top: 6px; }
         .lista-empresas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-top: 12px; }
         .empresa-opcion { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 11px 12px; border: 1px solid #dbe5e9; border-radius: 8px; color: #263f4c; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
         .empresa-opcion:has(input:checked) { border-color: #8abacb; background: #f1f8fb; }
@@ -262,7 +272,17 @@ try {
                 <fieldset class="grupo-empresas">
                     <legend>Aplicar a las empresas</legend>
                     <p class="ayuda">Selecciona una o varias empresas que administras.</p>
-                    <div class="lista-empresas">
+                    <div id="controlesFiltroEmpresas" class="filtro-empresas" hidden>
+                        <label class="etiqueta" for="filtroEmpresas">Filtrar empresas por nombre</label>
+                        <div class="filtro-empresas-fila">
+                            <input id="filtroEmpresas" type="search" autocomplete="off" aria-controls="listaEmpresas" aria-describedby="estadoFiltroEmpresas">
+                            <button id="limpiarFiltroEmpresas" class="limpiar-empresas" type="button" title="Borrar filtro" aria-label="Borrar filtro de empresas">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                            </button>
+                        </div>
+                        <p id="estadoFiltroEmpresas" class="ayuda estado-filtro-empresas" role="status" aria-live="polite"></p>
+                    </div>
+                    <div id="listaEmpresas" class="lista-empresas">
                     <?php foreach ($empresasMoneda as $empresaMoneda): ?>
                         <label class="empresa-opcion"><input type="checkbox" name="empresasMoneda[]" value="<?= $h($empresaMoneda['id_empresa']) ?>"
                             <?= (int) $empresaMoneda['id_empresa'] === $idEmpresa ? 'checked' : '' ?>><span><?= $h($empresaMoneda['nombre_empresa']) ?></span></label>
@@ -325,5 +345,37 @@ try {
     </form>
 </main>
 <?php gestaloMostrarScriptFiltrarCombo(); ?>
+<script id="script-filtro-empresas">
+(() => {
+    const controles = document.getElementById('controlesFiltroEmpresas');
+    const filtro = document.getElementById('filtroEmpresas');
+    const limpiar = document.getElementById('limpiarFiltroEmpresas');
+    const estado = document.getElementById('estadoFiltroEmpresas');
+    const opciones = Array.from(document.querySelectorAll('#listaEmpresas .empresa-opcion'));
+    const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+    const filtrar = () => {
+        const busqueda = normalizar(filtro.value.trim());
+        let visibles = 0;
+        opciones.forEach(opcion => {
+            opcion.hidden = !normalizar(opcion.querySelector('span').textContent).includes(busqueda);
+            if (!opcion.hidden) visibles++;
+        });
+        estado.textContent = visibles === 0
+            ? 'No hay empresas que coincidan. Las empresas seleccionadas se mantienen.'
+            : `${visibles} ${visibles === 1 ? 'empresa coincide' : 'empresas coinciden'}. Las empresas seleccionadas se mantienen, aunque no estén visibles.`;
+    };
+    filtro.addEventListener('input', filtrar);
+    filtro.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter') evento.preventDefault();
+    });
+    limpiar.addEventListener('click', () => {
+        filtro.value = '';
+        filtrar();
+        filtro.focus();
+    });
+    controles.hidden = false;
+    filtrar();
+})();
+</script>
 </body>
 </html>

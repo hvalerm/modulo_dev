@@ -83,6 +83,8 @@ Preferencias tambien permite elegir una moneda sugerida para una o varias
 empresas administradas por la cuenta. No es obligatoria y puede cambiarse
 en cada formulario nuevo. No convierte importes ni modifica registros
 existentes; si no se ha configurado, se conserva el comportamiento anterior.
+El filtro de empresas busca por nombre y no cambia ninguna casilla; las
+selecciones ocultas se conservan. Sin JavaScript se muestran todas las empresas.
 La seleccion multiple se guarda en una transaccion, tras validar permisos y
 licencias. Para utilizarla hay que aplicar previamente, con autorizacion,
 la migracion puntual de moneda preferida de la referencia SQL; no se ejecuta
