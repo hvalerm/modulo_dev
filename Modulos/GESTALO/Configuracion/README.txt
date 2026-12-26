@@ -267,6 +267,9 @@ despues de un segundo, se muestra el aviso azul «Procesando, por favor espere..
 Los envios interceptados para mostrar una confirmacion no activan el aviso
 hasta aceptar.
 Preferencias aparece al final del submenu de Configuracion.
+Su pagina organiza moneda sugerida, confirmaciones y enlaces del personal en
+tarjetas adaptables. La moneda tiene su propio boton de guardado; las otras
+dos opciones se guardan con un boton independiente.
 Preferencias abre directamente la pagina que configura por empresa si se muestran esos popups.
 La opcion esta activada si la empresa aun no tiene una fila de configuracion.
 Solo Administrador y Anfitrion pueden cambiarla; el servidor comprueba el cargo
