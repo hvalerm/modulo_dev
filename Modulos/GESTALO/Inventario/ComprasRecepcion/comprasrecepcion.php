@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../Nucleo/util/compras.php';
 require_once __DIR__ . '/../../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/../../Configuracion/util/moneda.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -394,16 +395,7 @@ $totalSolicitado = $compra === null ? 0
                     <label for="fechaCompra">Fecha de compra
                         <input id="fechaCompra" name="fechaCompra" type="date" min="1000-01-01" value="<?= $h($datosFormulario['fechaCompra']) ?>" required>
                     </label>
-                    <label for="moneda">Moneda
-                        <select id="moneda" name="moneda" required>
-                            <option value="">Selecciona una moneda</option>
-                            <?php foreach ($monedas as $codigo => $moneda): ?>
-                                <option value="<?= $h($codigo) ?>"<?= $codigo === $datosFormulario['moneda'] ? ' selected' : '' ?>>
-                                    <?= $h($codigo . ' — ' . ($moneda['simbolo'] ?? $codigo)) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </label>
+                    <?php gestaloSelectorMoneda('moneda', 'moneda', $datosFormulario['moneda'], $monedas, obligatorio: true); ?>
                 </div>
                 <div>
                     <h3>Artículos de la compra</h3>

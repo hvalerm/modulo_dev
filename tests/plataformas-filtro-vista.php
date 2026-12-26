@@ -2,11 +2,26 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/pestanas_plataformas.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/moneda.php';
 $interacciones = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php');
 $interacciones = preg_replace('/^require_once .*;\r?$/m', '', $interacciones);
 eval(substr($interacciones, strlen('<?php')));
 
-class ConexionFiltroPlataformasSimulada extends PDO { public function __construct() {} }
+class ConsultaFiltroPlataformasSimulada extends PDOStatement
+{
+    public function __construct() {}
+    public function execute(?array $params = null): bool { return true; }
+    public function fetchColumn(int $column = 0): mixed { return 'PEN'; }
+    public function closeCursor(): bool { return true; }
+}
+class ConexionFiltroPlataformasSimulada extends PDO
+{
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return new ConsultaFiltroPlataformasSimulada();
+    }
+}
 function requerirSesion(): void {}
 function empresaModulo(string $modulo): array { return ['id_empresa' => 1, 'nombre_empresa' => 'Prueba']; }
 function getGestaloPDO(): PDO { return new ConexionFiltroPlataformasSimulada(); }
@@ -33,11 +48,13 @@ function gestaloDatosConfiguracionPlataforma(PDO $pdo, int $empresa, int $id): a
     throw new DomainException('Plataforma inexistente.');
 }
 function gestaloEsPlataformaDirecta(string $nombre): bool { return $nombre === 'Directo'; }
-function gestaloMonedas(): array { return []; }
 function gestaloMetodosPagoCargo(): array { return []; }
 
-$entrada = PHP_SAPI === 'cli-server' ? $_GET : (($argv[1] ?? '') === 'flujo'
-    ? ['empresa' => '1', 'idPlataforma' => '2', 'flujo' => '1'] : ['empresa' => '1']);
+$entrada = PHP_SAPI === 'cli-server' ? $_GET : match ($argv[1] ?? '') {
+    'flujo' => ['empresa' => '1', 'idPlataforma' => '2', 'flujo' => '1'],
+    'seleccionada' => ['empresa' => '1', 'idPlataforma' => '2'],
+    default => ['empresa' => '1'],
+};
 $_SESSION = ['csrf' => 'csrf-prueba', 'gestalo_configuracion_plataformas' => [1 => [2]]];
 $_GET = $entrada;
 $_POST = [];
@@ -68,5 +85,10 @@ if (($argv[1] ?? '') === 'flujo') {
     || $vista->query('//select[@id="seleccionar-plataforma" and @required]/option[@value="2"]')->length !== 1
     || $vista->query('//noscript/button[normalize-space(.)="Cargar plataforma"]')->length !== 1) {
     throw new RuntimeException('El filtro debe dejar disponible el selector completo sin JavaScript.');
+}
+if (isset($entrada['idPlataforma'])
+    && ($vista->query('//input[@id="filtroMoneda" and @type="search" and not(@name)]')->length !== 1
+        || $vista->query('//select[@id="moneda" and @name="moneda" and @data-moneda-sugerida="PEN"]/option[@value="PEN" and contains(text(), "Perú")]')->length !== 1)) {
+    throw new RuntimeException('El selector de moneda de plataforma debe incluir filtro, pais y moneda sugerida.');
 }
 echo "Vista de filtro de plataformas: correcta.\n";

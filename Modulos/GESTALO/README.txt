@@ -198,8 +198,11 @@ y un maximo de 99999999999.99; se valida como texto decimal, sin usar flotantes.
 Para reservas, el precio se interpreta por noche; no se realizan conversiones
 de moneda.
 El selector incluye las monedas de curso legal vigentes por pais/territorio,
-con formato CODIGO - SIMBOLO - NOMBRE DE MONEDA - paises separados por comas y filtro por cualquiera
-de esos datos, sin distinguir acentos ni mayusculas. Usa los simbolos locales
+con formato CODIGO - SIMBOLO - NOMBRE DE MONEDA - paises separados por comas.
+Todos los selectores de moneda ofrecen ese formato y un filtro por cualquiera
+de esos datos, sin distinguir acentos ni mayusculas; una unica coincidencia se
+selecciona automaticamente y con cero o varias se conserva la seleccion.
+Sin JavaScript se muestra el catalogo completo. Usa los simbolos locales
 de CLDR y abreviaturas monetarias convencionales verificadas cuando faltan
 en CLDR; las fuentes complementarias quedan registradas. PEN se muestra con S/.
 Nucleo/util/monedas.json es un catalogo local basado en Unicode CLDR 49,
@@ -241,8 +244,9 @@ incompletos. El boton se oculta si no hay pendientes; al pulsarlo se vuelven a
 comprobar y, si ya no hay pendientes, se informa al usuario.
 Mis plataformas > Configurar crea o edita una unica configuracion de cobro
 por plataforma habilitada, con frecuencia compatible con la modalidad.
-Con JavaScript permite filtrar plataformas por nombre sin cambiar la seleccion
-actual; el filtro se conserva al navegar entre plataformas consultadas.
+Con JavaScript permite filtrar plataformas por nombre y selecciona automaticamente
+una unica coincidencia. Antes de cambiar de plataforma solicita confirmacion si
+hay cambios sin guardar; el filtro se conserva si coincide con la plataforma cargada.
 Con JavaScript conserva temporalmente las plataformas consultadas y permite
 actualizar los datos; el servidor sigue validando la confirmacion y el guardado.
 Las fechas de vigencia se muestran solo en suscripcion y son opcionales.

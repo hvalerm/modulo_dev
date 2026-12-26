@@ -236,14 +236,8 @@ if ($error !== '' || $errorTabla !== '') {
                 <input name="<?= $h($prefijo) ?>[importe]" type="number" min="0" max="99999999999.99" step="0.01"
                        inputmode="decimal" <?= $personalizado ? 'required' : '' ?> value="<?= $h($valor('importe')) ?>">
             </label>
-            <label>Moneda
-                <select name="<?= $h($prefijo) ?>[moneda]" <?= $personalizado ? 'required' : '' ?>>
-                    <option value="">Selecciona una moneda</option>
-                    <?php foreach (gestaloMonedas() as $codigo => $moneda): ?>
-                        <option value="<?= $h($codigo) ?>" <?= $codigo === $valor('moneda') ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $moneda['simbolo'] . ' - ' . $moneda['nombre']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </label>
+            <?php gestaloSelectorMoneda('moneda-' . str_replace(['[', ']'], ['-', ''], $prefijo),
+                $prefijo . '[moneda]', $valor('moneda'), gestaloMonedas(), obligatorio: $personalizado); ?>
             <label>Día de pago
                 <input name="<?= $h($prefijo) ?>[diaCobro]" type="number" min="1" max="31" step="1"
                        <?= $personalizado ? 'required' : '' ?> value="<?= $h($valor('diaCobro')) ?>">
@@ -387,8 +381,9 @@ if ($error !== '' || $errorTabla !== '') {
             campos.hidden = !check.checked;
             campos.querySelectorAll('input, select').forEach(campo => {
                 campo.disabled = !check.checked;
-                campo.required = check.checked;
+                campo.required = check.checked && campo.type !== 'search';
             });
+            if (check.checked) window.gestaloIniciarFiltrosMoneda?.(campos);
         };
         check.addEventListener('change', actualizarGasto);
         actualizarGasto();
@@ -398,6 +393,7 @@ if ($error !== '' || $errorTabla !== '') {
     document.getElementById('agregar-gasto').addEventListener('click', () => {
         const plantilla = document.getElementById('plantilla-gasto').innerHTML.replaceAll('__INDEX__', String(siguienteGasto++));
         listaGastos.insertAdjacentHTML('beforeend', plantilla);
+        window.gestaloIniciarFiltrosMoneda?.(listaGastos);
     });
     listaGastos.addEventListener('click', evento => {
         if (evento.target.matches('.quitar-gasto')) evento.target.closest('.gasto-personalizado').remove();
@@ -409,6 +405,7 @@ if ($error !== '' || $errorTabla !== '') {
         campos.disabled = !esAlojamiento.checked;
         document.getElementById('tipoMonedaAlojamiento').required = esAlojamiento.checked;
         document.getElementById('precioAlojamiento').required = esAlojamiento.checked;
+        if (esAlojamiento.checked) window.gestaloIniciarFiltrosMoneda?.(campos);
     };
     esAlojamiento.addEventListener('change', actualizar);
     actualizar();

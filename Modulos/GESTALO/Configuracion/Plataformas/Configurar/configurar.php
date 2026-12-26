@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../util/interacciones.php';
 require_once __DIR__ . '/../../util/pestanas_plataformas.php';
+require_once __DIR__ . '/../../util/moneda.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -173,6 +174,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         label { display: block; margin-top: 12px; font-weight: 600; }
         input, select, textarea { width: 100%; margin-top: 7px; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
         textarea { min-height: 90px; resize: vertical; }
+        #form-configurar[inert] { opacity: .6; }
         button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .error { margin-top: 18px; padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -278,13 +280,8 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             <div id="campos-monto">
                 <label for="monto">Monto</label>
                 <input id="monto" name="monto" type="number" min="0.01" max="99999999999.99" step="0.01" value="<?= $h($valor('monto')) ?>">
-                <label for="moneda">Moneda</label>
-                <select id="moneda" name="moneda" data-moneda-sugerida="<?= $h($monedaSugerida) ?>">
-                    <option value=""><?= $soloLectura ? 'No aplica' : 'Selecciona una moneda' ?></option>
-                    <?php foreach ($monedas as $codigo => $info): ?>
-                        <option value="<?= $h($codigo) ?>"<?= $valor('moneda') === $codigo ? ' selected' : '' ?>><?= $h($codigo . ' - ' . $info['simbolo'] . ' - ' . implode(', ', $info['paises'])) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <?php gestaloSelectorMoneda('moneda', 'moneda', $valor('moneda'), $monedas,
+                    vacio: $soloLectura ? 'No aplica' : 'Selecciona una moneda', monedaSugerida: $monedaSugerida); ?>
             </div>
             <div id="campo-frecuencia">
                 <label for="frecuenciaCobro">Frecuencia de cobro</label>
@@ -359,7 +356,11 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             camposPago.hidden = tipo === 'gratuito' || tipo === '';
             camposVigencia.hidden = tipo !== 'suscripcion';
             porcentajes.querySelectorAll('input').forEach(campo => { campo.disabled = porcentajes.hidden; campo.required = !porcentajes.hidden; });
-            montos.querySelectorAll('input, select').forEach(campo => { campo.disabled = montos.hidden; campo.required = !montos.hidden; });
+            montos.querySelectorAll('input, select').forEach(campo => {
+                campo.disabled = montos.hidden;
+                campo.required = !montos.hidden && campo.type !== 'search';
+            });
+            if (!montos.hidden) window.gestaloIniciarFiltrosMoneda(montos);
             frecuencia.disabled = campoFrecuencia.hidden;
             camposPago.querySelectorAll('input, select').forEach(campo => { campo.disabled = camposPago.hidden; });
             frecuencia.required = !campoFrecuencia.hidden;
@@ -383,27 +384,46 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             const filtro = document.getElementById('filtro-plataforma');
             const resultado = document.getElementById('resultado-filtro-plataforma');
             const limpiar = document.getElementById('limpiar-filtro-plataforma');
+            const plataformaCargada = selector.value;
             controlesFiltro.hidden = false;
+            const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+            const textoSeleccionado = selector.selectedOptions[0]?.textContent || '';
+            if (filtroActual && (!plataformaCargada
+                || !normalizar(textoSeleccionado).includes(normalizar(filtroActual.trim())))) filtroActual = '';
             filtro.value = filtroActual;
+            filtro.addEventListener('input', () => { filtroActual = filtro.value; });
             window.gestaloFiltrarCombo(filtro, selector, undefined, {
                 conservarSeleccion: true,
                 alFiltrar: cantidad => {
                     resultado.textContent = cantidad === 1
-                        ? '1 plataforma coincide con el filtro.'
+                        ? '1 plataforma coincide con el filtro y se seleccionó automáticamente.'
                         : `${cantidad} plataformas coinciden con el filtro.`;
-                    if (selector.value !== '') resultado.textContent += ' La selección actual se conserva.';
+                    if (cantidad !== 1 && selector.value !== '') resultado.textContent += ' La selección actual se conserva.';
                 },
             });
-            filtro.addEventListener('input', () => { filtroActual = filtro.value; });
-            filtro.dispatchEvent(new Event('input'));
+            if (filtroActual !== '') filtro.dispatchEvent(new Event('input'));
             limpiar.addEventListener('click', () => {
                 filtro.value = '';
                 filtro.dispatchEvent(new Event('input', { bubbles: true }));
                 filtro.focus();
             });
+            selector.addEventListener('change', () => {
+                if (selector.value === '' || selector.value === plataformaCargada) return;
+                const configurar = document.getElementById('form-configurar');
+                const modificado = configurar && (
+                    configurar.dataset.gestaloEdicionPendiente === '1'
+                    || (configurar.dataset.gestaloEstadoInicial !== undefined
+                        && new URLSearchParams(new FormData(configurar)).toString() !== configurar.dataset.gestaloEstadoInicial)
+                );
+                if (modificado && !window.confirm('Hay cambios sin guardar. ¿Deseas descartarlos y cambiar de plataforma?')) {
+                    filtro.value = '';
+                    filtro.dispatchEvent(new Event('input'));
+                    selector.value = plataformaCargada;
+                }
+            });
             if (!cachePermitida) {
                 selector.addEventListener('change', () => {
-                    if (selector.value !== '') selector.form.requestSubmit();
+                    if (selector.value !== '' && selector.value !== plataformaCargada) selector.form.requestSubmit();
                 });
             } else {
                 const aviso = document.createElement('p');
@@ -416,12 +436,21 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                 error.className = 'error';
                 error.setAttribute('role', 'alert');
                 error.hidden = true;
-                selector.form.append(aviso, boton, error);
+                const progreso = document.createElement('p');
+                progreso.setAttribute('role', 'status');
+                progreso.textContent = 'Cargando plataforma...';
+                progreso.hidden = true;
+                selector.form.append(aviso, boton, progreso, error);
                 selector.addEventListener('change', async () => {
-                    if (selector.value === '') return;
+                    if (selector.value === '' || selector.value === plataformaCargada) return;
                     const destino = new URL(selector.form.action);
                     destino.search = new URLSearchParams(new FormData(selector.form)).toString();
+                    const configurar = document.getElementById('form-configurar');
+                    if (configurar) configurar.inert = true;
                     selector.disabled = true;
+                    filtro.disabled = true;
+                    limpiar.disabled = true;
+                    progreso.hidden = false;
                     error.hidden = true;
                     const solicitud = ++secuencia;
                     try {
@@ -429,8 +458,14 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                     } catch (fallo) {
                         if (solicitud !== secuencia) return;
                         console.error('GESTALO: no se pudo cargar la plataforma.', fallo);
-                        selector.value = urlActual.searchParams.get('idPlataforma') || '';
                         selector.disabled = false;
+                        filtro.disabled = false;
+                        limpiar.disabled = false;
+                        if (configurar) configurar.inert = false;
+                        progreso.hidden = true;
+                        filtro.value = '';
+                        filtro.dispatchEvent(new Event('input'));
+                        selector.value = plataformaCargada;
                         error.textContent = 'No se pudo cargar la plataforma. Inténtalo de nuevo o actualiza los datos.';
                         error.hidden = false;
                     }

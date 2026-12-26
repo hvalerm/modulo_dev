@@ -128,6 +128,7 @@ try {
 }
 
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/moneda.php';
 $plantilla = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Preferencias/Confirmaciones/confirmaciones.php');
 $inicio = $plantilla === false ? false : strpos($plantilla, '<!DOCTYPE html>');
 if ($inicio === false) {
@@ -146,10 +147,10 @@ $empresasMoneda = [['id_empresa' => 1, 'nombre_empresa' => 'Empresa de ejemplo']
 ob_start();
 eval('?>' . substr($plantilla, $inicio));
 $vista = ob_get_clean();
-if (!str_contains($vista, 'id="controlesFiltroMoneda" class="controles-filtro" hidden')
+if (!str_contains($vista, 'class="gestalo-controles-moneda" hidden')
     || !str_contains($vista, 'id="filtroMonedaPreferida" type="search" autocomplete="off" aria-controls="monedaPreferida"')
-    || !preg_match('/<option value="PEN" data-paises="[^"]*Perú[^"]*" selected>/', $vista)
-    || substr_count($vista, 'data-paises=') !== count($catalogoMonedas)) {
+    || !str_contains($vista, '<option value="PEN" selected>PEN - S/. - sol peruano - Perú</option>')
+    || substr_count($vista, '<option value=') < count($catalogoMonedas)) {
     throw new RuntimeException('El selector sin JavaScript o los datos de búsqueda no son correctos.');
 }
 ob_start();

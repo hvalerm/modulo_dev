@@ -69,22 +69,60 @@ function gestaloMostrarScriptFiltrarCombo(): void
             const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
             const normalizar = texto => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
             filtro.addEventListener('input', () => {
+                if (filtro.disabled || combo.disabled) return;
                 const seleccionado = combo.value;
                 const texto = normalizar(filtro.value.trim());
                 const coincidencias = opciones.filter(opcion => opcion.value !== '' && !opcion.disabled
                     && normalizar(obtenerTexto(opcion)).includes(texto));
                 combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || coincidencias.includes(opcion)
-                    || (conservarSeleccion && opcion.value === seleccionado))
+                    || (conservarSeleccion && coincidencias.length !== 1 && opcion.value === seleccionado))
                     .map(opcion => opcion.cloneNode(true)));
-                const nuevoValor = conservarSeleccion ? seleccionado
-                    : coincidencias.length === 1
-                        ? coincidencias[0].value
+                const nuevoValor = coincidencias.length === 1 ? coincidencias[0].value
+                    : conservarSeleccion ? seleccionado
                         : coincidencias.some(opcion => opcion.value === seleccionado) ? seleccionado : '';
                 combo.value = nuevoValor;
                 if (nuevoValor !== seleccionado) combo.dispatchEvent(new Event('change', { bubbles: true }));
-                if (alFiltrar) alFiltrar(coincidencias.length);
+                if (alFiltrar && texto === normalizar(filtro.value.trim())) alFiltrar(coincidencias.length);
             });
         };
+        (() => {
+            const inicializados = new WeakSet();
+            window.gestaloIniciarFiltrosMoneda = (raiz = document) => {
+                const selectores = Array.from(raiz.querySelectorAll('.gestalo-selector-moneda'));
+                if (raiz.matches?.('.gestalo-selector-moneda')) selectores.unshift(raiz);
+                selectores.forEach(selector => {
+                    if (inicializados.has(selector)) return;
+                    const controles = selector.querySelector('.gestalo-controles-moneda');
+                    const filtro = selector.querySelector('input[type=search]');
+                    const combo = selector.querySelector('select');
+                    const estado = selector.querySelector('.gestalo-estado-moneda');
+                    const limpiar = selector.querySelector('.gestalo-limpiar-moneda');
+                    if (filtro.matches(':disabled') || combo.matches(':disabled')) return;
+                    window.gestaloFiltrarCombo(filtro, combo, undefined, {
+                        conservarSeleccion: true,
+                        alFiltrar: cantidad => {
+                            estado.textContent = cantidad === 0
+                                ? 'No hay monedas que coincidan. La selección actual se conserva.'
+                                : cantidad === 1
+                                    ? '1 moneda coincide y se seleccionó automáticamente.'
+                                    : `${cantidad} monedas coinciden. La selección actual se conserva.`;
+                        },
+                    });
+                    limpiar.addEventListener('click', () => {
+                        filtro.value = '';
+                        filtro.dispatchEvent(new Event('input', { bubbles: true }));
+                        filtro.focus();
+                    });
+                    controles.hidden = false;
+                    inicializados.add(selector);
+                });
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => window.gestaloIniciarFiltrosMoneda());
+            } else {
+                window.gestaloIniciarFiltrosMoneda();
+            }
+        })();
     </script>
     <?php
 }

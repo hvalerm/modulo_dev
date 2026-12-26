@@ -115,12 +115,13 @@ Si no hay preferencia se mantiene el comportamiento anterior. Se requiere la
 migracion puntual de moneda preferida de la referencia SQL; no se ejecuta
 automaticamente. Tras un resultado de guardado incierto, comprobar el estado
 antes de volver a guardar.
-En Preferencias, el filtro de moneda busca por codigo, simbolo, nombre o pais,
-sin distinguir acentos ni mayusculas; conserva la seleccion al filtrar y permite
-limpiar la busqueda. Sin JavaScript se muestra el selector completo.
-El catalogo local incluye monedas de curso legal vigentes, simbolo, nombre y paises/
-territorios. El combo muestra CODIGO - SIMBOLO - NOMBRE DE MONEDA - PAISES,
-con filtro por codigo, simbolo, nombre o pais. El precio es obligatorio,
+Todos los selectores de moneda muestran CODIGO - SIMBOLO - NOMBRE - PAISES
+y comparten un filtro por codigo, simbolo, nombre o pais, sin distinguir acentos
+ni mayusculas. Si solo coincide una moneda la selecciona automaticamente;
+con cero o varias coincidencias conserva la seleccion. Permite limpiar la busqueda y
+se agrega tambien a los gastos personalizados nuevos. Sin JavaScript se muestra
+el selector completo. El catalogo local incluye monedas de curso legal vigentes,
+simbolo, nombre y paises/territorios. El precio es obligatorio,
 no negativo y de hasta dos decimales (maximo 99999999999.99), sin flotantes.
 Ambos valores forman parte de las confirmaciones y del guardado transaccional.
 Tras crear alojamiento quedan bloqueados; Nuevo alojamiento los vacia.
@@ -139,9 +140,10 @@ En los combos que seleccionan un registro para editarlo o cargar sus datos,
 el cambio de seleccion carga automaticamente el registro. Si JavaScript esta
 desactivado, se conserva un boton de carga como alternativa.
 Los filtros asociados a combos excluyen la opcion generica del conteo y
-seleccionan automaticamente la unica alternativa coincidente. Si quedan varias,
-se conserva la seleccion actual solo si sigue coincidiendo; si ninguna coincide,
-el combo queda sin seleccion. El cambio automatico dispara el evento change para
+seleccionan automaticamente la unica alternativa coincidente. En general, si quedan
+varias, se conserva la seleccion solo si coincide; si ninguna coincide, se limpia.
+Los combos de moneda y de plataformas conservan la seleccion si hay cero o varias.
+El cambio automatico dispara el evento change para
 mantener el comportamiento habitual de carga dependiente.
 
 En los listados filtrables de inmuebles, alojamientos, personal y huespedes,
@@ -426,9 +428,15 @@ requieren intervencion administrativa y se informa el error.
 Mis plataformas > Configurar permite seleccionar una plataforma habilitada
 de la empresa en el selector Plataforma seleccionada y crear o editar su unica
 configuracion de cobro. Con JavaScript
-un filtro por nombre, sin distinguir mayusculas ni acentos, reduce las opciones
-sin cambiar la seleccion actual ni descartar cambios; el tacho limpia el filtro.
-El filtro se conserva al cambiar de plataforma mediante la cache. Sin JavaScript
+un filtro por nombre, sin distinguir mayusculas ni acentos, selecciona la unica
+coincidencia y carga su configuracion; con cero o varias conserva la seleccion.
+Si hay cambios sin guardar, se pide confirmacion antes de cambiar de plataforma;
+al cancelar se restaura la plataforma y se limpia el filtro. El tacho limpia el filtro.
+Durante la carga se muestra un aviso y se bloquean el filtro, el selector y la
+edicion para evitar perder cambios; si falla, se reactivan y se restaura la
+plataforma anterior mostrando el error.
+El filtro se conserva al cambiar de plataforma mediante la cache si coincide con
+la plataforma cargada; se limpia al volver a la pantalla sin plataforma. Sin JavaScript
 se muestra el selector completo sin el filtro.
 Con JavaScript, las plataformas ya consultadas se conservan en memoria hasta
 salir de la pagina. Volver a una plataforma consultada no solicita datos al
