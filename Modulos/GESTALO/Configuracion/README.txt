@@ -330,6 +330,24 @@ En Actualizar datos, a la derecha de Alojamientos asignados, Crear alojamiento
 abre un formulario nuevo con el inmueble seleccionado, conservando empresa y embed.
 Solo se ofrece al cargar un inmueble que no se alquila completo.
 La cabecera se adapta al espacio disponible en pantallas estrechas.
+Actualizar datos incluye gastos fijos mensuales con guardado individual:
+permite configurar, modificar, deshabilitar y reactivar las categorias fijas,
+ademas de agregar y eliminar logicamente gastos personalizados. Las casillas
+se cargan segun el estado guardado y muestran u ocultan los campos, como en
+Crear; al desmarcar un gasto activo se muestra su decision de deshabilitacion.
+El boton + agrega formularios para gastos personalizados, que se guardan
+individualmente. Sin JavaScript, los campos y un formulario nuevo permanecen visibles. Al
+deshabilitar o eliminar se elige que hacer con el cargo simulado del mes
+actual; los meses anteriores conservan su historial. Modificar o reactivar
+crea o actualiza el cargo actual; guardar sin cambios no lo modifica.
+La generacion automatica de meses futuros
+sigue pendiente. Se avisa si hay cambios sin guardar en otro formulario;
+tambien se protegen los datos restaurados tras errores o cancelaciones. Ante
+un conflicto se conserva la revision enviada hasta recargar, evitando
+sobrescribir silenciosamente cambios de otra sesion. Al salir de la pagina
+el aviso depende del navegador. Si un guardado tiene resultado incierto, el
+enlace para volver a cargar el inmueble abre una consulta nueva sin reenviar
+el formulario; se debe revisar el resultado antes de reintentar.
 
 MisPropiedades/Alojamientos/Listar/listar.php es el acceso directo
 Mis alojamientos. Muestra los registros de la empresa, incluso eliminados y los

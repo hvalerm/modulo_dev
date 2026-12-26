@@ -1,0 +1,292 @@
+<?php
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+
+class ConsultaGastoActualizacionSimulada extends PDOStatement
+{
+    private array $filas = [];
+    public function __construct(private ConexionGastoActualizacionSimulada $conexion, private string $sql) {}
+    public function execute(?array $params = null): bool
+    {
+        if (str_contains($this->sql, 'FROM vw_gestalo_inmuebles')) {
+            $this->filas = [['idInmueble' => 12, 'nombreInmueble' => 'Casa',
+                'zonaHoraria' => 'America/Lima', 'eliminado' => 0]];
+        } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_listar')) {
+            $this->filas = $this->conexion->gastos;
+        } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_historial_cargos')) {
+            $this->filas = $this->conexion->cargos;
+        } elseif (str_contains($this->sql, 'sp_gestalo_gastos_mensuales_guardar')) {
+            $this->conexion->parametros = $params;
+        }
+        return true;
+    }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return array_shift($this->filas) ?? false;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->filas; }
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return str_contains($this->sql, 'vw_gestalo_configuracion_empresa') ? $this->conexion->confirmaciones : 1;
+    }
+    public function closeCursor(): bool { return true; }
+}
+
+class ConexionGastoActualizacionSimulada extends PDO
+{
+    public array $gastos = [[
+        'idGasto' => 5, 'tipoGasto' => 'alquiler', 'nombreGasto' => 'Alquiler',
+        'configurado' => 1, 'importe' => '10.00', 'moneda' => 'PEN', 'diaCobro' => 1,
+        'habilitado' => 1, 'versionActual' => 2,
+    ]];
+    public array $cargos = [];
+    public ?array $parametros = null;
+    public int $confirmaciones = 1;
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return new ConsultaGastoActualizacionSimulada($this, $query);
+    }
+}
+
+$pdo = new ConexionGastoActualizacionSimulada();
+$_SESSION = ['usuario_id' => 9, 'csrf' => 'token'];
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'actualizar', 'idInmueble' => '12',
+    'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1', 'importe' => '12.5', 'moneda' => 'PEN', 'diaCobro' => '31'];
+$postValido = $_POST;
+unset($_POST['gastoActivo']);
+try {
+    gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+    throw new RuntimeException('No debe guardarse un gasto fijo con la casilla desmarcada.');
+} catch (InvalidArgumentException $e) {
+    // Esperado.
+}
+$_POST = $postValido;
+$estado = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (gestaloConfirmarProcesamiento($estado, $pdo, 'gasto_mensual', 1, 'Empresa')) {
+    throw new RuntimeException('La actualización debe pedir confirmación.');
+}
+$_POST = ['empresa' => '1', 'csrf' => 'token', 'gestalo_token' => $estado['pendiente']['token'],
+    'gestalo_decision' => 'aceptar', 'accion' => 'gasto_mensual'];
+$aceptada = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (!gestaloConfirmarProcesamiento($aceptada, $pdo, 'gasto_mensual', 1, 'Empresa')) {
+    throw new RuntimeException('No se pudo confirmar el gasto.');
+}
+gestaloGuardarGestionGasto($pdo, 1, 9, $aceptada);
+if (array_slice($pdo->parametros, 0, 10) !== [1, 9, 12, 5, 'actualizar', 2, null, '12.50', 'PEN', 31]) {
+    throw new RuntimeException('El procedimiento no recibió la configuración confirmada.');
+}
+
+$_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'actualizar', 'idInmueble' => '12',
+    'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1', 'importe' => '010.0', 'moneda' => 'PEN', 'diaCobro' => '01'];
+$sinCambios = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+if (!$sinCambios['sinCambios'] || !str_contains(end($sinCambios['detalles'])['nuevo'], 'no se modificará')) {
+    throw new RuntimeException('Guardar valores equivalentes debe conservar el cargo actual.');
+}
+$pdo->confirmaciones = 0;
+$estado = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (!gestaloConfirmarProcesamiento($estado, $pdo, 'gasto_mensual', 1, 'Empresa') || !$estado['sinCambios']) {
+    throw new RuntimeException('El guardado sin confirmación debe respetar que no hay cambios.');
+}
+$pdo->confirmaciones = 1;
+$estado = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (gestaloConfirmarProcesamiento($estado, $pdo, 'gasto_mensual', 1, 'Empresa')
+    || !$estado['pendiente']['sinCambios']) {
+    throw new RuntimeException('La confirmación debe indicar que no hay cambios.');
+}
+$_POST = ['empresa' => '1', 'csrf' => 'token', 'gestalo_token' => $estado['pendiente']['token'],
+    'gestalo_decision' => 'aceptar', 'accion' => 'gasto_mensual'];
+$aceptada = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (!gestaloConfirmarProcesamiento($aceptada, $pdo, 'gasto_mensual', 1, 'Empresa') || !$aceptada['sinCambios']) {
+    throw new RuntimeException('La confirmación no conservó la ausencia de cambios.');
+}
+$pdo->parametros = null;
+if (gestaloGuardarGestionGasto($pdo, 1, 9, $aceptada) || $pdo->parametros !== null) {
+    throw new RuntimeException('Un gasto sin cambios no debe modificar el cargo ni llamar al procedimiento.');
+}
+$_POST['importe'] = '10.01';
+if (gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa')['sinCambios']) {
+    throw new RuntimeException('Un importe distinto debe guardarse.');
+}
+$pdo->gastos[0]['configurado'] = 0;
+$pdo->gastos[0]['habilitado'] = 0;
+$_POST['importe'] = '10.00';
+if (gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa')['sinCambios']) {
+    throw new RuntimeException('Activar un gasto sin configurar debe guardarse.');
+}
+$pdo->gastos[0]['configurado'] = 1;
+$pdo->gastos[0]['habilitado'] = 1;
+$pdo->gastos[0]['tipoGasto'] = 'personalizado';
+$pdo->gastos[0]['nombreGasto'] = 'Internet';
+$_POST['nombre'] = ' Internet ';
+if (!gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa')['sinCambios']) {
+    throw new RuntimeException('El nombre personalizado equivalente no debe modificar el gasto.');
+}
+$_POST['nombre'] = 'Telefonía';
+if (gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa')['sinCambios']) {
+    throw new RuntimeException('Un nombre personalizado distinto debe guardarse.');
+}
+$pdo->gastos[0]['tipoGasto'] = 'alquiler';
+$pdo->gastos[0]['nombreGasto'] = 'Alquiler';
+
+$fecha = new DateTimeImmutable('now', new DateTimeZone('America/Lima'));
+$pdo->cargos = [['periodoAnio' => $fecha->format('Y'), 'periodoMes' => $fecha->format('n'),
+    'versionCargo' => 3, 'estado' => 'vigente', 'importe' => '10.00', 'moneda' => 'PEN']];
+$_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'deshabilitar', 'idInmueble' => '12',
+    'idGasto' => '5', 'revision' => '2', 'periodoCargo' => $fecha->format('Y-m'),
+    'versionCargo' => '3', 'decisionCargo' => 'mantener'];
+$preparada = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+gestaloGuardarGestionGasto($pdo, 1, 9, $preparada);
+if ($pdo->parametros[13] !== 'mantener' || $pdo->parametros[7] !== null) {
+    throw new RuntimeException('La decisión sobre el cargo no se conservó.');
+}
+foreach ([
+    ['revision' => '1'],
+    ['versionCargo' => '2'],
+    ['periodoCargo' => '2000-01'],
+    ['decisionCargo' => 'crear'],
+    ['accionGasto' => 'eliminar_personalizado'],
+    ['gastoActivo' => '1'],
+] as $cambio) {
+    $original = $_POST;
+    $_POST = array_replace($_POST, $cambio);
+    try {
+        gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+        throw new RuntimeException('Se aceptó una acción o estado de gasto inválido.');
+    } catch (DomainException | InvalidArgumentException $e) {
+        // Esperado.
+    }
+    $_POST = $original;
+}
+$pdo->cargos = [];
+$_POST['versionCargo'] = 'ausente';
+$_POST['decisionCargo'] = 'sin_cargo';
+$preparada = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+if ($preparada['datos']['decisionCargo'] !== 'sin_cargo' || $preparada['antes']['cargo'] !== null) {
+    throw new RuntimeException('No se respetó la decisión de no crear un cargo.');
+}
+$_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'crear_personalizado', 'idInmueble' => '12',
+    'nombre' => 'Internet', 'importe' => '0', 'moneda' => 'PEN', 'diaCobro' => '15'];
+$preparada = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+gestaloGuardarGestionGasto($pdo, 1, 9, $preparada);
+if ($pdo->parametros[3] !== null || $pdo->parametros[5] !== null
+    || $pdo->parametros[6] !== 'Internet' || $pdo->parametros[7] !== '0.00') {
+    throw new RuntimeException('No se creó correctamente el gasto personalizado.');
+}
+$pdo->gastos[0]['habilitado'] = 0;
+$_POST = ['accion' => 'gasto_mensual', 'accionGasto' => 'reactivar', 'idInmueble' => '12',
+    'idGasto' => '5', 'revision' => '2', 'gastoActivo' => '1', 'importe' => '10', 'moneda' => 'PEN', 'diaCobro' => '1'];
+$preparada = gestaloPrepararGestionGasto($pdo, 1, 9, 'Empresa');
+if ($preparada['datos']['accionGasto'] !== 'reactivar' || $preparada['sinCambios']) {
+    throw new RuntimeException('No se preparó la reactivación del gasto.');
+}
+$pdo->confirmaciones = 0;
+$estado = gestaloLeerDecision('gasto_mensual', 1, 'token');
+if (gestaloConfirmarProcesamiento($estado, $pdo, 'gasto_mensual', 1, 'Empresa')
+    || $estado['pendiente'] === null) {
+    throw new RuntimeException('La reactivación siempre debe pedir confirmación.');
+}
+
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/moneda.php';
+$inmueble = ['nombreInmueble' => 'Casa'];
+$idEmpresa = 1;
+$idInmueble = 12;
+$h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$pdo->gastos[0]['habilitado'] = 1;
+$gastosMensuales = $pdo->gastos;
+$gastosMensuales[] = ['idGasto' => 7, 'tipoGasto' => 'mantenimiento', 'nombreGasto' => 'Mantenimiento',
+    'configurado' => 1, 'importe' => '35.00', 'moneda' => 'PEN', 'diaCobro' => 8,
+    'habilitado' => 0, 'versionActual' => 3];
+$gastosMensuales[] = ['idGasto' => 8, 'tipoGasto' => 'administracion', 'nombreGasto' => 'Administracion',
+    'configurado' => 0, 'importe' => null, 'moneda' => null, 'diaCobro' => null,
+    'habilitado' => 0, 'versionActual' => 0];
+$gastosMensuales[] = ['idGasto' => 6, 'tipoGasto' => 'personalizado', 'nombreGasto' => '<Internet>',
+    'configurado' => 1, 'importe' => '20.00', 'moneda' => 'PEN', 'diaCobro' => 4,
+    'habilitado' => 1, 'versionActual' => 1];
+$cargosActuales = [5 => null, 6 => ['versionCargo' => '1', 'estado' => 'vigente',
+    'importe' => '20.00', 'moneda' => 'PEN']];
+$fechaGastos = $fecha;
+$accionInteraccion = 'inmueble_actualizar';
+$monedaPreferida = 'PEN';
+$errorGastos = '';
+$urlRecargaGastos = 'actualizar.php?empresa=1&idInmueble=12&embed=1#gastos-mensuales';
+$_POST = [];
+ob_start();
+require __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/gastos.php';
+$html = ob_get_clean();
+$dom = new DOMDocument();
+@$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+$xpath = new DOMXPath($dom);
+if ($xpath->query('//form//form')->length !== 0
+    || $xpath->query('//form[contains(@class,"gasto-fijo")]//input[@class="gasto-activo"]')->length !== 3
+    || $xpath->query('//input[@class="gasto-activo" and @checked]')->length !== 1
+    || $xpath->query('//input[@class="gasto-activo" and @checked and @aria-controls="campos-gasto-5"]')->length !== 1
+    || $xpath->query('//input[@class="gasto-activo" and not(@checked) and @aria-controls="campos-gasto-7"]')->length !== 1
+    || $xpath->query('//input[@class="gasto-activo" and not(@checked) and @aria-controls="campos-gasto-8"]')->length !== 1
+    || $xpath->query('//button[@id="agregar-gasto" and @type="button"]')->length !== 1
+    || $xpath->query('//select[@name="decisionCargo"]/option[@value="sin_cargo"]')->length !== 1
+    || $xpath->query('//select[@name="decisionCargo"]/option[@value="mantener"]')->length !== 1
+    || $xpath->query('//button[@value="eliminar_personalizado"]')->length !== 1
+    || !str_contains($html, '&lt;Internet&gt;')) {
+    throw new RuntimeException('El formulario no muestra las decisiones y gastos de forma segura.');
+}
+$_POST = ['idGasto' => '7', 'revision' => '2', 'accionGasto' => 'reactivar', 'importe' => '36', 'moneda' => 'PEN', 'diaCobro' => '9'];
+$accionInteraccion = 'gasto_mensual';
+$confirmacion = ['cancelada' => false];
+$errorGastos = 'Revisa los datos.';
+ob_start();
+require __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/gastos.php';
+$htmlError = ob_get_clean();
+$domError = new DOMDocument();
+@$domError->loadHTML('<?xml encoding="UTF-8">' . $htmlError);
+$xpathError = new DOMXPath($domError);
+if ($xpathError->query('//input[@class="gasto-activo" and @checked and @aria-controls="campos-gasto-7"]')->length !== 1
+    || $xpathError->query('//*[@id="campos-gasto-7"]//input[@name="importe" and @value="36"]')->length !== 1
+    || $xpathError->query('//a[@href="actualizar.php?empresa=1&idInmueble=12&embed=1#gastos-mensuales"]')->length !== 1
+    || $xpathError->query('//form[@data-cambios-pendientes="1" and input[@name="idGasto" and @value="7"]]/input[@name="revision" and @value="2"]')->length !== 1
+    || $xpathError->query('//form[input[@name="idGasto" and @value="5"]]/input[@name="revision" and @value="2"]')->length !== 1) {
+    throw new RuntimeException('La reactivación con error debe conservar la casilla y los datos introducidos.');
+}
+$confirmacion['cancelada'] = true;
+$errorGastos = '';
+ob_start();
+require __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/gastos.php';
+$htmlCancelado = ob_get_clean();
+$domCancelado = new DOMDocument();
+@$domCancelado->loadHTML('<?xml encoding="UTF-8">' . $htmlCancelado);
+$xpathCancelado = new DOMXPath($domCancelado);
+if ($xpathCancelado->query('//input[@class="gasto-activo" and not(@checked) and @aria-controls="campos-gasto-7"]')->length !== 1
+    || $xpathCancelado->query('//form[@data-cambios-pendientes="1" and input[@name="idGasto" and @value="7"]]/input[@name="revision" and @value="2"]')->length !== 1) {
+    throw new RuntimeException('Al cancelar, la casilla debe reflejar nuevamente el estado guardado.');
+}
+$_POST = ['accionGasto' => 'crear_personalizado', 'nombre' => 'Internet', 'importe' => '20'];
+$confirmacion = ['cancelada' => false, 'pendiente' => null];
+$errorGastos = 'Revisa los datos.';
+ob_start();
+require __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/gastos.php';
+$domNuevo = new DOMDocument();
+@$domNuevo->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
+$xpathNuevo = new DOMXPath($domNuevo);
+if ($xpathNuevo->query('//*[@id="nuevo-gasto"]/form[@data-cambios-pendientes="1"]//input[@name="nombre" and @value="Internet"]')->length !== 1
+    || $xpathNuevo->query('//*[@id="gastos-personalizados"]//form[@data-cambios-pendientes]')->length !== 0) {
+    throw new RuntimeException('El borrador restaurado debe quedar protegido sin marcar otros gastos.');
+}
+$_POST = ['idGasto' => '6', 'revision' => '0', 'accionGasto' => 'actualizar',
+    'nombre' => 'Internet nuevo', 'importe' => '21', 'moneda' => 'PEN', 'diaCobro' => '4'];
+ob_start();
+require __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/gastos.php';
+$domPersonalizado = new DOMDocument();
+@$domPersonalizado->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
+$xpathPersonalizado = new DOMXPath($domPersonalizado);
+if ($xpathPersonalizado->query('//*[@id="gastos-personalizados"]//form[@data-cambios-pendientes="1" and input[@name="revision" and @value="0"]]//input[@name="nombre" and @value="Internet nuevo"]')->length !== 1
+    || $xpathPersonalizado->query('//*[@id="nuevo-gasto"]/form[@data-cambios-pendientes]')->length !== 0) {
+    throw new RuntimeException('El gasto personalizado restaurado debe conservar sus datos y revisión.');
+}
+$confirmacion['pendiente'] = ['token' => 'confirmacion'];
+ob_start();
+require __DIR__ . '/../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/gastos.php';
+$htmlPendiente = ob_get_clean();
+if (str_contains($htmlPendiente, 'data-cambios-pendientes="1"')) {
+    throw new RuntimeException('La confirmación pendiente no debe provocar avisos de salida.');
+}
+echo "Actualización individual de gastos validada con PDO simulado. Sin BD.\n";

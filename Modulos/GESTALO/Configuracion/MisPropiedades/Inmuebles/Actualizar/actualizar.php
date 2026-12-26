@@ -19,7 +19,8 @@ $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES |
 if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
-$confirmacion = gestaloLeerDecision('inmueble_actualizar', $idEmpresa, $_SESSION['csrf']);
+$accionInteraccion = ($_POST['accion'] ?? null) === 'gasto_mensual' ? 'gasto_mensual' : 'inmueble_actualizar';
+$confirmacion = gestaloLeerDecision($accionInteraccion, $idEmpresa, $_SESSION['csrf']);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_inmueble_actualizado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_inmueble_actualizado'][$idEmpresa]);
@@ -33,7 +34,7 @@ if ($metodo === 'POST') {
     if (!hash_equals($_SESSION['csrf'], $token)) {
         http_response_code(403);
         $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
-    } elseif ($idInmueble === false || ($idGet !== null && $idGet !== $idInmueble)) {
+    } elseif ($error === '' && ($idInmueble === false || ($idGet !== null && $idGet !== $idInmueble))) {
         http_response_code(400);
         $error = 'El inmueble indicado no es válido.';
     }
@@ -53,6 +54,11 @@ $disponibleAlojamiento = false;
 $habilitadoAlojamiento = false;
 $guardado = false;
 $valores = [];
+$gastosMensuales = [];
+$cargosActuales = [];
+$errorGastos = '';
+$monedaPreferida = null;
+$fechaGastos = null;
 try {
     $pdo = getGestaloPDO();
     if ($error === '') {
@@ -69,21 +75,21 @@ try {
                 $alojamientoUnico = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $idInmueble)['alojamiento'];
                 foreach (['descripcionAlojamiento' => 'descripcion',
                     'tipoMonedaAlojamiento' => 'tipoMoneda', 'precioAlojamiento' => 'precio'] as $campo => $columna) {
-                    $valores[$campo] = $metodo === 'POST'
+                    $valores[$campo] = $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
                         ? (is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '')
                         : $alojamientoUnico[$columna];
                 }
-                $disponibleAlojamiento = $metodo === 'POST'
+                $disponibleAlojamiento = $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
                     ? ($_POST['disponibleAlojamiento'] ?? null) === '1' : (int) $alojamientoUnico['disponible'] === 1;
-                $habilitadoAlojamiento = $metodo === 'POST'
+                $habilitadoAlojamiento = $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
                     ? ($_POST['habilitadoAlojamiento'] ?? null) === '1' : (int) $alojamientoUnico['habilitado'] === 1;
             }
             foreach (['nombreInmueble', 'direccionInmueble', 'zonaHoraria', 'horaEntrada', 'horaSalida'] as $campo) {
-                $valores[$campo] = $metodo === 'POST'
+                $valores[$campo] = $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
                     ? (is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '')
                     : ($inmueble[$campo] ?? '');
             }
-            if ($metodo === 'POST' && !$confirmacion['cancelada']) {
+            if ($metodo === 'POST' && !$confirmacion['cancelada'] && $accionInteraccion === 'inmueble_actualizar') {
                 try {
                     if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'inmueble_actualizar', $idEmpresa, $empresa['nombre_empresa'])) {
                         if (!$confirmacion['sinCambios']) {
@@ -119,6 +125,67 @@ try {
                     $error = $e->getMessage();
                 }
             }
+            if ($error === '' || $accionInteraccion === 'inmueble_actualizar') {
+                $guardandoGasto = false;
+                try {
+                    $actor = (int) ($_SESSION['usuario_id'] ?? 0);
+                    if ($metodo === 'POST' && !$confirmacion['cancelada'] && $accionInteraccion === 'gasto_mensual') {
+                        if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'gasto_mensual', $idEmpresa, $empresa['nombre_empresa'])) {
+                            $guardandoGasto = !$confirmacion['sinCambios'];
+                            $modificado = gestaloGuardarGestionGasto($pdo, $idEmpresa, $actor, $confirmacion);
+                            $guardandoGasto = false;
+                            $_SESSION['gestalo_inmueble_actualizado'][$idEmpresa] = $modificado
+                                ? 'El gasto fijo se guardó correctamente.'
+                                : 'No hay cambios que guardar en el gasto.';
+                            $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
+                            if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                            header('Location: actualizar.php?' . http_build_query($parametros) . '#gastos-mensuales', true, 303);
+                            exit;
+                        }
+                        if ($confirmacion['pendiente'] !== null) $confirmacion['pendiente']['accion'] = 'gasto_mensual';
+                    }
+                } catch (InvalidArgumentException $e) {
+                    http_response_code(422);
+                    $errorGastos = $e->getMessage();
+                } catch (DomainException $e) {
+                    http_response_code(409);
+                    $errorGastos = $e->getMessage();
+                } catch (PDOException | RuntimeException $e) {
+                    error_log('GESTALO: no se pudo cargar o guardar el gasto mensual: ' . $e->getMessage());
+                    http_response_code(503);
+                    $errorGastos = $guardandoGasto
+                        ? 'No se pudo confirmar si el gasto se guardó. Usa «Volver a cargar el inmueble» y revísalo antes de volver a intentarlo.'
+                        : 'No se pudo preparar la operación del gasto fijo. Inténtalo más tarde.';
+                }
+                try {
+                    $gastosMensuales = gestaloListarGastosMensuales($pdo, $idEmpresa, $actor, $idInmueble);
+                    $categorias = array_count_values(array_column($gastosMensuales, 'tipoGasto'));
+                    foreach (['alquiler', 'mantenimiento', 'administracion'] as $categoria) {
+                        if (($categorias[$categoria] ?? 0) !== 1) {
+                            throw new RuntimeException('Falta o está duplicada una identidad fija del inmueble.');
+                        }
+                    }
+                    $monedaPreferida = gestaloMonedaPreferida($pdo, $idEmpresa);
+                    if (!in_array($inmueble['zonaHoraria'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+                        throw new RuntimeException('La zona horaria del inmueble no es válida.');
+                    }
+                    $fechaGastos = new DateTimeImmutable('now', new DateTimeZone($inmueble['zonaHoraria']));
+                    foreach ($gastosMensuales as $gasto) {
+                        if ((int) $gasto['configurado'] === 1) {
+                            $cargosActuales[$gasto['idGasto']] = gestaloCargoMensualActual(
+                                $pdo, $idEmpresa, $actor, (int) $gasto['idGasto'],
+                                (int) $fechaGastos->format('Y'), (int) $fechaGastos->format('n')
+                            );
+                        }
+                    }
+                } catch (PDOException | RuntimeException $e) {
+                    error_log('GESTALO: no se pudieron cargar los gastos mensuales: ' . $e->getMessage());
+                    http_response_code(503);
+                    $errorGastos = ($errorGastos !== '' ? $errorGastos . ' ' : '')
+                        . 'No se pudieron cargar los gastos fijos. Inténtalo más tarde.';
+                    $gastosMensuales = [];
+                }
+            }
             $alojamientos = gestaloListarEstadosAlojamientos($pdo, $idEmpresa, '', '', $idInmueble);
         }
     }
@@ -126,18 +193,27 @@ try {
 } catch (DomainException $e) {
     http_response_code(409);
     $error = $e->getMessage();
+    if ($errorGastos !== '') $error .= ' ' . $errorGastos;
     $inmueble = null;
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudo actualizar o cargar el inmueble: ' . $e->getMessage());
     http_response_code(503);
     $error = $guardado ? 'Los datos se guardaron, pero no se pudieron cargar. Actualiza la página.'
         : 'No se pudieron cargar o guardar los datos. Inténtalo más tarde.';
+    if ($errorGastos !== '') $error .= ' ' . $errorGastos;
     $inmueble = null;
     $mensaje = '';
 }
-if ($error !== '') {
+if ($error !== '' || $errorGastos !== '') {
+    if (isset($confirmacion['pendiente']['token'])) {
+        unset($_SESSION['gestalo_confirmaciones'][$confirmacion['pendiente']['token']]);
+    }
     $confirmacion['pendiente'] = null;
 }
+$urlRecargaGastos = 'actualizar.php?' . http_build_query([
+    'empresa' => $idEmpresa,
+    'idInmueble' => $idInmueble,
+] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : [])) . '#gastos-mensuales';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -176,6 +252,17 @@ if ($error !== '') {
         th { background: #f5f8fa; }
         .aviso { padding: 12px; border-radius: 7px; }
         .error { background: #fff0ef; color: #8c241d; }
+        .gastos-fijos { margin: 24px 0; padding: 18px; border: 1px solid #aebdc6; border-radius: 7px; }
+        .gasto-fila { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(130px, 1fr) minmax(150px, 1fr) minmax(90px, .7fr); gap: 12px; align-items: end; }
+        .gasto-fila label { margin-top: 12px; }
+        .gasto-campos { display: contents; }
+        .gasto-campos[hidden], .gasto-guardar[hidden], .gasto-desactivar[hidden], #nuevo-gasto[hidden], #agregar-gasto[hidden] { display: none; }
+        .gasto-personalizado { margin-top: 16px; padding-top: 8px; border-top: 1px solid #dce4e8; }
+        .gastos-fijos button { margin-top: 14px; }
+        .gastos-fijos .quitar-gasto-nuevo { background: #8c241d; }
+        .gasto-personalizado details { margin-top: 16px; }
+        summary { cursor: pointer; font-weight: 600; }
+        @media (max-width: 720px) { .gasto-fila { grid-template-columns: 1fr; gap: 0; } }
         @media (max-width: 700px) { .seleccion { grid-template-columns: 1fr; } body { padding: 12px; } main { padding: 20px; } }
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
@@ -186,6 +273,9 @@ if ($error !== '') {
     <h1>Actualizar datos de inmueble</h1>
     <p class="contexto-empresa">Actualizando inmueble de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if ($errorGastos !== '' && $inmueble === null && $idInmueble !== null && $idInmueble !== false): ?>
+        <p><a class="boton" href="<?= $h($urlRecargaGastos) ?>">Volver a cargar el inmueble</a></p>
+    <?php endif; ?>
     <div class="seleccion">
         <form method="get" id="seleccionarInmueble">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
@@ -236,7 +326,9 @@ if ($error !== '') {
         </section>
     </div>
     <?php if ($inmueble !== null): ?>
-        <form method="post" id="editarInmueble">
+        <form method="post" id="editarInmueble"<?= $metodo === 'POST' && $accionInteraccion === 'inmueble_actualizar'
+            && ($error !== '' || $confirmacion['cancelada']) && $confirmacion['pendiente'] === null
+            ? ' data-cambios-pendientes="1"' : '' ?>>
             <h2>Datos de <?= $h($inmueble['nombreInmueble']) ?></h2>
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="idInmueble" value="<?= $h($idInmueble) ?>">
@@ -294,12 +386,14 @@ if ($error !== '') {
             </datalist>
             <button type="submit" class="guardar">Guardar datos</button>
         </form>
+        <?php require __DIR__ . '/gastos.php'; ?>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
-<script>
+<script id="script-editar-inmueble">
     const combo = document.getElementById('idInmueble');
+    const opcionInmuebleInicial = combo.selectedOptions[0]?.cloneNode(true);
     window.gestaloFiltrarCombo(document.getElementById('filtroInmueble'), combo);
     combo.addEventListener('change', () => {
         if (combo.value !== '') document.getElementById('seleccionarInmueble').requestSubmit();
@@ -312,6 +406,110 @@ if ($error !== '') {
             campo.focus();
         });
     });
+    const formulariosEditables = Array.from(document.querySelectorAll('#editarInmueble, #gastos-mensuales form'));
+    const modificados = new WeakSet();
+    let navegacionAutorizada = false;
+    const registrarFormularioEditable = formulario => {
+        if (formulario.dataset.cambiosPendientes === '1') modificados.add(formulario);
+        const marcar = evento => {
+            if (evento.target.matches('input[type="search"]')) return;
+            modificados.add(formulario);
+        };
+        formulario.addEventListener('input', marcar);
+        formulario.addEventListener('change', marcar);
+        formulario.addEventListener('submit', evento => {
+            if (formulariosEditables.some(otro => otro !== formulario && modificados.has(otro))
+                && !window.confirm('Hay cambios sin guardar en otro formulario. Si continúas, se perderán. ¿Deseas continuar?')) {
+                evento.preventDefault();
+                return;
+            }
+            navegacionAutorizada = true;
+        });
+    };
+    formulariosEditables.forEach(registrarFormularioEditable);
+    window.gestaloRegistrarFormularioGasto = formulario => {
+        formulariosEditables.push(formulario);
+        registrarFormularioEditable(formulario);
+    };
+    window.gestaloDescartarFormularioGasto = formulario => {
+        if (modificados.has(formulario)
+            && !window.confirm('Se perderán los datos de este gasto sin guardar. ¿Deseas quitarlo?')) return false;
+        modificados.delete(formulario);
+        const indice = formulariosEditables.indexOf(formulario);
+        if (indice !== -1) formulariosEditables.splice(indice, 1);
+        return true;
+    };
+    document.getElementById('seleccionarInmueble').addEventListener('submit', evento => {
+        if (formulariosEditables.some(formulario => modificados.has(formulario))
+            && !window.confirm('Hay cambios sin guardar. Si cambias de inmueble, se perderán. ¿Deseas continuar?')) {
+            evento.preventDefault();
+            if (opcionInmuebleInicial) {
+                if (!Array.from(combo.options).some(opcion => opcion.value === opcionInmuebleInicial.value)) {
+                    combo.add(opcionInmuebleInicial.cloneNode(true));
+                }
+                combo.value = opcionInmuebleInicial.value;
+            }
+            return;
+        }
+        navegacionAutorizada = true;
+    });
+    window.addEventListener('beforeunload', evento => {
+        if (!navegacionAutorizada && formulariosEditables.some(formulario => modificados.has(formulario))) {
+            evento.preventDefault();
+            evento.returnValue = '';
+        }
+    });
+    window.addEventListener('pageshow', () => { navegacionAutorizada = false; });
+</script>
+<script id="script-gastos-inmueble">
+    document.querySelectorAll('#gastos-mensuales .gasto-fijo').forEach(formulario => {
+        const check = formulario.querySelector('.gasto-activo');
+        const campos = formulario.querySelector('.gasto-campos');
+        const guardar = formulario.querySelector('.gasto-guardar');
+        const desactivar = formulario.querySelector('.gasto-desactivar');
+        const actualizar = () => {
+            campos.hidden = !check.checked;
+            guardar.hidden = !check.checked;
+            desactivar.hidden = check.checked;
+            campos.querySelectorAll('input, select, button').forEach(control => { control.disabled = !check.checked; });
+            guardar.querySelectorAll('button').forEach(control => { control.disabled = !check.checked; });
+            desactivar.querySelectorAll('select, button').forEach(control => { control.disabled = check.checked; });
+            if (check.checked) window.gestaloIniciarFiltrosMoneda?.(campos);
+        };
+        check.addEventListener('change', actualizar);
+        actualizar();
+    });
+    const agregarGasto = document.getElementById('agregar-gasto');
+    const nuevoGasto = document.getElementById('nuevo-gasto');
+    const gastosNuevos = document.getElementById('gastos-nuevos');
+    const plantillaGasto = document.getElementById('plantilla-gasto-nuevo');
+    if (agregarGasto && nuevoGasto && gastosNuevos && plantillaGasto) {
+        let siguienteGasto = 0;
+        nuevoGasto.hidden = nuevoGasto.dataset.abrir !== '1';
+        agregarGasto.hidden = false;
+        nuevoGasto.querySelector('.quitar-gasto-nuevo').hidden = false;
+        agregarGasto.addEventListener('click', () => {
+            let gasto;
+            if (nuevoGasto.isConnected && nuevoGasto.hidden) {
+                nuevoGasto.hidden = false;
+                gasto = nuevoGasto;
+            } else {
+                const plantilla = plantillaGasto.innerHTML.replaceAll('__INDEX__', String(siguienteGasto++));
+                gastosNuevos.insertAdjacentHTML('beforeend', plantilla);
+                gasto = gastosNuevos.lastElementChild;
+                const formulario = gasto.querySelector('form');
+                window.gestaloRegistrarFormularioGasto(formulario);
+                window.gestaloIniciarFiltrosMoneda?.(formulario);
+            }
+            gasto.querySelector('input[name="nombre"]').focus();
+        });
+        gastosNuevos.addEventListener('click', evento => {
+            const boton = evento.target.closest('.quitar-gasto-nuevo');
+            if (!boton || !gastosNuevos.contains(boton)) return;
+            const gasto = boton.closest('.gasto-personalizado');
+            if (window.gestaloDescartarFormularioGasto(gasto.querySelector('form'))) gasto.remove();
+        });
+    }
 </script>
 </body>
 </html>

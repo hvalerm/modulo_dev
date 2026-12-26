@@ -278,6 +278,28 @@ Habilitado de su alojamiento unico; su nombre sigue al del inmueble.
 El popup compara los valores anteriores
 y nuevos de ambos registros, y el guardado es atomico. Se verifica nuevamente
 el estado confirmado bajo bloqueo; no cambia el tipo ni la asignacion.
+La seccion Gastos fijos mensuales guarda cada gasto por separado de los datos
+del inmueble. Permite configurar, modificar y deshabilitar alquiler,
+mantenimiento y administracion, y agregar, modificar, deshabilitar o eliminar
+logicamente gastos personalizados. Las casillas se marcan segun el estado
+guardado y muestran u ocultan los campos como en Crear. Desmarcar un gasto
+activo ofrece la decision de su cargo antes de guardarlo como deshabilitado;
+el boton + permite agregar varios gastos personalizados y guardarlos
+individualmente. Los deshabilitados conservan sus datos
+para reactivarlos; los personalizados eliminados no se restauran. Al
+reactivar se revisan y confirman sus valores incluso si las confirmaciones
+generales estan desactivadas. Al
+deshabilitar o eliminar se solicita una decision sobre el cargo simulado del
+mes actual; modificar o reactivar crea o actualiza ese cargo, pero guardar
+sin cambios no lo modifica. Los meses
+anteriores conservan su historial y la generacion automatica sigue pendiente.
+Las operaciones usan las rutinas de gastos y requieren su migracion y permisos.
+Se advierte antes de perder cambios pendientes en otros formularios, incluidos
+los restaurados tras errores o cancelaciones; al salir de la pagina el aviso
+depende del navegador. Ante un conflicto se conserva la revision enviada hasta
+recargar para evitar sobrescribir cambios de otra sesion. Si falla la respuesta
+al guardar un gasto, se ofrece un enlace que vuelve a cargar el inmueble sin
+reenviar el formulario, para comprobar el resultado antes de reintentar.
 
 Eliminar inmueble abre el detalle, que
 permite eliminar logicamente alojamientos individuales, o eliminar el inmueble

@@ -193,6 +193,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     $identificacion = [];
     $estadoInmueble = null;
     switch ($accion) {
+        case 'gasto_mensual':
+            return gestaloPrepararGestionGasto($pdo, $idEmpresa, (int) ($_SESSION['usuario_id'] ?? 0), $nombreEmpresa);
         case 'reserva_crear':
             $idAlojamiento = $entero('idAlojamiento');
             $actual = gestaloDatosReserva($pdo, $idEmpresa, $idAlojamiento, $_POST);
