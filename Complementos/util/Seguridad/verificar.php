@@ -45,7 +45,12 @@ function empresasCuenta(PDO $pdo, int $idCuenta): array
 
 function empresasHabilitadasCuenta(PDO $pdo, int $idCuenta): array
 {
-    $empresas = array_values(array_filter(empresasCuenta($pdo, $idCuenta),
+    return filtrarEmpresasHabilitadas(empresasCuenta($pdo, $idCuenta));
+}
+
+function filtrarEmpresasHabilitadas(array $vinculadas): array
+{
+    $empresas = array_values(array_filter($vinculadas,
         static fn(array $empresa): bool => (bool) $empresa['cuenta_habilitada'] && (bool) $empresa['empresa_habilitada']));
     if (!$empresas) {
         throw new DomainException('La cuenta no tiene empresas vinculadas y habilitadas.');
@@ -55,7 +60,12 @@ function empresasHabilitadasCuenta(PDO $pdo, int $idCuenta): array
 
 function empresaVinculadaCuenta(PDO $pdo, int $idCuenta, int $idEmpresa): array
 {
-    foreach (empresasHabilitadasCuenta($pdo, $idCuenta) as $empresa) {
+    return buscarEmpresaHabilitada(empresasHabilitadasCuenta($pdo, $idCuenta), $idEmpresa);
+}
+
+function buscarEmpresaHabilitada(array $habilitadas, int $idEmpresa): array
+{
+    foreach ($habilitadas as $empresa) {
         if ((int) $empresa['id_empresa'] === $idEmpresa) {
             return $empresa;
         }
@@ -80,45 +90,53 @@ function cerrarSesion(): void
     session_destroy();
 }
 
-function haySesionActiva(): bool
+function sesionValidada(): ?array
 {
     iniciarSesionSegura();
     if (empty($_SESSION['usuario_id'])) {
-        return false;
+        return null;
     }
     if (!isset($_SESSION['ultima_actividad'], $_SESSION['huella'])
         || time() - $_SESSION['ultima_actividad'] > 1800
         || !hash_equals($_SESSION['huella'], hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? ''))) {
         cerrarSesion();
-        return false;
+        return null;
     }
     try {
-        empresasHabilitadasCuenta(getPDO(), (int) $_SESSION['usuario_id']);
+        $vinculadas = empresasCuenta(getPDO(), (int) $_SESSION['usuario_id']);
+        filtrarEmpresasHabilitadas($vinculadas);
     } catch (DomainException $e) {
         error_log('Sesión invalidada: ' . $e->getMessage());
         cerrarSesion();
-        return false;
+        return null;
     } catch (PDOException | RuntimeException $e) {
         error_log('No se pudo validar la sesión: ' . $e->getMessage());
         http_response_code(503);
         exit('No se pudo validar la sesión. Inténtalo más tarde.');
     }
     $_SESSION['ultima_actividad'] = time();
-    return true;
+    return [
+        'usuario' => ['id' => $_SESSION['usuario_id'], 'nombre' => $_SESSION['nombre'] ?? ''],
+        'multiempresa' => count($vinculadas) > 1,
+    ];
 }
 
-function requerirSesion(): void
+function haySesionActiva(): bool
 {
-    if (!haySesionActiva()) {
+    return sesionValidada() !== null;
+}
+
+function requerirSesion(): array
+{
+    $sesion = sesionValidada();
+    if ($sesion === null) {
         header('Location: /Complementos/login.php');
         exit;
     }
+    return $sesion;
 }
 
 function usuarioActual(): ?array
 {
-    if (!haySesionActiva()) {
-        return null;
-    }
-    return ['id' => $_SESSION['usuario_id'], 'nombre' => $_SESSION['nombre'] ?? ''];
+    return sesionValidada()['usuario'] ?? null;
 }

@@ -216,8 +216,11 @@ $filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_platafo
         </form>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
-<?php if ($error === '' && $plataformas && $confirmarAcciones): ?>
+<?php
+$mostrarRecarga = $error === '' && $plataformas && $confirmarAcciones;
+gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : '', dialogoLocal: $mostrarRecarga);
+?>
+<?php if ($mostrarRecarga): ?>
     <dialog id="dialogo-recarga-local" class="gestalo-dialogo" aria-labelledby="titulo-recarga-local" aria-describedby="pregunta-recarga-local">
         <h2 id="titulo-recarga-local">Cargar selección guardada</h2>
         <p id="pregunta-recarga-local">¿Deseas descartar los cambios sin guardar y cargar la selección guardada al abrir esta página?</p>

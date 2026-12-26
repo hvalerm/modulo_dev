@@ -11,12 +11,12 @@ $paginas = 0;
 foreach ($archivos as $archivo) {
     if ($archivo->getExtension() !== 'php') continue;
     $fuente = file_get_contents($archivo->getPathname());
-    if (!preg_match('/<table\b/i', $fuente)) continue;
+    if (!preg_match('/<table\b/i', $fuente) || !preg_match('/<thead\b/i', $fuente)) continue;
     $paginas++;
     foreach (['css' => $css, 'js' => $js] as $extension => $esperado) {
         $patron = $extension === 'css'
-            ? '/<link\s+rel="stylesheet"\s+href="([^"]*\/tablas\.css)">/'
-            : '/<script\s+src="([^"]*\/tablas\.js)"\s+defer><\/script>/';
+            ? '/<link\s+rel="stylesheet"\s+href="((?:[^"]*\/)?tablas\.css)">/'
+            : '/<script\s+src="((?:[^"]*\/)?tablas\.js)"\s+defer><\/script>/';
         if (preg_match_all($patron, $fuente, $coincidencias) !== 1
             || realpath($archivo->getPath() . '/' . $coincidencias[1][0]) !== $esperado) {
             throw new RuntimeException('La página no carga el recurso compartido: ' . $archivo->getPathname());
@@ -24,4 +24,4 @@ foreach ($archivos as $archivo) {
     }
 }
 if ($paginas === 0) throw new RuntimeException('No se encontraron tablas para comprobar.');
-echo "Recursos responsive disponibles en $paginas páginas con tablas. Sin BD.\n";
+echo "Recursos responsive disponibles en $paginas páginas con tablas de datos. Sin BD.\n";

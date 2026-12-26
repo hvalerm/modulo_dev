@@ -113,10 +113,8 @@ if ($caso !== false) {
     }
 
     require_once $raiz . 'Nucleo/util/Solicitudes/solicitudes-consulta.php';
+    require_once $raiz . 'Nucleo/util/Confirmaciones/confirmaciones-decision.php';
     $confirmaciones = file_get_contents($raiz . 'Nucleo/util/Confirmaciones/confirmaciones.php');
-    $inicio = strpos($confirmaciones, 'function gestaloLeerDecision(');
-    $fin = strpos($confirmaciones, 'function gestaloConfirmacionesHabilitadas(', $inicio);
-    eval(substr($confirmaciones, $inicio, $fin - $inicio));
     $inicio = strpos($confirmaciones, 'function gestaloConfirmarProcesamiento(');
     eval(substr($confirmaciones, $inicio));
 

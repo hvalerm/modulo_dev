@@ -22,11 +22,17 @@ function gestaloMostrarFiltroResultadosCargados(): void
         if (filas.length === 0 || filas.length > 500 || filas.some(fila => fila.querySelector('td[colspan]'))) return;
         contenedor.classList.add('gestalo-resultados-filtrables');
         const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
-        const textos = filas.map(fila => {
-            const copia = fila.cloneNode(true);
-            copia.querySelectorAll('form, a, button').forEach(elemento => elemento.remove());
-            return normalizar(copia.textContent);
-        });
+        let textos;
+        const textoFila = fila => {
+            const nodos = document.createTreeWalker(fila, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+                acceptNode: nodo => nodo.nodeType === Node.ELEMENT_NODE && nodo.matches('form, a, button')
+                    ? NodeFilter.FILTER_REJECT
+                    : nodo.nodeType === Node.TEXT_NODE ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP,
+            });
+            let texto = '';
+            while (nodos.nextNode()) texto += nodos.currentNode.nodeValue;
+            return normalizar(texto);
+        };
         const controles = document.createElement('div');
         const etiqueta = document.createElement('label');
         const filtro = document.createElement('input');
@@ -43,9 +49,11 @@ function gestaloMostrarFiltroResultadosCargados(): void
         contenedor.before(controles);
         const filtrar = () => {
             const busqueda = normalizar(filtro.value.trim());
+            if (busqueda) textos ??= filas.map(textoFila);
             let visibles = 0;
             filas.forEach((fila, indice) => {
-                fila.hidden = !textos[indice].includes(busqueda);
+                const ocultar = busqueda !== '' && !textos[indice].includes(busqueda);
+                if (fila.hidden !== ocultar) fila.hidden = ocultar;
                 if (!fila.hidden) visibles++;
             });
             estado.textContent = `${visibles} de ${filas.length} resultados cargados. Usa el botón de actualizar para consultar cambios recientes.`;
@@ -64,17 +72,22 @@ function gestaloMostrarScriptFiltrarCombo(): void
         window.gestaloFiltrarCombo = (filtro, combo, obtenerTexto = opcion => opcion.textContent || '',
             { conservarSeleccion = false, alFiltrar = null } = {}) => {
             if (!filtro || !combo || filtro.disabled || combo.disabled) return;
-            const opciones = Array.from(combo.options, opcion => opcion.cloneNode(true));
+            const opciones = Array.from(combo.options);
+            let textos;
             const normalizar = texto => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
             filtro.addEventListener('input', () => {
                 if (filtro.disabled || combo.disabled) return;
                 const seleccionado = combo.value;
                 const texto = normalizar(filtro.value.trim());
-                const coincidencias = opciones.filter(opcion => opcion.value !== '' && !opcion.disabled
-                    && normalizar(obtenerTexto(opcion)).includes(texto));
-                combo.replaceChildren(...opciones.filter(opcion => opcion.value === '' || coincidencias.includes(opcion)
-                    || (conservarSeleccion && coincidencias.length !== 1 && opcion.value === seleccionado))
-                    .map(opcion => opcion.cloneNode(true)));
+                textos ??= opciones.map(opcion => opcion.value === '' ? '' : normalizar(obtenerTexto(opcion)));
+                const coincidencias = opciones.filter((opcion, indice) => opcion.value !== '' && !opcion.disabled
+                    && textos[indice].includes(texto));
+                const incluidas = new Set(coincidencias);
+                const visibles = opciones.filter(opcion => opcion.value === '' || incluidas.has(opcion)
+                    || (conservarSeleccion && coincidencias.length !== 1 && opcion.value === seleccionado));
+                if (visibles.length !== combo.options.length || visibles.some((opcion, i) => combo.options[i] !== opcion)) {
+                    combo.replaceChildren(...visibles);
+                }
                 const nuevoValor = coincidencias.length === 1 ? coincidencias[0].value
                     : conservarSeleccion ? seleccionado
                         : coincidencias.some(opcion => opcion.value === seleccionado) ? seleccionado : '';

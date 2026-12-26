@@ -3,8 +3,9 @@ require_once __DIR__ . '/../../../Nucleo/util/Compartidos/db.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
-require_once __DIR__ . '/../../../Nucleo/util/Compartidos/consultas.php';
-require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../../Nucleo/util/Reservas/Consultas/reservas-consulta-listado.php';
+require_once __DIR__ . '/../../../Nucleo/util/Reservas/Consultas/reservas-consulta-fechas.php';
+require_once __DIR__ . '/../../util/interacciones-vista.php';
 
 requerirSesion();
 $empresa = empresaModulo('GESTALO');
@@ -15,6 +16,7 @@ $csrf = $_SESSION['csrf'];
 $mensaje = $_SESSION['gestalo_reserva_anulada'][$idEmpresa]
     ?? $_SESSION['gestalo_reserva_revertida'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_reserva_anulada'][$idEmpresa], $_SESSION['gestalo_reserva_revertida'][$idEmpresa]);
+session_write_close();
 $filtros = ['vista' => 'todas', 'buscar' => '', 'estado' => '', 'desde' => '', 'hasta' => '', 'pagina' => 1];
 $resultado = ['reservas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'sinSalida' => 0];
 $error = '';
@@ -51,7 +53,6 @@ $paginas = $resultado['paginas'];
 $sinSalida = $resultado['sinSalida'];
 $filtrosAplicados = $filtros['buscar'] !== '' || $filtros['estado'] !== ''
     || $filtros['desde'] !== '' || $filtros['hasta'] !== '';
-session_write_close();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -280,7 +281,7 @@ session_write_close();
         <?php endif; ?>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones(null, $mensaje); ?>
+<?php gestaloMostrarInteracciones(null, $mensaje, filtrosCombo: false); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <?php if ($historial): ?>
 <dialog id="dialogo-anular-reserva" aria-label="Confirmar anulación">

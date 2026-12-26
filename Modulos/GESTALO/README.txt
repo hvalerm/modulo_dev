@@ -4,9 +4,11 @@ Las tablas de datos usan Nucleo/tablas.css y Nucleo/tablas.js. En escritorio
 conservan columnas y desplazamiento horizontal cuando no caben; en pantallas
 de hasta 760 px presentan cada fila como tarjeta, con el primer dato destacado
 y los demas en dos columnas: etiqueta y valor. Se conservan acciones, campos
-y filtros. Sin JavaScript se mantiene la tabla original.
+y filtros. Los contenedores de las tarjetas se crean una sola vez, al cargar
+en movil o al entrar por primera vez en ese ancho. Se reutilizan los controles
+y se conserva el foco. Sin JavaScript se mantiene la tabla original.
 php tests\tablas_responsive.php comprueba los enlaces de todas las paginas con
-tablas; tests\tablas_responsive.html permite comprobar el diseno y los
+tablas de datos con cabecera; tests\tablas_responsive.html permite comprobar el diseno y los
 controles en el navegador, sin base de datos.
 
 Las pestanas de navegacion de GESTALO comparten Nucleo/pestanas.css: fondo
@@ -24,6 +26,8 @@ Contenido de esta etapa
 ----------------------
 El menu declara los accesos solicitados. Los accesos sin pagina propia se
 muestran como "Seccion en construccion" en el panel anfitrion.
+La definicion inicial del menu carga solo sus iconos compartidos; las consultas
+de GESTALO se cargan en las paginas que las necesitan, no al construir el menu.
 
 Modulo autocontenido
 --------------------
@@ -82,6 +86,11 @@ Solicitudes conserva sus entradas en la carpeta principal y agrupa sus
 componentes de gestion, portal y registro en subcarpetas. El calendario
 conserva su pagina y carga las plantillas internas de acompanantes y cargos
 desde Nucleo/util/Reservas/Calendario.
+El calendario, Check-in, En curso, Check-out y Anteriores sin confirmar leen
+las decisiones desde Confirmaciones/confirmaciones-decision.php. Solo cargan
+el procesamiento completo cuando se debe revisar o ejecutar una accion POST.
+Al abrir estas paginas se libera la sesion tras preparar el CSRF y consumir los
+avisos, antes de consultar datos del modulo. No se reutilizan datos entre usuarios.
 Las paginas de cada operacion estan en una carpeta con su pagina principal
 y los archivos que solo usa esa operacion. La eliminacion de inmuebles y
 alojamientos se inicia desde sus listados y usa las fichas detalle.php.
@@ -135,7 +144,8 @@ Los listados filtrables de propiedades, personal y huespedes ofrecen ademas
 un filtro local si hay hasta 500 resultados cargados; la actualizacion y los
 filtros del servidor siguen disponibles para datos recientes u otros registros.
 Cada entrada del menu principal y de Configuracion, incluidos los accesos
-anidados, declara un SVG apropiado.
+anidados, declara un SVG apropiado. Una linea divisoria separa Configuracion
+de las demas opciones principales de GESTALO.
 El submenu Configuracion de GESTALO no debe convertirse en un menu general
 compartido por todos los modulos. El anfitrion conserva la jerarquia
 GESTALO > empresa > Configuracion > opcion para varias empresas y agrega el
@@ -646,6 +656,15 @@ que el menu no las recorte.
 En Reservar los inmuebles aparecen primero y los inmuebles-alojamientos despues.
 Cuando ambos tipos existen, la pagina los presenta con encabezados
 "Inmuebles" e "Inmuebles-Alojamientos".
+Reservar omite la lectura de alojamientos si no hay inmuebles-alojamientos.
+Al elegir un inmueble, se consultan solo sus alojamientos habilitados.
+Disponible para hoy lee los datos de ingreso sin datos personales ni precios
+de las reservas. Calcula en un recorrido los ingresos de hoy y el proximo
+ingreso por alojamiento, segun la fecha local. Una estancia finalizada puede
+contar como ingreso de hoy, pero nunca como proximo ingreso.
+Las vistas de Check-in, Check-out y En curso consultan las reservas del
+estado indicado con su inmueble, sin recuperar por separado todos los inmuebles.
+php tests\reservas-carga.php comprueba estos recorridos con lecturas simuladas.
 
 Cada alojamiento abre un calendario: las noches de reservas reservadas o
 en curso se muestran con fondo negro y numero gris en negrita, y no se pueden seleccionar
@@ -676,6 +695,11 @@ el precio de cada noche, moneda y total; cambiar el precio o moneda del
 alojamiento no altera reservas ya creadas. Se puede cambiar el precio por
 noche desde un dialogo: solo para esa reserva, o
 para esa reserva y el precio del alojamiento aplicable a reservas futuras.
+Seleccionar fechas y cambiar la tarifa conserva los botones del mes y el foco.
+Cambiar solo la tarifa recalcula el total sin sustituir las noches de los cargos.
+La lista de huespedes se envia una vez si hay horarios configurados. Al agregar
+un acompanante se copian las opciones originales, sin heredar la seleccion ni
+los filtros del titular o de otro acompanante.
 El precio general se actualiza exclusivamente al guardar la reserva y en la
 misma transaccion; cancelar o fallar el guardado no lo cambia. El dialogo
 pide datos necesarios y aparece aunque las confirmaciones esten desactivadas.

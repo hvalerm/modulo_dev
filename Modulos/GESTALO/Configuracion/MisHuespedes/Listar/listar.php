@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/Compartidos/db.php';
-require_once __DIR__ . '/../../../Nucleo/util/Compartidos/consultas.php';
-require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../../Nucleo/util/Compartidos/Personas/consultas-huespedes.php';
+require_once __DIR__ . '/../../util/interacciones-vista.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -18,6 +18,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) $_SESSION['csrf'] = bin2hex(random_by
 $csrf = $_SESSION['csrf'];
 $mensaje = $_SESSION['gestalo_huesped_estado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_huesped_estado'][$idEmpresa]);
+session_write_close();
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $filtros = [];
 $error = '';
@@ -159,7 +160,7 @@ if ($error === '') {
         <noscript><p>Activa JavaScript para abrir las acciones de cada huésped.</p></noscript>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones(null, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarInteracciones(null, $error === '' ? $mensaje : '', filtrosCombo: false); ?>
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 <script>
     document.querySelectorAll('[data-dialogo]').forEach(boton => boton.addEventListener('click', () => {

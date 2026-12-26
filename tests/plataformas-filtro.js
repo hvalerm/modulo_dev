@@ -32,6 +32,7 @@ function controles(valor) {
 
 const actual = controles('1');
 const cantidades = [];
+const opcionesOriginales = [...actual.combo.options];
 contexto.window.gestaloFiltrarCombo(actual.filtro, actual.combo, undefined, {
     conservarSeleccion: true, alFiltrar: cantidad => cantidades.push(cantidad),
 });
@@ -46,6 +47,8 @@ assert.equal(actual.combo.value, '2');
 assert.equal(cantidades.at(-1), 0);
 actual.filtro.input('');
 assert.deepEqual(actual.combo.options.map(elemento => elemento.value), ['', '1', '2', '3']);
+assert.ok(actual.combo.options.every((opcion, i) => opcion === opcionesOriginales[i]),
+    'Limpiar el filtro debe recuperar los nodos originales con sus datos y eventos.');
 assert.equal(actual.combo.value, '2');
 assert.equal(actual.combo.cambios, 1);
 

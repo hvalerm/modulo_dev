@@ -17,6 +17,7 @@
     const siguiente = document.getElementById('mes-siguiente');
     const seleccion = document.getElementById('seleccion');
     const mensaje = document.getElementById('mensaje');
+    const botones = new Map();
     const partesHoy = hoy.split('-').map(Number);
     let anio = partesHoy[0];
     let mes = partesHoy[1] - 1;
@@ -111,12 +112,10 @@
             inicio = entrada;
             fin = salida;
         }
-        dibujar();
+        actualizarSeleccion();
     }
 
-    function dibujar() {
-        if (campoEntrada) campoEntrada.value = fin === null ? '' : inicio;
-        if (campoSalida) campoSalida.value = fin || '';
+    function actualizarTotal() {
         const total = document.getElementById('totalReserva');
         if (total) {
             const precio = calendario.dataset.precio;
@@ -137,6 +136,11 @@
                 total.textContent = 'Selecciona las fechas para calcular el total.';
             }
         }
+        calendario.dispatchEvent(new Event('seleccion-actualizada'));
+    }
+
+    function dibujarMes() {
+        botones.clear();
         dias.replaceChildren();
         const primerDia = new Date(Date.UTC(anio, mes, 1));
         const huecos = (primerDia.getUTCDay() + 6) % 7;
@@ -156,40 +160,54 @@
             boton.textContent = numero;
             boton.disabled = fecha < hoy || ocupada;
             boton.classList.toggle('reservado', ocupada);
-            boton.classList.toggle('rango', inicio !== null && fin !== null && fecha >= inicio && fecha <= fin);
-            boton.classList.toggle('extremo', fecha === inicio || fecha === fin);
-            boton.setAttribute('aria-pressed', String(fecha === inicio || fecha === fin));
             boton.setAttribute('aria-label', fechaLegible(fecha) + (ocupada ? ', noche reservada' : ', sin noche reservada')
                 + (fecha < hoy ? ', fecha pasada' : ''));
             boton.addEventListener('click', () => elegir(fecha));
+            botones.set(fecha, boton);
             dias.append(boton);
         }
+        actualizarSeleccion();
+    }
+
+    function marcarDias() {
+        for (const [fecha, boton] of botones) {
+            const extremo = fecha === inicio || fecha === fin;
+            boton.classList.toggle('rango', inicio !== null && fin !== null && fecha >= inicio && fecha <= fin);
+            boton.classList.toggle('extremo', extremo);
+            boton.setAttribute('aria-pressed', String(extremo));
+        }
+    }
+
+    function actualizarSeleccion() {
+        if (campoEntrada) campoEntrada.value = fin === null ? '' : inicio;
+        if (campoSalida) campoSalida.value = fin || '';
+        marcarDias();
         seleccion.textContent = inicio === null
             ? 'Selecciona una fecha.'
             : fin === null
                 ? 'Fecha seleccionada: ' + fechaLegible(inicio) + '. Selecciona la otra fecha.'
                 : 'Check-in: ' + fechaLegible(inicio) + ' · Check-out: ' + fechaLegible(fin);
-        calendario.dispatchEvent(new Event('seleccion-actualizada'));
+        actualizarTotal();
     }
 
     anterior.addEventListener('click', function () {
         mes--;
         if (mes < 0) { mes = 11; anio--; }
         mostrarMensaje('');
-        dibujar();
+        dibujarMes();
     });
     siguiente.addEventListener('click', function () {
         mes++;
         if (mes > 11) { mes = 0; anio++; }
         mostrarMensaje('');
-        dibujar();
+        dibujarMes();
     });
     document.getElementById('limpiar').addEventListener('click', function () {
         inicio = null;
         fin = null;
         mostrarMensaje('');
-        dibujar();
+        actualizarSeleccion();
     });
-    calendario.addEventListener('precio-cambiado', dibujar);
-    dibujar();
+    calendario.addEventListener('precio-cambiado', actualizarTotal);
+    dibujarMes();
 }());

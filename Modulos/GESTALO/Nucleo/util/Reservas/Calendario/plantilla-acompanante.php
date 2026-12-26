@@ -7,12 +7,7 @@
                     <div data-existente>
                         <?php $filtroAcompanante('idHuesped', 'Filtrar por nombre o documento', 'Huésped'); ?>
                         <label>Huésped
-                            <select data-campo="idHuesped" required>
-                                <option value="">Selecciona un huésped</option>
-                                <?php foreach ($huespedes as $huesped): ?>
-                                    <option value="<?= $h($huesped['idHuesped']) ?>" data-vetado="<?= $h((int) $huesped['vetado']) ?>"><?= $h($huesped['nombres'] . ' ' . $huesped['apellidos'] . ' — ' . $huesped['tipoDocumento'] . ' ' . $huesped['numeroDocumento'] . ((int) $huesped['vetado'] === 1 ? ' — VETADO' : '')) ?></option>
-                                <?php endforeach; ?>
-                            </select>
+                            <select data-campo="idHuesped" required></select>
                         </label>
                         <input type="hidden" data-campo="estadoVetado">
                         <p class="aviso error" data-aviso-vetado role="alert" hidden>Este acompañante está marcado como vetado.</p>

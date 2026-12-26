@@ -1,14 +1,16 @@
 <?php
-function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = '', string $estado = ''): array
-{
+function gestaloListarHuespedes(
+    PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = '', string $estado = '', bool $soloSelector = false
+): array {
     if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30
         || !in_array($estado, ['', 'vetado', 'permitido'], true)) {
         throw new InvalidArgumentException('Los filtros de huéspedes no son válidos.');
     }
-    $sql = 'SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
-                   fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
-            FROM vw_gestalo_huespedes
-            WHERE idEmpresa = ?';
+    $columnas = $soloSelector
+        ? 'idHuesped, nombres, apellidos, tipoDocumento, numeroDocumento, vetado'
+        : 'idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+           fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado';
+    $sql = 'SELECT ' . $columnas . ' FROM vw_gestalo_huespedes WHERE idEmpresa = ?';
     $parametros = [$idEmpresa];
     $buscar = trim($buscar);
     $documento = trim($documento);

@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../../../../Nucleo/util/Compartidos/db.php';
-require_once __DIR__ . '/../../../util/interacciones.php';
+require_once __DIR__ . '/../../../../Nucleo/util/Propiedades/Inmuebles/consultas-inmuebles-listados.php';
+require_once __DIR__ . '/../../../../Nucleo/util/Propiedades/GastosFijos/gastos_fijos_gestion.php';
+require_once __DIR__ . '/../../../util/interacciones-vista.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -21,6 +23,8 @@ $error = '';
 $mensaje = $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa]
     ?? $_SESSION['gestalo_estado_inmueble'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_inmueble_eliminado'][$idEmpresa], $_SESSION['gestalo_estado_inmueble'][$idEmpresa]);
+$idUsuario = (int) ($_SESSION['usuario_id'] ?? 0);
+session_write_close();
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $filtros = [];
 foreach (['filtroNombre' => 100, 'filtroDireccion' => 255, 'filtroZonaHoraria' => 64] as $campo => $limite) {
@@ -56,7 +60,7 @@ if ($error === '') {
                 throw new DomainException('El inmueble no existe o ya no está disponible.');
             }
             $gastos = array_filter(
-                gestaloListarGastosMensuales($pdo, $idEmpresa, (int) ($_SESSION['usuario_id'] ?? 0), $idInmueble),
+                gestaloListarGastosMensuales($pdo, $idEmpresa, $idUsuario, $idInmueble),
                 static fn(array $gasto): bool => (int) $gasto['configurado'] === 1
             );
         }
@@ -212,7 +216,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         <noscript><p>Activa JavaScript para abrir las acciones de cada inmueble.</p></noscript>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : '', filtrosCombo: false); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 <script>

@@ -62,7 +62,10 @@ assert.match(dia(9).attributes['aria-label'], /sin noche reservada, fecha pasada
 assert.match(dia(19).attributes['aria-label'], /sin noche reservada$/);
 assert.match(dia(20).attributes['aria-label'], /noche reservada$/);
 
-dia(18).click();
+const seleccionado = dia(18);
+seleccionado.click();
+assert.equal(dia(18), seleccionado, 'Al seleccionar debe conservarse el botón que recibe el foco.');
+assert.equal(seleccionado.attributes['aria-pressed'], 'true');
 assert.match(texto(), /^Fecha seleccionada:/);
 dia(15).click();
 const seleccionInversa = texto();
@@ -73,10 +76,13 @@ assert.equal(elementos.totalReserva.textContent, '3 noches · Total: PEN 59.97')
 elementos.calendario.dataset.precio = '25.50';
 elementos.calendario.listeners['precio-cambiado']();
 assert.equal(elementos.totalReserva.textContent, '3 noches · Total: PEN 76.50');
+assert.equal(dia(18), seleccionado, 'El precio no debe reconstruir el calendario.');
 elementos.calendario.dataset.precio = '19.99';
 elementos.calendario.listeners['precio-cambiado']();
 assert.ok(dia(16).classes.has('rango'));
 limpiar();
+assert.equal(seleccionado.attributes['aria-pressed'], 'false');
+assert.ok(!dia(16).classes.has('rango'));
 assert.equal(elementos.totalReserva.textContent, 'Selecciona las fechas para calcular el total.');
 dia(15).click();
 dia(18).click();
@@ -120,11 +126,16 @@ assert.ok(dia(9).disabled);
 
 limpiar();
 elementos['mes-siguiente'].click();
+assert.notEqual(dia(18), seleccionado, 'Al cambiar de mes deben renovarse los días.');
 dia(3).click();
 elementos['mes-anterior'].click();
 dia(30).click();
 assert.match(texto(), /^Check-in: 30 de diciembre.*Check-out: 3 de enero/);
 assert.equal(elementos.totalReserva.textContent, '4 noches · Total: PEN 79.96');
+elementos['mes-siguiente'].click();
+assert.equal(dia(3).attributes['aria-pressed'], 'true');
+assert.ok(dia(1).classes.has('rango'));
+elementos['mes-anterior'].click();
 limpiar();
 assert.equal(texto(), 'Selecciona una fecha.');
 

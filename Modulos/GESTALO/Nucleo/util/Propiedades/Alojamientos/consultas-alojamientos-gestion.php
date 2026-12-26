@@ -164,7 +164,7 @@ function gestaloCambiarHabilitadoAlojamiento(PDO $pdo, int $idEmpresa, int $idAl
     }
 }
 
-function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa): array
+function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa, ?int $idInmueble = null): array
 {
     $stmt = $pdo->prepare(
         'SELECT i.idInmueble, i.nombreInmueble, i.esAlojamiento, a.idAlojamiento,
@@ -173,10 +173,11 @@ function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa): array
          INNER JOIN vw_gestalo_alojamientos a
              ON a.idEmpresa = i.idEmpresa AND a.idInmueble = i.idInmueble
          WHERE i.idEmpresa = ? AND i.habilitado = 1 AND i.eliminado = 0
-             AND a.habilitado = 1 AND a.eliminado = 0
-         ORDER BY i.nombreInmueble, i.idInmueble, a.nombreAlojamiento, a.idAlojamiento'
+             AND a.habilitado = 1 AND a.eliminado = 0'
+        . ($idInmueble !== null ? ' AND i.idInmueble = ?' : '')
+        . ' ORDER BY i.nombreInmueble, i.idInmueble, a.nombreAlojamiento, a.idAlojamiento'
     );
-    $stmt->execute([$idEmpresa]);
+    $stmt->execute($idInmueble !== null ? [$idEmpresa, $idInmueble] : [$idEmpresa]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 

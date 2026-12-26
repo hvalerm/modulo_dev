@@ -88,7 +88,7 @@ gestaloValidarCargoCancelacionConTotal(
     '200.00'
 );
 
-function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje): void {}
+function gestaloMostrarInteracciones(?array $confirmacion, string $mensaje, bool $filtrosCombo = true): void {}
 function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}
 
 function renderizarListadoHistorial(bool $historial, int $pagina, string $estado = 'anulada', ?string $salidaPrevista = '2025-01-03 15:00:00'): DOMXPath

@@ -2,25 +2,7 @@
 function gestaloDisponibilidadPorAlojamiento(array $alojamientos, array $reservas, ?DateTimeImmutable $ahora = null): array
 {
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
-    $ingresosHoy = gestaloAlojamientosConIngresoHoy($reservas, $ahora);
-    $proximos = [];
-    foreach ($reservas as $reserva) {
-        if (!in_array($reserva['estado'], ['reservada', 'en curso'], true)
-            || (int) ($reserva['inmuebleEliminado'] ?? 0) === 1
-            || (int) ($reserva['alojamientoEliminado'] ?? 0) === 1) {
-            continue;
-        }
-        $fecha = $reserva['estado'] === 'reservada' ? $reserva['previstoCheckIn'] : $reserva['checkIn'];
-        $local = gestaloFechaReservaLocal($fecha, $reserva['zonaHoraria'], 'Y-m-d');
-        if ($local === null) {
-            throw new DomainException('Una reserva activa no tiene ingreso válido.');
-        }
-        $hoy = $ahora->setTimezone(new DateTimeZone($reserva['zonaHoraria']))->format('Y-m-d');
-        $id = (int) $reserva['idAlojamiento'];
-        if ($local > $hoy && (!isset($proximos[$id]) || $local < $proximos[$id])) {
-            $proximos[$id] = $local;
-        }
-    }
+    [$ingresosHoy, $proximos] = gestaloIngresosPorAlojamiento($reservas, $ahora);
     gestaloAlojamientosUnicosMenu($alojamientos);
     $resultado = [];
     foreach ($alojamientos as $alojamiento) {
@@ -219,8 +201,14 @@ function gestaloInmueblesMenu(array $inmuebles, ?int $idEmpresa = null, array $a
 
 function gestaloAlojamientosConIngresoHoy(array $reservas, ?DateTimeImmutable $ahora = null): array
 {
-    $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    return gestaloIngresosPorAlojamiento($reservas, $ahora ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))[0];
+}
+
+function gestaloIngresosPorAlojamiento(array $reservas, DateTimeImmutable $ahora): array
+{
     $ingresos = [];
+    $proximos = [];
+    $hoyPorZona = [];
     foreach ($reservas as $reserva) {
         if (!in_array($reserva['estado'], ['reservada', 'en curso', 'finalizada'], true)
             || (int) ($reserva['inmuebleEliminado'] ?? 0) === 1
@@ -234,11 +222,15 @@ function gestaloAlojamientosConIngresoHoy(array $reservas, ?DateTimeImmutable $a
         if ($idAlojamiento < 1 || $fechaLocal === null) {
             throw new DomainException('Una reserva no tiene ingreso o alojamiento válido.');
         }
-        if ($fechaLocal === $ahora->setTimezone(new DateTimeZone($zona))->format('Y-m-d')) {
+        $hoy = $hoyPorZona[$zona] ??= $ahora->setTimezone(new DateTimeZone($zona))->format('Y-m-d');
+        if ($fechaLocal === $hoy) {
             $ingresos[$idAlojamiento] = true;
+        } elseif ($reserva['estado'] !== 'finalizada' && $fechaLocal > $hoy
+            && (!isset($proximos[$idAlojamiento]) || $fechaLocal < $proximos[$idAlojamiento])) {
+            $proximos[$idAlojamiento] = $fechaLocal;
         }
     }
-    return $ingresos;
+    return [$ingresos, $proximos];
 }
 
 function gestaloListasMenu(array $alojamientos, ?int $idEmpresa, array $ingresosHoy): array

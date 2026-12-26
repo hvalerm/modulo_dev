@@ -1,10 +1,13 @@
 <?php
 require_once __DIR__ . '/util/Compartidos/db.php';
-require_once __DIR__ . '/util/Compartidos/consultas.php';
+require_once __DIR__ . '/util/Compartidos/Menu/consultas-menu-opciones.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-consulta-listado.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-consulta-fechas.php';
+require_once __DIR__ . '/util/Confirmaciones/confirmaciones-decision.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
-require_once __DIR__ . '/../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/../Configuracion/util/interacciones-vista.php';
 
 requerirSesion();
 $empresa = empresaModulo('GESTALO');
@@ -34,6 +37,7 @@ $confirmacion = gestaloLeerDecision($accion, $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_panel_reservas'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_panel_reservas'][$idEmpresa]);
+if ($metodo === 'GET') session_write_close();
 $parametros = ['estado' => $estado, 'empresa' => $idEmpresa]
     + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $grupos = [];
@@ -60,6 +64,7 @@ try {
             http_response_code(403);
             throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
         }
+        require_once __DIR__ . '/util/Confirmaciones/confirmaciones.php';
         if (gestaloConfirmarProcesamiento($confirmacion, $pdo, $accion, $idEmpresa, $nombreEmpresa, null, $estado === 'pendiente')) {
             $id = (int) $confirmacion['datos']['idEstancia'];
             gestaloCambiarEstadoReserva($pdo, $idEmpresa, $id, 'anulada');
@@ -68,21 +73,21 @@ try {
             exit;
         }
     }
-    $inmuebles = [];
-    foreach (gestaloListarInmueblesNoEliminados($pdo, $idEmpresa) as $inmueble) {
-        $inmuebles[(int) $inmueble['idInmueble']] = $inmueble;
-    }
-    foreach (gestaloListarReservas($pdo, $idEmpresa) as $reserva) {
-        if ($reserva['estado'] !== ($estado === 'pendiente' ? 'reservada' : 'en curso')
+    $estadoReserva = $estado === 'pendiente' ? 'reservada' : 'en curso';
+    $ahora = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    foreach (gestaloListarReservasPanel($pdo, $idEmpresa, $estadoReserva) as $reserva) {
+        if ($reserva['estado'] !== $estadoReserva
             || (int) ($reserva['inmuebleEliminado'] ?? 0) === 1
             || (int) ($reserva['alojamientoEliminado'] ?? 0) === 1) continue;
-        [$periodo, $fechaLocal] = gestaloPeriodoReserva($reserva);
+        [$periodo, $fechaLocal] = gestaloPeriodoReserva($reserva, $ahora);
         $idInmueble = (int) $reserva['idInmueble'];
-        if (!isset($inmuebles[$idInmueble])) {
+        if ((string) $reserva['inmuebleEliminado'] !== '0') {
             throw new DomainException('Una reserva activa no tiene inmueble válido.');
         }
         $reserva['fechaLocal'] = $fechaLocal;
-        $grupos[$idInmueble]['inmueble'] = $inmuebles[$idInmueble];
+        $grupos[$idInmueble]['inmueble'] ??= [
+            'esAlojamiento' => $reserva['esAlojamiento'], 'nombreInmueble' => $reserva['nombreInmueble'],
+        ];
         $grupos[$idInmueble]['periodos'][$periodo][] = $reserva;
     }
 } catch (InvalidArgumentException | DomainException $e) {

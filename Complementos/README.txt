@@ -17,6 +17,11 @@ asignaciones se mantienen los grupos para elegir empresa.
 Cada pagina valida el parametro empresa con empresaModulo, sin cambiar la
 empresa de otras pestanas. Se siguen rechazando cuentas y empresas
 deshabilitadas o no vinculadas.
+El panel obtiene el usuario y la condicion multiempresa en la validacion
+de sesion de la propia solicitud. Cuenta todas las vinculaciones, incluso las
+deshabilitadas, pero solo concede acceso a empresas habilitadas. empresaModulo
+usa la misma lista habilitada para elegir y validar la empresa y comprueba la
+licencia por separado. No se almacenan permisos entre solicitudes.
 
 Con varias empresas, la estructura visible es Modulo > Empresa >
 Configuracion > opciones.

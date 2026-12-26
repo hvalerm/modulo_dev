@@ -165,6 +165,9 @@ varias, se conserva la seleccion solo si coincide; si ninguna coincide, se limpi
 Los combos de moneda y de plataformas conservan la seleccion si hay cero o varias.
 El cambio automatico dispara el evento change para
 mantener el comportamiento habitual de carga dependiente.
+Al iniciar cada filtro se conservan las opciones originales. El texto para
+buscar se prepara al primer uso y las opciones visibles se reemplazan solo
+cuando cambia la lista de coincidencias.
 
 En los listados filtrables de inmuebles, alojamientos, personal y huespedes,
 con JavaScript se ofrece un filtro adicional sobre los resultados cargados
@@ -173,11 +176,19 @@ servidor; busca sin distinguir mayusculas ni acentos y muestra cuantas filas
 coinciden. Los filtros y el boton de actualizacion del servidor se mantienen
 para consultar otros registros o cambios recientes. Con mas de 500 filas o sin
 JavaScript se conservan solo los controles del servidor. El filtro local tambien
-oculta las filas correctamente en la vista responsive.
+oculta las filas correctamente en la vista responsive. El indice local se
+construye al escribir la primera busqueda no vacia, sin clonar las filas, y
+excluye el texto de enlaces, formularios y botones.
 Las tablas de Configuracion comparten el diseno de GESTALO: en pantallas de
 hasta 760 px cada registro se presenta como tarjeta, con etiquetas a la
 izquierda y valores a la derecha; las acciones y campos siguen operativos.
 Sin JavaScript se conserva la tabla original.
+Los listados de inmuebles, alojamientos, personal, huespedes, almacenes,
+proveedores y reservas cargan solo las consultas y la interfaz necesarias.
+Tras preparar el CSRF y consumir los avisos, liberan el bloqueo de sesion antes
+de consultar los datos. No cargan filtros de combos ni el procesamiento de
+confirmaciones. En reservas, si el conteo es cero se evita consultar la pagina
+vacia y se mantiene el aviso de estancias sin salida en el historial.
 Los campos de busqueda de filtros del modulo tienen borde punteado, incluidos
 los filtros de listas, selectores y dialogos. Los demas campos conservan su
 estilo. Al enfocar un filtro, su contorno es negro discontinuo; los demas
@@ -284,6 +295,10 @@ util/interacciones.php presenta el dialogo modal con Cancelar enfocado, fondo
 bloqueado, animaciones de 0,25 segundos y movimiento reducido. La decision
 se envia tras cerrar, con un limite de un segundo si no termina la animacion.
 Sin JavaScript, Aceptar y Cancelar se envian directamente.
+La interfaz compartida omite el codigo del dialogo cuando no hay decision,
+traslado ni reasignacion pendientes. Elegir plataformas conserva los estilos
+de su dialogo local de recarga. Los avisos de resultado y espera no dependen
+de que exista un dialogo.
 Los resultados usan un aviso inferior no bloqueante de cuatro segundos,
 verde para acciones realizadas y rojo para cancelaciones. Los errores
 siguen visibles en la pagina. Los resultados redirigidos se consumen una vez.

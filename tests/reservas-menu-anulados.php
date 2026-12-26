@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 putenv('DB_NAME_GESTALO');
 $construirMenu = require __DIR__ . '/../Modulos/GESTALO/menuLateral.php';
+if (function_exists('gestaloValidarFiltrosListadoReservas') || function_exists('getGestaloPDO')) {
+    throw new RuntimeException('El menú no debe cargar consultas ni conexión de base de datos.');
+}
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/Compartidos/consultas.php';
 require_once __DIR__ . '/../Complementos/util/menuEmpresas.php';
 
 function comprobarAccesoAnulados(bool $condicion, string $mensaje): void

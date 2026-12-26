@@ -3,8 +3,10 @@ require_once __DIR__ . '/util/Compartidos/db.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
-require_once __DIR__ . '/util/Compartidos/consultas.php';
-require_once __DIR__ . '/../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/util/Compartidos/Menu/consultas-menu-calendario.php';
+require_once __DIR__ . '/util/Compartidos/Personas/consultas-huespedes.php';
+require_once __DIR__ . '/util/Confirmaciones/confirmaciones-decision.php';
+require_once __DIR__ . '/../Configuracion/util/interacciones-vista.php';
 require_once __DIR__ . '/../Configuracion/util/documento.php';
 require_once __DIR__ . '/../Configuracion/util/nacionalidad.php';
 
@@ -39,11 +41,13 @@ $confirmacion = gestaloLeerDecision('reserva_crear', $idEmpresa, $csrf);
 $alojamiento = null;
 $reservas = [];
 $huespedes = [];
+$horariosDisponibles = false;
 $hoy = '';
 $datosCargados = false;
 $error = $confirmacion['error'];
 $exito = $_SESSION['gestalo_reserva_creada'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_reserva_creada'][$idEmpresa]);
+if ($metodo === 'GET') session_write_close();
 
 try {
     if (!$idAlojamiento) {
@@ -63,7 +67,10 @@ try {
             $zona = new DateTimeZone($alojamiento['zonaHoraria']);
             $hoy = (new DateTimeImmutable('now', $zona))->format('Y-m-d');
             $reservas = gestaloReservasCalendario($pdo, $idEmpresa, $idAlojamiento, $zona);
-            $huespedes = gestaloListarHuespedes($pdo, $idEmpresa);
+            $horariosDisponibles = is_string($alojamiento['horaEntrada'] ?? null) && is_string($alojamiento['horaSalida'] ?? null);
+            if ($horariosDisponibles) {
+                $huespedes = gestaloListarHuespedes($pdo, $idEmpresa, soloSelector: true);
+            }
             $datosCargados = true;
             if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
@@ -77,6 +84,7 @@ try {
                 if (($_POST['controlCompleto'] ?? null) !== '1') {
                     throw new InvalidArgumentException('No se recibieron todos los datos de la reserva. Reduce la cantidad de selecciones o contacta al administrador.');
                 }
+                require_once __DIR__ . '/util/Confirmaciones/confirmaciones.php';
                 if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'reserva_crear', $idEmpresa, $empresa['nombre_empresa'])) {
                     gestaloGuardarReserva($pdo, $idEmpresa, $idAlojamiento, $confirmacion['datos'], $confirmacion['antes']);
                     $_SESSION['gestalo_reserva_creada'][$idEmpresa] = 'La reserva se guardó correctamente.';
@@ -110,8 +118,7 @@ $precioVisual = in_array($datos['alcanceTarifa'], ['reserva', 'alojamiento'], tr
     ? $datos['precioTarifa'] : ($alojamiento['precio'] ?? '');
 $acompanantesEntrada = is_array($_POST['acompanantes'] ?? null) ? array_values($_POST['acompanantes']) : [];
 $cargosEntrada = is_array($_POST['cargosExtra'] ?? null) ? array_values($_POST['cargosExtra']) : [];
-$horariosDisponibles = is_string($alojamiento['horaEntrada'] ?? null) && is_string($alojamiento['horaSalida'] ?? null);
-session_write_close();
+if ($metodo === 'POST') session_write_close();
 ?>
 <!DOCTYPE html>
 <html lang="es">

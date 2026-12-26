@@ -24,15 +24,23 @@ function gestaloFechaLocalReserva(string $fecha, string $hora, DateTimeZone $zon
     return reset($candidatos);
 }
 
+function gestaloZonaReserva(?string $nombre): ?DateTimeZone
+{
+    static $identificadores = null, $zonas = [];
+    $identificadores ??= array_fill_keys(DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true);
+    if ($nombre === null || !isset($identificadores[$nombre])) return null;
+    return $zonas[$nombre] ??= new DateTimeZone($nombre);
+}
+
 function gestaloFechaReservaLocal(?string $utc, ?string $zona, string $formato = 'd/m/Y H:i'): ?string
 {
     if ($utc === null || $utc === '') return null;
     $instante = gestaloFechaSqlReserva($utc);
-    if ($instante === null || $zona === null
-        || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+    $zonaLocal = gestaloZonaReserva($zona);
+    if ($instante === null || $zonaLocal === null) {
         throw new DomainException('La reserva tiene una fecha o zona horaria inválida. Contacta al administrador.');
     }
-    return $instante->setTimezone(new DateTimeZone($zona))->format($formato);
+    return $instante->setTimezone($zonaLocal)->format($formato);
 }
 
 function gestaloMostrarFechaReserva(?string $utc, ?string $zona, string $sinFecha = 'No registrada'): string
@@ -67,14 +75,15 @@ function gestaloParsearFechaReserva(?string $valor, string $campo, ?string $zona
     if (!$fecha) {
         throw new InvalidArgumentException('La fecha de ' . $campo . ' no es válida.');
     }
-    if ($zona === null || !in_array($zona, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+    $zonaLocal = gestaloZonaReserva($zona);
+    if ($zonaLocal === null) {
         throw new DomainException('La reserva no tiene una zona horaria válida. Contacta al administrador.');
     }
     $formato = str_contains($valor, 'T') ? 'Y-m-d\TH:i' : 'Y-m-d H:i:s';
     if ($anterior !== null && gestaloFechaReservaLocal($anterior, $zona, $formato) === $valor) {
         return $anterior;
     }
-    return gestaloFechaLocalReserva($fecha->format('Y-m-d'), $fecha->format('H:i:s'), new DateTimeZone($zona))
+    return gestaloFechaLocalReserva($fecha->format('Y-m-d'), $fecha->format('H:i:s'), $zonaLocal)
         ->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 }
 
@@ -102,7 +111,9 @@ function gestaloFechaSqlReserva(?string $valor): ?DateTimeImmutable
     if ($valor === null) {
         return null;
     }
-    $fecha = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $valor, new DateTimeZone('UTC'));
+    static $utc = null;
+    $utc ??= new DateTimeZone('UTC');
+    $fecha = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $valor, $utc);
     $errores = DateTimeImmutable::getLastErrors();
     if ($fecha === false
         || ($errores !== false && ($errores['warning_count'] > 0 || $errores['error_count'] > 0))

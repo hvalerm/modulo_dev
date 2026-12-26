@@ -13,7 +13,7 @@ function gestaloListarAlojamientos(PDO $pdo, int $empresa): array
 }
 $controlador = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Nucleo/inmueble.php');
 $controlador = preg_replace('/^require_once .*;\r?$/m', '', $controlador);
-$finControlador = strpos($controlador, 'session_write_close();');
+$finControlador = strpos($controlador, '?>');
 if ($finControlador === false) throw new RuntimeException('No se encontró el controlador del inmueble.');
 $_GET = ['id' => '1'];
 http_response_code(200);

@@ -3,8 +3,11 @@ require_once __DIR__ . '/util/Compartidos/db.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
-require_once __DIR__ . '/util/Compartidos/consultas.php';
-require_once __DIR__ . '/../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-consulta-listado.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-fechas.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-operaciones-estancia.php';
+require_once __DIR__ . '/util/Confirmaciones/confirmaciones-decision.php';
+require_once __DIR__ . '/../Configuracion/util/interacciones-vista.php';
 
 requerirSesion();
 $empresa = empresaModulo('GESTALO');
@@ -23,6 +26,7 @@ $decision = gestaloLeerDecision('reservas_validar_estancia', $idEmpresa, $csrf);
 $error = $decision['error'];
 $mensaje = $_SESSION['gestalo_estancia_validada'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_estancia_validada'][$idEmpresa]);
+if ($metodo === 'GET') session_write_close();
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $reservas = [];
 try {
@@ -32,6 +36,7 @@ try {
             http_response_code(403);
             throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
         }
+        require_once __DIR__ . '/util/Confirmaciones/confirmaciones.php';
         if (gestaloConfirmarProcesamiento($decision, $pdo, 'reservas_validar_estancia', $idEmpresa, $nombreEmpresa, null, true)) {
             gestaloValidarEstanciaAnterior($pdo, $idEmpresa, (int) $decision['datos']['idEstancia'], $decision['antes']);
             $_SESSION['gestalo_estancia_validada'][$idEmpresa] = 'La estancia se validó: entrada y salida registradas, estado finalizada e importe completo declarado pagado.';
@@ -41,7 +46,7 @@ try {
     }
     $ahora = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $reservas = array_values(array_filter(
-        gestaloListarReservas($pdo, $idEmpresa),
+        gestaloListarReservasPanel($pdo, $idEmpresa, 'reservada'),
         static fn(array $reserva): bool => gestaloReservaAnteriorSinConfirmar($reserva, $ahora)
     ));
 } catch (InvalidArgumentException | DomainException $e) {

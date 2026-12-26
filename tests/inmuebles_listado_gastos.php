@@ -23,7 +23,7 @@ function gestaloListarGastosMensuales(PDO $pdo, int $empresa, int $actor, int $i
     if ($GLOBALS['falloGastos']) throw new PDOException('Fallo simulado.');
     return $GLOBALS['filasGastos'];
 }
-function gestaloMostrarInteracciones(?array $estado, string $mensaje): void {}
+function gestaloMostrarInteracciones(?array $estado, string $mensaje, bool $filtrosCombo = true): void {}
 function gestaloNotificarCambioMenu(int $empresa, bool $cambio): void {}
 function gestaloMostrarFiltroResultadosCargados(): void {}
 function comprobarListadoGastos(bool $condicion, string $mensaje): void

@@ -1,7 +1,10 @@
 <?php
-function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?array $seleccionEliminacion = null, ?array $seleccionPersonal = null): void
-{
+function gestaloMostrarInteracciones(
+    ?array $estado, string $mensaje = '', ?array $seleccionEliminacion = null,
+    ?array $seleccionPersonal = null, bool $dialogoLocal = false, bool $filtrosCombo = true
+): void {
     $pendiente = $estado['pendiente'] ?? null;
+    $hayDialogo = $pendiente !== null || $seleccionEliminacion !== null || $seleccionPersonal !== null;
     $cancelada = $estado['cancelada'] ?? false;
     if ($cancelada) {
         $mensaje = 'Acción cancelada. No se realizaron cambios.';
@@ -9,6 +12,9 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
     $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     ?>
     <style>
+        input[type="search"] { border-style: dotted !important; }
+        input[type="search"]:focus { outline: 2px dashed #000 !important; outline-offset: 2px; }
+        <?php if ($hayDialogo || $dialogoLocal): ?>
         .gestalo-modal-fondo { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.6); }
         .gestalo-dialogo { position: fixed; inset: 0; margin: auto; width: min(620px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; border: 0; border-radius: 12px; color: #1b2a35; background: #fff; opacity: 1; animation: gestalo-abrir .25s ease-out; }
         .gestalo-dialogo::backdrop { background: rgba(0,0,0,.6); }
@@ -23,8 +29,6 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         .gestalo-dialogo button:focus-visible { outline: 3px solid #123f57; outline-offset: 3px; }
         .gestalo-dialogo label { display: block; margin: 16px 0 7px; font-weight: 600; }
         .gestalo-dialogo input, .gestalo-dialogo select { width: 100%; min-width: 0; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
-        input[type="search"] { border-style: dotted !important; }
-        input[type="search"]:focus { outline: 2px dashed #000 !important; outline-offset: 2px; }
         .gestalo-filtro-destino { display: flex; gap: 8px; align-items: center; }
         .gestalo-filtro-destino button { flex-shrink: 0; padding: 11px; }
         .gestalo-filtro-destino svg { display: block; width: 22px; height: 22px; }
@@ -44,19 +48,21 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         .gestalo-estado-inhabilitado { color: #b52b2b; }
         .gestalo-dialogo select.gestalo-estado-habilitado { color: #24743b; }
         .gestalo-dialogo select.gestalo-estado-inhabilitado { color: #b52b2b; }
-        .gestalo-notificacion { position: fixed; z-index: 1100; bottom: 20px; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border-radius: 8px; background: #24743b; color: #fff; text-align: center; overflow-wrap: anywhere; pointer-events: none; animation: gestalo-aviso 4s ease-in-out forwards; }
-        .gestalo-procesando { background: #236d8e; animation: none; transform: translateX(-50%); }
-        .gestalo-notificacion.cancelada { background: #b52b2b; }
         @keyframes gestalo-abrir { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes gestalo-cerrar { to { transform: scale(.85); opacity: 0; } }
-        @keyframes gestalo-aviso { 0% { transform: translate(-50%, calc(100% + 20px)); opacity: 0; } 12.5%, 87.5% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, calc(100% + 20px)); opacity: 0; visibility: hidden; } }
-        @keyframes gestalo-aviso-reducido { 0%, 99% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, 0); opacity: 0; visibility: hidden; } }
-        @media (prefers-reduced-motion: reduce) { .gestalo-dialogo, .gestalo-dialogo.cerrando { animation-duration: .001s; } .gestalo-notificacion:not(.gestalo-procesando) { animation-name: gestalo-aviso-reducido; } }
+        @media (prefers-reduced-motion: reduce) { .gestalo-dialogo, .gestalo-dialogo.cerrando { animation-duration: .001s; } }
         @media (max-width: 650px) {
             .gestalo-tarea-personal { grid-template-columns: 1fr; }
             .gestalo-dialogo .decisiones { align-items: stretch; flex-direction: column-reverse; }
             .gestalo-dialogo .decisiones button { width: 100%; }
         }
+        <?php endif; ?>
+        .gestalo-notificacion { position: fixed; z-index: 1100; bottom: 20px; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border-radius: 8px; background: #24743b; color: #fff; text-align: center; overflow-wrap: anywhere; pointer-events: none; animation: gestalo-aviso 4s ease-in-out forwards; }
+        .gestalo-procesando { background: #236d8e; animation: none; transform: translateX(-50%); }
+        .gestalo-notificacion.cancelada { background: #b52b2b; }
+        @keyframes gestalo-aviso { 0% { transform: translate(-50%, calc(100% + 20px)); opacity: 0; } 12.5%, 87.5% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, calc(100% + 20px)); opacity: 0; visibility: hidden; } }
+        @keyframes gestalo-aviso-reducido { 0%, 99% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, 0); opacity: 0; visibility: hidden; } }
+        @media (prefers-reduced-motion: reduce) { .gestalo-notificacion:not(.gestalo-procesando) { animation-name: gestalo-aviso-reducido; } }
     </style>
     <?php if ($pendiente !== null): ?>
         <div class="gestalo-modal-fondo">
@@ -182,7 +188,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
     <div id="gestalo-procesando" class="gestalo-notificacion gestalo-procesando" role="status" aria-live="polite" hidden>
         Procesando, por favor espere...
     </div>
-    <?php gestaloMostrarScriptFiltrarCombo(); ?>
+    <?php if ($filtrosCombo || $seleccionEliminacion !== null) gestaloMostrarScriptFiltrarCombo(); ?>
     <script>
         const avisoProcesandoGestalo = document.getElementById('gestalo-procesando');
         document.addEventListener('submit', evento => {
@@ -192,6 +198,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
             }, 1000);
         }, true);
         window.addEventListener('pageshow', () => { avisoProcesandoGestalo.hidden = true; });
+        <?php if ($hayDialogo): ?>
         const dialogoGestalo = document.querySelector('.gestalo-dialogo');
         if (dialogoGestalo) {
             dialogoGestalo.removeAttribute('open');
@@ -265,6 +272,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
                 if (!cerrando) formulario.requestSubmit(cancelar);
             });
         }
+        <?php endif; ?>
         document.querySelectorAll('.gestalo-notificacion:not(.gestalo-procesando)').forEach(aviso => {
             aviso.addEventListener('animationend', () => aviso.remove(), { once: true });
             setTimeout(() => aviso.remove(), 4000);

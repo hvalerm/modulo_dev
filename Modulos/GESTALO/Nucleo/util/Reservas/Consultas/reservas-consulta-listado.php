@@ -33,6 +33,49 @@ function gestaloMensajeErrorConexionReservas(RuntimeException $error): string
     return 'No se pudieron cargar o guardar los datos de la reserva.';
 }
 
+function gestaloListarIngresosDisponibilidad(PDO $pdo, int $idEmpresa): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT e.idAlojamiento, e.estado, e.previstoCheckIn, e.checkIn, i.zonaHoraria,
+                i.eliminado AS inmuebleEliminado, a.eliminado AS alojamientoEliminado
+         FROM vw_gestalo_estancias e
+         LEFT JOIN vw_gestalo_alojamientos a
+           ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
+         LEFT JOIN vw_gestalo_inmuebles i
+           ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
+         WHERE e.idEmpresa = ? AND e.estado IN ('reservada', 'en curso', 'finalizada')"
+    );
+    $stmt->execute([$idEmpresa]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function gestaloOrigenListadoReservas(): string
+{
+    return ' FROM vw_gestalo_estancias e
+         LEFT JOIN vw_gestalo_alojamientos a
+           ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
+         LEFT JOIN vw_gestalo_huespedes h
+           ON h.idEmpresa = e.idEmpresa AND h.idHuesped = e.idHuespedTitular
+         LEFT JOIN vw_gestalo_inmuebles i
+           ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble';
+}
+
+function gestaloListarReservasPanel(PDO $pdo, int $idEmpresa, string $estado): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT e.idEstancia, e.idAlojamiento, e.previstoCheckIn, e.previstoCheckOut, e.checkIn, e.checkOut,
+                e.monedaReserva, e.totalReserva, e.estado, i.idInmueble, i.nombreInmueble, i.esAlojamiento,
+                i.zonaHoraria, i.eliminado AS inmuebleEliminado, a.eliminado AS alojamientoEliminado,
+                COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
+                COALESCE(h.nombres, \'\') AS nombres, COALESCE(h.apellidos, \'\') AS apellidos'
+        . gestaloOrigenListadoReservas()
+        . ' WHERE e.idEmpresa = ? AND e.estado = ?
+            ORDER BY COALESCE(e.previstoCheckIn, e.checkIn) DESC, e.idEstancia DESC'
+    );
+    $stmt->execute([$idEmpresa, $estado]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 function gestaloListarReservas(PDO $pdo, int $idEmpresa): array
 {
     $stmt = $pdo->prepare(
@@ -43,16 +86,10 @@ function gestaloListarReservas(PDO $pdo, int $idEmpresa): array
                 COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
                 a.eliminado AS alojamientoEliminado,
                 COALESCE(h.nombres, \'\') AS nombres,
-                COALESCE(h.apellidos, \'\') AS apellidos
-         FROM vw_gestalo_estancias e
-         LEFT JOIN vw_gestalo_alojamientos a
-           ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
-         LEFT JOIN vw_gestalo_huespedes h
-           ON h.idEmpresa = e.idEmpresa AND h.idHuesped = e.idHuespedTitular
-         LEFT JOIN vw_gestalo_inmuebles i
-           ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
-         WHERE e.idEmpresa = ?
-         ORDER BY COALESCE(e.previstoCheckIn, e.checkIn) DESC, e.idEstancia DESC'
+                COALESCE(h.apellidos, \'\') AS apellidos'
+        . gestaloOrigenListadoReservas()
+        . ' WHERE e.idEmpresa = ?
+            ORDER BY COALESCE(e.previstoCheckIn, e.checkIn) DESC, e.idEstancia DESC'
     );
     $stmt->execute([$idEmpresa]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -113,13 +150,7 @@ function gestaloListarReservasPaginadas(
     }
     $ahora ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $ahoraSql = $ahora->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-    $joins = ' FROM vw_gestalo_estancias e
-         LEFT JOIN vw_gestalo_alojamientos a
-           ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
-         LEFT JOIN vw_gestalo_huespedes h
-           ON h.idEmpresa = e.idEmpresa AND h.idHuesped = e.idHuespedTitular
-         LEFT JOIN vw_gestalo_inmuebles i
-           ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble';
+    $joins = gestaloOrigenListadoReservas();
     $condiciones = ['e.idEmpresa = ?'];
     $parametros = [$idEmpresa];
     $condicionesVista = [];
@@ -202,6 +233,9 @@ function gestaloListarReservasPaginadas(
         $consultaSinSalida = $pdo->prepare('SELECT COUNT(*)' . $joins . ' WHERE ' . $whereSinSalida);
         $consultaSinSalida->execute($parametros);
         $sinSalida = (int) $consultaSinSalida->fetchColumn();
+    }
+    if ($total === 0) {
+        return ['reservas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1, 'sinSalida' => $sinSalida];
     }
     $paginas = max(1, (int) ceil($total / $porPagina));
     $pagina = min($filtros['pagina'], $paginas);

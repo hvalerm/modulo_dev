@@ -88,4 +88,30 @@ foreach ([
     }
 }
 
-echo "Períodos de reservas: clasificación y menú correctos.\n";
+$ingresos = [
+    ['idAlojamiento' => 1, 'estado' => 'reservada', 'previstoCheckIn' => '2024-02-01 02:00:00', 'zonaHoraria' => 'America/Lima'],
+    ['idAlojamiento' => 2, 'estado' => 'en curso', 'checkIn' => '2024-01-31 18:00:00', 'zonaHoraria' => 'UTC'],
+    ['idAlojamiento' => 3, 'estado' => 'finalizada', 'checkIn' => '2024-01-31 11:00:00', 'zonaHoraria' => 'UTC'],
+    ['idAlojamiento' => 4, 'estado' => 'reservada', 'previstoCheckIn' => '2024-02-08 10:00:00', 'zonaHoraria' => 'UTC'],
+    ['idAlojamiento' => 4, 'estado' => 'en curso', 'checkIn' => '2024-02-03 10:00:00', 'zonaHoraria' => 'UTC'],
+    ['idAlojamiento' => 4, 'estado' => 'finalizada', 'checkIn' => '2024-02-01 02:00:00', 'zonaHoraria' => 'UTC'],
+    ['idAlojamiento' => 4, 'estado' => 'reservada', 'inmuebleEliminado' => 1],
+    ['idAlojamiento' => 4, 'estado' => 'reservada', 'alojamientoEliminado' => 1],
+];
+$unidades = array_map(static fn(int $id): array => [
+    'idAlojamiento' => $id, 'idInmueble' => 7, 'disponible' => 1, 'esAlojamiento' => 0,
+    'zonaHoraria' => $id === 1 ? 'America/Lima' : 'UTC',
+], [1, 2, 3, 4]);
+$libres = gestaloDisponibilidadPorAlojamiento($unidades, $ingresos, $ahora);
+comprobarPeriodo(array_column($libres[7], 'idAlojamiento') === [4]
+    && $libres[7][0]['proximoIngreso'] === '2024-02-03' && $libres[7][0]['diasHastaIngreso'] === 3,
+    'Debe respetar el día local y conservar el ingreso futuro activo más próximo, independientemente del orden.');
+foreach ([['zonaHoraria' => 'Zona/Desconocida'], ['previstoCheckIn' => '2024-02-30 00:00:00']] as $invalida) {
+    try {
+        gestaloDisponibilidadPorAlojamiento($unidades, [$invalida + $ingresos[0]], $ahora);
+        throw new RuntimeException('No se rechazó un ingreso con fecha o zona inválida.');
+    } catch (DomainException $e) {
+        comprobarPeriodo(str_contains($e->getMessage(), 'fecha o zona horaria'), 'Error de fecha inesperado.');
+    }
+}
+echo "Períodos de reservas: clasificación, disponibilidad y menú correctos.\n";

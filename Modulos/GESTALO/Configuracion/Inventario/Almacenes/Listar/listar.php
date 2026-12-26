@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../../Nucleo/util/Compartidos/db.php';
-require_once __DIR__ . '/../../../../Nucleo/util/Inventario/inventario.php';
-require_once __DIR__ . '/../../../../Configuracion/util/interacciones.php';
+require_once __DIR__ . '/../../../../Nucleo/util/Inventario/inventario-almacenes.php';
+require_once __DIR__ . '/../../../../Configuracion/util/interacciones-vista.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -15,6 +15,7 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 $csrf = $_SESSION['csrf'];
 $mensaje = $_SESSION['gestalo_almacen_mensaje'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_almacen_mensaje'][$idEmpresa]);
+session_write_close();
 $buscar = $_GET['buscar'] ?? '';
 $estado = $_GET['estado'] ?? '';
 $error = '';
@@ -143,6 +144,6 @@ $parametrosFiltro = $parametros + ['buscar' => $buscar, 'estado' => $estado];
         </div>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones(null, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarInteracciones(null, $error === '' ? $mensaje : '', filtrosCombo: false); ?>
 </body>
 </html>

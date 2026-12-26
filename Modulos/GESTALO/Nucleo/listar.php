@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/util/Compartidos/db.php';
-require_once __DIR__ . '/util/Compartidos/consultas.php';
+require_once __DIR__ . '/util/Compartidos/Menu/consultas-menu-opciones.php';
+require_once __DIR__ . '/util/Propiedades/Inmuebles/consultas-inmuebles-listados.php';
+require_once __DIR__ . '/util/Propiedades/Alojamientos/consultas-alojamientos-gestion.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -10,15 +12,21 @@ $idEmpresa = (int) $empresa['id_empresa'];
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $inmuebles = [];
 $error = '';
+session_write_close();
 try {
     $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa, true);
-    $alojamientosUnicos = gestaloAlojamientosUnicosMenu(gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa));
+    $gruposTipo = ['inmuebles' => [], 'alojamientos' => []];
+    foreach ($inmuebles as $inmueble) {
+        $grupo = (int) $inmueble['esAlojamiento'] === 1 ? 'alojamientos' : 'inmuebles';
+        $gruposTipo[$grupo][] = $inmueble;
+    }
+    $alojamientosUnicos = $gruposTipo['alojamientos']
+        ? gestaloAlojamientosUnicosMenu(gestaloListarAlojamientos(getGestaloPDO(), $idEmpresa)) : [];
 } catch (PDOException | RuntimeException | UnexpectedValueException $e) {
     error_log('GESTALO: no se pudieron listar los inmuebles: ' . $e->getMessage());
     http_response_code(503);
     $error = 'No se pudieron cargar los inmuebles. Inténtalo más tarde.';
 }
-session_write_close();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -60,13 +68,6 @@ session_write_close();
     <?php else: ?>
         <p>Si el inmueble se alquila completo, accederás directamente a su calendario.</p>
         <div class="tabla-contenedor">
-            <?php
-                $gruposTipo = ['inmuebles' => [], 'alojamientos' => []];
-                foreach ($inmuebles as $inmueble) {
-                    $grupo = (int) $inmueble['esAlojamiento'] === 1 ? 'alojamientos' : 'inmuebles';
-                    $gruposTipo[$grupo][] = $inmueble;
-                }
-            ?>
             <?php foreach ([
                 'inmuebles' => 'Inmuebles',
                 'alojamientos' => 'Inmuebles-Alojamientos',

@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/util/Compartidos/db.php';
-require_once __DIR__ . '/util/Compartidos/consultas.php';
+require_once __DIR__ . '/util/Compartidos/Menu/consultas-menu-opciones.php';
+require_once __DIR__ . '/util/Propiedades/Alojamientos/consultas-alojamientos-gestion.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-consulta-listado.php';
+require_once __DIR__ . '/util/Reservas/Consultas/reservas-fechas.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -10,18 +13,18 @@ $idEmpresa = (int) $empresa['id_empresa'];
 $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $grupos = [];
 $error = '';
+session_write_close();
 try {
     $pdo = getGestaloPDO();
     $grupos = gestaloDisponibilidadPorAlojamiento(
         gestaloListarAlojamientosDisponibilidad($pdo, $idEmpresa),
-        gestaloListarReservas($pdo, $idEmpresa)
+        gestaloListarIngresosDisponibilidad($pdo, $idEmpresa)
     );
 } catch (PDOException | RuntimeException | DomainException | UnexpectedValueException $e) {
     error_log('GESTALO: no se pudo consultar la disponibilidad: ' . $e->getMessage());
     http_response_code(503);
     $error = 'No se pudo consultar la disponibilidad. Inténtalo más tarde.';
 }
-session_write_close();
 $enlace = static fn(array $alojamiento): string => 'calendario.php?' . http_build_query([
     'id' => (int) $alojamiento['idAlojamiento'], 'empresa' => $idEmpresa,
 ] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []));

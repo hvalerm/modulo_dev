@@ -35,7 +35,11 @@ const camposHuesped = {
 };
 const huesped = elemento({
     value: '1',
-    options: [],
+    options: [
+        opcion('', 'Selecciona un huésped'),
+        opcion('1', 'Ana López — DNI 123', { vetado: '0' }),
+        opcion('2', 'José Pérez — DNI 456', { vetado: '1' }),
+    ],
     selectedOptions: [{ dataset: { nombre: 'Ana Ejemplo', vetado: '0' }, textContent: 'Ana Ejemplo — DNI 1' }],
 });
 const cargosSimulados = [];
@@ -56,17 +60,14 @@ function selector(nombre, opciones, valor = '') {
         selectedOptions: { get: () => control.options.filter(item => item.value === seleccionado) },
     });
     control.replaceChildren = (...nuevas) => { control.options = nuevas; };
+    control.append = opcion => control.options.push(opcion);
     return control;
 }
 
 function crearAcompanante() {
     const campos = {
         tipo: selector('tipo', [opcion('existente', 'Existente'), opcion('nuevo', 'Nuevo')], 'existente'),
-        idHuesped: selector('idHuesped', [
-            opcion('', 'Selecciona un huésped'),
-            opcion('1', 'Ana López — DNI 123', { vetado: '0' }),
-            opcion('2', 'José Pérez — DNI 456', { vetado: '1' }),
-        ]),
+        idHuesped: selector('idHuesped', []),
         estadoVetado: elemento({ dataset: { campo: 'estadoVetado' } }),
         tipoDocumento: selector('tipoDocumento', [
             opcion('', 'Selecciona una opción'),
@@ -209,11 +210,18 @@ assert.match(elementos.anuncioResumen.textContent, /Fechas de reserva actualizad
 assert.equal(elementos.resumenHuesped.textContent, 'Ana Ejemplo');
 
 cargosSimulados.push({
-    querySelector: () => ({ value: '10.00' }),
+    querySelector: selector => {
+        assert.notEqual(selector, '[data-noches]', 'Cambiar la tarifa no debe reemplazar las noches del cargo.');
+        return { value: '10.00' };
+    },
     querySelectorAll: () => [{}, {}],
 });
 elementos.cargosExtra.listeners.input({ target: { matches: () => false } });
 assert.equal(elementos.resumenTotal.textContent, '3 noches · Total: PEN 102.50');
+elementos.calendario.dataset.precio = '30.00';
+elementos.calendario.listeners['seleccion-actualizada']();
+assert.equal(elementos.resumenTotal.textContent, '3 noches · Total: PEN 110.00');
+elementos.calendario.dataset.precio = '27.50';
 cargosSimulados.length = 0;
 
 modoHuesped.existente.checked = false;
@@ -255,8 +263,11 @@ assert.equal(restauradoNuevo.campos.nacionalidad.value, 'Española - España');
 restauradoNuevo.filtros.nacionalidad.value = 'peru';
 restauradoNuevo.filtros.nacionalidad.dispatchEvent(new Evento('input'));
 assert.equal(restauradoNuevo.campos.nacionalidad.value, 'Peruana - Perú');
+huesped.options = huesped.options.slice(0, 2);
 elementos.agregarAcompanante.listeners.click();
 const segundo = acompanantesSimulados[2];
+assert.equal(segundo.campos.idHuesped.value, '');
+assert.notEqual(primero.campos.idHuesped.options[2], segundo.campos.idHuesped.options[2]);
 assert.notEqual(primero.filtros.idHuesped.id, segundo.filtros.idHuesped.id);
 assert.equal(segundo.etiquetas.idHuesped.htmlFor, segundo.filtros.idHuesped.id);
 assert.equal(segundo.filtros.idHuesped['aria-controls'], segundo.campos.idHuesped.id);

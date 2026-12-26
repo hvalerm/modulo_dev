@@ -18,7 +18,7 @@ function empresaModulo(string $nombreModulo): array
             http_response_code(400);
             exit('Empresa no válida.');
         }
-        $empresa = empresaVinculadaCuenta(getPDO(), (int) $_SESSION['usuario_id'], $idEmpresa);
+        $empresa = buscarEmpresaHabilitada($empresas, $idEmpresa);
         $stmt = getPDO()->prepare(
             'SELECT m.nombreModulo FROM empresas_modulos em
              INNER JOIN modulos m ON m.idModulo = em.idModulo

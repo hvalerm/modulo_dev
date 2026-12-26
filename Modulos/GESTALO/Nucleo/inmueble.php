@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/util/Compartidos/db.php';
-require_once __DIR__ . '/util/Compartidos/consultas.php';
+require_once __DIR__ . '/util/Propiedades/Inmuebles/consultas-inmuebles-listados.php';
+require_once __DIR__ . '/util/Propiedades/Alojamientos/consultas-alojamientos-gestion.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -12,6 +13,7 @@ $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES |
 $inmueble = null;
 $alojamientos = [];
 $error = '';
+session_write_close();
 if ($idInmueble === false) {
     http_response_code(400);
     $error = 'El inmueble indicado no es válido.';
@@ -23,10 +25,7 @@ if ($idInmueble === false) {
             http_response_code(404);
             $error = 'El inmueble no existe o no está disponible.';
         } else {
-            $alojamientos = array_filter(
-                gestaloListarAlojamientos($pdo, $idEmpresa),
-                static fn(array $alojamiento): bool => (int) $alojamiento['idInmueble'] === $idInmueble
-            );
+            $alojamientos = gestaloListarAlojamientos($pdo, $idEmpresa, $idInmueble);
             if ((int) $inmueble['esAlojamiento'] === 1) {
                 if (count($alojamientos) === 0) {
                     http_response_code(404);
@@ -48,7 +47,6 @@ if ($idInmueble === false) {
         $error = 'No se pudieron cargar los alojamientos. Inténtalo más tarde.';
     }
 }
-session_write_close();
 ?>
 <!DOCTYPE html>
 <html lang="es">

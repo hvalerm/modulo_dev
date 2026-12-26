@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../../../Nucleo/util/Compartidos/db.php';
-require_once __DIR__ . '/../../../util/interacciones.php';
+require_once __DIR__ . '/../../../../Nucleo/util/Propiedades/Alojamientos/consultas-alojamientos-gestion.php';
+require_once __DIR__ . '/../../../util/interacciones-vista.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -24,6 +25,7 @@ $mensaje = $_SESSION['gestalo_alojamiento_gestionado'][$idEmpresa]
     ?? $_SESSION['gestalo_estado_alojamiento'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_alojamiento_gestionado'][$idEmpresa],
     $_SESSION['gestalo_alojamiento_eliminado_lista'][$idEmpresa], $_SESSION['gestalo_estado_alojamiento'][$idEmpresa]);
+session_write_close();
 $filtros = [];
 foreach (['filtroNombre', 'filtroInmueble'] as $campo) {
     $valor = $_GET[$campo] ?? '';
@@ -183,7 +185,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
         <noscript><p>Activa JavaScript para abrir las acciones de cada alojamiento.</p></noscript>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : '', filtrosCombo: false); ?>
 <?php gestaloNotificarCambioMenu($idEmpresa, $mensaje !== ''); ?>
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 <script>

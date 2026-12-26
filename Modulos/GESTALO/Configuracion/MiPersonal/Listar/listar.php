@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__ . '/../../../Nucleo/util/Compartidos/db.php';
-require_once __DIR__ . '/../../../Nucleo/util/Personal/Acceso/personal_acceso.php';
-require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../../Nucleo/util/Personal/Consultas/consultas-personal-listados.php';
+require_once __DIR__ . '/../../../Nucleo/util/Personal/Acceso/personal_acceso_enlaces.php';
+require_once __DIR__ . '/../../util/interacciones-vista.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -22,6 +23,7 @@ $error = '';
 $mensaje = $_SESSION['gestalo_personal_eliminado'][$idEmpresa]
     ?? $_SESSION['gestalo_personal_estado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_personal_eliminado'][$idEmpresa], $_SESSION['gestalo_personal_estado'][$idEmpresa]);
+session_write_close();
 $parametros = ['empresa' => $idEmpresa] + (($_GET['embed'] ?? null) === '1' ? ['embed' => '1'] : []);
 $filtros = [];
 foreach (['buscar' => 100, 'documento' => 30] as $campo => $limite) {
@@ -306,7 +308,7 @@ foreach ($personal as $persona) {
         <noscript><p>Activa JavaScript para abrir las acciones de cada persona.</p></noscript>
     <?php endif; ?>
 </main>
-<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : '', filtrosCombo: false); ?>
 <?php gestaloMostrarFiltroResultadosCargados(); ?>
 <script src="acciones-personal.js"></script>
 </body>

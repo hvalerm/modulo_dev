@@ -45,13 +45,13 @@ $html = renderizarPlantillasCalendario($nucleo, $coincidencias[1], [[
     'numeroDocumento' => '123',
 ]]);
 foreach (['id="plantillaAcompanante"', 'id="plantillaCargo"', 'data-campo="idHuesped"',
-    'data-vetado="1"', 'data-campo="importe"', 'data-noches', 'PEN&amp;', '&lt;Ana&gt;'] as $elemento) {
+    'data-campo="importe"', 'data-noches', 'PEN&amp;'] as $elemento) {
     if (!str_contains($html, $elemento)) {
         throw new RuntimeException('Falta un dato o control del calendario: ' . $elemento);
     }
 }
-if (str_contains($vacio, '&lt;Ana&gt;') || str_contains($html, '<Ana>')) {
-    throw new RuntimeException('Los huéspedes deben reflejar los datos recibidos y escapar su contenido.');
+if ($vacio !== $html) {
+    throw new RuntimeException('La plantilla de acompañantes no debe duplicar la lista de huéspedes del titular.');
 }
 
 echo "Plantillas del calendario: correctas. Sin BD.\n";

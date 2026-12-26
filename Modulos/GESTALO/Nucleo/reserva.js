@@ -5,6 +5,7 @@
     const existente = document.getElementById('huespedExistente');
     const nuevo = document.getElementById('huespedNuevo');
     const combo = document.getElementById('idHuesped');
+    const opcionesHuesped = Array.from(combo.options);
     const estado = document.getElementById('estadoVetado');
     const aviso = document.getElementById('avisoVetado');
     const filtro = document.getElementById('buscarHuesped');
@@ -41,6 +42,14 @@
     function agregarAcompanante(valores = {}) {
         const indice = indiceAcompanante++;
         const campo = document.getElementById('plantillaAcompanante').content.firstElementChild.cloneNode(true);
+        const comboAcompanante = campo.querySelector('[data-campo=idHuesped]');
+        for (const opcion of opcionesHuesped) {
+            const copia = opcion.cloneNode(true);
+            copia.defaultSelected = false;
+            copia.selected = false;
+            comboAcompanante.append(copia);
+        }
+        comboAcompanante.value = '';
         campo.querySelectorAll('[data-campo]').forEach(elemento => {
             const nombre = elemento.dataset.campo;
             elemento.name = 'acompanantes[' + indice + '][' + nombre + ']';
@@ -49,7 +58,6 @@
         const tipo = campo.querySelector('[data-campo=tipo]');
         const existente = campo.querySelector('[data-existente]');
         const nuevo = campo.querySelector('[data-nuevo]');
-        const comboAcompanante = campo.querySelector('[data-campo=idHuesped]');
         const actualizarAcompanante = () => {
             const esNuevo = tipo.value === 'nuevo';
             existente.hidden = esNuevo;
@@ -97,12 +105,13 @@
         return fechas;
     }
 
+    let fechas = fechasSeleccionadas();
+
     function actualizarNochesCargo(campo, seleccionadas) {
         const contenedor = campo.querySelector('[data-noches]');
         const indice = campo.dataset.indice;
-        const fechas = fechasSeleccionadas();
-        const perdidas = seleccionadas.filter(fecha => !fechas.includes(fecha));
-        if (perdidas.length) {
+        const marcadas = new Set(seleccionadas);
+        if (seleccionadas.some(fecha => !fechas.includes(fecha))) {
             avisoNochesCargos.textContent = 'Se retiró la selección de cargos en noches fuera de las fechas actuales. Revisa los cargos antes de guardar.';
             avisoNochesCargos.hidden = false;
         }
@@ -117,14 +126,13 @@
             casilla.type = 'checkbox';
             casilla.name = 'cargosExtra[' + indice + '][noches][]';
             casilla.value = fecha;
-            casilla.checked = seleccionadas.includes(fecha);
+            casilla.checked = marcadas.has(fecha);
             etiqueta.append(casilla, document.createTextNode(' ' + fecha));
             contenedor.append(etiqueta);
         });
     }
 
     function actualizarTotalConExtras() {
-        const fechas = fechasSeleccionadas();
         const precio = calendario.dataset.precio.replace(',', '.');
         if (!fechas.length || !/^\d+(?:\.\d{1,2})?$/.test(precio)) return;
         const centavos = valor => {
@@ -277,10 +285,14 @@
     combo.addEventListener('change', () => actualizar(true));
     nuevo.querySelectorAll('[name=nombres], [name=apellidos]').forEach(campo => campo.addEventListener('input', actualizarResumen));
     calendario.addEventListener('seleccion-actualizada', () => {
-        cargosExtra.querySelectorAll('fieldset[data-indice]').forEach(campo => {
-            const seleccionadas = Array.from(campo.querySelectorAll('[data-noches] input:checked'), casilla => casilla.value);
-            actualizarNochesCargo(campo, seleccionadas);
-        });
+        const intervalo = fechaEntrada.value && fechaSalida.value ? fechaEntrada.value + '|' + fechaSalida.value : '';
+        if (intervalo !== fechasAnteriores) {
+            fechas = fechasSeleccionadas();
+            cargosExtra.querySelectorAll('fieldset[data-indice]').forEach(campo => {
+                const seleccionadas = Array.from(campo.querySelectorAll('[data-noches] input:checked'), casilla => casilla.value);
+                actualizarNochesCargo(campo, seleccionadas);
+            });
+        }
         actualizarTotalConExtras();
         actualizarResumen(true);
     });

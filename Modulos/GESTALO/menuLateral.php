@@ -1,6 +1,5 @@
 <?php
-require_once __DIR__ . '/Nucleo/util/Compartidos/db.php';
-require_once __DIR__ . '/Nucleo/util/Compartidos/consultas.php';
+require_once __DIR__ . '/Nucleo/util/Compartidos/iconos.php';
 
 return static function (array $modulo, string $nombreWeb): array {
     $icono = 'M2 4h2v9h7V8h7a4 4 0 0 1 4 4v8h-2v-3H4v3H2zM5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z';
@@ -91,6 +90,7 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Situación', null, '../Modulos/GESTALO/Inventario/Situacion/situacion.php', 'actual', $iconoLista],
                 ['Historial', null, '../Modulos/GESTALO/Inventario/Historial/historial.php', 'historial', $iconoLista],
             ], null, 'kardex', $iconoInventario],
+            '-',
         ], null, 'modulo-' . (int) $modulo['idModulo']],
         'script' => '../Modulos/GESTALO/menuLateral.js',
         'configuracion' => [$modulo['nombreModulo'], [
