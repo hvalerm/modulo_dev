@@ -44,6 +44,12 @@
 -- Cobros: requieren las tablas y triggers de actualizar_cobros_reservas.sql.
 -- En instalaciones existentes esa migracion ya crea estas trece vistas: no
 -- repetirlas mediante este archivo. Vease cobros_reservas.md en la referencia.
+-- Gastos mensuales: la migracion puntual correspondiente crea sus vistas y
+-- procedimientos, incluido sp_gestalo_crear_inmueble_con_gastos. No repetirlos
+-- aqui; conceder EXECUTE en ese procedimiento para el alta con gastos.
+-- Moneda preferida: la migracion puntual crea vw_gestalo_moneda_preferida_empresa
+-- y sp_gestalo_guardar_moneda_preferida_empresa. Conceder SELECT y EXECUTE
+-- respectivamente; no conceder DML sobre configuracion_empresa.
 -- Conceder SELECT e INSERT en vw_gestalo_cobro_versiones,
 -- vw_gestalo_cobro_noches, vw_gestalo_cobro_cargos,
 -- vw_gestalo_cobro_cargos_noches, vw_gestalo_cobro_versiones_cerradas,

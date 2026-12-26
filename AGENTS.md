@@ -79,7 +79,7 @@
   `DB_NAME_GESTALO`. La configuracion de Render puede ser distinta: comprobarla
   sin revelar valores y nunca asumir que ambas conexiones son equivalentes.
 - El certificado CA local proporcionado por el usuario esta en
-  `Complementos\Certificados\ca.pem`; este archivo esta ignorado por Git y
+  `Complementos\Certificados\ca_2.pem`; este archivo esta ignorado por Git y
   podria no existir en otro equipo. Usar la CA oficial del proveedor y exigir
   verificacion del certificado y del nombre del servidor. Si falla, detenerse
   y resolverlo con el usuario; no desactivar la verificacion. La conexion PHP

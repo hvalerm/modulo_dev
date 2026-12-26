@@ -1606,6 +1606,21 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 }
             } else {
                 gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre);
+                if ((array_key_exists('gastosFijos', $_POST) || array_key_exists('gastosPersonalizados', $_POST))
+                    && ($_POST['gastosCompletos'] ?? null) !== '1') {
+                    throw new InvalidArgumentException('No se recibieron todos los datos de gastos. Revisa la cantidad e inténtalo de nuevo.');
+                }
+                if (array_key_exists('gastosCompletos', $_POST)) {
+                    if ($_POST['gastosCompletos'] !== '1') {
+                        throw new InvalidArgumentException('Los datos de gastos no son válidos.');
+                    }
+                    $datos['gastosCompletos'] = '1';
+                    $datos['gastosFijos'] = $_POST['gastosFijos'] ?? [];
+                    $datos['gastosPersonalizados'] = $_POST['gastosPersonalizados'] ?? [];
+                }
+                $gastosConfirmados = gestaloGastosFijosDesdeFormulario(
+                    $datos['gastosFijos'] ?? [], $datos['gastosPersonalizados'] ?? []
+                );
                 if ($check('habilitado') === '1') {
                     $datos['habilitado'] = '1';
                 }
@@ -1762,6 +1777,16 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             $detalle['anterior'] = $formatear($antes[$campo]);
         }
         $detalles[] = $detalle;
+    }
+    if ($accion === 'inmueble_crear') {
+        $nombresGastos = ['alquiler' => 'Alquiler', 'mantenimiento' => 'Mantenimiento',
+            'administracion' => 'Administración'];
+        foreach ($gastosConfirmados as $gasto) {
+            $detalles[] = [
+                'etiqueta' => $gasto['nombre'] ?? $nombresGastos[$gasto['tipo']],
+                'nuevo' => $gasto['importe'] . ' ' . $gasto['moneda'] . ' al mes; día de pago ' . $gasto['diaCobro'],
+            ];
+        }
     }
     $titulos = [
         'inmueble_crear' => 'Crear inmueble', 'alojamiento_crear' => 'Crear alojamiento',

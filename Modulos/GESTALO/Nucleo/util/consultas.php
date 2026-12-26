@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/monedas.php';
+require_once __DIR__ . '/gastos_fijos.php';
 require_once __DIR__ . '/documentos.php';
 require_once __DIR__ . '/nacionalidades.php';
 require_once __DIR__ . '/reservas.php';
@@ -111,7 +112,9 @@ function gestaloCrearInmueble(
     string $horaEntrada,
     string $horaSalida,
     bool $habilitado = true,
-    ?array $alojamiento = null
+    ?array $alojamiento = null,
+    ?int $idCuentaActor = null,
+    array $gastosFijos = []
 ): int
 {
     [$nombre, $direccion, $zonaHoraria] = gestaloValidarDatosInmueble($idEmpresa, $nombre, $direccion, $zonaHoraria);
@@ -121,11 +124,67 @@ function gestaloCrearInmueble(
         $alojamiento['nombre'] = $nombre;
         $alojamiento = gestaloValidarDatosAlojamientoUnico($alojamiento);
     }
+    $entradaGastos = [];
+    foreach ($gastosFijos as $gasto) {
+        if (!is_array($gasto) || !is_string($gasto['tipo'] ?? null)
+            || !is_int($gasto['diaCobro'] ?? null)
+            || (!is_string($gasto['nombre'] ?? null) && ($gasto['nombre'] ?? null) !== null)) {
+            throw new InvalidArgumentException('Los gastos fijos no son válidos.');
+        }
+        $entradaGastos[] = [
+            'tipo' => $gasto['tipo'], 'nombre' => $gasto['nombre'] ?? '',
+            'importe' => $gasto['importe'] ?? null, 'moneda' => $gasto['moneda'] ?? null,
+            'diaCobro' => (string) $gasto['diaCobro'],
+        ];
+    }
+    $gastosSql = [];
+    foreach (gestaloValidarGastosFijos($entradaGastos) as $validado) {
+        $registro = ['tipoGasto' => $validado['tipo'], 'importe' => $validado['importe'],
+            'moneda' => $validado['moneda'], 'diaCobro' => $validado['diaCobro']];
+        if ($validado['tipo'] === 'personalizado') {
+            $registro['nombrePersonalizado'] = $validado['nombre'];
+        }
+        $gastosSql[] = $registro;
+    }
+    if ($gastosSql !== [] && ($idCuentaActor === null || $idCuentaActor < 1)) {
+        throw new InvalidArgumentException('La cuenta responsable no es válida.');
+    }
+    try {
+        $gastosJson = json_encode($gastosSql, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    } catch (JsonException $e) {
+        throw new InvalidArgumentException('Los gastos contienen texto no válido.', 0, $e);
+    }
     $pdo->beginTransaction();
     try {
         gestaloBloquearEmpresa($pdo, $idEmpresa);
 
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre);
+
+        if ($gastosSql !== []) {
+            $stmt = $pdo->prepare('CALL sp_gestalo_crear_inmueble_con_gastos(
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @gestalo_nuevo_inmueble, @gestalo_nuevo_alojamiento)');
+            $stmt->execute([
+                $idEmpresa, $idCuentaActor, $nombre, $direccion, $zonaHoraria, $horaEntrada, $horaSalida,
+                $habilitado ? 1 : 0, $alojamiento !== null ? 1 : 0,
+                $alojamiento === null ? null : (int) $alojamiento['disponible'],
+                $alojamiento === null ? null : (int) $alojamiento['habilitado'],
+                $alojamiento['nombre'] ?? null, $alojamiento['tipoMoneda'] ?? null,
+                $alojamiento['precio'] ?? null, $alojamiento['descripcion'] ?? null,
+                $gastosJson,
+            ]);
+            do {
+                if ($stmt->columnCount() > 0) {
+                    $stmt->fetchAll(PDO::FETCH_ASSOC);
+                }
+            } while ($stmt->nextRowset());
+            $stmt->closeCursor();
+            $idInmueble = (int) $pdo->query('SELECT @gestalo_nuevo_inmueble')->fetchColumn();
+            if ($idInmueble < 1) {
+                throw new RuntimeException('El procedimiento no devolvió el inmueble creado.');
+            }
+            $pdo->commit();
+            return $idInmueble;
+        }
 
         $stmt = $pdo->prepare(
             'INSERT INTO vw_gestalo_inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, horaEntrada, horaSalida, habilitado, esAlojamiento)

@@ -66,6 +66,7 @@ $actual = null;
 $soloLectura = false;
 $datos = [];
 $monedas = [];
+$monedaSugerida = '';
 $pendientes = [];
 try {
     if ($error === '' && ($idPlataforma === false || ($metodo === 'POST' && $idPlataforma === null && $accion !== 'pendientes'))) {
@@ -104,6 +105,12 @@ try {
         $soloLectura = gestaloEsPlataformaDirecta($actual['plataforma']['nombrePlataforma']);
         $monedas = gestaloMonedas();
         $datos = $actual['configuracion'] ?? [];
+        if ($metodo === 'GET' && !$soloLectura) {
+            $monedaSugerida = gestaloMonedaPreferida($pdo, $idEmpresa) ?? '';
+            if ($actual['configuracion'] === null) {
+                $datos['moneda'] = $monedaSugerida;
+            }
+        }
         if ($metodo === 'POST' && !$soloLectura) {
             foreach (['modalidadCobro', 'porcentaje', 'monto', 'moneda', 'frecuenciaCobro', 'metodoPagoCargo', 'referenciaPagoExterna', 'vigenteDesde', 'vigenteHasta', 'condiciones'] as $campo) {
                 $datos[$campo] = is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '';
@@ -272,7 +279,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                 <label for="monto">Monto</label>
                 <input id="monto" name="monto" type="number" min="0.01" max="99999999999.99" step="0.01" value="<?= $h($valor('monto')) ?>">
                 <label for="moneda">Moneda</label>
-                <select id="moneda" name="moneda">
+                <select id="moneda" name="moneda" data-moneda-sugerida="<?= $h($monedaSugerida) ?>">
                     <option value=""><?= $soloLectura ? 'No aplica' : 'Selecciona una moneda' ?></option>
                     <?php foreach ($monedas as $codigo => $info): ?>
                         <option value="<?= $h($codigo) ?>"<?= $valor('moneda') === $codigo ? ' selected' : '' ?>><?= $h($codigo . ' - ' . $info['simbolo'] . ' - ' . implode(', ', $info['paises'])) ?></option>
@@ -308,7 +315,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                 <label for="vigenteHasta">Vigente hasta (opcional)</label>
                 <input id="vigenteHasta" name="vigenteHasta" type="date" min="1000-01-01" value="<?= $h($valor('vigenteHasta')) ?>">
             </div>
-            <noscript><p>Para editar las fechas opcionales, guarda primero la modalidad Suscripción y vuelve a cargar la plataforma.</p></noscript>
+            <noscript><p>Para porcentaje o gratuito, deja la moneda sin seleccionar. Para editar las fechas opcionales, guarda primero la modalidad Suscripción y vuelve a cargar la plataforma.</p></noscript>
             <label for="condiciones">Condiciones</label>
             <textarea id="condiciones" name="condiciones" maxlength="500"><?= $h($valor('condiciones')) ?></textarea>
             <button type="submit">Guardar configuración</button>
@@ -335,6 +342,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         const frecuencia = document.getElementById('frecuenciaCobro');
         const porcentajes = document.getElementById('campo-porcentaje');
         const montos = document.getElementById('campos-monto');
+        const moneda = document.getElementById('moneda');
         const campoFrecuencia = document.getElementById('campo-frecuencia');
         const camposPago = document.getElementById('campos-pago');
         const camposVigencia = document.getElementById('campos-vigencia');
@@ -344,6 +352,9 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             const permitidas = opciones[tipo] || [];
             porcentajes.hidden = tipo !== 'porcentaje';
             montos.hidden = tipo !== 'monto_fijo' && tipo !== 'suscripcion';
+            if (!montos.hidden && moneda.value === '' && !moneda.dataset.modificada) {
+                moneda.value = moneda.dataset.monedaSugerida;
+            }
             campoFrecuencia.hidden = tipo === 'gratuito' || tipo === '';
             camposPago.hidden = tipo === 'gratuito' || tipo === '';
             camposVigencia.hidden = tipo !== 'suscripcion';
@@ -361,6 +372,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             if (!permitidas.includes(frecuencia.value)) frecuencia.value = permitidas.length === 1 ? permitidas[0] : '';
         };
         modalidad.addEventListener('change', actualizar);
+        moneda.addEventListener('change', () => { moneda.dataset.modificada = '1'; });
         actualizar();
     };
 

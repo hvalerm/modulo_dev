@@ -79,6 +79,15 @@ mostrar confirmaciones; esta activada por defecto. Solo Administrador y
 Anfitrion pueden modificarla. Desactivarla omite los popups antes de las
 acciones, sin omitir autorizacion ni validaciones; se conservan los dialogos
 que solicitan datos necesarios y la revision de ingreso desde Check-in.
+Preferencias tambien permite elegir una moneda sugerida para una o varias
+empresas administradas por la cuenta. No es obligatoria y puede cambiarse
+en cada formulario nuevo. No convierte importes ni modifica registros
+existentes; si no se ha configurado, se conserva el comportamiento anterior.
+La seleccion multiple se guarda en una transaccion, tras validar permisos y
+licencias. Para utilizarla hay que aplicar previamente, con autorizacion,
+la migracion puntual de moneda preferida de la referencia SQL; no se ejecuta
+automaticamente. Tras un resultado de guardado incierto, verificar antes de
+reintentar.
 
 Personal > Faltas aparece debajo de Turnos. Permite registrar Por hoy
 (fecha UTC del sistema) o Por intervalo, con fechas inclusivas y motivo opcional.
@@ -153,7 +162,13 @@ de purga. Las acciones usan vistas y revalidacion bajo bloqueo.
 La opcion Crear inmueble guarda
 nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a
 la empresa validada por el anfitrion. Antes, esa empresa debe tener su fila
-de correspondencia en gestalo.empresas. El nombre no puede repetirse dentro
+de correspondencia en gestalo.empresas. Si se indican gastos fijos mensuales,
+valida importe, moneda y dia de pago y los incluye en la confirmacion si esta
+habilitada. Los
+guarda atomicamente con el inmueble y su alojamiento mediante
+sp_gestalo_crear_inmueble_con_gastos; la ruta requiere la migracion y permisos
+de gastos, y las tablas IANA de MySQL. La generacion automatica de cargos de
+meses futuros requiere un worker aun no implementado. El nombre no puede repetirse dentro
 de la misma empresa. Las zonas se seleccionan de los
 identificadores de zona horaria disponibles en PHP. Las horas de entrada y
 salida son obligatorias al crear, tienen precision de minutos y se interpretan

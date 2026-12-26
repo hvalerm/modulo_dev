@@ -99,6 +99,9 @@ $inmuebles = [];
 $errorInmuebles = '';
 try {
     $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa);
+    if ($metodo === 'GET') {
+        $tipoMoneda = gestaloMonedaPreferida(getGestaloPDO(), $idEmpresa) ?? '';
+    }
     foreach ($inmuebles as $inmuebleLista) {
         if ((int) $inmuebleLista['idInmueble'] === $idInmueble && (int) $inmuebleLista['esAlojamiento'] === 1) {
             http_response_code(409);

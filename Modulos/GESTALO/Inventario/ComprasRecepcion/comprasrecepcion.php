@@ -86,6 +86,9 @@ try {
         exit('Solo Administrador y Anfitrión pueden gestionar compras y recepciones.');
     }
     $pdo = getGestaloPDO();
+    if ($metodo === 'GET' && $modo === 'crear') {
+        $datosFormulario['moneda'] = gestaloMonedaPreferida($pdo, $idEmpresa) ?? $datosFormulario['moneda'];
+    }
     $proveedores = gestaloListarProveedores($pdo, $idEmpresa);
     $almacenes = gestaloListarAlmacenesCompra($pdo, $idEmpresa);
     $articulos = gestaloListarArticulos($pdo, $idEmpresa);

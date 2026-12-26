@@ -34,6 +34,8 @@ $csrf = $_SESSION['csrf'];
 $error = '';
 $configuracionDisponible = true;
 $vigenciaEnlacePersonal = 48;
+$monedaPreferida = null;
+$empresasMoneda = [];
 $mensaje = $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa]);
 $advertencia = $_SESSION['gestalo_preferencia_vigencia'][$idEmpresa] ?? '';
@@ -47,6 +49,58 @@ try {
     $pdo = getGestaloPDO();
     $confirmarAcciones = gestaloConfirmacionesHabilitadas($pdo, $idEmpresa);
     $vigenciaEnlacePersonal = gestaloVigenciaEnlacePersonal($pdo, $idEmpresa);
+    $monedaPreferida = gestaloMonedaPreferida($pdo, $idEmpresa);
+    $catalogoMonedas = gestaloMonedas();
+    $central = getPDO();
+    $modulo = $central->prepare(
+        "SELECT 1 FROM empresas_modulos em INNER JOIN modulos m ON m.idModulo = em.idModulo
+         WHERE em.idEmpresa = ? AND m.nombreModulo = 'GESTALO' AND em.habilitado = 1
+           AND DATE(em.licenciaExpira) >= CURRENT_DATE"
+    );
+    foreach (empresasHabilitadasCuenta($central, (int) $_SESSION['usuario_id']) as $empresaDisponible) {
+        $idDisponible = (int) $empresaDisponible['id_empresa'];
+        if (!cuentaPuedeAdministrarConfirmacionesGestalo($central, (int) $_SESSION['usuario_id'], $idDisponible)) {
+            continue;
+        }
+        $modulo->execute([$idDisponible]);
+        $vigente = $modulo->fetchColumn() !== false;
+        $modulo->closeCursor();
+        if ($vigente) {
+            $empresasMoneda[] = $empresaDisponible;
+        }
+    }
+    if ($metodo === 'POST' && isset($_POST['guardarMoneda'])) {
+        if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'guardarMoneda', 'monedaPreferida', 'empresasMoneda'])
+            || $_POST['guardarMoneda'] !== '1') {
+            http_response_code(400);
+            throw new InvalidArgumentException('La solicitud contiene datos no válidos.');
+        }
+        if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
+            http_response_code(403);
+            throw new InvalidArgumentException('Solicitud no válida. Recarga la página e inténtalo de nuevo.');
+        }
+        $moneda = $_POST['monedaPreferida'] ?? null;
+        $seleccion = $_POST['empresasMoneda'] ?? null;
+        if (!is_string($moneda) || !is_array($seleccion) || $seleccion === []) {
+            http_response_code(400);
+            throw new InvalidArgumentException('Selecciona una moneda y al menos una empresa.');
+        }
+        $ids = [];
+        foreach ($seleccion as $id) {
+            $idValidado = is_string($id) ? filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+            if ($idValidado === false) {
+                http_response_code(400);
+                throw new InvalidArgumentException('La selección de empresas no es válida.');
+            }
+            $ids[] = $idValidado;
+        }
+        gestaloGuardarMonedaPreferidaEmpresas(
+            $central, $pdo, (int) $_SESSION['usuario_id'], $ids, $moneda === '' ? null : $moneda
+        );
+        $_SESSION['gestalo_preferencia_confirmaciones'][$idEmpresa] = 'La moneda preferida se guardó para las empresas seleccionadas.';
+        header('Location: confirmaciones.php?' . http_build_query($parametros), true, 303);
+        exit;
+    }
     if ($metodo === 'POST') {
         if (array_diff(array_keys($_POST), ['empresa', 'csrf', 'confirmarAcciones', 'vigenciaEnlacePersonal'])) {
             http_response_code(400);
@@ -88,8 +142,14 @@ try {
         header('Location: confirmaciones.php?' . http_build_query($parametros), true, 303);
         exit;
     }
-} catch (InvalidArgumentException $e) {
+} catch (InvalidArgumentException | DomainException $e) {
+    http_response_code(400);
     $error = $e->getMessage();
+} catch (GestaloMonedaResultadoIncierto $e) {
+    error_log('GESTALO: resultado incierto al guardar moneda preferida: ' . $e->getMessage());
+    http_response_code(503);
+    $error = $e->getMessage();
+    $configuracionDisponible = false;
 } catch (PDOException | RuntimeException $e) {
     error_log('GESTALO: no se pudo cargar o guardar la preferencia de confirmaciones: ' . $e->getMessage());
     http_response_code(503);
@@ -105,7 +165,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Confirmaciones | GESTALO</title>
+    <title>Preferencias | GESTALO</title>
     <link rel="icon" type="image/png" href="../../../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -130,11 +190,33 @@ try {
 <body>
 <main>
     <p>Configuración › Preferencias</p>
-    <h1>Confirmaciones de acciones</h1>
+    <h1>Preferencias</h1>
     <p class="contexto-empresa">Preferencias de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="aviso error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <?php if ($mensaje !== ''): ?><p class="aviso exito" role="status"><?= $h($mensaje) ?></p><?php endif; ?>
     <?php if ($advertencia !== ''): ?><p class="aviso advertencia" role="status"><?= $h($advertencia) ?></p><?php endif; ?>
+    <form method="post">
+        <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+        <input type="hidden" name="guardarMoneda" value="1">
+        <fieldset <?= !$configuracionDisponible ? 'disabled' : '' ?>>
+            <legend>Moneda sugerida</legend>
+            <p>Se selecciona automáticamente en los formularios nuevos. Puedes cambiarla en cada registro; no convierte importes existentes.</p>
+            <label for="monedaPreferida">Moneda preferida</label>
+            <select id="monedaPreferida" name="monedaPreferida">
+                <option value="">Sin preferencia</option>
+                <?php foreach ($catalogoMonedas ?? [] as $codigo => $moneda): ?>
+                    <option value="<?= $h($codigo) ?>" <?= $codigo === $monedaPreferida ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $moneda['simbolo'] . ' - ' . $moneda['nombre']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p>Aplicar a:</p>
+            <?php foreach ($empresasMoneda as $empresaMoneda): ?>
+                <label><input type="checkbox" name="empresasMoneda[]" value="<?= $h($empresaMoneda['id_empresa']) ?>"
+                    <?= (int) $empresaMoneda['id_empresa'] === $idEmpresa ? 'checked' : '' ?>><?= $h($empresaMoneda['nombre_empresa']) ?></label>
+            <?php endforeach; ?>
+            <button type="submit">Guardar moneda sugerida</button>
+        </fieldset>
+    </form>
     <p>Al desactivar esta opción, las acciones se ejecutarán sin pedir confirmación. Las validaciones y los permisos siguen aplicándose. Los diálogos que necesitan datos para completar una acción, como reasignar tareas o elegir un inmueble destino, seguirán apareciendo.</p>
     <form method="post">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">

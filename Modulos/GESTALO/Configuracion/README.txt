@@ -106,6 +106,15 @@ esas paginas antiguas y recargar el menu del anfitrion.
 
 Configuracion/util/tarifa.php comparte moneda y precio entre Crear/Actualizar
 alojamientos y Crear/Actualizar inmuebles que se alquilan completos.
+Preferencias permite guardar una moneda sugerida por empresa o para varias
+empresas administradas en una sola transaccion. La moneda se preselecciona
+en formularios nuevos de inmuebles, gastos, alojamientos, compras y nuevas
+configuraciones de plataformas; se puede cambiar en cada formulario. Los
+registros existentes conservan su moneda y no se realizan conversiones.
+Si no hay preferencia se mantiene el comportamiento anterior. Se requiere la
+migracion puntual de moneda preferida de la referencia SQL; no se ejecuta
+automaticamente. Tras un resultado de guardado incierto, comprobar el estado
+antes de volver a guardar.
 El catalogo local incluye monedas de curso legal vigentes, simbolo, nombre y paises/
 territorios. El combo muestra CODIGO - SIMBOLO - NOMBRE DE MONEDA - PAISES,
 con filtro por codigo, simbolo, nombre o pais. El precio es obligatorio,
@@ -286,6 +295,16 @@ existente puede ejecutarse despues de seis meses.
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria, horas de entrada y salida y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
 guardados y permite ir a crear un alojamiento para ese inmueble.
+Antes de la zona horaria permite seleccionar gastos fijos mensuales de alquiler,
+mantenimiento y administracion, y agregar gastos personalizados con JavaScript.
+Los campos se acomodan en columna cuando no hay espacio para mostrarlos en fila.
+Cada gasto seleccionado requiere importe no negativo, moneda del catalogo y dia
+de pago de 1 a 31; el dia es informativo. Las categorias fijas no se repiten y
+los nombres personalizados si pueden repetirse. Los gastos se incluyen en la
+confirmacion y se guardan junto con el inmueble y su alojamiento en una sola
+transaccion mediante sp_gestalo_crear_inmueble_con_gastos. Esa ruta requiere
+la migracion de gastos correspondiente, sus permisos y las zonas IANA de MySQL.
+El proceso automatico para los meses siguientes todavia no esta implementado.
 La ficha tambien ofrece Nuevo inmueble para volver al formulario de creacion,
 incluidos los inmuebles completos, conservando empresa y modo integrado.
 El formulario tambien lista los inmuebles de la empresa con filtros por nombre, direccion y

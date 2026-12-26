@@ -22,6 +22,8 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
 }
 $csrf = $_SESSION['csrf'];
 $confirmacion = gestaloLeerDecision('inmueble_crear', $idEmpresa, $csrf);
+$gastosFijosFormulario = is_array($_POST['gastosFijos'] ?? null) ? $_POST['gastosFijos'] : [];
+$gastosPersonalizadosFormulario = is_array($_POST['gastosPersonalizados'] ?? null) ? $_POST['gastosPersonalizados'] : [];
 $nombre = is_string($_POST['nombreInmueble'] ?? null) ? $_POST['nombreInmueble'] : '';
 $direccion = is_string($_POST['direccionInmueble'] ?? null) ? $_POST['direccionInmueble'] : '';
 $zonaHoraria = is_string($_POST['zonaHoraria'] ?? null) ? $_POST['zonaHoraria'] : 'America/Lima';
@@ -39,6 +41,17 @@ foreach (['esAlojamiento', 'disponibleAlojamiento', 'habilitadoAlojamiento'] as 
     $habilitadoValido = $habilitadoValido && (!array_key_exists($campo, $_POST) || $_POST[$campo] === '1');
 }
 $error = $confirmacion['error'];
+$monedaPreferida = null;
+try {
+    $monedaPreferida = gestaloMonedaPreferida(getGestaloPDO(), $idEmpresa);
+    if ($metodo === 'GET') {
+        $tipoMonedaAlojamiento = $monedaPreferida ?? '';
+    }
+} catch (PDOException | RuntimeException $e) {
+    error_log('GESTALO: no se pudo cargar la moneda preferida: ' . $e->getMessage());
+    http_response_code(503);
+    $error = 'No se pudo cargar la moneda preferida. Inténtalo más tarde.';
+}
 $creacionRealizada = false;
 $filtros = [];
 $filtrosValidos = true;
@@ -74,6 +87,9 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     } else {
         try {
             if (gestaloConfirmarProcesamiento($confirmacion, getGestaloPDO(), 'inmueble_crear', $idEmpresa, $empresa['nombre_empresa'])) {
+                $gastos = gestaloGastosFijosDesdeFormulario(
+                    $_POST['gastosFijos'] ?? [], $_POST['gastosPersonalizados'] ?? []
+                );
                 $idInmueble = gestaloCrearInmueble(
                     getGestaloPDO(),
                     $idEmpresa,
@@ -87,7 +103,9 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                         'descripcion' => $descripcionAlojamiento,
                         'tipoMoneda' => $tipoMonedaAlojamiento, 'precio' => $precioAlojamiento,
                         'disponible' => $disponibleAlojamiento, 'habilitado' => $habilitadoAlojamiento,
-                    ] : null
+                    ] : null,
+                    (int) ($_SESSION['usuario_id'] ?? 0),
+                    $gastos
                 );
                 $creacionRealizada = true;
                 $_SESSION['gestalo_inmueble_creado_id'] = $idInmueble;
@@ -160,6 +178,13 @@ if ($error !== '' || $errorTabla !== '') {
         legend { font-weight: 600; }
         input[type=checkbox] { width: auto; margin: 0; }
         .check { display: flex; align-items: center; gap: 9px; }
+        .gastos-fijos { margin: 24px 0; padding: 18px; border: 1px solid #aebdc6; border-radius: 7px; }
+        .gasto-fila { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(130px, 1fr) minmax(150px, 1fr) minmax(90px, .7fr); gap: 12px; align-items: end; }
+        .gasto-fila label { margin-top: 12px; }
+        .gasto-campos { display: contents; }
+        .gasto-campos[hidden] { display: none; }
+        .gasto-personalizado { margin-top: 16px; padding-top: 8px; border-top: 1px solid #dce4e8; }
+        .gasto-personalizado button { margin-top: 10px; background: #8c241d; }
         button { margin-top: 24px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         button:hover { background: #1a5874; }
         .aviso { margin-top: 18px; padding: 12px; border-radius: 7px; }
@@ -173,6 +198,7 @@ if ($error !== '' || $errorTabla !== '') {
         table { width: 100%; border-collapse: collapse; text-align: left; }
         th, td { padding: 11px 12px; border-bottom: 1px solid #dce4e8; vertical-align: top; }
         th { background: #f5f8fa; }
+        @media (max-width: 720px) { .gasto-fila { grid-template-columns: 1fr; gap: 0; } }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
     <link rel="stylesheet" href="../../../../Nucleo/tablas.css">
@@ -195,6 +221,67 @@ if ($error !== '' || $errorTabla !== '') {
         <label for="direccionInmueble">Dirección del inmueble</label>
         <input id="direccionInmueble" name="direccionInmueble" type="text" maxlength="255" required
                autocomplete="street-address" value="<?= $h($direccion) ?>">
+        <?php
+        $campoGasto = static function (string $prefijo, array $valores, bool $personalizado, bool $nuevo = false) use ($h, $metodo, $monedaPreferida): void {
+            $valor = static fn(string $campo): string => is_string($valores[$campo] ?? null)
+                ? $valores[$campo]
+                : ($campo === 'moneda' && ($metodo === 'GET' || $nuevo) ? ($monedaPreferida ?? '') : '');
+            if ($personalizado):
+                ?>
+                <label>Nombre del gasto
+                    <input name="<?= $h($prefijo) ?>[nombre]" maxlength="100" required value="<?= $h($valor('nombre')) ?>">
+                </label>
+            <?php endif; ?>
+            <label>Monto mensual
+                <input name="<?= $h($prefijo) ?>[importe]" type="number" min="0" max="99999999999.99" step="0.01"
+                       inputmode="decimal" <?= $personalizado ? 'required' : '' ?> value="<?= $h($valor('importe')) ?>">
+            </label>
+            <label>Moneda
+                <select name="<?= $h($prefijo) ?>[moneda]" <?= $personalizado ? 'required' : '' ?>>
+                    <option value="">Selecciona una moneda</option>
+                    <?php foreach (gestaloMonedas() as $codigo => $moneda): ?>
+                        <option value="<?= $h($codigo) ?>" <?= $codigo === $valor('moneda') ? 'selected' : '' ?>><?= $h($codigo . ' - ' . $moneda['simbolo'] . ' - ' . $moneda['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>Día de pago
+                <input name="<?= $h($prefijo) ?>[diaCobro]" type="number" min="1" max="31" step="1"
+                       <?= $personalizado ? 'required' : '' ?> value="<?= $h($valor('diaCobro')) ?>">
+            </label>
+            <?php
+        };
+        ?>
+        <fieldset class="gastos-fijos">
+            <legend>Gastos fijos mensuales</legend>
+            <p>Selecciona los gastos que corresponden al inmueble. El día de pago es informativo.</p>
+            <?php foreach (['alquiler' => 'Es alquilado', 'mantenimiento' => 'Mantenimiento', 'administracion' => 'Administración'] as $tipo => $etiqueta):
+                $gasto = is_array($gastosFijosFormulario[$tipo] ?? null) ? $gastosFijosFormulario[$tipo] : [];
+                ?>
+                <div class="gasto-fila gasto-fijo">
+                    <label class="check"><input type="checkbox" name="gastosFijos[<?= $h($tipo) ?>][activo]" value="1"
+                        <?= ($gasto['activo'] ?? null) === '1' ? 'checked' : '' ?>> <?= $h($etiqueta) ?></label>
+                    <div class="gasto-campos"><?php $campoGasto('gastosFijos[' . $tipo . ']', $gasto, false); ?></div>
+                </div>
+            <?php endforeach; ?>
+            <div id="gastos-personalizados">
+                <?php foreach ($gastosPersonalizadosFormulario as $indice => $gasto):
+                    if (!is_array($gasto) || !is_numeric($indice)) { continue; } ?>
+                    <div class="gasto-personalizado">
+                        <div class="gasto-fila"><?php $campoGasto('gastosPersonalizados[' . $indice . ']', $gasto, true); ?></div>
+                        <button type="button" class="quitar-gasto">Quitar gasto</button>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" id="agregar-gasto">+ Agregar otro gasto fijo</button>
+            <noscript><p>Activa JavaScript para agregar gastos personalizados.</p></noscript>
+            <template id="plantilla-gasto">
+                <div class="gasto-personalizado">
+                    <div class="gasto-fila"><?php $campoGasto('gastosPersonalizados[__INDEX__]', [], true, true); ?></div>
+                    <button type="button" class="quitar-gasto">Quitar gasto</button>
+                </div>
+            </template>
+        </fieldset>
+        <input type="hidden" name="gastosCompletos" value="1">
         <label for="zonaHoraria">Zona horaria</label>
         <input id="zonaHoraria" name="zonaHoraria" type="text" list="zonasHorarias" maxlength="64" required
                placeholder="Ej.: America/Guayaquil" value="<?= $h($zonaHoraria) ?>">
@@ -293,6 +380,28 @@ if ($error !== '' || $errorTabla !== '') {
 </main>
 <script>
 (() => {
+    document.querySelectorAll('.gasto-fijo').forEach(fila => {
+        const check = fila.querySelector('input[type=checkbox]');
+        const campos = fila.querySelector('.gasto-campos');
+        const actualizarGasto = () => {
+            campos.hidden = !check.checked;
+            campos.querySelectorAll('input, select').forEach(campo => {
+                campo.disabled = !check.checked;
+                campo.required = check.checked;
+            });
+        };
+        check.addEventListener('change', actualizarGasto);
+        actualizarGasto();
+    });
+    const listaGastos = document.getElementById('gastos-personalizados');
+    let siguienteGasto = <?= json_encode(count($gastosPersonalizadosFormulario) ? max(array_map('intval', array_keys($gastosPersonalizadosFormulario))) + 1 : 0) ?>;
+    document.getElementById('agregar-gasto').addEventListener('click', () => {
+        const plantilla = document.getElementById('plantilla-gasto').innerHTML.replaceAll('__INDEX__', String(siguienteGasto++));
+        listaGastos.insertAdjacentHTML('beforeend', plantilla);
+    });
+    listaGastos.addEventListener('click', evento => {
+        if (evento.target.matches('.quitar-gasto')) evento.target.closest('.gasto-personalizado').remove();
+    });
     const esAlojamiento = document.getElementById('esAlojamiento');
     const campos = document.getElementById('camposAlojamiento');
     const actualizar = () => {
